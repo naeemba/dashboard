@@ -41,7 +41,7 @@ describe('firstFile', () => {
   ));
 
   it('takes a folder when folders are asked for', () => (
-    expect(firstFile([path.join(root, 'missing'), path.join(root, 'folder')], true)).resolves.toBe(path.join(root, 'folder'))
+    expect(firstFile([path.join(root, 'missing'), path.join(root, 'file.ts'), path.join(root, 'folder')], 'folder')).resolves.toBe(path.join(root, 'folder'))
   ));
 
   // nvim's `:drop` on a pipe waits for a writer forever, so a pipe must never reach it.

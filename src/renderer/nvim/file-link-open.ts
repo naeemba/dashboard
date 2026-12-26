@@ -56,6 +56,7 @@ export function fileLinkOpener(bridge: Pick<DashboardBridge, 'openFile'>, code: 
         if ('view' in answer) {
           editor.onError('');
           if (await code.open(page.project.path, answer.view, link.line)) return;
+          if (answer.notFile !== undefined) return editor.onNotice(answer.notFile);
           if (isViewOn('nvim', page.project.path)) return open(page, index, link, true);
           return editor.showFile(page, answer.view, link.line);
         }

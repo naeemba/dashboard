@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import type { Refused } from '../../shared/app/bridge';
+import type { CodeReply, Refused } from '../../shared/app/bridge';
 import type { BranchPullRequest, CommentAgent } from '../../shared/drawer/changes';
 import { terminalId } from '../../shared/panes/terminals';
 import { parseEveryWorktree } from '../../shared/ship/git-worktrees';
@@ -16,7 +16,7 @@ import { listWorktrees } from '../ship/worktree-scan';
 import { checkRunFolder } from '../workers/run-folder';
 import { readChangeDiff, readChanges } from './branch-changes';
 import { explorerPlaces } from './explorer-places';
-import { codeArguments, codeRefusal } from './open-code';
+import { codeArguments, codeRefusal, codeRoot, isFolder } from './open-code';
 
 const FORGE_ANSWER_TIMEOUT_MS = 20_000;
 const CODE_TIMEOUT_MS = 15_000;
@@ -57,6 +57,17 @@ export function registerChanges(table: Channels, main: ChangesMain): void {
   }, comment.name);
 
   table.handle('code:check', async (screen) => codeRefusal(screen, await loginShellSearchPath()) === null);
+  // A file any door opens, put in the window of the checkout or worktree holding it. One that is gone is
+  // answered, for the door to say so its own way. The manager's page has no project folder.
+  table.handle('code:file', async (screen, project: string, file: string, line: number | null): Promise<CodeReply> => {
+    const refusal = codeRefusal(screen, await loginShellSearchPath());
+    if (refusal !== null) return refusal;
+    if (isFolder(file) === undefined) return 'missing';
+    const folders = project === '' ? [] : [project, ...(await listWorktrees(project, parseEveryWorktree)).map((worktree) => worktree.worktreePath)];
+    const { root, name } = codeRoot(folders, file);
+    await runProgram('code', codeArguments(root, name, line), root, { timeout: CODE_TIMEOUT_MS });
+    return 'opened';
+  });
   table.handle('code:open', async (screen, root: string, name: string | null, line: number | null): Promise<Refused | null> => {
     const refusal = codeRefusal(screen, await loginShellSearchPath());
     if (refusal !== null) return refusal;

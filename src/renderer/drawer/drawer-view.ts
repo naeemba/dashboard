@@ -53,7 +53,8 @@ type DrawerPorts = {
   settings(): Settings;
   keepSettings(next: Settings): Promise<string | null>;
   // A project's file in a tab of its Files view; the manager's, which has none, over the page.
-  viewFile(page: Page, path: string): void;
+  // `shown` runs once it is, or never for one VS Code took.
+  viewFile(page: Page, path: string, line?: number, shown?: () => void): void;
   // A changed file's diff in the diff panel, on the branch checked out in `root`.
   viewDiff(page: Page, root: string, name: string, comment?: LineComment): void;
   openCode: OpenCode;
@@ -567,7 +568,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   // keyboard stays in the filter to go on to the next one.
   function openEntry(page: Page, entry: FileEntry): void {
     if (changedFile(entry.name, branch.view().changes)) ports.viewDiff(page, rootOf(page), entry.name);
-    else ports.viewFile(page, entry.path);
+    else ports.viewFile(page, entry.path, undefined, () => box.focus());
     box.focus();
   }
 

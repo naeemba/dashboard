@@ -38,8 +38,12 @@ export function registerPaneOpeners(table: Channels, main: {
   // file or folder is, to open in VS Code or show itself. A window on another host has switches and
   // settings of its own, so main's are not asked.
   table.handle('file:open', async (_screen, slot: number, index: number, link: FileLink, inEditor: boolean) => {
-    const file = await findPaneFile(link.path, main.paneFolders(slot, index), main.home, !inEditor);
-    if (file === undefined) return { refused: noSuchFile(link.path) };
+    const folders = main.paneFolders(slot, index);
+    const file = await findPaneFile(link.path, folders, main.home);
+    if (file === undefined) {
+      const folder = inEditor ? undefined : await findPaneFile(link.path, folders, main.home, 'folder');
+      return folder === undefined ? { refused: noSuchFile(link.path) } : { view: folder, notFile: noSuchFile(link.path) };
+    }
     if (!inEditor) return { view: file };
     return openFileInEditor(editorOf(slot), file, link.line, link.column);
   });

@@ -25,7 +25,8 @@ export type OpenCode = (root: string, name: string | null, line: number | null) 
 
 export type FileDoors = {
   // A file opened: in VS Code when files go there and it can be (code-door.ts), else as showFile does.
-  viewFile(page: Page, path: string, line?: number): void;
+  // `shown` runs once it is shown here, which takes the keyboard.
+  viewFile(page: Page, path: string, line?: number, shown?: () => void): void;
   // A project's file in a tab of its Files view, the manager's, which has none, in the viewer over the
   // page, as every page's is with Files turned off.
   showFile(page: Page, path: string, line?: number): void;
@@ -41,9 +42,13 @@ export function createFileDoors(ports: FileDoorPorts): FileDoors {
     page.files.open(path, line);
     if (ports.inFront(page)) ports.showFiles();
   }
-  function viewFile(page: Page, path: string, line?: number): void {
-    if (!ports.code.wants(page.project.path)) return showFile(page, path, line);
-    void ports.code.open(page.project.path, path, line).then((isOpened) => { if (!isOpened) showFile(page, path, line); });
+  function viewFile(page: Page, path: string, line?: number, shown?: () => void): void {
+    const show = (): void => {
+      showFile(page, path, line);
+      shown?.();
+    };
+    if (!ports.code.wants(page.project.path)) return show();
+    void ports.code.open(page.project.path, path, line).then((isOpened) => { if (!isOpened) show(); });
   }
   return {
     viewFile, showFile,

@@ -71,7 +71,7 @@ describe('visibleLinks', () => {
 describe('fileLinkOpener', () => {
   const page = { slot: 2, project: { path: '/work/api' } } as Page;
   const link: FileLink = { start: 0, end: 8, path: 'src/a.ts' };
-  const run = (answer: Promise<Handover | { view: string }>, code: 'unwanted' | 'takes' | 'refuses' = 'unwanted') => {
+  const run = (answer: Promise<Handover | { view: string; notFile?: string }>, code: 'unwanted' | 'takes' | 'refuses' = 'unwanted') => {
     const calls: string[] = [];
     const open = fileLinkOpener({
       openFile: (slot, index, _link, inEditor) => {
@@ -110,6 +110,11 @@ describe('fileLinkOpener', () => {
   it('goes to nvim once VS Code turns the file down', async () => {
     expect(await run(Promise.resolve({ view: '/work/api/src/a.ts' }), 'refuses'))
       .toEqual(['open 2 1', 'error ', 'code /work/api/src/a.ts', 'start', 'open 2 1', 'show', 'error ']);
+  });
+
+  it('says a folder VS Code turns down is no file, and stays put', async () => {
+    expect(await run(Promise.resolve({ view: '/work/api/src', notFile: 'there is no file src here' }), 'refuses'))
+      .toEqual(['open 2 1', 'error ', 'code /work/api/src', 'notice there is no file src here']);
   });
 
   it('shows the file in the window with nvim turned off too', async () => {

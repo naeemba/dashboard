@@ -19,7 +19,7 @@ it('opens a file in VS Code when files go there, and in the Files view when they
   doors(true, true).viewFile(page, '/w/a');
   await nextTurn();
   expect(calls.splice(0)).toEqual(['code /w/a']);
-  doors(true, false).viewFile(page, '/w/a');
+  doors(true, false).viewFile(page, '/w/a', undefined, () => calls.push('shown'));
   await nextTurn();
-  expect(calls).toEqual(['code /w/a', 'files /w/a', 'show']);
+  expect(calls).toEqual(['code /w/a', 'files /w/a', 'show', 'shown']);
 });

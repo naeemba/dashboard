@@ -1,31 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Refused } from '../../shared/app/bridge';
-import type { ExplorerPlace } from '../../shared/drawer/changes';
+import type { CodeReply } from '../../shared/app/bridge';
 import { off } from '../../shared/testing/features-off';
-import { codeRoot, createCodeDoor } from './code-door';
+import { createCodeDoor } from './code-door';
 
 vi.mock('../../shared/features/is-feature-on', () => import('../../shared/testing/features-off'));
 beforeEach(() => off.clear());
 
 const PROJECT = '/work/api';
-const WORKTREE = `${PROJECT}/.worktrees/fix`;
 
-describe('codeRoot', () => {
-  it('is the innermost folder holding the file, or the project', () => {
-    const folders = [PROJECT, WORKTREE, '/work/api-other'];
-    expect(codeRoot(PROJECT, folders, `${WORKTREE}/src/a.ts`)).toBe(WORKTREE);
-    expect(codeRoot(PROJECT, folders, WORKTREE)).toBe(WORKTREE);
-    expect(codeRoot(PROJECT, folders, `${PROJECT}/src/a.ts`)).toBe(PROJECT);
-    expect(codeRoot(PROJECT, folders, '/etc/hosts')).toBe(PROJECT);
-  });
-});
-
-function door({ chosen = true, reply = async () => null, hasCode = async () => true, places = async () => [] }: {
-  chosen?: boolean; reply?: () => Promise<Refused | null>; hasCode?: () => Promise<boolean>; places?: () => Promise<ExplorerPlace[]>;
+function door({ chosen = true, reply = async () => 'opened', hasCode = async () => true }: {
+  chosen?: boolean; reply?: () => Promise<CodeReply>; hasCode?: () => Promise<boolean>;
 } = {}) {
   const calls: unknown[][] = [];
   const code = createCodeDoor({
-    openCode: (...asked) => { calls.push(['code', ...asked]); return reply(); }, hasCode, explorerPlaces: places,
+    openFileInCode: (...asked) => { calls.push(['code', ...asked]); return reply(); }, hasCode,
   }, () => chosen, { onNotice: (message) => calls.push(['notice', message]), onError: (message) => calls.push(['error', message]) });
   return { code, calls };
 }
@@ -38,17 +26,13 @@ describe('createCodeDoor', () => {
     expect(door({ chosen: false }).code.wants(PROJECT)).toBe(true);
   });
 
-  it('opens a file at its line in its worktree\'s window, and the project\'s own folder alone', async () => {
-    const { code, calls } = door({ places: async () => [{ path: WORKTREE, branch: 'fix', panes: [] }] });
-    expect(await code.open(PROJECT, `${WORKTREE}/a.ts`, 4)).toBe(true);
-    expect(await code.open(PROJECT, PROJECT)).toBe(true);
-    expect(calls).toEqual([['code', WORKTREE, 'a.ts', 4], ['code', PROJECT, null, null]]);
-  });
-
-  it('opens in the project when its worktrees cannot be listed', async () => {
-    const { code, calls } = door({ places: () => Promise.reject(new Error('no git')) });
-    await code.open(PROJECT, `${PROJECT}/a.ts`);
-    expect(calls).toEqual([['code', PROJECT, 'a.ts', null]]);
+  it('opens a file at its line, and leaves one that is gone to the caller, unsaid', async () => {
+    const { code, calls } = door();
+    expect(await code.open(PROJECT, `${PROJECT}/a.ts`, 4)).toBe(true);
+    expect(calls).toEqual([['code', PROJECT, `${PROJECT}/a.ts`, 4]]);
+    const gone = door({ reply: async () => 'missing' });
+    expect(await gone.code.open(PROJECT, `${PROJECT}/a.ts`)).toBe(false);
+    expect(gone.calls).toEqual([['code', PROJECT, `${PROJECT}/a.ts`, null]]);
   });
 
   it('says once why VS Code did not take it, and nothing when it was never chosen', async () => {

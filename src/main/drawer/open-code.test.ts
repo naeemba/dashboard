@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { LOCAL_SCREEN } from '../../shared/remote-host/screens';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixModesOnly } from '../testing/windows-skips';
-import { codeArguments, codeRefusal, NO_CODE } from './open-code';
+import { codeArguments, codeRefusal, codeRoot, NO_CODE } from './open-code';
 
 describe('codeRefusal', () => {
   posixModesOnly('is null with code on the PATH, for the host\'s own window alone, and says which is missing', () => {
@@ -14,7 +14,18 @@ describe('codeRefusal', () => {
     chmodSync(path.join(folder, 'code'), 0o755);
     expect(codeRefusal(LOCAL_SCREEN, folder)).toBeNull();
     expect(codeRefusal('screen-2', folder)?.refused).toMatch(/other machine/);
+    expect(codeRefusal(LOCAL_SCREEN, folder, 'win32')?.refused).toMatch(/Windows/);
   });
+});
+
+posixModesOnly('codeRoot is the innermost folder holding the file, by real paths, or the file\'s own', () => {
+  const real = (file: string) => file.replace(/^\/link/, '/data/api');
+  const at = (file: string, folders = ['/link', '/data/api/.worktrees/fix', '/data']) => codeRoot(folders, file, real);
+  expect(at('/data/api/src/a.ts')).toEqual({ root: '/link', name: 'src/a.ts' });
+  expect(at('/data/api/.worktrees/fix/a.ts')).toEqual({ root: '/data/api/.worktrees/fix', name: 'a.ts' });
+  // A project that is itself a worktree: the main checkout holds the file, by a shorter path.
+  expect(at('/data/src/a.ts')).toEqual({ root: '/data', name: 'src/a.ts' });
+  expect(at('/tmp', [])).toEqual({ root: '/', name: 'tmp' });
 });
 
 describe('codeArguments', () => {

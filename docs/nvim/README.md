@@ -46,8 +46,8 @@ Folders: `src/main/nvim/`, `src/renderer/nvim/`.
   Edit row or open a file from Explorer, quick open or a Claude screen, then VS Code
   opens it at its line, in the window of the checkout or worktree that holds it. A
   printed path to a folder, the project's own too, opens as that folder.
-- Given files open in VS Code, but `code` is not on the PATH, or the window is on
-  another machine, then the file opens as it does without the setting, and a
+- Given files open in VS Code, but `code` is not on the PATH, the window is on
+  another machine, or this is Windows, then the file opens as it does without the setting, and a
   notice says why, once a run.
 - Given a pane has paths on screen, when you press Alt+O, then a letter sits
   over each and one keystroke opens it. On a Claude screen the letters go over

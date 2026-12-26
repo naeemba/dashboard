@@ -3,6 +3,8 @@ import path from 'node:path';
 import type { Refused } from '../../shared/app/bridge';
 import { LOCAL_SCREEN } from '../../shared/remote-host/screens';
 import { programOnPath } from '../app/node-on-path';
+import { realPath } from '../app/real-path';
+import { isInside } from '../panes/shell-directory';
 
 // VS Code, by its `code` command on the login shell's PATH. Its window opens on the
 // host's desk, so only the host's own window is offered one, as with the folder dialog.
@@ -13,13 +15,17 @@ export const NO_CODE: Refused = { refused: 'VS Code\'s code command is not on th
 
 const NOT_THIS_SCREEN: Refused = { refused: 'VS Code would open on the other machine\'s screen, not in this window' };
 
+const NOT_ON_WINDOWS: Refused = { refused: 'VS Code cannot be opened from here on Windows yet' };
+
 // Why VS Code cannot be opened from this screen, or null when it can.
-export function codeRefusal(screen: string, searchPath: string): Refused | null {
+export function codeRefusal(screen: string, searchPath: string, platform: string = process.platform): Refused | null {
   if (screen !== LOCAL_SCREEN) return NOT_THIS_SCREEN;
+  // Its bin folder has a shell script named `code` too, found on the PATH and not runnable.
+  if (platform === 'win32') return NOT_ON_WINDOWS;
   return programOnPath(searchPath, 'code') === undefined ? NO_CODE : null;
 }
 
-const isFolder = (file: string): boolean | undefined => statSync(file, { throwIfNoEntry: false })?.isDirectory();
+export const isFolder = (file: string): boolean | undefined => statSync(file, { throwIfNoEntry: false })?.isDirectory();
 
 // The folder in a window of its own, or brought forward when it has one, with the file at its line when
 // one is named and still there: a deleted file would open as a new, empty one. A folder named is opened itself.
@@ -29,4 +35,14 @@ export function codeArguments(root: string, name: string | null, line: number | 
   const kind = file === null ? undefined : folder(file);
   if (file === null || kind === undefined) return [root];
   return kind ? [file] : [root, '--goto', line === null ? file : `${file}:${line}`];
+}
+
+// The folder VS Code opens beside a file, and the file's name in it: the innermost of the project's checkout
+// and worktrees that holds it, so a worktree's file comes up in the worktree's window, else the file's own.
+// Told by real paths, since a shell names its folder by one and a project may be a link; answered as spelt.
+export function codeRoot(folders: readonly string[], file: string, real: (path: string) => string = realPath): { root: string; name: string } {
+  const place = real(file);
+  const [holding] = folders.map((folder) => ({ folder, real: real(folder) })).filter((each) => isInside(place, each.real))
+    .sort((one, other) => other.real.length - one.real.length);
+  return holding === undefined ? { root: path.dirname(file), name: path.basename(file) } : { root: holding.folder, name: path.relative(holding.real, place) };
 }
