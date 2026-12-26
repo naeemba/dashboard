@@ -571,9 +571,12 @@ decided on 2026-12-22 that the summary is the default.
 Every Claude screen's foot drew the five-hour and seven-day meters, the same figures in each, and in
 a narrow pane they pushed the foot onto a second row. They are the account's, so the status bar has
 them once: the newest reading any screen took (`plan-usage.ts`), with the refresh button after them,
-which measures the Claude screen with the keyboard, else main. A reading with no limits, an API
-key's or a failed call's, says nothing of the account and changes nothing there. The bar outlives
-the session it was read from, so a window past its reset is left out rather than shown full.
+which measures the Claude screen with the keyboard, else main, else any Claude screen on the page,
+and says so when another agent has them all. Going to another host forgets the reading: its account
+is another, and its clock can be behind the one that stamped the last. A reading with no limits, an
+API key's or a failed call's, says nothing of the account and changes nothing there. The bar
+outlives the session it was read from, so a window past its reset is left out rather than shown
+full.
 
 The usage key's popup reads that same newest reading, not the screen's own last one, or it would
 contradict the meters it opens over.

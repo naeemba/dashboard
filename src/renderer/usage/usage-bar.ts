@@ -7,7 +7,7 @@ import { iconOnlyButton } from '../app/icons';
 import { focusedChat, type Page } from '../app/page';
 import { meterOf } from '../chat/chat-foot-view';
 import { showUsage } from '../chat/chat-usage-view';
-import { planUsage } from './plan-usage';
+import { planUsage, screenToMeasure } from './plan-usage';
 
 // The plan's five-hour and seven-day meters on the status bar, once for every pane, and the button that
 // reads them again. A click on them opens the popup the usage key opens. Nothing is drawn until a
@@ -22,11 +22,12 @@ export function createUsageBar(options: {
   meters.className = 'usage-bar-meters';
   meters.title = 'Plan usage';
   meters.addEventListener('click', () => void showUsage(options.bridge, planUsage, element, options.say).then(options.closed));
-  // The Claude screen with the keyboard, as the refresh key; main's when none has it.
+  // The Claude screen with the keyboard, as the refresh key; else main's, else any on the page.
   const refresh = iconOnlyButton('chat-foot-refresh', 'refresh', 'Refresh the usage meters', () => {
     const page = options.page();
-    const chat = focusedChat(page);
-    (chat && !chat.lacks ? chat : page.chat)?.runCommand('refresh-usage');
+    const screen = screenToMeasure([focusedChat(page), page.chat, ...page.panes.map((pane) => pane.screen)]);
+    options.say(screen ? '' : 'No Claude screen on this page to read the usage from.');
+    screen?.runCommand('refresh-usage');
   });
   element.append(meters, refresh);
   // A click leaves the keyboard where it was.

@@ -313,7 +313,8 @@ window and a bar in its colour, then the memory files and the MCP tools, biggest
 first; tool schemas held back out of the window are left out. The numbers are
 from the last measure, after each turn; the popup says when they were taken and
 follows a new one while it is open. The refresh button after the status bar's meters, or the
-refresh key, measures again now: it turns while the read runs and ignores
+refresh key, measures again now (the button in the Claude screen with the keyboard, else main, else
+any on the page, and says so when there is none): it turns while the read runs and ignores
 presses until it ends, and a read that fails or finds no session running says so
 on the notice line and keeps the last numbers. The arrows walk its rows; Enter
 or a click opens what is behind one, a level down. A memory file opens in the

@@ -80,11 +80,12 @@ export function createMeasures(
   // of order: only the latest one asked is kept.
   function take(start = false): Promise<ChatMeasure | null> {
     const ask = ++asked;
+    const tellPlan = planUsage.reading();
     return bridge.chatMeasure(slot, start).then((reading) => {
       if (ask !== asked) return reading;
       if (reading !== null) {
         measured = reading;
-        planUsage.measured(reading);
+        tellPlan(reading);
         usage.landed();
       }
       drawn();
