@@ -391,7 +391,8 @@ export function openSettings(
       const item = menu.item(await chosenFrom(menu.sheet));
       if (item === undefined) return;
       if (item.why !== undefined) return say(item.why);
-      const saved = await profiles.saveProfile({ agent: item.agent, ...(item.model !== null && { model: item.model }) });
+      const saved = await profiles.saveProfile({ agent: item.agent, ...(item.model !== null && { model: item.model }) })
+        .catch((error: unknown) => ({ refused: `The agent was not saved: ${failureText(error)}` }));
       if ('refused' in saved) return say(saved.refused);
       const { ruled } = await readNewChats();
       refresh();
