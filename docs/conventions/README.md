@@ -61,7 +61,9 @@ Where the theme's foreground cannot reach it on a fill, as Solarized Dark's cann
 step past the foreground and the fill stays. A moved screen's own CSS sits under
 `html.v3`, the class the setting puts on the page. In `src/renderer/app/dialogs-v3.css` every search
 list takes the look's surface by itself, whatever opened it, and any other dialog by its name;
-today's colour names mean the look's colours inside one, so its rules in `dialogs.css` need no copy.
+inside any of them but the card window, today's colour names mean the look's colours, so its rules
+in `dialogs.css` need no copy. The card window has rules of its own, in
+`src/renderer/board/card-window-v3.css`.
 Moved so far: the card window, the filter, the search lists, the question and the box to type in,
 the help, What's new, updates and the worktree list. Outside a dialog, the which-key panel, and the
 two notices in the title row and the status bar, whose colour is a dot beside plain words.
