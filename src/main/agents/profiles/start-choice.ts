@@ -1,3 +1,4 @@
+import type { AgentPick } from '../../../shared/agents/agent-pick';
 import type { Refused } from '../../../shared/app/bridge';
 import type { AgentRecipe } from '../recipes/recipe';
 import type { OfferAnswer } from './agent-offer';
@@ -187,6 +188,23 @@ async function withSecond({ profile, notes }: Found, why: string[], asked: Asked
   const secondReason = typeof second === 'string' ? second : await whyNot(second.profile, ports);
   if (typeof second === 'string' || secondReason !== null) return { refused: [...soFar, `its second choice ${profile.second} cannot start: ${secondReason}`].join('\n') };
   return chosen(second.profile, [...soFar, `${second.profile.name} is its second choice`, ...second.notes], ports);
+}
+
+// The agent and the model the person picked on the screen. How it is held is not theirs to change there: that is
+// as the chat it goes on from is held (`before`), else as the rules say for the purpose.
+export async function pickedChoice(purpose: string, { agent, model }: AgentPick, before: Pick<Profile, 'level' | 'sandbox'> | null, given: Choices, ports: StartPorts): Promise<StartChoice | Refused> {
+  const { level, sandbox } = before ?? ruledProfile(purpose, choicesFor(purpose, given));
+  const profile = { ...plainProfile(agent), name: 'picked', model, level, sandbox };
+  const reason = await whyNot(profile, ports);
+  return reason === null ? chosen(profile, ['the person picked it'], ports) : { refused: reason };
+}
+
+function ruledProfile(purpose: string, choices: Choices): Profile {
+  for (const { name } of namesFor({ purpose }, placesOf(choices))) {
+    const found = name === null ? '' : profileNamed(name, purpose, choices);
+    if (typeof found !== 'string') return found.profile;
+  }
+  return plainProfile('');
 }
 
 export async function startChoice(asked: Asked, given: Choices, ports: StartPorts): Promise<StartChoice | Refused> {

@@ -30,6 +30,7 @@ now.
 | give back and reclaim a slot on CI | pane.ci-wait, pane.ci-resume, `actions/pane/ci-wait.ts`, bound in `queue.ts` | CLI `pane ci`, asked by `pr wait` and `pr land` (`command/pull-request-program.ts`) | no |
 | claim | pane.claim, `actions/pane/claim.ts`, bound in `session-requests.ts`; opens through pane.open | CLI `pane claim` | no; `--project` opens through project.open |
 | open (add) | pane.open, `actions/pane/open.ts` | IPC `pane:add` (`workers/worker-channels.ts`), the drawer, pane.claim, pane.comment | no |
+| go on with another agent | pane.continue, `actions/pane/continue.ts` | IPC `pane:continue` (`workers/worker-channels.ts`) | no |
 | send | pane.send, `actions/pane/send.ts` | CLI `pane send` | no |
 | send a diff's comments | pane.comment, `actions/pane/comment.ts`; starts one through pane.open | IPC `changes:comment` (`drawer/changes-ipc.ts`) | no |
 | switch model | pane.model, `actions/pane/model.ts` | CLI `pane model` | no; a screen through session.configure |
@@ -161,7 +162,7 @@ settings, and stays.
 | start, list, read | agent.start, agent.list, agent.read, `actions/agent/agent-actions.ts`, bound in its `agentActions` | CLI `agent`, through `runner/agent-requests.ts` | no |
 | answer, cancel | agent.answer, agent.cancel, the same file | CLI `agent`; `agent:answer`, `agent:cancel` (`runner/agent-channels.ts`) | no |
 | send, stop | agent.send, agent.stop, the same file | CLI `agent`; an agent's pane (`runner/agent-panes.ts`): a message or mail, closing it, a new conversation | no |
-| open | agent.open, the same file | an agent's pane: New Agent, a new conversation, a message to one that never started | no |
+| open | agent.open, the same file | an agent's pane: New Agent, a new conversation, another agent picked (`agent-pane:pick`, `pane:continue`), a message to one that never started | no |
 | choose | agent.choose, the same file | `agent:choose`, `pane model` for an agent's pane | no |
 | withdraw | agent.withdraw, the same file | `agent:withdraw` | no |
 
@@ -181,6 +182,7 @@ One row per noun.verb, and what it decides that its callers do not.
 | pane.dispatch | screen or terminal, worker or yours, new or resumed (`paneKind`); every resume, including the shell's and the drawer's, so no caller types `claude --resume` |
 | pane.claim | which project and pane, who claimed it |
 | pane.open | the lowest free index, a shell or New Claude, that one's first prompt |
+| pane.continue | which chat goes on and in which folder, the lowest free index; a refusal during a turn |
 | pane.comment | which agent at work in the folder gets them: the focused one of several, a refusal when none is, or that nobody is there; no report asked |
 | pane.send | screen prompt or shell bytes; an agent a main sends work becomes its worker, told to report there; `/model`, `/effort`, `/fast` ask no report |
 | pane.model | screen or terminal; a screen's name against its session's models |
@@ -213,7 +215,7 @@ One row per noun.verb, and what it decides that its callers do not.
 | processes.install-slices | which slice units are missing, never one that is there; a reload only when one was written |
 | processes.stop-earlier-mains | which main scopes an earlier launch of this app (or an older build) left, never this launch's or another app folder's; what the stop left running |
 | agent.start, agent.send, agent.answer | the session's id; send and answer resume one whose agent is not running |
-| agent.open | an agent started for a session the caller names, before anything is said to it; why it got its profile |
+| agent.open | an agent started for a session the caller names, before anything is said to it; why it got its profile; for an agent the person picked, the level and switches of the chat before, and what is carried from it |
 | agent.choose | the model or the effort the person picked, by the agent's own name for it; resumes as send does |
 | agent.cancel, agent.stop | end the turn, or the agent |
 | agent.withdraw | a message that waits for the turn to end taken back, refused once the agent has it |

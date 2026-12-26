@@ -116,6 +116,17 @@ describe.each([1, 2] as const)('an agent of version %i', (version) => {
     expect(said(events).filter((each) => each.startsWith('person') && each.includes('You are old.'))).toEqual([]);
   });
 
+  it('gets what it goes on from ahead of its first message only, also when it takes instructions', async () => {
+    const { events, listen } = listener();
+    const agent = await connectAgent(standIn(version, undefined, { STAND_IN_INSTRUCTIONS: '1' }), { app, listen });
+    const session = await agent.open({ folder: process.cwd(), instructions: 'You are main.', background: 'It was about tea.' });
+    await agent.send(session, text('told'));
+    // The stand-in puts what it was told at system level before what came ahead: the instructions are in the first alone.
+    await until(() => said(events).some((each) => each.startsWith('agent: Ahead: append: You are main.It was about tea.\n\nThe app said the above.')));
+    await until(isIdle(events));
+    expect(said(events).filter((each) => each.startsWith('person'))).toEqual(['person: told']);
+  });
+
   it('gets them again after a first message it refused, and on a resume of a session nobody spoke in', async () => {
     const { events, listen } = listener();
     const agent = await connectAgent(standIn(version), { app, listen });

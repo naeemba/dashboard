@@ -7,6 +7,9 @@ export const WELCOME_CHANNELS = {
   due: 'welcome:due', read: 'welcome:read', repositories: 'welcome:repositories', folder: 'welcome:folder', profile: 'settings:profile',
 } as const;
 
+// The same list of agents for an agent's screen, whose pane can be on a joined host: so this one does go there.
+export const AGENTS_CHANNEL = 'agents:list';
+
 export type WelcomeModel = { id: string; goesTo: string };
 
 export type WelcomeAgent = {

@@ -54,6 +54,8 @@ Neither door holds any of the logic; each only asks.
 - **pane.open** (`pane:add`, the drawer's resume, `pane claim`): a new worker at
   the lowest number going, a shell, New Claude, New Agent or a conversation carried on.
   New Claude may be given its first prompt, which pane.comment does.
+- **pane.continue** (`pane:continue`): an agent's chat, gone on with on another agent in a
+  new pane beside it; refused while the first is in a turn (agents-decision-17).
 - **pane.comment** (`changes:comment`, a diff's comments): typed as the person's own prompt to
   the agent at work in a folder, or, once they say so, to one started there
   (drawer-decision-14).
@@ -276,7 +278,7 @@ Folder: `src/main/actions/`.
 - `pane/pane-actions.ts` — main's wiring: dispatch, open, close, send, restore,
   restart and reap with their ports
 - `pane/dispatch.ts` — pane.dispatch and `paneKind`
-- `pane/open.ts`, `pane/close.ts`, `pane/send.ts`, `pane/claim.ts`,
+- `pane/open.ts`, `pane/continue.ts`, `pane/close.ts`, `pane/send.ts`, `pane/claim.ts`,
   `pane/release.ts`, `pane/restore.ts`, `pane/restart.ts`, `pane/reap.ts`
 - `worktree/worktree-actions.ts` — main's wiring: make and remove, and each door's port into them
 - `worktree/make.ts`, `worktree/remove.ts`

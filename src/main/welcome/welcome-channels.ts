@@ -1,4 +1,4 @@
-import { WELCOME_CHANNELS, type FolderPick, type Repository, type WelcomeRead } from '../../shared/welcome/welcome';
+import { AGENTS_CHANNEL, WELCOME_CHANNELS, type FolderPick, type Repository, type WelcomeRead } from '../../shared/welcome/welcome';
 import type { Refused } from '../../shared/app/bridge';
 import { failureText } from '../../shared/errors/failure';
 import { bind, isRefused, registerActions } from '../actions/action';
@@ -75,6 +75,7 @@ export function registerWelcome(table: Channels, { isDue, settingsFile, home, se
       ...everydayProfile(isRefused(settings) ? {} : settings),
     };
   });
+  table.handle(AGENTS_CHANNEL, () => agents.read());
   table.handle(WELCOME_CHANNELS.repositories, async (): Promise<Repository[]> => {
     const open = new Set(openProjects().map(realPath));
     return recentRepositories(home, (folder) => open.has(realPath(folder)));

@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { WELCOME_CHANNELS, type WelcomeRead } from '../../shared/welcome/welcome';
+import { AGENTS_CHANNEL, WELCOME_CHANNELS, type WelcomeAgent, type WelcomeRead } from '../../shared/welcome/welcome';
 import { channels } from '../app/channels';
 import { missingSandbox } from '../sandbox/missing-sandbox';
 import { temporaryFolder } from '../testing/temporary-folder';
@@ -31,6 +31,11 @@ function door(name: string, settings?: string) {
   const call = (channel: string, ...words: unknown[]): Promise<unknown> => table.invoke('local', channel, words);
   return { at, call, home, stored: () => readFileSync(settingsFile, 'utf8') };
 }
+
+it('has the same list of agents for an agent\'s screen', async () => {
+  const { call } = door('agents');
+  expect((await call(AGENTS_CHANNEL) as WelcomeAgent[]).map(({ id }) => id)).toEqual((await call(WELCOME_CHANNELS.read) as WelcomeRead).agents.map(({ id }) => id));
+});
 
 it('is due once a launch', async () => {
   const { call } = door('due');

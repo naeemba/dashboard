@@ -1,5 +1,6 @@
 import type { AgentPanePush, AgentPaneRead, AgentPaneState, Refused, WorkerState } from '../../shared/app/bridge';
 import type { StopWaiting } from '../../shared/workers/worker-roster';
+import { isAgentPick, type AgentPick } from '../../shared/agents/agent-pick';
 import { isAtWork, type StateRecord } from '../../shared/agents/agent-record';
 import type { SessionLine } from '../../shared/agents/session-line';
 import { isRecord } from '../../shared/app/is-record';
@@ -31,6 +32,10 @@ type Kept = {
   // The session of the agent that started it, which its own switches are held to. Work from another changes
   // who hears of it, and not this.
   startedBy?: string;
+  // What the person picked in the message box for the conversation in it, and the session that conversation
+  // goes on from. A new one with /new has neither.
+  pick?: AgentPick;
+  from?: string;
   // Its turn's end is still to be told: the app can be closed when it comes.
   isAtWork?: boolean;
   // Its last turn left work in the background, which main has not heard of. A restart ends that work with the
@@ -73,7 +78,8 @@ export type AgentPanePorts = {
 const isWorker = (value: unknown): boolean => isRecord(value) && typeof value.dispatcherPath === 'string'
   && (value.taskName === null || typeof value.taskName === 'string') && readAskingAgent(value.asker) !== null;
 const isKept = (value: unknown): value is Kept => isRecord(value) && typeof value.projectPath === 'string' && typeof value.index === 'number'
-  && typeof value.directory === 'string' && typeof value.session === 'string' && (value.worker === undefined || isWorker(value.worker)) && (value.startedBy === undefined || typeof value.startedBy === 'string');
+  && typeof value.directory === 'string' && typeof value.session === 'string' && (value.worker === undefined || isWorker(value.worker)) && (value.startedBy === undefined || typeof value.startedBy === 'string')
+  && (value.pick === undefined || isAgentPick(value.pick)) && (value.from === undefined || typeof value.from === 'string');
 
 const NOT_STARTED = 'The agent has not started. Your first message starts it.';
 const NOT_RUNNING = 'its agent no longer runs';
@@ -120,7 +126,7 @@ export function agentPanes(ports: AgentPanePorts) {
   }
 
   function stateOf(id: string, session: string): AgentPaneState {
-    return { session, isOpening: opening.has(session), isInterrupted: store.session(session)?.state === 'interrupted', refused: refusalOf(id, session) };
+    return { session, agent: store.session(session)?.agent ?? live.get(id)?.pick?.agent ?? null, isOpening: opening.has(session), isInterrupted: store.session(session)?.state === 'interrupted', refused: refusalOf(id, session) };
   }
   const tellState = (id: string, session: string): void => {
     if (live.get(id)?.session === session) ports.push(id, { kind: 'state', ...stateOf(id, session) });
@@ -237,9 +243,9 @@ export function agentPanes(ports: AgentPanePorts) {
   const giveUndelivered = (id: string): void => { if (undelivered.has(id)) ports.agentUp(id); };
 
   // The agent is started with the pane, so the screen knows what it can do before anything is said to it.
-  function open(id: string, { session, directory, isWorker: isStartedAsWorker, startedBy }: Kept): Promise<Refused | null> {
+  function open(id: string, { session, directory, isWorker: isStartedAsWorker, startedBy, pick, from }: Kept): Promise<Refused | null> {
     refusals.delete(session);
-    const started = actions.open.call({ folder: directory, session, ...(isStartedAsWorker && { isWorker: true }), ...(startedBy !== undefined && { askedBy: startedBy }) }).then((answer) => {
+    const started = actions.open.call({ folder: directory, session, ...(pick !== undefined && { pick }), ...(from !== undefined && { from }), ...(isStartedAsWorker && { isWorker: true }), ...(startedBy !== undefined && { askedBy: startedBy }) }).then((answer) => {
       opening.delete(session);
       // Once a runner had it, the session says itself why it ended.
       if (isRefused(answer) && store.session(session) === undefined) refusals.set(session, answer.refused);
@@ -364,11 +370,12 @@ export function agentPanes(ports: AgentPanePorts) {
   }
 
   return {
-    // `work` is a worker's; without it the pane waits for what the person types.
-    start(id: string, projectPath: string, directory: string, work?: AgentWork): void {
+    // `work` is a worker's; without it the pane waits for what the person types. `goesOn` is a chat's that goes on
+    // from another on the agent picked for it.
+    start(id: string, projectPath: string, directory: string, work?: AgentWork, goesOn?: { pick: AgentPick; from: string }): void {
       const before = live.get(id);
       if (before !== undefined) letGo(before);
-      const kept: Kept = { projectPath, index: paneFromId(id).index, directory, session: '' };
+      const kept: Kept = { projectPath, index: paneFromId(id).index, directory, session: '', ...goesOn };
       if (work !== undefined) {
         const { dispatcherPath, taskName, asker } = work;
         kept.worker = { dispatcherPath, taskName, asker };
@@ -413,13 +420,25 @@ export function agentPanes(ports: AgentPanePorts) {
       void actions.cancel.call({ session: kept.session });
       return true;
     },
-    // The conversation there is stays in the records.
-    startAgain(id: string): Refused | null {
+    // What a chat on another agent needs to go on from the one in the pane, which stays as it is. Not in the
+    // middle of a turn: the new one would get half an answer, and two agents would work in the folder.
+    goOnFrom(id: string): { projectPath: string; directory: string; from: string } | Refused {
+      const kept = live.get(id);
+      if (kept === undefined) return NOT_A_PANE;
+      if (isInTurn(kept.session)) return { refused: 'The agent is at work. Stop its turn before you go on with another agent.' };
+      const { projectPath, directory, session } = kept;
+      return { projectPath, directory, from: session };
+    },
+    // The conversation there is stays in the records. With `pick`, for a chat nothing was said in yet, it is the
+    // same chat on another agent, so what it goes on from stays.
+    startAgain(id: string, pick?: AgentPick): Refused | null {
       const kept = live.get(id);
       if (kept === undefined) return NOT_A_PANE;
       if (isInTurn(kept.session)) return { refused: 'The agent is at work. Stop its turn before you start a new conversation.' };
       letGo(kept);
       untold.delete(kept);
+      kept.pick = pick;
+      if (pick === undefined) kept.from = undefined;
       // A text on its way goes to the new conversation, or is told of as refused, so the pane stays at work.
       if (!giving.includes(kept)) {
         kept.isAtWork = false;

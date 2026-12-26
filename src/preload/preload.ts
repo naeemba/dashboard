@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron';
 import type { DashboardBridge } from '../shared/app/bridge';
-import { WELCOME_CHANNELS } from '../shared/welcome/welcome';
+import { AGENTS_CHANNEL, WELCOME_CHANNELS } from '../shared/welcome/welcome';
 
 const bridge: DashboardBridge = {
   platform: process.platform,
@@ -60,6 +60,9 @@ const bridge: DashboardBridge = {
   agentRead: (id) => ipcRenderer.invoke('agent-pane:read', id),
   agentSend: (id, content) => ipcRenderer.invoke('agent-pane:send', id, content),
   agentNew: (id) => ipcRenderer.invoke('agent-pane:new', id),
+  agentPick: (id, pick) => ipcRenderer.invoke('agent-pane:pick', id, pick),
+  agentContinue: (id, pick) => ipcRenderer.invoke('pane:continue', { id, pick }),
+  agentList: () => ipcRenderer.invoke(AGENTS_CHANNEL),
   agentPrompts: (id) => ipcRenderer.invoke('agent-pane:prompts', id),
   agentAnswer: (session, question, answer) => ipcRenderer.invoke('agent:answer', { session, question, answer }),
   agentCancel: (session) => ipcRenderer.invoke('agent:cancel', { session }),

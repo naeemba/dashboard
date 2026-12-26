@@ -54,6 +54,8 @@ export type AgentStart = {
   meta: Record<string, unknown>;
   // What it is told about its place. The runner knows which of its abilities are there.
   instructions: InstructionPart[];
+  // Of a session that goes on from one with another agent: what it is told of that one (carried-chat.ts).
+  background?: string;
   // The agent's own id of an earlier session to go on with.
   resume?: { session: string; answered?: AnsweredQuestion };
 };

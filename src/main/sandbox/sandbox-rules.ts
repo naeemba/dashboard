@@ -275,7 +275,7 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
       ...(switches.sharedTemporaryFolder ? [] : TEMPORARY_FOLDERS),
     ],
     shown: [
-      ...[request.helpers, request.commands].filter((name) => name !== undefined),
+      ...[request.helpers, request.commands, request.carried].filter((name) => name !== undefined),
       ...(switches.docker ? docker : []),
       // GPG signs through its agent, which answers for SSH keys too: a push could sign in with it.
       ...(keysAreHidden ? [] : [...sshAgent, path.join(runtimeFolder, 'gnupg')]),

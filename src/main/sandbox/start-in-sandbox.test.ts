@@ -304,6 +304,19 @@ describeInSandbox('a program in the sandbox', () => {
     expect((await ran(world, world.request('worker', {}, { environment }), 'tool')).output).toBe('theirs\n');
   });
 
+  it('lets a chat that goes on from another read what it was given, and no other chat\'s', async () => {
+    const world = makeWorld();
+    const carried = path.join(world.base, 'records/carried/one');
+    const other = path.join(world.base, 'records/carried/two');
+    write(path.join(carried, 'conversation.md'), 'about tea');
+    write(path.join(other, 'conversation.md'), 'about coffee');
+    expect(await tried(world, world.request('worker', {}, { carried }), {
+      'read its own': `grep -q tea ${carried}/conversation.md`,
+      'change its own': `echo x > ${carried}/conversation.md`,
+      'read another\'s': `cat ${other}/conversation.md`,
+    })).toEqual({ 'read its own': true, 'change its own': false, 'read another\'s': false });
+  });
+
   it('leaves nothing running once it is stopped', async () => {
     const world = makeWorld();
     const beat = path.join(world.worktree, 'beat');
