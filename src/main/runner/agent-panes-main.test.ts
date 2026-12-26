@@ -123,3 +123,34 @@ it('has no conversation to go back to after a new one was asked for', async () =
   await settled();
   expect(told.at(-1)).toBe('open s3');
 });
+
+it('starts nothing when what the rules say has a mistake, says it, and starts once it is corrected', async () => {
+  const mistake = { refused: 'there is no agent nobody' };
+  const { panes, rules, told, heard } = wired();
+  rules.main = mistake;
+  panes.openMain(2, API, mistake);
+  await settled();
+  expect(await panes.read('2:0')).toMatchObject({ refused: mistake.refused, isOpening: false, lines: [] });
+  expect(await panes.send('2:0', [])).toEqual(mistake);
+  expect(panes.tell('2:0', 'worker 3 is done')).toBeInstanceOf(Promise);
+  await settled();
+  expect(heard.at(-1)).toBe('2:0 ended: there is no agent nobody');
+  expect(told).toEqual([]);
+  expect(panes.isMainUnused(2)).toBe(true);
+  rules.main = other;
+  expect(await panes.send('2:0', [])).toBeNull();
+  expect(told).toHaveLength(2);
+});
+
+it('has the conversation back that a mistake in the rules found there, with the mistake over its box', async () => {
+  const mistake = { refused: 'there is no agent nobody' };
+  const { panes, rules, told, lines } = wired({ kept: [main], sessions: { old: { state: 'idle', agentSession: 'theirs' } } });
+  lines.push(message);
+  rules.main = mistake;
+  panes.openMain(2, API, mistake);
+  await settled();
+  expect(await panes.read('2:0')).toMatchObject({ session: 'old', refused: mistake.refused });
+  expect(await panes.send('2:0', [])).toBeNull();
+  expect(await panes.read('2:0')).toMatchObject({ refused: null });
+  expect(told).toEqual(['send old']);
+});

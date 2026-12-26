@@ -162,10 +162,11 @@ export function appAgents(ports: AppAgentsPorts) {
     },
   });
 
-  // Who runs the main or the workers of the project in the folder, or the manager; null for the Claude screen.
-  const agentFor = (purpose: 'main' | 'manager' | 'worker', project: string): AgentPick | null =>
+  // Who runs the main or the workers of the project in the folder, or the manager; null for the Claude screen, and
+  // refused for nobody.
+  const agentFor = (purpose: 'main' | 'manager' | 'worker', project: string): AgentPick | Refused | null =>
     runnerAgent(purpose, writtenChoices(purpose === 'manager' ? null : project), RECIPES, process.platform);
-  const mainAgent = (slot: number, project: string): AgentPick | null => agentFor(mainPurpose(slot), project);
+  const mainAgent = (slot: number, project: string): AgentPick | Refused | null => agentFor(mainPurpose(slot), project);
   const panes = agentPanes({
     kept: ports.panes, store, actions, ready: runners.ready, newId: randomUUID, changed: ports.panesChanged, agentUp: ports.agentUp, push: (id, push) => ports.push('agent-pane:push', id, push),
     mainAgent, ...ports.turns,
@@ -174,8 +175,11 @@ export function appAgents(ports: AppAgentsPorts) {
 
   return {
     panes,
-    agentFor,
     mainAgent,
+    workerAgent(project: string): string | Refused | null {
+      const agent = agentFor('worker', project);
+      return agent === null || isRefused(agent) ? agent : agent.agent;
+    },
     ask: askAgent,
     machineRefusal: runners.machineRefusal,
     session: store.session,

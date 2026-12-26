@@ -315,7 +315,8 @@ Each runs on the agent the [rules](#profiles-and-rules) name for its purpose: `m
 | The rules name | It is |
 |---|---|
 | An agent other than Claude | An agent of the runner, in the sandbox of its role, on this screen |
-| Claude, no agent the app knows, or nothing | Today's Claude screen (`docs/chat`), as before |
+| Claude, or no rule is written | Today's Claude screen (`docs/chat`), as before |
+| A broken profile, one that is not there, or an agent the app does not know | Nobody, and the reason is told (agents-decision-19) |
 
 On Windows it is always the Claude screen, as there is no runner.
 
@@ -326,6 +327,13 @@ On Windows it is always the Claude screen, as there is no runner.
   a main on a Claude screen gets
   ([workers](../workers/README.md#a-worker-an-agent-of-the-runner-starts),
   [ship](../ship/README.md)). `--screen` and `--terminal` still start a Claude.
+- **A mistake in the rules starts nothing** where it would end in a Claude screen, or in an agent
+  with its sandbox off. Main's pane says over the box what is wrong and in which file, and `pane
+  start` and a ship are refused with it. Correct it and start a new conversation. A settings.json or
+  projects.yaml that does not read counts as one. A conversation main already had on the runner
+  comes back with the mistake over its box, and goes on in the sandbox it had; its `/new` is refused
+  until then. Where the next rule, or the profile's second choice, leads to an agent in the sandbox,
+  that one starts, as everywhere ([below](#profiles-and-rules)). `--screen` still starts a Claude.
 - **The rules are read as the page opens.** Change them and a main that nothing was said to follows
   at once. One you have talked to stays until its project is opened again, or until its `/new`. It
   then starts a new conversation when the rules name another agent or another model than they did
@@ -659,7 +667,8 @@ a record of it: an agent can write a `.git` file that names any project.
 
 **A mistake** is named, with its place, and costs that profile only. A rule that
 names a broken profile, or one that is not there, is passed over for the next
-nearest, and the answer says so, as it does of a file that does not read. A start that names one
+nearest (for main, the manager and workers never down to a Claude screen: agents-decision-19), and
+the answer says so, as it does of a file that does not read. A start that names one
 itself is refused (agents-decision-7). `dashboard profile list` also names what only shows between
 them: a second choice, a rule or an agent that is not there, and a project's rule for the manager,
 which never counts.
@@ -808,7 +817,7 @@ it under the name `opencode`.
   about, then the project's profile is used.
 - Given `"level": "yolo"` in the profile a rule names, when `dashboard profile list`
   runs, then the mistake is named, every other profile works, and the purpose falls
-  to the next rule.
+  to the next rule, when that one is held by the sandbox.
 - Given `"level": "ask"` in the person's profile for workers, when projects.yaml gives
   workers a profile that goes ahead, then a worker still asks, and `list` and `which`
   name the mistake and where to loosen it.
@@ -823,6 +832,8 @@ it under the name `opencode`.
   in and sends again, then the instructions go ahead of that message.
 - Given a session whose sandbox has a list of sites, when it asks for `dashboard guide browser`,
   then it is told that this session does not have it, and which guides it has.
+- Given `"agent": "opncode"` in the profile the rule for `main` names, when the project opens, then
+  no agent and no Claude screen starts, and the pane says there is no agent opncode.
 - Given main on the runner, when it runs `pane start "<task>"`, then an agent starts in the sandbox,
   and its last message comes into main's conversation.
 

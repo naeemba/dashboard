@@ -1,7 +1,7 @@
 import type { AgentPick } from '../../shared/agents/agent-pick';
 import type { Question, StateRecord } from '../../shared/agents/agent-record';
 import type { SessionLine } from '../../shared/agents/session-line';
-import type { AgentPanePush } from '../../shared/app/bridge';
+import type { AgentPanePush, Refused } from '../../shared/app/bridge';
 import { agentPanes } from './agent-panes';
 import type { StoredSession } from './agent-store';
 
@@ -16,7 +16,7 @@ export function wired({ kept = null, last, lastAt = 1, sessions = {}, open = asy
   const pushed: [string, AgentPanePush][] = [];
   const told: string[] = [];
   // Whom the rules name for a main.
-  const rules: { main: AgentPick | null } = { main: { agent: 'other', model: 'a' } };
+  const rules: { main: AgentPick | Refused | null } = { main: { agent: 'other', model: 'a' } };
   const heard: string[] = [];
   const lines: SessionLine[] = [];
   let written = kept;

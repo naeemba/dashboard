@@ -60,8 +60,8 @@ export type AgentPanePorts = {
   actions: Pick<AgentActions, 'open' | 'send' | 'stop' | 'cancel' | 'choose'>;
   // Settled once the records have what was said while the app was away.
   ready: Promise<void>;
-  // Whom the rules name for the main of the page in `slot`, null for the Claude screen.
-  mainAgent(slot: number, projectPath: string): AgentPick | null;
+  // Whom the rules name for the main of the page in `slot`, null for the Claude screen, refused for nobody.
+  mainAgent(slot: number, projectPath: string): AgentPick | Refused | null;
   newId(): string;
   // The pages' panes changed: every screen draws them again.
   changed(): void;
@@ -271,11 +271,15 @@ export function agentPanes(ports: AgentPanePorts) {
   function begin(id: string, kept: Kept): Promise<Refused | null> {
     const slot = mainSlotOf(id);
     // Here, as a message to a main that never opened also begins one, by the rules as they are by then.
-    if (slot !== null) kept.ruled = ports.mainAgent(slot, kept.projectPath) ?? undefined;
+    const ruled = slot === null ? null : ports.mainAgent(slot, kept.projectPath);
+    if (slot !== null) kept.ruled = isRefused(ruled) ? undefined : ruled ?? undefined;
     kept.session = ports.newId();
     kept.givenAt = 0;
     save();
-    return open(id, kept);
+    if (!isRefused(ruled)) return open(id, kept);
+    refusals.set(kept.session, ruled.refused);
+    tellState(id, kept.session);
+    return Promise.resolve(ruled);
   }
 
   // It may not run, and then there is nothing to stop.
@@ -535,17 +539,19 @@ export function agentPanes(ports: AgentPanePorts) {
     // The pane closed: its agent goes with it.
     drop,
     // The main of the page in `slot`, back on the session it had when the rules still name whom they named for it
-    // (`ruled`), or the person picked its agent. Else, and with `isNew`, on a new one.
-    openMain(slot: number, projectPath: string, ruled: AgentPick, isNew = false): void {
+    // (`ruled`), or the person picked its agent. Else, and with `isNew`, on a new one. A mistake in the rules
+    // (refused) is told over the conversation there was, which goes on as it was held (agents-decision-19).
+    openMain(slot: number, projectPath: string, ruled: AgentPick | Refused, isNew = false): void {
       const isMain = isMainOf(projectPath);
-      const goesOn = ({ pick, ruled: before }: Kept): boolean => pick !== undefined || (before?.agent === ruled.agent && before.model === ruled.model);
+      const goesOn = ({ pick, ruled: before }: Kept): boolean => pick !== undefined || isRefused(ruled) || (before?.agent === ruled.agent && before.model === ruled.model);
       if (isNew || !waiting.some((kept) => isMain(kept) && goesOn(kept))) {
         // After a restart its runner can still be at work on it.
         waiting.filter(isMain).forEach(letGo);
         waiting = waiting.filter((kept) => !isMain(kept));
         return start(terminalId(slot, MAIN_INDEX), projectPath, projectPath);
       }
-      bringBack(slot, isMain);
+      const [back] = bringBack(slot, isMain);
+      if (isRefused(ruled)) refusals.set(back.session, ruled.refused);
       ports.changed();
     },
     // The project's page opens with a Claude screen, beside which what its main was before a restart would go on

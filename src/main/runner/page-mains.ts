@@ -16,9 +16,9 @@ export type PageMainsPorts = {
   // Whose page is in the slot, the manager's included.
   project(slot: number): Pick<Project, 'path' | 'missing'> | undefined;
   openSlots(): readonly number[];
-  // Who runs its main in the runner, null for the Claude screen. The same one agent-panes.ts writes down as a
+  // Who runs its main in the runner, null for the Claude screen, refused for nobody. The same one agent-panes.ts writes down as a
   // conversation begins, or a main would lose its conversation at each open.
-  mainAgent(slot: number, folder: string): AgentPick | null;
+  mainAgent(slot: number, folder: string): AgentPick | Refused | null;
   panes: Pick<AgentPanes, 'has' | 'openMain' | 'stopKeptMain' | 'leaveMain' | 'isMainUnused' | 'startAgain' | 'goOnFrom'>;
   chats: Pick<ReturnType<typeof registerChatSessions>, 'open' | 'stop' | 'forget' | 'actionPorts'>;
   // Gives it what waits for it.
@@ -84,7 +84,10 @@ export function pageMains(ports: PageMainsPorts) {
     startAgain(id: string): Refused | null {
       const { slot, index } = paneFromId(id);
       const folder = index === MAIN_INDEX ? folderOf(slot) : undefined;
-      if (folder === undefined || ports.mainAgent(slot, folder) !== null) return panes.startAgain(id);
+      const agent = folder === undefined ? undefined : ports.mainAgent(slot, folder);
+      // The conversation there stays in its pane, as no other could take its place.
+      if (isRefused(agent)) return agent;
+      if (agent !== null) return panes.startAgain(id);
       const before = panes.goOnFrom(id);
       if (isRefused(before)) return before;
       panes.leaveMain(slot, true);

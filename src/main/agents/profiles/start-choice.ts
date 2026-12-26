@@ -85,10 +85,12 @@ function firstNamed(asked: Asked, choices: Choices): { found: Found & { by: stri
 // The one the rules name for the purpose, else the first values.
 const ruledProfile = (purpose: string, choices: Choices): Profile => firstNamed({ purpose }, choices).found?.profile ?? plainProfile('');
 
-// The agent the rules name for the purpose, '' when they name none, and its model. Whether it can start is not asked.
-export function ruledPick(purpose: string, given: Choices): AgentPick {
-  const { agent, model } = ruledProfile(purpose, choicesFor(purpose, given));
-  return { agent, model };
+// The profile the rules name for the purpose, null when they name none, and a line for each file and rule that could
+// have named another and leads nowhere. Whether it can start is not asked.
+export function ruledFor(purpose: string, given: Choices): { profile: Profile | null; passedOver: string[] } {
+  const choices = choicesFor(purpose, given);
+  const { found, passedOver } = firstNamed({ purpose }, choices);
+  return { profile: found?.profile ?? null, passedOver: [...unreadLines(choices), ...passedOver] };
 }
 
 // What the project's profiles loosen, each with the purposes it is about: those that use the profile, or
@@ -119,7 +121,7 @@ export function looserMistakes(choices: Choices, purposes: readonly string[]): s
   return [...told].map(([note, about]) => `${note} (for ${about.join(', ')})`);
 }
 
-function noAgent(wanted: string, agents: readonly ListedAgent[]): string | null {
+export function noAgent(wanted: string, agents: readonly ListedAgent[]): string | null {
   return agents.some(({ id }) => id === wanted) ? null : `there is no agent ${wanted} (known: ${listedAgents(agents)})`;
 }
 

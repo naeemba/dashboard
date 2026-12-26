@@ -9,7 +9,7 @@ import type { HookTold } from '../workers/session-cli';
 import type { StopWaiting } from '../../shared/workers/worker-roster';
 import { loginShellSearchPath } from '../app/shell-path';
 import { randomUUID, type UUID } from 'node:crypto';
-import type { ChatContent, ChatPreferences } from '../../shared/app/bridge';
+import type { ChatContent, ChatPreferences, Refused } from '../../shared/app/bridge';
 import type { Channels } from '../app/channels';
 import { conversationChange, reportedPreferences, type ChatEvent } from '../../shared/chat/chat-transcript';
 import { chromeArgumentsFor } from './chat-chrome';
@@ -102,8 +102,8 @@ export type ChatHost = {
   mail: Pick<Mailbox, 'carrying' | 'deliver' | 'taken' | 'withdrawn' | 'dropDraft' | 'ended'>;
   // You sent a prompt from the box of the session in `slot`.
   personSpoke(slot: number): void;
-  // The agent of the runner's the project's workers run on, null for a Claude's.
-  workerAgent(projectPath: string): string | null;
+  // The agent of the runner's the project's workers run on, null for a Claude's, refused for none.
+  workerAgent(projectPath: string): string | Refused | null;
   // What a worker screen starts with off (worker-off.ts).
   workerOff(): WorkerOff;
   // The conversation the main session is running now, for the app's session index: on every init,
