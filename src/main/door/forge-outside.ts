@@ -28,7 +28,7 @@ export const hostOfToken = (environment: Record<string, string>, variables: stri
   (variables.some((name) => environment[name]) ? host : undefined);
 
 // `git@work:owner/name`, where the person's ssh settings say what `work` is.
-async function onForge(address: string, repository: Pick<OutsideRepository, 'folder' | 'environment'>): Promise<Repository | null> {
+export async function onForge(address: string, repository: Pick<OutsideRepository, 'folder' | 'environment'>): Promise<Repository | null> {
   const found = repositoryAt(address);
   return found === null || found.host.includes('.') || sshPlace(address) === null ? found : { ...found, host: await sshNameOf(found.host, repository) };
 }

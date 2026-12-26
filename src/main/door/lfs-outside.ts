@@ -4,6 +4,8 @@ import { open } from 'node:fs/promises';
 import path from 'node:path';
 import { addressKind, splitHost, sshPlace, type GitPlace } from './address';
 import type { DoorReply, DoorRequest } from './door-protocol';
+import { isSame } from './forge-command';
+import { onForge } from './forge-outside';
 import { PUSH } from './git-words';
 import type { OutsideRepository } from './outside-repository';
 import { noPushRefusal, type PushesTo } from './pushed-refs';
@@ -59,6 +61,22 @@ export function textOf(at: GitPlace): string | null {
   return PLAIN_SSH.test(text) ? text : null;
 }
 
+// The project's address for the repository at `named`: .lfsconfig is shared, so it can say https where the person
+// cloned over ssh. A place that is none of the project's stays as it is.
+async function projectsPlace(named: string, isPush: boolean, repository: OutsideRepository): Promise<GitPlace> {
+  const place = sshPlace(named) ?? named;
+  const addresses = (await repository.addresses()).filter((one) => one.isPush === isPush).map(({ address }) => address);
+  if (addresses.some((address) => isAt(place, address))) return place;
+  const wanted = await onForge(named, repository);
+  if (wanted === null) return place;
+  const found = await Promise.all(addresses.map((address) => onForge(address, repository)));
+  const same = addresses.find((_, at) => {
+    const one = found[at];
+    return one !== null && isSame(one, wanted);
+  });
+  return same === undefined ? place : sshPlace(same) ?? same;
+}
+
 async function goalOf({ at, isServer, operation }: Lfs, repository: OutsideRepository): Promise<{ address: string; isServer: boolean } | { refused: string }> {
   const isPush = operation === 'upload';
   let place = at;
@@ -68,8 +86,7 @@ async function goalOf({ at, isServer, operation }: Lfs, repository: OutsideRepos
     if (named !== undefined) return { address: named, isServer };
     const text = textOf(at) ?? written(at);
     if (!REPOSITORYS_OWN.test(text)) return { refused: notNamed(text) };
-    const own = text.replace(REPOSITORYS_OWN, '$1');
-    place = sshPlace(own) ?? own;
+    place = await projectsPlace(text.replace(REPOSITORYS_OWN, '$1'), isPush, repository);
   }
   const refusal = await reachRefusal(place, isPush, repository);
   if (refusal !== null) return { refused: refusal };

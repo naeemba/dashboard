@@ -105,7 +105,7 @@ describeInSandbox('a file of Git LFS from the sandbox', () => {
     expect(calls()).toEqual([`push ${named}`]);
   });
 
-  it('goes to the project\'s own repository that .lfsconfig names, over http and over the ssh the person has for it', async () => {
+  it('goes to the project\'s own repository that .lfsconfig names, over http and over ssh however either is written', async () => {
     const { world, calls } = lfsWorld();
     const address = 'https://forge.test/owner/project.git';
     write(path.join(world.project, '.lfsconfig'), `[lfs]\n\turl = ${address}/info/lfs\n`);
@@ -113,10 +113,16 @@ describeInSandbox('a file of Git LFS from the sandbox', () => {
     const overHttp = await agentShell(world, helper, 'main');
     expect((await overHttp.run(up('origin'))).output).toContain('"event":"complete"');
     git(world.project, 'config', 'remote.origin.url', SSH_ADDRESS);
-    git(world.project, 'config', '--file', path.join(world.home, '.gitconfig'), 'url.git@forge.test:.insteadOf', 'https://forge.test/');
-    const overSsh = await agentShell(world, helper, 'main');
-    expect((await overSsh.run(`${up('origin')}; ${down('origin')}`)).output).toContain('"path":');
-    expect(calls()).toEqual([`push ${address}`, `push ${SSH_ADDRESS}`, `smudge ${SSH_ADDRESS}`]);
+    const settings = path.join(world.home, '.gitconfig');
+    const asWritten = readFileSync(settings, 'utf8');
+    for (const insteadOf of [null, 'git@forge.test:', 'ssh://git@forge.test/']) {
+      write(settings, asWritten);
+      if (insteadOf !== null) git(world.project, 'config', '--file', settings, `url.${insteadOf}.insteadOf`, 'https://forge.test/');
+      const overSsh = await agentShell(world, helper, 'main');
+      expect((await overSsh.run(`${up('origin')}; ${down('origin')}`)).output).toContain('"path":');
+    }
+    const overSshCalls = [`push ${SSH_ADDRESS}`, `smudge ${SSH_ADDRESS}`];
+    expect(calls()).toEqual([`push ${address}`, ...overSshCalls, ...overSshCalls, ...overSshCalls]);
   });
 
   it('says why a file was refused that is larger than what a connection holds', async () => {
