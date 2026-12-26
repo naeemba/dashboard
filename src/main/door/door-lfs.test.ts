@@ -105,6 +105,20 @@ describeInSandbox('a file of Git LFS from the sandbox', () => {
     expect(calls()).toEqual([`push ${named}`]);
   });
 
+  it('goes to the project\'s own repository that .lfsconfig names, over http and over the ssh the person has for it', async () => {
+    const { world, calls } = lfsWorld();
+    const address = 'https://forge.test/owner/project.git';
+    write(path.join(world.project, '.lfsconfig'), `[lfs]\n\turl = ${address}/info/lfs\n`);
+    git(world.project, 'config', 'remote.origin.url', address);
+    const overHttp = await agentShell(world, helper, 'main');
+    expect((await overHttp.run(up('origin'))).output).toContain('"event":"complete"');
+    git(world.project, 'config', 'remote.origin.url', SSH_ADDRESS);
+    git(world.project, 'config', '--file', path.join(world.home, '.gitconfig'), 'url.git@forge.test:.insteadOf', 'https://forge.test/');
+    const overSsh = await agentShell(world, helper, 'main');
+    expect((await overSsh.run(`${up('origin')}; ${down('origin')}`)).output).toContain('"path":');
+    expect(calls()).toEqual([`push ${address}`, `push ${SSH_ADDRESS}`, `smudge ${SSH_ADDRESS}`]);
+  });
+
   it('says why a file was refused that is larger than what a connection holds', async () => {
     const { world } = lfsWorld();
     write(path.join(world.project, '.lfsconfig'), '[lfs]\n\turl = https://forge.test/files\n');

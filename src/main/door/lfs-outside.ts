@@ -7,7 +7,7 @@ import type { DoorReply, DoorRequest } from './door-protocol';
 import { PUSH } from './git-words';
 import type { OutsideRepository } from './outside-repository';
 import { noPushRefusal, type PushesTo } from './pushed-refs';
-import { isAt, reachRefusal, serversReached } from './reach';
+import { isAt, reachRefusal, serversReached, written } from './reach';
 import { followed, listen, startOutside, type Caller } from './run-outside';
 
 // The files Git LFS keeps beside a repository. It speaks http of its own, with the person's sign-in, so for the
@@ -50,10 +50,12 @@ const notNamed = (server: string): string =>
   `the Git LFS server ${server} is not in the project's git settings, and .lfsconfig is a file an agent can write. The person names it there with git config lfs.url`;
 
 // Written back to one text, only in a form that git-lfs reads as the same place.
-const PLAIN_SSH = /^(ssh:\/\/)?([\w.+-]+@)?[\w.-]+(:\d+\/|:)[\w.~+/-]+$/;
-function textOf(at: GitPlace): string | null {
+const PLAIN_SSH = /^(ssh:\/\/([\w.+-]+@)?[\w.-]+(:\d+)?\/|([\w.+-]+@)?[\w.-]+:)[\w.~+/-]+$/;
+export function textOf(at: GitPlace): string | null {
   if (typeof at === 'string') return at;
-  const text = at.port === null ? `${at.host}:${at.path}` : `ssh://${at.host}:${at.port}/${at.path.replace(/^\/+/, '')}`;
+  // `host:/path` would be `https://host//path` to git-lfs.
+  const isShort = at.port === null && !at.path.startsWith('/');
+  const text = isShort ? `${at.host}:${at.path}` : `ssh://${at.host}${at.port === null ? '' : `:${at.port}`}/${at.path.replace(/^\/+/, '')}`;
   return PLAIN_SSH.test(text) ? text : null;
 }
 
@@ -64,9 +66,10 @@ async function goalOf({ at, isServer, operation }: Lfs, repository: OutsideRepos
     // Never a folder (`file://`): git-lfs would read and write it here, outside the sandbox.
     const named = (await repository.lfsServers(isPush)).find((server) => addressKind(server) !== null && isAt(at, server));
     if (named !== undefined) return { address: named, isServer };
-    const text = textOf(at) ?? '';
+    const text = textOf(at) ?? written(at);
     if (!REPOSITORYS_OWN.test(text)) return { refused: notNamed(text) };
-    place = text.replace(REPOSITORYS_OWN, '$1');
+    const own = text.replace(REPOSITORYS_OWN, '$1');
+    place = sshPlace(own) ?? own;
   }
   const refusal = await reachRefusal(place, isPush, repository);
   if (refusal !== null) return { refused: refusal };

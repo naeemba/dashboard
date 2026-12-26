@@ -52,7 +52,7 @@ export async function reachOf(at: GitPlace, repository: OutsideRepository): Prom
   };
 }
 
-const written = (at: GitPlace): string => (typeof at === 'string' ? at : `${at.host}:${at.path}`);
+export const written = (at: GitPlace): string => (typeof at === 'string' ? at : `${at.host}:${at.path}`);
 export const notRead = (at: GitPlace): string => `${written(at)} is not on a server the project has a remote on`;
 export const notPushedTo = (at: GitPlace): string => `${written(at)} is no remote or submodule in the project's git settings, so an agent does not push there`;
 

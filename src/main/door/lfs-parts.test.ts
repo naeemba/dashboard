@@ -6,10 +6,11 @@ import { realPlace } from '../app/real-path';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { write } from '../sandbox/sandbox-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { sshPlace } from './address';
 import type { DoorRequest } from './door-protocol';
 import { frames } from './frames';
 import { lfsPlace } from './helper-lfs';
-import { carryLfs, lfsSettings } from './lfs-outside';
+import { carryLfs, lfsSettings, textOf } from './lfs-outside';
 import { outsideRepository, type OutsideRepository, type ProjectAddress } from './outside-repository';
 import type { PushesTo } from './pushed-refs';
 import { realGit } from './real-git';
@@ -81,6 +82,18 @@ describe('a file of Git LFS is refused outside', () => {
 
   it('for an address git-lfs could read another way', async () => {
     expect(await refusal({ operation: 'download', at: { host: 'git@forge.test', port: null, path: 'a:b/c.git' } }, 'any', 'git@forge.test:owner/project.git')).toHaveProperty('refused', expect.stringContaining('written like that'));
+    expect(await refusal({ at: { host: 'git@forge.test', port: null, path: 'a:b' }, isServer: true })).toHaveProperty('refused', expect.stringContaining('the Git LFS server git@forge.test:a:b is not'));
+  });
+});
+
+describe('an address written back for git-lfs', () => {
+  it.each([
+    ['ssh://git@forge.test/owner/project.git', 'ssh://git@forge.test/owner/project.git'],
+    ['ssh://git@forge.test:2222/owner/project.git', 'ssh://git@forge.test:2222/owner/project.git'],
+    ['git@forge.test:owner/project.git', 'git@forge.test:owner/project.git'],
+    ['git@forge.test:a:b/c.git', null],
+  ])('%s is %s', (address, text) => {
+    expect(textOf(sshPlace(address) ?? address)).toBe(text);
   });
 });
 
