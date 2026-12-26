@@ -71,10 +71,11 @@ sandbox.
 | Can stop the app | No | No |
 | Internet | Yes | Yes |
 
-**It does not stop** bad code, a push to any branch, reading most files and sending them out, or
-deleting another local branch.
+**It does not stop** bad code, a push of main to any branch, reading most files and sending them
+out, or deleting another local branch.
 
 **Agents push freely**, over SSH and HTTPS, and open pull requests. The app never asks about it.
+Main pushes to any branch, a worker only to the one it was started on.
 Your keys and your GitHub sign-in stay hidden: the agent can use them to push, but not read or copy
 them. A project can switch pushing off. How this works inside the sandbox is built and tried in
 stage 2.

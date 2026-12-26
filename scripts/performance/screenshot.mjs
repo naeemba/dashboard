@@ -34,6 +34,16 @@ try {
     // Weston's window is always 1920 wide; the page is laid out narrower instead, and 0 keeps the
     // window's own height and scale.
     if (options.width) await page.send('Emulation.setDeviceMetricsOverride', { width: options.width, height: 0, deviceScaleFactor: 0, mobile: false });
+    const settingsFile = path.join(demo, 'home/.config/dashboard/settings.json');
+    // The app watches its settings folder, so the window changes in place, keys and all.
+    const changeSettings = (changed) => writeFileSync(settingsFile, JSON.stringify({ ...JSON.parse(readFileSync(settingsFile, 'utf8')), ...changed }));
+    // Before the steps: a screen opens in the look that is on.
+    if (options.look === 'v3') {
+      changeSettings({ appearance: { v3: true } });
+      await retry(async () => {
+        if (!await page.evaluate(`document.documentElement.classList.contains('v3')`)) throw new Error('the demo did not take the v3 look');
+      }, 10000, 100);
+    }
     for (const step of options.steps) {
       if ('wait' in step) { await wait(step.wait * 1000); continue; }
       if ('press' in step) await press(page, step.press);
@@ -41,11 +51,9 @@ try {
       await wait(300);
     }
     await wait(500);
-    const settingsFile = path.join(demo, 'home/.config/dashboard/settings.json');
     for (const { theme, file } of shots) {
       if (theme === 'mocha') {
-        // The app watches its settings folder, so the window re-themes in place, keys and all.
-        writeFileSync(settingsFile, JSON.stringify({ ...JSON.parse(readFileSync(settingsFile, 'utf8')), theme: MOCHA.id }));
+        changeSettings({ theme: MOCHA.id });
         await retry(async () => {
           const background = await page.evaluate(`document.documentElement.style.getPropertyValue('--background')`);
           if (background !== MOCHA.background) throw new Error('the demo did not take the Mocha theme');

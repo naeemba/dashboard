@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pastEdge, startOnScreen, walkStep } from './board-detail';
+import { NOWHERE, pastEdge, startOnScreen, walkStep } from './board-detail';
 
 const keys = ['field:Branch', 'notes:link:0', 'child:a', 'child:b'];
 
@@ -49,6 +49,15 @@ describe('startOnScreen', () => {
 
   it('finds nothing up when every row is below the window', () => {
     expect(startOnScreen(rows.slice(2), 0, 500, -1)).toBe(-1);
+  });
+});
+
+describe('NOWHERE', () => {
+  // Opened at the comments in the v3 look, with the fields in sight beside them.
+  it('never starts the arrows on a row beside what scrolls', () => {
+    const rows = [{ top: -90, bottom: -50 }, NOWHERE, { top: 100, bottom: 140 }, NOWHERE];
+    expect(startOnScreen(rows, 0, 500, 1)).toBe(2);
+    expect(startOnScreen(rows, 0, 500, -1)).toBe(2);
   });
 });
 

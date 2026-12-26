@@ -1,26 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { realPlace } from '../app/real-path';
-import { addressKind } from './address';
 import { callApp, codeOf } from './call-app';
-import { PUSHING_OFF, REMOTE_HELPER, type DoorFacts, type Update } from './door-protocol';
+import { PUSHING_OFF, type DoorFacts, type Update } from './door-protocol';
 import { writeTo } from './frames';
-import { gitWords, PUSH, pushedBranch, pushWords, REACHES_REMOTE, wishOf, type Wish } from './git-words';
+import { gitWords, PUSH, pushedBranch, pushWords, wishOf, type Wish } from './git-words';
 import { currentBranch, realGit, type RealGit } from './real-git';
 
 // `git` as the agent finds it. The real one runs beside it, in the sandbox, and does the work: the app is asked
-// for the connection to a remote, for the upstream after `push -u`, and for a command that changes a file
-// closed to the agent.
-
-// The settings that send git's connections through the app, for each remote that needs a sign-in.
-function throughApp(git: RealGit, verb: string): string[] {
-  if (!REACHES_REMOTE.includes(verb)) return [];
-  const way = verb === PUSH ? PUSH : 'fetch';
-  const remotes = (git.tryAnswer('remote', '-v') ?? '').split('\n').flatMap((line) => {
-    const [, name, address, of] = /^(.+?)\t(.*) \((fetch|push)\)/.exec(line) ?? [];
-    return of === way && addressKind(address) !== null ? [name] : [];
-  });
-  return [...new Set(remotes)].flatMap((name) => ['-c', `remote.${name}.vcs=${REMOTE_HELPER}`]);
-}
+// for the upstream after `push -u`, and for a command that changes a file closed to the agent. The connection to a
+// remote goes through it too, for every git (helper-remote.ts).
 
 const setting = (git: RealGit, name: string): string | null => git.tryAnswer('config', '--get', name);
 const complain = (text: string): Promise<number> => codeOf({ refused: text }, 'git');
@@ -28,17 +16,14 @@ const complain = (text: string): Promise<number> => codeOf({ refused: text }, 'g
 async function push(door: string, git: RealGit, facts: DoorFacts, words: string[]): Promise<number> {
   if (!facts.pushing) return complain(PUSHING_OFF);
   const asked = pushWords(words);
-  const remotes = (git.tryAnswer('remote') ?? '').split('\n').filter(Boolean);
-  if (asked.remote !== null && !remotes.includes(asked.remote) && addressKind(asked.remote) !== null) {
-    return complain(`${asked.remote} is an address, and an agent pushes to a remote of its project by name${remotes.length === 0 ? ', of which there is none' : `: ${remotes.join(', ')}`}`);
-  }
-  const code = await git.run([...throughApp(git, PUSH), PUSH, ...(facts.isGitOpen ? words : asked.words)]);
+  const code = await git.run([PUSH, ...(facts.isGitOpen ? words : asked.words)]);
   if (code !== 0 || !asked.wantsUpstream || asked.isDryRun || facts.isGitOpen) return code;
   const current = currentBranch(git);
   const isBranch = (name: string): boolean => git.tryAnswer('show-ref', '--verify', '--quiet', `refs/heads/${name}`) !== null;
   const refspecs = asked.refspecs.length > 0 ? asked.refspecs : asked.isMany ? [] : ['HEAD'];
   const branches = refspecs.flatMap((refspec) => pushedBranch(refspec, current, isBranch) ?? []);
   if (branches.length === 0) await complain('it is pushed, and no branch was set to follow it: name the branches after the remote');
+  const remotes = (git.tryAnswer('remote') ?? '').split('\n').filter(Boolean);
   const remote = asked.remote ?? (current === null ? null : setting(git, `branch.${current}.remote`)) ?? (remotes.length === 1 ? remotes[0] : 'origin');
   for (const { branch, onRemote } of branches) {
     const reply = await (await callApp(door, { type: 'upstream', branch, remote, onRemote })).reply;
@@ -82,7 +67,7 @@ function switchOf(git: RealGit, { to, create, isDetached, isCheckout }: Extract<
 // What a pull brings: it is fetched first, as the pull would. Undefined when git's own pull is the one to
 // answer: there is nothing to take in, or more than one branch, or it has to be told how.
 async function pullOf(git: RealGit, wish: Extract<Wish, { verb: 'pull' }>): Promise<Update | null | { code: number }> {
-  const code = await git.run([...throughApp(git, 'pull'), 'fetch', '-q', ...wish.from]);
+  const code = await git.run(['fetch', '-q', ...wish.from]);
   if (code !== 0) return { code };
   const file = git.answer('rev-parse', '--path-format=absolute', '--git-path', 'FETCH_HEAD');
   const lines = readFileSync(file, 'utf8').split('\n').filter((line) => line !== '' && !line.includes('\tnot-for-merge\t'));
@@ -146,10 +131,10 @@ export async function runGit(door: string, facts: DoorFacts, all: string[]): Pro
   const { before, verb, words } = gitWords(all);
   const git = realGit(facts.git, before);
   const found = git.tryAnswer('rev-parse', '--path-format=absolute', '--git-common-dir');
+  const byItself = (): Promise<number> => git.run([verb, ...words]);
   // Another repository the agent works with: a submodule, one of its tests.
-  if (found === null || realPlace(found) !== facts.gitFolder) return git.run([verb, ...words]);
+  if (found === null || realPlace(found) !== facts.gitFolder) return byItself();
   if (verb === PUSH) return push(door, git, facts, words);
-  const byItself = (): Promise<number> => git.run([...throughApp(git, verb), verb, ...words]);
   const wish = facts.closed.length === 0 ? null : wishOf(verb, words);
   if (wish === null) return byItself();
   const update = await updateOf(git, wish);

@@ -1,4 +1,5 @@
 import { createElement, type IconNode } from 'lucide';
+import { icon, type IconName } from '../app/icons';
 import {
   BACKLOG_COLUMN, CANCELLED_COLUMN, DOING_COLUMN, DONE_COLUMN, REVIEW_COLUMN, SHIP_COLUMN, isColumnNamed, type Priority,
 } from '../../shared/board/board';
@@ -47,8 +48,11 @@ export function columnGlyph(name: string): Glyph {
   return known === undefined ? { colour: 'muted', nodes: [ring()] } : COLUMNS[known];
 }
 
-// Lucide's own round caps would spill a partly filled circle past its share.
-export function drawGlyph({ colour, nodes }: Glyph): HTMLElement {
+// A glyph, or one of the app's icons by name, for a list whose rows are marked with either. Lucide's own
+// round caps would spill a partly filled circle past its share.
+export function drawGlyph(glyph: Glyph | IconName): HTMLElement {
+  if (typeof glyph === 'string') return icon(glyph);
+  const { colour, nodes } = glyph;
   const drawn = document.createElement('span');
   drawn.className = `icon base-glyph ${colour}`;
   drawn.append(createElement(nodes, { viewBox: '0 0 16 16', 'stroke-width': 0, 'stroke-linecap': 'butt', 'aria-hidden': 'true' }));

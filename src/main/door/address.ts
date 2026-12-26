@@ -1,6 +1,15 @@
 // The addresses git takes for a remote, as far as a sign-in is needed for one.
 
+// `host` has the user before an `@`, as ssh takes it.
 export type SshPlace = { host: string; port: string | null; path: string };
+// Where a git goes: an address of http as git has it, and for ssh what git tells ssh.
+export type GitPlace = string | SshPlace;
+
+// Ssh takes the last `@` for the end of the user.
+function splitHost(host: string): { user: string; name: string } {
+  const end = host.lastIndexOf('@') + 1;
+  return { user: host.slice(0, end), name: host.slice(end) };
+}
 
 const SSH_URL = /^(ssh|git\+ssh|ssh\+git):\/\//i;
 
@@ -42,8 +51,13 @@ export function sshPlace(address: string): SshPlace | null {
     // A `%` with no number after it.
     return null;
   }
-  const isPlace = place !== null && place.path !== '' && ![place.host, place.host.slice(place.host.indexOf('@') + 1), place.path].some((part) => part === '' || part.startsWith('-'));
-  return isPlace ? place : null;
+  return place !== null && isSshPlace(place) ? place : null;
+}
+
+// Asked of a place an agent sent too, which can be anything.
+export function isSshPlace({ host, port, path }: SshPlace): boolean {
+  return [host, path].every((part) => typeof part === 'string') && (port === null || /^\d+$/.test(port))
+    && ![host, splitHost(host).name, path].some((part) => part === '' || part.startsWith('-'));
 }
 
 // On GitLab groups stand in each other, so `owner` can be `group/below`.
@@ -51,6 +65,22 @@ export type Repository = { host: string; owner: string; name: string };
 
 // Where a forge answers ssh on the port of https.
 const SSH_OVER_HTTPS: Partial<Record<string, string>> = { 'ssh.github.com': 'github.com', 'altssh.gitlab.com': 'gitlab.com' };
+export const forgeName = (host: string): string => SSH_OVER_HTTPS[host.toLowerCase()] ?? host.toLowerCase();
+
+// The server an address is on, as a text to compare, and its name. Another port or user is another server.
+export function serverOf(at: GitPlace): { server: string; name: string } | null {
+  if (typeof at === 'string' && addressKind(at) === 'http') {
+    if (!URL.canParse(at)) return null;
+    const { origin, hostname } = new URL(at);
+    return { server: origin, name: hostname };
+  }
+  const place = typeof at === 'string' ? sshPlace(at) : at;
+  if (place === null) return null;
+  const { user, name } = splitHost(place.host);
+  const forge = forgeName(name);
+  const isUsualPort = place.port === null || place.port === '22' || forge !== name.toLowerCase();
+  return { server: `ssh://${user}${forge}${isUsualPort ? '' : `:${place.port}`}`, name: forge };
+}
 
 // The repository on a forge an address leads to, or null for another kind of place.
 export function repositoryAt(address: string): Repository | null {
@@ -59,6 +89,5 @@ export function repositoryAt(address: string): Repository | null {
     : sshPlace(address);
   const [, owner, name] = /^\/?([\w.-]+(?:\/[\w.-]+)*)\/([\w.-]+?)(?:\.git)?\/?$/.exec(place?.path ?? '') ?? [];
   if (place === null || owner === undefined) return null;
-  const host = place.host.slice(place.host.indexOf('@') + 1).toLowerCase();
-  return { host: SSH_OVER_HTTPS[host] ?? host, owner, name };
+  return { host: forgeName(splitHost(place.host).name), owner, name };
 }

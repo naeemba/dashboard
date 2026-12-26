@@ -31,16 +31,21 @@ const named = (neighbours: readonly Neighbour[]): string =>
     .join(', ');
 
 const PULL = 'Pull before you push, and tell main the commit you pushed.';
+// An agent in the sandbox cannot push to the base (sandbox-decision-11). No word of pushing its own branch: with
+// pushing off it is told to push nothing.
+const HAND_OVER = 'Leave the project\'s base branch to main: when you commit, tell main your branch and its last commit.';
 
 // The line added to every `--worktree` worker's prompt. The first of a pair has nobody
 // beside it yet, but the second is started later and pushes to the same base, so the first is asked too.
-export function worktreePrompt(neighbours: readonly Neighbour[]): string {
+export function worktreePrompt(neighbours: readonly Neighbour[], inSandbox: boolean): string {
+  if (inSandbox) return `\n\n${neighbours.length === 0 ? '' : `Others in worktrees of this project: ${named(neighbours)}. `}${HAND_OVER}`;
   if (neighbours.length === 0) return `\n\nOther workers may push to this project's base from worktrees of their own. ${PULL}`;
   return `\n\nOthers in worktrees of this project: ${named(neighbours)}. ${PULL}`;
 }
 
 // The caveat added to main's answer, or none.
-export function neighboursCaveat(neighbours: readonly Neighbour[]): string {
+export function neighboursCaveat(neighbours: readonly Neighbour[], inSandbox: boolean): string {
   if (neighbours.length === 0) return '';
-  return ` (others in worktrees: ${named(neighbours)}; told to pull before it pushes and name the commit it pushed)`;
+  const told = inSandbox ? 'told to leave the base to you and name its branch and last commit' : 'told to pull before it pushes and name the commit it pushed';
+  return ` (others in worktrees: ${named(neighbours)}; ${told})`;
 }

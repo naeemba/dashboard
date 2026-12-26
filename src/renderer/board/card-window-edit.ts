@@ -14,6 +14,8 @@ export function windowEditKey(field: WindowField, input: KeyInput): 'save' | 'ca
     if (key === 'Escape') return 'cancel';
     return key === 'Enter' && field === 'title' ? 'save' : null;
   }
+  // A title is one line: a new line put in its box would only be dropped on saving.
+  if (field === 'title' && key === 'Enter' && input.shiftKey && !input.ctrlKey && !input.metaKey && !input.altKey) return 'save';
   const command = (input.ctrlKey || input.metaKey) && !input.shiftKey && !input.altKey;
   return command && key === 'Enter' ? 'save' : null;
 }
@@ -29,5 +31,6 @@ export function windowEditChange(board: Board, id: string, field: WindowField, o
   if (at === null || typed.trim() === opened.trim()) return null;
   if (field === 'notes') return setNotes(board, at, typed);
   if (!isTitle(typed)) return { refused: `"${opened}" keeps its title: a title cannot be blank` };
-  return renameCard(board, at, typed);
+  // A title is one line, and its box takes a pasted newline.
+  return renameCard(board, at, typed.replace(/\s*[\r\n]+\s*/g, ' '));
 }

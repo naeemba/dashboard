@@ -57,20 +57,24 @@ describeInSandbox('what an agent in the sandbox is told to run', () => {
     expect(output).toContain('add 1');
   });
 
-  // The sandbox holds a worker to reading only where git does not track the board (agents-decision-10).
-  it('publishes a card of main on a board git tracks, and would one of a worker', async () => {
+  // It would be a commit on main, and a worker pushes only to its own branch (sandbox-decision-11).
+  it('publishes a card of main on a board git tracks, and none of a worker', async () => {
     const world = makeForgeWorld();
     await ran(world, requestOf(world, 'main', 'board'), `${BOARD} add "First card"`);
     git(world.project, 'add', '-f', '.dashboard/board');
     git(world.project, 'commit', '--quiet', '-m', 'board');
     git(world.project, 'push', '--quiet', world.remote, 'main');
     git(world.worktree, 'merge', '--quiet', 'main');
-    for (const role of ['main', 'worker'] as const) {
+    const add = async (role: 'main' | 'worker'): Promise<string> => {
       const { environment, appFolders } = requestOf(world, role, 'board');
       const { run } = await agentShell(world, helper, role, { more: { appFolders, environment } });
-      expect((await run(`${BOARD} add "By ${role}"; echo "add $?"; ${BOARD} list`)).output).toMatch(new RegExp(`add 0[^]*By ${role}`));
-      expect(git(world.remote, 'log', '-1', '--format=%s', 'main')).toBe(`board: update "By ${role}"`);
-    }
+      return (await run(`${BOARD} add "By ${role}"; echo "add $?"; ${BOARD} list`)).output;
+    };
+    expect(await add('main')).toMatch(/add 0[^]*By main/);
+    const refused = await add('worker');
+    expect(refused).toMatch(/board not changed: [^]*a worker pushes only to the branch it was started on[^]*add 1/);
+    expect(refused).not.toMatch(/By worker|may have landed/);
+    expect(git(world.remote, 'log', '-1', '--format=%s', 'main')).toBe('board: update "By main"');
   });
 
   it('works for the manager: a page to check, and the boards to read, which is all it is told of', async () => {

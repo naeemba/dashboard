@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
-import { open } from 'node:fs/promises';
+import { open, type FileHandle } from 'node:fs/promises';
 import path from 'node:path';
 import type { ReadableStream } from 'node:stream/web';
 import { promisify } from 'node:util';
@@ -44,17 +44,23 @@ async function fetchInto(asset: ReleaseAsset, file: string, progress: (received:
     await response.body.cancel();
     throw new Error(`${asset.name} was answered with ${length} bytes, not the ${asset.size} GitHub lists`);
   }
-  const handle = await open(file, resumes ? 'a' : 'w');
+  // Opened with the first bytes in hand: fetch throws away what nobody has read yet when the connection
+  // drops, so a drop while a busy disk opens the file would look like a try that brought nothing.
+  let handle: FileHandle | undefined;
+  let received = resumes ? from : 0;
   try {
-    let received = resumes ? from : 0;
-    progress(received);
     for await (const chunk of response.body as ReadableStream<Uint8Array>) {
+      if (handle === undefined) {
+        handle = await open(file, resumes ? 'a' : 'w');
+        // Not a repeat of the one below: a start over is measured from this zero.
+        progress(received);
+      }
       await handle.appendFile(chunk);
       received += chunk.length;
       progress(received);
     }
   } finally {
-    await handle.close();
+    await handle?.close();
   }
 }
 

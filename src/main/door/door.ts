@@ -1,6 +1,6 @@
-import { chmodSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
-import { homedir } from 'node:os';
+import { homedir, userInfo } from 'node:os';
 import path from 'node:path';
 import { failureText } from '../../shared/errors/failure';
 import { posixQuoted } from '../../shared/panes/shell';
@@ -14,17 +14,19 @@ import { isInside } from '../panes/shell-directory';
 import { outsideEveryAgent } from '../sandbox/outside-programs';
 import { realRequest } from '../sandbox/real-request';
 import { heldSwitches, workingFolder, type SandboxRequest } from '../sandbox/sandbox-request';
-import { agentVariables } from '../sandbox/sandbox-rules';
+import { agentVariables, sandboxRules } from '../sandbox/sandbox-rules';
 import { putBack, type Expected, type Files } from './closed-files';
 import { updateClosed } from './closed-update';
-import { factsIn, PUSHING_OFF, REMOTE_HELPER, socketIn, type DoorFacts, type DoorReply, type DoorRequest } from './door-protocol';
+import { factsIn, OTHER_SSH, PUSHING_OFF, socketIn, type DoorFacts, type DoorReply, type DoorRequest } from './door-protocol';
 import { mayMergeFor } from './forge-command';
 import { frame, frames } from './frames';
 import { runGh } from './gh-outside';
-import { BEFORE_WITH_VALUE, REACHES_REMOTE, WRITES_FILES } from './git-words';
+import { BEFORE_WITH_VALUE, PUSH, WRITES_FILES } from './git-words';
 import { runGlab } from './glab-outside';
 import { outsideRepository, type OutsideRepository } from './outside-repository';
 import { personAsked, type AgentPorts, type Asked } from './person-asked';
+import { pushesToFor } from './pushed-refs';
+import { reachOf } from './reach';
 import { answerOf, listen, type Caller } from './run-outside';
 import { branchOf } from './real-git';
 import { overHttp, overSsh } from './transport';
@@ -75,13 +77,21 @@ export function removeDoorsLeftBehind(own: string): void {
   }
 }
 
-// Which git commands go to the helper: the ones that reach a remote or change the working folder's files. Any
-// other, and any in a folder that is not the agent's, is the real git at once: a test suite runs thousands.
-const helpedIn = ({ closed }: DoorFacts): string => [...REACHES_REMOTE, ...(closed.length === 0 ? [] : WRITES_FILES)].join('|');
+// Which git commands go to the helper: a push, and the ones that change the working folder's files. Any other,
+// and any in a folder that is not the agent's, is the real git at once: a test suite runs thousands.
+const helpedIn = ({ closed }: DoorFacts): string => [PUSH, ...(closed.length === 0 ? [] : WRITES_FILES)].join('|');
 const CHANGE_PLACE = ['-C', '--git-dir', '--work-tree'];
 const TAKES_VALUE = BEFORE_WITH_VALUE.filter((option) => !CHANGE_PLACE.includes(option)).join('|');
 
-const gitHelper = (run: string, facts: DoorFacts): string => `#!/bin/sh
+const SSH_HELPER = 'git-ssh';
+const GIT_PROGRAMS = 'git-programs';
+
+// Its first lines put the helpers in the place of what git starts for a connection, for this git and every one it
+// starts: the environment reaches the one inside `git submodule`, and a git setting would stay in a new clone.
+const gitHelper = (run: string, folder: string, facts: DoorFacts): string => `#!/bin/sh
+ssh_helper=${posixQuoted(posixQuoted(path.join(folder, SSH_HELPER)))}
+[ "$GIT_SSH_COMMAND" = "$ssh_helper" ] || export ${OTHER_SSH}="$GIT_SSH_COMMAND"
+export GIT_SSH_COMMAND="$ssh_helper" GIT_SSH_VARIANT=ssh GIT_EXEC_PATH=${posixQuoted(path.join(folder, GIT_PROGRAMS))}
 takes_value=
 may_be_here=
 for word do
@@ -104,11 +114,16 @@ exec ${posixQuoted(facts.git)} "$@"
 function writeHelpers(folder: string, helperFile: string, facts: DoorFacts): void {
   // The runner's own node, by where it really is: a version manager's link can be in a hidden folder.
   const run = [realPath(process.execPath), helperFile, folder].map(posixQuoted).join(' ');
+  // Git looks for its own programs in one folder, so this one has all of them, with ours for http.
+  mkdirSync(path.join(folder, GIT_PROGRAMS));
+  const http = ['git-remote-http', 'git-remote-https'];
+  for (const name of readdirSync(facts.gitPrograms)) if (!http.includes(name)) symlinkSync(path.join(facts.gitPrograms, name), path.join(folder, GIT_PROGRAMS, name));
   const programs = {
-    git: gitHelper(run, facts),
+    git: gitHelper(run, folder, facts),
     gh: `#!/bin/sh\nexec ${run} gh "$@"\n`,
     glab: `#!/bin/sh\nexec ${run} glab "$@"\n`,
-    [`git-remote-${REMOTE_HELPER}`]: `#!/bin/sh\nexec ${run} remote "$@"\n`,
+    [SSH_HELPER]: `#!/bin/sh\nexec ${run} ssh "$@"\n`,
+    ...Object.fromEntries(http.map((name) => [path.join(GIT_PROGRAMS, name), `#!/bin/sh\nexec ${run} http "$@"\n`])),
   };
   for (const [name, text] of Object.entries(programs)) {
     writeFileSync(path.join(folder, name), text);
@@ -123,8 +138,12 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
   const switches = heldSwitches(sandbox);
   // One that is refused does not start either, and says why.
   const real = realRequest(sandbox, homedir());
-  const git = programOnPath(environment.PATH ?? '', 'git');
-  if (sandbox.gitFolder === null || git === undefined || 'refused' in real) return null;
+  if (sandbox.gitFolder === null || 'refused' in real) return null;
+  // What runs outside is looked up where no agent of any project can put a program. The agent gets that git too, as
+  // it is asked here where its own programs are.
+  const { searchPath, find } = outsideEveryAgent(real.request, environment.PATH ?? '');
+  const git = find('git');
+  if (git === undefined) return null;
   const folder = realPlace(workingFolder(sandbox));
   const gitFolder = realPlace(sandbox.gitFolder);
   const closed = switches.agentSettings || sandbox.readOnly ? [] : recipe.projectSettings.map((one) => path.normalize(one.path));
@@ -132,18 +151,18 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
   doors += 1;
   const door = path.join(own, `door-${process.pid}-${doors}`);
   mkdirSync(door, { recursive: true, mode: 0o700 });
-  writeHelpers(door, helperFile, { git: realPath(git), gh: programOnPath(environment.PATH ?? '', 'gh') ?? null, glab: programOnPath(environment.PATH ?? '', 'glab') ?? null, folder, gitFolder, pushing, isGitOpen: switches.gitSettings, closed });
-
-  // What runs outside is looked up where no agent of any project can put a program.
-  const { searchPath, find } = outsideEveryAgent(real.request, environment.PATH ?? '');
   // The person's own, less the settings of git that are about one repository.
   const outside: Record<string, string> = {
     ...Object.fromEntries(Object.entries(environment).filter(([name]) => !name.startsWith('GIT_') || /^GIT_(SSH|ASKPASS|SSL|PROXY|HTTP)/.test(name))),
     PATH: searchPath, GIT_TERMINAL_PROMPT: '0',
   };
+  const gitPrograms = (await answerOf(git, ['--exec-path'], { cwd: door, environment: outside })).trimEnd();
+  writeHelpers(door, helperFile, { git: realPath(git), gh: programOnPath(environment.PATH ?? '', 'gh') ?? null, glab: programOnPath(environment.PATH ?? '', 'glab') ?? null, folder, gitFolder, gitPrograms, pushing, isGitOpen: switches.gitSettings, closed });
 
-  const mayMerge = await mayMergeFor(sandbox.role, switches.workerMerging, () =>
-    answerOf('git', [...SAFE_GIT, 'symbolic-ref', '-q', 'HEAD'], { cwd: folder, environment: outside }).then(branchOf, () => null));
+  // Asked before the agent runs: the branch it is on later is only its word.
+  const startBranch = sandbox.role !== 'worker' ? null : await answerOf('git', [...SAFE_GIT, 'symbolic-ref', '-q', 'HEAD'], { cwd: folder, environment: outside }).then(branchOf, () => null);
+  const mayMerge = mayMergeFor(sandbox.role, switches.workerMerging, startBranch);
+  const pushesTo = pushesToFor(sandbox.role, pushing, startBranch);
 
   const attached = Promise.withResolvers<Parameters<Door['attach']>[0]>();
   const person = personAsked({
@@ -163,8 +182,9 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
     held = new Map(expected.filter(({ name, found }) => found !== null && replaced.some((one) => isInside(name, one))).map(({ name, found }) => [name, found]));
   }
 
-  async function withRepository(use: (repository: OutsideRepository) => Promise<DoorReply>): Promise<DoorReply> {
-    const repository = await outsideRepository({ folder, gitFolder, isGitOpen: switches.gitSettings, environment: outside, own });
+  const { hidden } = sandboxRules(real.request, { home: homedir(), userId: userInfo().uid, git: null });
+  async function withRepository(use: (repository: OutsideRepository) => Promise<DoorReply>, objectsOf?: string): Promise<DoorReply> {
+    const repository = await outsideRepository({ folder, gitFolder, objectsOf, hidden, isGitOpen: switches.gitSettings, environment: outside, own });
     try {
       return await use(repository);
     } finally {
@@ -179,8 +199,17 @@ export async function openDoor(sandbox: SandboxRequest, { own, helperFile, runti
   async function answer(request: DoorRequest, caller: Caller): Promise<DoorReply> {
     if (request.type !== 'ssh' && request.type !== 'http') listen(caller);
     switch (request.type) {
-      case 'ssh': return withRepository((repository) => overSsh(request, repository, { pushing }, caller));
-      case 'http': return withRepository((repository) => overHttp(request, repository, { pushing }, caller));
+      case 'place': return withRepository(async (repository) => {
+        const { mayRead, mayPush } = await reachOf(request.at, repository);
+        return { code: mayRead || mayPush ? 0 : 1 };
+      });
+      case 'ssh': return withRepository((repository) => overSsh(request, repository, { pushesTo }, caller));
+      case 'http': {
+        // Only the agent's word: any other folder could be one it cannot see.
+        const from = typeof request.gitFolder === 'string' ? realPlace(request.gitFolder) : null;
+        const objectsOf = from !== null && [folder, gitFolder].some((one) => isInside(from, one)) ? from : undefined;
+        return withRepository((repository) => overHttp(request, repository, { pushesTo, hasObjects: objectsOf !== undefined }, caller), objectsOf);
+      }
       case 'gh':
       case 'glab': {
         const { type } = request;

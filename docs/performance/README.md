@@ -130,7 +130,7 @@ read-only task that starts three workers, then take each picture with DevTools
 
 ### A pull request's screenshots
 
-    node scripts/performance/screenshot.mjs shots/board.png Ctrl+B [--theme default|mocha|both] [--settle 10] [--push <name>]
+    node scripts/performance/screenshot.mjs shots/board.png Ctrl+B [--theme default|mocha|both] [--look today|v3] [--settle 10] [--push <name>]
     node scripts/performance/screenshot.mjs shots/task.png --type "run the tests" Enter --wait 20 --width 900
 
 After a `pnpm run package` build, it runs `stage-screenshots.sh` through
@@ -141,7 +141,8 @@ seconds (10), then runs the steps in the order given: a key is pressed as `keys(
 `--type <text>` inserts the text into what has focus as `run()` does, without Enter, and
 `--wait <seconds>` waits, so a shot can catch the demo's main mid-answer. `--width <px>` lays the
 page out that wide (DevTools' device metrics; weston's window stays 1920x1080, its height kept)
-before the first step. Then it shoots the window. Both themes (the default) write
+before the first step, and `--look v3` turns `appearance.v3` on in the demo's settings before it, so
+`default` is then Near Black. Then it shoots the window. Both themes (the default) write
 `shots/default-board.png`, then put Catppuccin Mocha in the demo's settings file, which the app
 watches, wait for the window to take it, and write `shots/mocha-board.png` from the same window; one
 theme writes the file named. It then kills the demo, stops only a weston it started, and deletes the
