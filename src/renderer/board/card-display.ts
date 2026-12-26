@@ -15,10 +15,11 @@ export const DISPLAY_WORDS: Record<DisplayField, string> = {
   assignee: 'Worked by', age: 'Age', comments: 'Comment count', subtasks: 'Subtasks',
 };
 
-// The glyph a field has in the menu and on the card. A priority is drawn as its stripe, so it has none here.
+// The glyph a field has in the menu and on the card. A card draws a priority as its stripe, so it has
+// none here, and subtasks as a bar with no glyph, so theirs is only ever in the menu.
 export const DISPLAY_GLYPHS = {
   milestone: 'milestone', branch: 'branch', pullRequest: 'pullRequest', assignee: 'assignee', age: 'calendar',
-  comments: 'comments', subtasks: 'parent',
+  comments: 'comments', subtasks: 'subtasks',
 } as const satisfies Record<Exclude<DisplayField, 'priority'>, IconName>;
 
 // What a card drew before there was a choice, so a board nobody has set looks as it did.
