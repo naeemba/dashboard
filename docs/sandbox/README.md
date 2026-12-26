@@ -249,7 +249,8 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
 - A look takes about 11 ms in this repository, and noting what is there before the first agent 0.1
   s. With 10,000 files and folders in the person's own settings folders a look takes
   about 0.1 s more. The folders below the project's take 5 ms in this repository, 0.3 s where
-  there are 20,000, and 1.3 s with 20,000 links in them, in which other agents go on.
+  there are 20,000, 1.3 s with 20,000 links in them, and 3 s with 20,000 settings, in which other
+  agents go on.
 
 - The last look comes after [the door](#the-door) has put back the closed files the agent changed
   since an update. The look at the end of the turn is left to it when the agent is stopped then. So
