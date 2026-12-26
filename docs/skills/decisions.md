@@ -72,11 +72,12 @@ The folder serves every session on the machine, so the file stays while the feat
 project. A session in a project it is off for is started with `skillOverrides` setting that skill to
 `off`; one started outside the app reads it still.
 
-## skills-decision-6: Nothing is written to `~/.claude` before Claude has made it
+## skills-decision-6: Nothing is written to `~/.claude` on a machine without Claude
 
 2026-12-26. With no Claude on the machine every launch made `~/.claude`, with five skills, the board
 guard and a `settings.json` that runs it. The app has to work without Claude and leave no trace of
-it, so skills and guard wait for that folder, which Claude makes as it runs or signs in.
+it, so skills and guard wait for a folder of Claude's, which Claude makes as it runs or signs in, or
+for a session of it to start.
 
 A look for a `claude` program was turned down: the app brings its own, and one installed but never
 run reads no skill yet. Who installs Claude and picks it on the welcome screen or in the settings'

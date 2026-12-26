@@ -316,8 +316,8 @@ mode, a linked `settings.json` stays a link and the entry lands in the file it p
 that is not JSON, or whose hooks are not the shape Claude Code reads, is refused with one warning in
 the log and left alone. `$HOME` rather than an absolute path, so a settings file shared between
 machines through a dotfiles repo needs one entry, not one per machine. What it costs: removing the
-entry by hand is undone at the next launch; keep it out by keeping the app from launching, or delete
-the hook's command file, which turns the entry into a non-blocking error.
+entry by hand is undone at the next launch or Claude session; keep it out by keeping the app from
+launching, or delete the hook's command file, which turns the entry into a non-blocking error.
 
 **What an agent has to know is in the instructions the app gives it.**
 `BOARD_INSTRUCTIONS` in `dispatch.ts` is appended to the system prompt of main
