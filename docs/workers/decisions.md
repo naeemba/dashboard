@@ -848,7 +848,9 @@ session-minutes, one pull request sitting with green CI.
   and a reset that came second would retry for ever. The cost: a resumed turn that works 20
   minutes and then fails counts as a try, and its main hears sooner.
 - **A prompt in between calls the wait off**: a worker's prompt or tool hook, or main beginning a
-  turn, means somebody else resumed it. A stop of main's session you asked for calls it off too:
+  turn, means somebody else resumed it. So does a worker's Stop, which a failed turn does not run:
+  after a restart it can be all that is still to be heard of the turn that followed
+  (workers-decision-27). A stop of main's session you asked for calls it off too:
   the `continue` would land in the next conversation. An end nobody asked for keeps it, and it
   starts the same conversation again.
 - **A main's worker on main's turn is sent it as `pane send` would**, typed into a terminal or
@@ -1273,7 +1275,8 @@ knows of each Claude's turn once its pane is open (`turns-back.ts`):
   heard at the first replayed turn end that finds the pane at work: heard before, the turn's own
   replayed hooks would call off its `continue`. A turn end that finds it stopped is another turn's,
   so the failure is kept, and one of those hooks that comes after it was heard has it heard again at
-  the next end. It is let go of at the first live prompt, or when the pane is forgotten.
+  the next end. Heard inside a later turn that then finished or paused, its `continue` is called off
+  by that turn's Stop. It is let go of at the first live prompt, or when the pane is forgotten.
 - **A session that ended with the app** is done: its turn, and what it left running, are over. Its
   main is not told that a turn was cut off.
 

@@ -176,6 +176,18 @@ describe('a worker brought back by a restart', () => {
     expect(await older.list()).toBe('done');
   });
 
+  // The failed turn's end is heard after the last `running` hook of the turn that followed it.
+  it.each([['finished', 0, 'done'], ['paused', 1, 'paused, waiting on 1 background task']])('is sent no `continue` when the replay splits inside a later turn that %s', async (_how, background, listed) => {
+    const { answer, list, typed } = await restarted([PROMPT], 'over', FAILED);
+    answer.notify('2:1', 'running');
+    answer.notify('2:1', 'running');
+    answer.turnOver('2:1');
+    answer.notify('2:1', 'done', { background, scheduled: 0 });
+    answer.turnOver('2:1');
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect([await list(), typed]).toEqual([listed, []]);
+  });
+
   it('is sent `continue` at once for a usage limit that reset while the app was away', async () => {
     vi.setSystemTime(Date.UTC(2026, 11, 15, 16, 30));
     const line = "You've hit your 5-hour limit · resets 4:40pm (Asia/Tehran)";

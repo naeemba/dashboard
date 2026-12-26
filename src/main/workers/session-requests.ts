@@ -550,8 +550,10 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (closed) return closed;
     stalls.sign(id, told);
     if (told.transcript !== undefined) transcripts.set(id, told.transcript);
+    // A stop too: a failed turn's end can be heard once the next turn's last `running` hook was
+    // (turns-back.ts). Not a question, which an agent of the runner's can still ask of a turn being stopped.
+    if (state !== 'blocked') failures.working(id);
     if (state === 'running') {
-      failures.working(id);
       limits.working(id);
       back.working(id, told.promptSource);
     }
