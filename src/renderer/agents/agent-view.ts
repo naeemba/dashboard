@@ -25,7 +25,7 @@ import type { ChatView, ChatViewOptions } from '../chat/chat-view';
 import { FOOT_EFFORT, footSetting } from '../chat/foot-choices';
 import { activityLine } from './agent-activity';
 import { createAgentAsk } from './agent-ask-view';
-import { agentMenu, continueQuestion, menuItems, namedItem, type MenuChat, type MenuItem } from './agent-menu';
+import { agentMenu, continueQuestion, menuItems, modelNamed, namedItem, type MenuChat, type MenuItem } from './agent-menu';
 import { agentLacks, agentMeters, choiceRows, currentChoice, imageRefusal, namedChoice, nextChoice, ownCommands } from './agent-offers';
 import { callAsked, digitAnswer, questionLines, questionTitle, takesDigit } from './agent-questions';
 import { agentReader } from './agent-reader';
@@ -247,15 +247,18 @@ export function createAgentView(options: ChatViewOptions): ChatView {
 
   // The models of the pane's agent and of every other, in a sheet or straight to the one named.
   function pickModel(name: string): void {
-    const option = settingOf(shown.options, 'model');
-    const chat: MenuChat = { agent: reader.agent(), models: option };
+    const chatNow = (): MenuChat => ({ agent: reader.agent(), models: settingOf(shown.options, 'model') });
+    const chat = chatNow();
+    const option = chat.models;
     if (name) {
       const own = option && namedItem(menuItems([], chat), name);
       if (own) return picked(own, true);
       bridge.agentList().then((agents) => {
-        const item = namedItem(menuItems(agents, chat), name);
-        if (item) picked(item, option !== undefined);
-        else options.onNotice(`No agent here has a model named ${name}. /model lists the ones there are.`);
+        // The chat's own agent can have come up meanwhile.
+        const now = chatNow();
+        const found = modelNamed(agents, now, name, reader.isOpening());
+        if (typeof found === 'string') options.onNotice(found);
+        else picked(found, now.models !== undefined);
       }, notListed);
       return;
     }

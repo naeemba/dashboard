@@ -54,6 +54,17 @@ export function namedItem(items: readonly MenuItem[], name: string): MenuItem | 
   return items.find((item) => [item.name, item.model ?? item.agent].some((each) => each.toLowerCase() === wanted));
 }
 
+// The same over every agent, or what is said when it finds none: that no agent has it is known only once each
+// has said which models it has. `isOpening` is of the chat's own.
+export function modelNamed(agents: readonly WelcomeAgent[], chat: MenuChat, name: string, isOpening: boolean): MenuItem | string {
+  const item = namedItem(menuItems(agents, chat), name);
+  if (item !== undefined) return item;
+  const isLooking = agents.some(({ id, state }) => state === 'looking' && (id !== chat.agent || chat.models === undefined));
+  return isOpening || isLooking
+    ? `Not every agent here has said yet which models it has. Try /model ${name} again in a moment.`
+    : `No agent here has a model named ${name}. /model lists the ones there are.`;
+}
+
 // The menu as a sheet, whose agents come in while it is open, and what was picked in it. `read` asks for them.
 export function agentMenu({ read, chat, on, failed }: { read(): Promise<readonly WelcomeAgent[]>; chat: MenuChat; on: AgentPick | null; failed(error: unknown): void }): {
   sheet: Parameters<typeof searchOverlay<string>>[0]; item(choice: string | undefined): MenuItem | undefined;

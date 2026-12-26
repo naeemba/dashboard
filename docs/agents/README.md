@@ -310,7 +310,8 @@ screen](../welcome/README.md)'s list, each model with who gets your code. With o
 there are no groups, and the menu is the list of its models. An agent that is signed out or
 cannot start has one row with the reason, and one that is not installed has none. An account at
 its limit shows only once a chat starts there. The model
-key goes through the chat's own models only.
+key goes through the chat's own models only. `/model` with a name no agent has says so only
+once every agent has answered, and before that to try again in a moment.
 
 - **Another model of the chat's agent** is taken in the chat.
 - **A chat nothing was said in yet** starts again in its pane on the agent you pick. Main

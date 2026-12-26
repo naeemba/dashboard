@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChoiceOption } from '../../shared/agents/agent-record';
 import type { WelcomeAgent } from '../../shared/welcome/welcome';
-import { agentMenu, continueQuestion, menuItems, menuRows, namedItem } from './agent-menu';
+import { agentMenu, continueQuestion, menuItems, menuRows, modelNamed, namedItem } from './agent-menu';
 
 const agent = (id: string, more: Partial<WelcomeAgent> = {}): WelcomeAgent => ({
   id, name: id.toUpperCase(), state: 'ready', isSignedIn: false, isUntried: false, reason: null, signIn: `${id} login`, signInNote: null, install: `install ${id}`, installNote: null, needsModel: false, models: [], ...more,
@@ -43,6 +43,16 @@ describe('the menu of models', () => {
     expect(only({ needsModel: true })?.why).toContain('no model to choose from');
     expect(only({})).toMatchObject({ model: null, detail: 'On its own model' });
     expect(only({})?.why).toBeUndefined();
+  });
+
+  it('says that no agent has a model only once each has said which it has', () => {
+    const looking = agent('two', { state: 'looking' });
+    expect(modelNamed([ONE, looking], CHAT, 'host/big', false)).toContain('Try /model host/big again');
+    expect(modelNamed([ONE, TWO], CHAT, 'host/big', false)).toMatchObject({ agent: 'two', model: 'host/big' });
+    expect(modelNamed([ONE, TWO], CHAT, 'gone', false)).toContain('No agent here');
+    // The chat's own: still starting, and up before the list has asked it.
+    expect(modelNamed([ONE, TWO], { agent: null, models: undefined }, 'gone', true)).toContain('again in a moment');
+    expect(modelNamed([agent('one', { state: 'looking' }), TWO], CHAT, 'gone', false)).toContain('No agent here');
   });
 
   it('asks before a chat goes on with another agent, saying where the code goes', () => {
