@@ -93,4 +93,7 @@ export const LAYOUT_STEPS: readonly string[] = [
   // word every agent of the project ever said. The words are agentStore's `prompts` query's.
   `CREATE INDEX agent_prompts ON agent_events (session, number)
     WHERE event ->> '$.record.kind' = 'message' AND event ->> '$.record.who' = 'person';`,
+  // Whether an agent in the sandbox wrote the message, which only another one there is given
+  // (messages-decision-8).
+  'ALTER TABLE messages ADD COLUMN from_sandbox INTEGER NOT NULL DEFAULT 0;',
 ];

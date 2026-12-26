@@ -29,6 +29,8 @@ export type AppMailPorts = {
   // Its workers' places: main is not among them.
   openPanes(slot: number): readonly number[];
   agentIn(pane: string): boolean;
+  // Whether the agent in the pane is one of the runner's, a page's main included.
+  isRunners(pane: string): boolean;
   // Whether the pane's agent is a Claude screen.
   screenIn(pane: string): boolean;
   // A Claude session's prompt, by its slot or screen key, and where that one gets its messages.
@@ -57,8 +59,8 @@ export function appMail(ports: AppMailPorts) {
   function reach(to: Address): Hand | null {
     const slot = slotOf(to.project);
     if (slot === -1) return null;
-    if (to.place === MAIN_INDEX) return ports.hand(slot);
     const pane = terminalId(slot, to.place);
+    if (to.place === MAIN_INDEX) return ports.isRunners(pane) ? words(pane) : ports.hand(slot);
     if (ports.screenIn(pane)) return ports.hand(screenKey(pane));
     return ports.agentIn(pane) ? words(pane) : null;
   }
@@ -75,8 +77,12 @@ export function appMail(ports: AppMailPorts) {
     return 'queued';
   };
 
-  const mail = mailbox({ store, reach });
   const nameOf = ({ project, place }: Address) => sessionNameAt(project, place);
+  const mail = mailbox({
+    store, reach,
+    isInSandbox: ({ project, place }) => ports.isRunners(terminalId(slotOf(project), place)),
+    dropped: (to) => { ports.tellPerson(`Not given to ${nameOf(to)}: what an agent in the sandbox wrote to it, as it is no longer an agent in the sandbox itself.`); },
+  });
   const talk = exchanges({ store, nameOf, tellPerson: ports.tellPerson });
 
   // What the app says to a session. One that wakes nobody is not kept for a project that is closed, where

@@ -52,6 +52,8 @@ export type SessionPorts = {
   askerOf(id: string): AskingAgent | undefined;
   // pane.open: a fresh worker, a shell in the project, at the lowest number going.
   open(slot: number): Promise<{ index: number } | Refused>;
+  // The agent of the runner's the rules name for the project's workers, null for the platform's default.
+  workerAgent(projectPath: string): string | null;
   // pane.dispatch, for a card's or a throwaway's worker as main sets it up. `dispatcherPath` is the page
   // whose main the worker reports to, saved so a restart starts that main.
   startWorker(id: string, start: WorkerStart): Promise<{ output: string } | Refused>;

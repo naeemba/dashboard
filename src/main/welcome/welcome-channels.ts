@@ -25,7 +25,7 @@ const TRY_AGAIN_MS = 30_000;
 
 // The welcome screen's door to main (docs/welcome): what it reads and what it sets. The Agent row of the
 // settings and the menu of agents come through it too.
-export function registerWelcome(table: Channels, { isDue, settingsFile, home, searchPath, ask, machineRefusal, openProjects, chooseFolder }: {
+export function registerWelcome(table: Channels, { isDue, settingsFile, home, searchPath, ask, machineRefusal, openProjects, chooseFolder, profileWritten }: {
   // It opens by itself at this launch.
   isDue: boolean;
   settingsFile: string;
@@ -37,6 +37,8 @@ export function registerWelcome(table: Channels, { isDue, settingsFile, home, se
   // The paths of the projects open now.
   openProjects(): string[];
   chooseFolder(): Promise<string | null>;
+  // The rules may name another agent now.
+  profileWritten(): void;
 }): void {
   const agents = agentWatch({
     recipes: RECIPES,
@@ -99,7 +101,10 @@ export function registerWelcome(table: Channels, { isDue, settingsFile, home, se
       if (isRefused(before)) return before;
       const written = withEverydayProfile(before, change, RECIPES[0].id);
       if (written === null) return undefined;
-      return isRefused(written) ? written : writeStored(settingsFile, { ...before, ...written });
+      if (isRefused(written)) return written;
+      const refused = writeStored(settingsFile, { ...before, ...written });
+      if (refused === undefined) profileWritten();
+      return refused;
     },
   })]);
 }

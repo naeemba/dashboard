@@ -2,12 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
+import type { AgentPick } from '../../shared/agents/agent-pick';
 import type { AgentPanePush, Refused } from '../../shared/app/bridge';
 import type { Channels } from '../app/channels';
 import { cacheHome } from '../app/config-home';
 import { isRefused } from '../actions/action';
 import { agentActions } from '../actions/agent/agent-actions';
 import { startPorts, writtenChoices, type AskAgent } from '../agents/profiles/machine-choice';
+import { mainPurpose, runnerAgent } from '../agents/profiles/runner-agent';
 import { pickedChoice, startChoice } from '../agents/profiles/start-choice';
 import { RECIPES } from '../agents/recipes/recipes';
 import { runProgram } from '../app/git';
@@ -64,6 +66,8 @@ type AppAgentsPorts = {
   // An agent runs in the pane that had not taken what the app has for it.
   agentUp(id: string): void;
   push(channel: string, id: string, push: AgentPanePush): void;
+  // The person's new conversation in a pane (page-mains.ts).
+  startAgain(id: string): Refused | null;
   // The turns of the agents in the panes, for whoever waits on them (session-requests.ts).
   turns: Pick<AgentPanePorts, 'notify' | 'turnOver' | 'typedBefore' | 'atRest' | 'ended'>;
   // Every project the app knows, open or not.
@@ -158,14 +162,20 @@ export function appAgents(ports: AppAgentsPorts) {
     },
   });
 
+  // Who runs the main or the workers of the project in the folder, or the manager; null for the Claude screen.
+  const agentFor = (purpose: 'main' | 'manager' | 'worker', project: string): AgentPick | null =>
+    runnerAgent(purpose, writtenChoices(purpose === 'manager' ? null : project), RECIPES, process.platform);
+  const mainAgent = (slot: number, project: string): AgentPick | null => agentFor(mainPurpose(slot), project);
   const panes = agentPanes({
     kept: ports.panes, store, actions, ready: runners.ready, newId: randomUUID, changed: ports.panesChanged, agentUp: ports.agentUp, push: (id, push) => ports.push('agent-pane:push', id, push),
-    ...ports.turns,
+    mainAgent, ...ports.turns,
   });
-  registerAgentChannels(ports.table, actions, panes, (folder) => store.prompts(projectOf.folder(folder) ?? folder));
+  registerAgentChannels(ports.table, actions, { ...panes, startAgain: ports.startAgain }, (folder) => store.prompts(projectOf.folder(folder) ?? folder));
 
   return {
     panes,
+    agentFor,
+    mainAgent,
     ask: askAgent,
     machineRefusal: runners.machineRefusal,
     session: store.session,

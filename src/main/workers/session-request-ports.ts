@@ -4,7 +4,7 @@ import { cardById } from '../../shared/board/board';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { paneIsBusy, programIn } from '../../shared/panes/pane-reading';
 import { paneFromId, startName, terminalId } from '../../shared/panes/terminals';
-import { screenKey } from '../../shared/workers/screen-key';
+import { sessionKey } from '../../shared/workers/screen-key';
 import type { AgentPanes } from '../runner/agent-panes';
 import type { AskingAgent } from './asking-agent';
 import type { CardActions } from '../actions/card/card-actions';
@@ -44,6 +44,7 @@ export type SessionRequestMain = {
   readings: Pick<SlotPanes, 'slotOfProject' | 'openPanes' | 'agentIn' | 'inTurn' | 'agentAtWorkIn' | 'directoryOf' | 'paneReadingsIn'>;
   mainsWorkers: ReadonlyMap<string, string>;
   agents: Pick<AgentPanes, 'has' | 'askerOf'>;
+  workerAgent: SessionPorts['workerAgent'];
   openProject: SessionPorts['openProject'];
   pane: Pick<PaneActions, 'open' | 'dispatch' | 'close' | 'send' | 'model' | 'modelOf' | 'nameOf'>;
   worktrees: Pick<ReturnType<typeof worktreeKeeper>, 'entries' | 'takePane' | 'record'>;
@@ -78,7 +79,9 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
   function agentAt(dispatcherPath: string, asker: AskingAgent): number | undefined {
     const slot = dispatcherPath === projectIn(MANAGER_SLOT)?.path ? MANAGER_SLOT : readings.slotOfProject(dispatcherPath);
     const id = terminalId(slot, asker.place);
-    return slot !== -1 && main.agents.has(id) ? screenKey(id) : undefined;
+    if (slot === -1 || !main.agents.has(id)) return undefined;
+    // Its main is told by its slot, as a Claude main is, and what is told waits for the end of its turn.
+    return sessionKey(id);
   }
   function paneAt(id: string): { projectPath: string; index: number } | undefined {
     const { slot, index } = paneFromId(id);
@@ -98,6 +101,7 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
   return {
     agentAt,
     askerOf: main.agents.askerOf,
+    workerAgent: main.workerAgent,
     agentHearing(id) {
       const [asker, dispatcherPath] = [main.agents.askerOf(id), main.mainsWorkers.get(id)];
       return asker === undefined || dispatcherPath === undefined ? undefined : agentAt(dispatcherPath, asker);

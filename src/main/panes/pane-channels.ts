@@ -110,9 +110,9 @@ export function panePrompt(ports: {
   };
 }
 
-// The watchdog's interrupt of a session (watchdog.ts), as you would stop it: a page's main and a Claude
-// screen through their session, by the slot or screen key it runs under, an agent of the runner's by its
-// cancel, any other pane by Escape typed into its shell.
+// The watchdog's interrupt of a session (watchdog.ts), as you would stop it: an agent of the runner's by its
+// cancel, a page's Claude main and a Claude screen through their session, by the slot or screen key it runs
+// under, any other pane by Escape typed into its shell.
 export type PaneInterruptPorts = {
   shell(id: string): { write(data: string): void } | undefined;
   isScreen(id: string): boolean;
@@ -124,8 +124,9 @@ export type PaneInterruptPorts = {
 export function paneInterrupt(ports: PaneInterruptPorts) {
   return (id: string): void => {
     const { slot, index } = paneFromId(id);
+    if (ports.cancelAgent(id)) return;
     if (index === MAIN_INDEX) ports.interrupt(slot);
     else if (ports.isScreen(id)) ports.interrupt(screenKey(id));
-    else if (!ports.cancelAgent(id)) ports.shell(id)?.write('\x1b');
+    else ports.shell(id)?.write('\x1b');
   };
 }

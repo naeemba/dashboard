@@ -110,6 +110,8 @@ import { worktreeRecordAtLaunch } from './ship/worktree-record-at-launch';
 import { slotPanes } from './panes/slot-panes';
 import { sessionRequestPorts } from './workers/session-request-ports';
 import { appAgents } from './runner/app-agents';
+import { mainTurns } from './runner/main-turns';
+import { pageMains } from './runner/page-mains';
 import { appAgentDoor } from './line/app-agent-door';
 import { isNewUser, withFirstTheme } from './welcome/new-user';
 import { registerWelcome } from './welcome/welcome-channels';
@@ -275,7 +277,7 @@ export function startCore(ports: CorePorts) {
   const mail = appMail({
     database: records, failed: messageFailed, now, slotOfProject: (projectPath) => slotOfProject(projectPath), projectPath: (slot) => projectIn(slot)?.path,
     openSlots: () => [MANAGER_SLOT, ...projects.keys()], openPanes: (slot) => openPanes(slot), agentIn: (id) => agentIn(id), screenIn: (id) => workerScreens.has(id),
-    hand: (key) => chats.hand(key), address: (key) => chats.address(key) ?? agents.panes.addressOf(key), tellAgent: (id, text) => agents.panes.tell(id, text), type: (id, text) => typeIntoPane((data) => shells.get(id)?.write(data), text), prompt: (id, text, from) => promptPane(id, text, from), gaveWork: (id, slot) => workerAnswers.gaveWork(id, slot),
+    hand: (key) => chats.hand(key), address: (key) => chats.address(key) ?? mains.address(key) ?? agents.panes.addressOf(key), isRunners: (id) => agents.panes.has(id), tellAgent: (id, text) => agents.panes.tell(id, text), type: (id, text) => typeIntoPane((data) => shells.get(id)?.write(data), text), prompt: (id, text, from) => promptPane(id, text, from), gaveWork: (id, slot) => workerAnswers.gaveWork(id, slot),
     tellPerson: (text) => { appWarning(text); sendToRenderer('status:notice', 'messages', text, true); },
   });
   const tellBuildChange = buildChangeTeller(userData, version, mail.tell);
@@ -408,9 +410,10 @@ export function startCore(ports: CorePorts) {
   function spawnProject(project: Project, projectIndex: number): void {
     if (project.missing) return;
     const first = mainResume(claudeSessions.takeResume(project.path, MAIN_INDEX, terminalId(projectIndex, MAIN_INDEX)), project.path, realPath);
-    // Main is the Claude screen in the terminals view's left column, run through the Agent SDK, not a pane.
+    // Main is the Claude screen in the terminals view's left column, run through the Agent SDK, not a pane, or
+    // an agent of the runner's when the rules name one (page-mains.ts).
     // It starts when first shown, unless a worker it dispatched comes back, here or on another page (chat-start.ts).
-    tellBuildChange(projectIndex, project.path, chats.open(projectIndex, first.session));
+    tellBuildChange(projectIndex, project.path, mains.open(projectIndex, first.session));
     restorePanes(projectIndex, project.path, first.worker ?? null);
     terminalCommands.set(terminalId(projectIndex, EDITOR_INDEX), { args: 'editor', directory: project.path });
     startMainsWaitedOn();
@@ -480,7 +483,7 @@ export function startCore(ports: CorePorts) {
     logStore.log({ level: 'info', kind: 'project', project: closing.path, message: 'closed' });
     boards.forget(closing.path);
     void browser.reset.call({ projectPath: closing.path });
-    chats.stop(slot);
+    mains.close(slot);
     leases.releaseProject(closing.path);
     mail.projectClosed(closing.path);
     for (const id of [...terminalCommands.keys()]) if (paneFromId(id).slot === slot) dropPane(id);
@@ -552,10 +555,10 @@ export function startCore(ports: CorePorts) {
     projects: () => [...openProjectPaths(), ...readRecentPaths(recentsFile)],
     searchPath: async () => (await shellPathRead()).path, scoped: scopes.whenReady, warn: appWarning,
     say: hold, table, panes: kept.value('agent-panes'), line: kept.value('agent-line'), asked: (from, request) => panesReady.then(() => askedByAgent(from, request)), panesChanged: () => panesChanged(), agentUp: mail.agentUp, push: sendToRenderer,
-    turns: { notify: (id, state, waiting, told) => { workerAnswers.notify(id, state, waiting, told); }, turnOver: (id) => workerAnswers.turnOver(id), typedBefore: (id, isTyped) => workerAnswers.typedBefore(id, isTyped), atRest: (id, waiting, lastMessage, isNew) => workerAnswers.atRest(id, waiting, lastMessage, isNew), ended: (id, why) => { workerAnswers.ended(id, why); } },
+    startAgain: (id) => mains.startAgain(id), turns: mainTurns(() => workerAnswers, mail.personSpoke),
   });
   registerWelcome(table, {
-    isDue: isNew, settingsFile, home, searchPath: async () => (await shellPathRead()).path, ask: agents.ask, machineRefusal: agents.machineRefusal, openProjects: openProjectPaths, chooseFolder: ports.chooseFolder,
+    isDue: isNew, settingsFile, home, searchPath: async () => (await shellPathRead()).path, ask: agents.ask, machineRefusal: agents.machineRefusal, openProjects: openProjectPaths, chooseFolder: ports.chooseFolder, profileWritten: () => mains.follow(),
   });
   // Every change to a pane, from every door: every agent a pane starts, of every kind (workers-decision-8),
   // a pane opened, closed, typed into, and each one back after a restart.
@@ -580,7 +583,7 @@ export function startCore(ports: CorePorts) {
   });
   const chats = registerChatSessions(table, {
     send: (slot, event) => { sendToRenderer('chat:receive', slot, event); workerScreens.observe(slot, event); },
-    projectPath: (slot) => workerScreens.directoryOf(slot) ?? agents.panes.directoryOf(slot) ?? projectIn(slot)?.path, worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData, saved: { conversations: kept.rows('main-conversations'), contexts: kept.rows('main-contexts') }, mail, personSpoke: mail.personSpoke, workerOff: workerOffNow, scoped: scopes.whenReady,
+    projectPath: (slot) => workerScreens.directoryOf(slot) ?? agents.panes.directoryOf(slot) ?? projectIn(slot)?.path, isRunners: (slot) => agents.panes.has(terminalId(slot, MAIN_INDEX)), worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData, saved: { conversations: kept.rows('main-conversations'), contexts: kept.rows('main-contexts') }, mail, personSpoke: mail.personSpoke, workerAgent: (projectPath) => agents.agentFor('worker', projectPath)?.agent ?? null, workerOff: workerOffNow, scoped: scopes.whenReady,
     conversation: sessionIndex.mainIs, remembered: sessionIndex.mainRemembers, runningInPane: sessionIndex.inPane,
     // Called only once a session runs, by which time the session command's answers are set up below.
     heard: (slot, sender) => { workerAnswers.heard(slot, sender); followPullRequests(slot); },
@@ -590,6 +593,7 @@ export function startCore(ports: CorePorts) {
     // Called only once a notice is told, by which time the session actions are set up below.
     delivering: (slot) => { void session.compact.call({ slot, when: 'before-delivering' }); },
   });
+  const mains = pageMains({ project: projectIn, openSlots: () => [MANAGER_SLOT, ...projects.keys()], mainAgent: agents.mainAgent, panes: agents.panes, chats, deliver: mail.deliver });
   // One jobs:change per burst of saves: a job ending saves two or three times.
   let jobsChangeDue = false;
   // The machine-wide job queue (docs/jobs): every heavy run an agent of the app's would make, run here a
@@ -617,7 +621,7 @@ export function startCore(ports: CorePorts) {
   }));
   // Every change to a session, from every door (session-actions.ts).
   const session = sessionActions({
-    chat: chats.actionPorts, sessions: sessionIndex, projectAt: projectIn, dispatchers: () => mainsWorkers.values(), owed: mail.owed,
+    chat: mains.actionPorts, sessions: sessionIndex, projectAt: projectIn, dispatchers: () => mainsWorkers.values(), owed: mail.owed,
     threshold: () => settings.main.idleCompactionTokens, now,
   });
   registerSessionChannels(table, session);
@@ -625,21 +629,8 @@ export function startCore(ports: CorePorts) {
   setInterval(() => {
     for (const slot of [MANAGER_SLOT, ...projects.keys()]) void session.compact.call({ slot, when: 'now' });
   }, 60_000).unref();
-  // The manager's main, opened at launch the way a project's is when it opens, and started the same way:
-  // shown, told something, or a worker it dispatched kept through a restart. Its folder is made first, since
-  // a session cannot start in a folder that is not there.
   const managerBack = Promise.all([panesReady, workerScreens.host.ready]);
-  try {
-    mkdirSync(MANAGER_FOLDER, { recursive: true });
-    tellBuildChange(MANAGER_SLOT, MANAGER_FOLDER, chats.open(MANAGER_SLOT));
-    // The manager has no project to open, so its kept shells are taken back once the host has answered.
-    void managerBack.then(() => {
-      restorePanes(MANAGER_SLOT, MANAGER_FOLDER, null);
-      startMainsWaitedOn();
-    });
-  } catch (error: unknown) {
-    hold(`The manager's terminals have no folder: ${failureText(error)}`);
-  }
+
   // Each card's pull request glyph, from the answers card.follow gets: a glyph that changes is a
   // board:change, so the board on screen reads it again.
   const FORGE_ANSWER_TIMEOUT_MS = 20_000;
@@ -729,7 +720,7 @@ export function startCore(ports: CorePorts) {
     boardSync,
     autoLoop: () => settings.review.autoLoop,
     autoMerge: () => settings.review.autoMerge,
-    startWork: (start) => workerAnswers.startCard(start), reviewQueued: (cardId) => workerAnswers.pool.reviewQueued(cardId),
+    startWork: (start) => workerAnswers.startCard(start), workerAgent: (projectPath) => agents.agentFor('worker', projectPath)?.agent ?? null, startAgentOnCard: (...card) => workerAnswers.startAgentOnCard(...card), reviewQueued: (cardId) => workerAnswers.pool.reviewQueued(cardId),
     log: (draft) => logStore.log(draft),
     pullRequestOf: async (projectPath, branch) => {
       const pull = await branchPullRequest(runProgram, projectPath, branch, FORGE_ANSWER_TIMEOUT_MS);
@@ -766,7 +757,7 @@ export function startCore(ports: CorePorts) {
   // (session-request-ports.ts). `dashboard project open`, `close` and `focus` come in on the same socket;
   // project-requests.ts tells them from the session command's and hands them to the project actions.
   const workerAnswers = sessionRequests(sessionRequestPorts({
-    projects, readings: slotReadings, mainsWorkers, agents: agents.panes,
+    projects, readings: slotReadings, mainsWorkers, agents: agents.panes, workerAgent: (projectPath) => agents.agentFor('worker', projectPath)?.agent ?? null,
     openProject: project.openForClaim, pane, worktrees, reviews, giveCardPane, sendToRenderer, prompt: promptPane, browser, chats, mail, worktree,
     hasKeyboard: claudeSessions.hasKeyboard, reviewQueued: (cardId): boolean => workerAnswers.pool.reviewQueued(cardId), boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(kept.value('pane-queue'), userData, () => settings, cardPool, () => sendToRenderer('workers:queue-change'), (text, stays) => sendToRenderer('status:notice', 'budget', text, stays)),
     stallMinutes: () => settings.workers.stallMinutes, jobsWaiting: jobs.waitingFor, reported: session.reported, stopsKept: kept.value('worker-stops'), userData,
@@ -830,6 +821,22 @@ export function startCore(ports: CorePorts) {
     .then(() => worktree.sweep({ projects: openProjectPaths, hold: workerAnswers.hold }).call({})));
   const launchedAgain = connectAtLaunch(process.argv, () => settings, table, hold, remote.joinedTo);
   const remoteHost = startHost(held);
+
+  // The manager's main, opened at launch the way a project's is when it opens, and started the same way:
+  // shown, told something, or a worker it dispatched kept through a restart. Its folder is made first, since
+  // a session cannot start in a folder that is not there. Down here, as an agent of the runner's tells every
+  // screen of its state while it opens.
+  try {
+    mkdirSync(MANAGER_FOLDER, { recursive: true });
+    tellBuildChange(MANAGER_SLOT, MANAGER_FOLDER, mains.open(MANAGER_SLOT));
+    // The manager has no project to open, so its kept shells are taken back once the host has answered.
+    void managerBack.then(() => {
+      restorePanes(MANAGER_SLOT, MANAGER_FOLDER, null);
+      startMainsWaitedOn();
+    });
+  } catch (error: unknown) {
+    hold(`The manager's terminals have no folder: ${failureText(error)}`);
+  }
 
   const refreshSkills = skillRefresh({ packaged, home, userData }, buildFolder, (message) => logStore.log({ level: 'warn', kind: 'app', message }));
 

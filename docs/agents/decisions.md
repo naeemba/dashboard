@@ -265,3 +265,32 @@ one agent to another, so a new session has to be told what the old one was about
   someone they did not pick.
 - **One list of agents.** The menu, the settings' Agent row and the welcome screen read the same
   one, so what is said of where the code goes is written once.
+
+## agents-decision-18: Main, workers and the manager follow the rules, and Claude keeps its screen
+
+2026-12-26. The agent chosen in the settings reached New Agent alone, so on a machine with no Claude
+a project's main and the manager did not work.
+
+- **An agent with a screen of its own in the app stays on it** (`hasOwnScreen` in its recipe,
+  Claude's alone). Rules that name Claude, or none at all, change nothing for whoever works on
+  Claude screens today. Stage 3 takes that screen away, and the field with it.
+- **Asked as the page opens, not as the rule changes.** A switch in the middle of a conversation
+  would take it off the screen. So a main that something was said to stays until its page opens
+  again. Keeping its agent past that, until `/new`, was the other way: then the choice made in the
+  welcome screen would not reach the project already open behind it after one word was said there,
+  and nothing would say why.
+- **Another model counts as another agent**, since the person may have changed it for who gets their
+  code. What the rules named is kept with the conversation and compared. What it runs on is not, as
+  that can be the second choice, or a model picked in the menu, and the conversation would be lost
+  at each open. Freedom is not compared: one switch flipped would cost every main its conversation.
+- **Nothing is guessed with no rule.** The first installed agent could be one the person never chose
+  to send code to.
+- **`--model`, `--effort` and `--mode` are refused** where workers run on another agent, and not
+  dropped: `pane start --model opus` would otherwise start something else and say it was done.
+- **A ship starts the agent with the card's text in place of `/start-task`**, a skill only Claude
+  has. It is held to the same clean checkout and fresh base as a Claude's.
+- **Rights are the role's, as before.** Main and the manager have the wider sandboxes that
+  `agent-instructions.ts` already tells them of. A main in the sandbox still starts no ship and no
+  review (workers-decision-26); it starts a worker on the card, and the refusal says how.
+- **A worker's report always reaches its main**, also one written in the sandbox for a main that is
+  a Claude screen by then. A Claude main starts such workers and reads their reports anyway.

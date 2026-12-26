@@ -67,6 +67,7 @@ export function project(overrides: Partial<SessionPorts> = {}, kept = keptInMemo
     agentHearing: () => undefined,
     agentAt: () => undefined,
     askerOf: () => undefined,
+    workerAgent: () => null,
     open: async () => {
       const index = open.length;
       open.push(index);
