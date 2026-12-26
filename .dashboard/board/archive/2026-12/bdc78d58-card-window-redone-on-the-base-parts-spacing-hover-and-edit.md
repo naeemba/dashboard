@@ -11,7 +11,7 @@ pullRequest: 803
 assignee: Naeem Baghi
 agent: terminal 10
 createdAt: 2026-12-23T19:19:41.009Z
-updatedAt: 2026-12-26T00:02:28.314Z
+updatedAt: 2026-12-26T00:02:43.630Z
 finishedAt: 2026-12-26T00:02:28.314Z
 ---
 
@@ -38,5 +38,9 @@ Pull request #803 opened: Card window in the v3 look: two columns, room between 
 Review loop on #803 converged, ready to merge: 2 rounds, 11 findings fixed, 0 rejected, nothing open, CI passed on the head commit. One fix reaches the old look too: the title's edit box now wraps and grows with a long title in both looks.
 
 <!-- comment 2026-12-26T00:02:28.171Z -->
+
+Pull request #803 merged: Card window in the v3 look: two columns, room between the parts, styled menus https://github.com/naeemba/dashboard/pull/803
+
+<!-- comment 2026-12-26T00:02:43.553Z -->
 
 Pull request #803 merged: Card window in the v3 look: two columns, room between the parts, styled menus https://github.com/naeemba/dashboard/pull/803
