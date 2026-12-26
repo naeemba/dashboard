@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseDiff } from '../../shared/drawer/changes';
 import type { LineComment } from './line-comments';
 import {
-  chosenLines, commentHere, diffKey, diffKeysLine, diffRows, entryRow, firstRow, lineNow, rowInSight, splitPlaces, stepHunk, stepRow, type DiffRow,
+  chosenLines, commentHere, diffKey, diffKeysLine, diffRows, entryRow, firstRow, lineNow, readingAt, rowInSight, rowRead, splitPlaces, stepHunk, stepRow, type DiffRow,
 } from './diff-rows';
 
 const hunks = parseDiff(['@@ -1,7 +1,7 @@', ' one', '-two', '+2', ' three', ' four', '-five', ' six', '+seven', ' eight', '@@ -20,2 +20,3 @@', ' twenty', '+new', ' last'].join('\n'));
@@ -156,5 +156,31 @@ describe('the keys', () => {
   it('names sending and VS Code only when there is something to send or open', () => {
     expect(diffKeysLine(0, false)).toBe('Tab files · N P changes · C comments · V range · T layout · F file · Escape back');
     expect(diffKeysLine(2, true)).toBe('Tab files · N P changes · C comments · V range · S sends 2 · T layout · F file · O VS Code · Escape back');
+  });
+});
+
+describe('the line at the top of the view, once the file has changed', () => {
+  const file = (...lines: string[]): DiffRow[] => diffRows(parseDiff([`@@ -0,0 +1,${lines.length} @@`, ...lines.map((line) => `+${line}`)].join('\n')), []);
+  const was = file('a', '}', 'b', '}', 'c', 'd', 'e');
+  // The line that was on this row, as its row and text now.
+  const read = (row: number, now: DiffRow[]): string => {
+    const reading = readingAt(was, row);
+    const found = reading && rowRead(now, reading);
+    return found === null ? 'none' : `${found}:${text(now[found])}`;
+  };
+
+  it('is followed to where its lines went, told by the ones under it from others that read the same', () => {
+    const now = file('new', 'new', 'a', '}', 'b', '}', 'c', 'd', 'e');
+    expect([read(at('b', was), now), read(5, now)]).toEqual(['6:b', '7:}']);
+  });
+
+  it('is found by itself when the lines under it changed', () => {
+    expect(read(at('c', was), file('new', 'a', '}', 'b', '}', 'c', 'other', 'e'))).toBe('7:c');
+  });
+
+  it('is the line that has its number when it has gone, or the last one', () => {
+    expect(read(at('c', was), file('a', '}', 'b', '}', 'other', 'd', 'e'))).toBe('6:other');
+    expect(read(at('c', was), file('a', '}'))).toBe('3:}');
+    expect(read(at('c', was), diffRows([], []))).toBe('none');
   });
 });

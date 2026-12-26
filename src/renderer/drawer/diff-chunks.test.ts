@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diffChunks, guessedHeight, placeRows } from './diff-chunks';
+import { diffChunks, placeRows } from './diff-chunks';
 import type { DiffRow, SplitPlace } from './diff-rows';
 
 const line: DiffRow = { kind: 'line', line: { kind: 'same', text: '', before: 1, after: 1 } };
@@ -28,8 +28,4 @@ it('names the rows a place draws', () => {
   expect(placeRows({ full: 3 })).toEqual([3]);
   expect(placeRows({ left: 1, right: null })).toEqual([1]);
   expect(placeRows({ left: 1, right: 4 })).toEqual([1, 4]);
-});
-
-it('guesses a height that grows with the lines', () => {
-  expect(guessedHeight(full([line, line]))).toBe(2 * guessedHeight(full([line])));
 });

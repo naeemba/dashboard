@@ -16,7 +16,7 @@ import {
   codeFile, panelEmpty, panelFiles, panelHighlight, panelListKey, panelRowKey, panelRows, type PanelRow,
 } from './diff-panel-rows';
 import { diffKeysLine } from './diff-rows';
-import { createDiffStack } from './diff-stack';
+import { createDiffStack, type StackPlace } from './diff-stack';
 import type { PanelAsk } from './diff-viewer';
 import { explorerBranch } from './explorer-branch';
 import { fileChange } from './explorer-changes';
@@ -115,7 +115,7 @@ export function createDiffPanel(ports: DiffPanelPorts): DiffPanel {
   // The file asked for before the changes are read.
   let wanted: { root: string; name: string; comment?: LineComment; isAsked: boolean } | null = null;
   // Where each folder was scrolled to and its row chosen, for coming back from another's.
-  const left = new Map<string, { name: string; into: number; chosen: string }>();
+  const left = new Map<string, StackPlace & { chosen: string }>();
 
   const branch = explorerBranch({
     bridge: ports.bridge,

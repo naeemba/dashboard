@@ -523,6 +523,10 @@ that takes the whole window, every pane with it.
 - **Not a lower size limit**: main's Files tab showed diffs up to 2 MB, and a lockfile is one.
 - **Cut by lines, not comments**, so writing a comment moves no line to another stretch and the page
   stays where it was.
+- **The place is kept by line, not by pixels**: a stretch not drawn yet has a guessed height, 18 px
+  a row where a wrapped one is several times that. Kept by pixels, a diff read again as the worker
+  changed it went from line 443 to 577 under the reader. `rowRead` in `diff-rows.ts` says which row
+  stands for the old one.
 
 Watch for: a row's element is there only while its stretch is drawn. Ask `itemAt`, which draws it. A
 stretch with a comment's box open, or with text selected in it, is never emptied.

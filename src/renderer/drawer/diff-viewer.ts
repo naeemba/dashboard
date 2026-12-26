@@ -10,7 +10,7 @@ import { FOLD_SIZE_LIMIT, splitLines } from './data-folds';
 import { diffChunks, guessedHeight, placeRows } from './diff-chunks';
 import { diffLayout } from './diff-layout';
 import {
-  commentHere, diffKey, diffRows, entryRow, firstRow, lineNow, rowInSight, splitPlaces, stepHunk, stepRow, type DiffKey, type DiffRow, type SplitPlace,
+  commentHere, diffKey, diffRows, entryRow, firstRow, lineNow, readingAt, rowInSight, rowRead, splitPlaces, stepHunk, stepRow, type DiffKey, type DiffRow, type ReadingAt, type SplitPlace,
 } from './diff-rows';
 import type { ViewerHost } from './doc-viewer';
 
@@ -51,8 +51,16 @@ function highlighted(hunks: readonly Hunk[], language: string): Map<object, stri
 }
 
 // `line` is the one the keys are on. `keysInSight` puts them on that line of the file, or the first row
-// in sight, once the diff has been drawn again. `typing` while a comment's box is open.
-export type DiffViewer = { line(): number | null; land(target: DiffTarget): void; keysInSight(line: number | null): void; typing(): boolean };
+// in sight, once the diff has been drawn again. `typing` while a comment's box is open. `place` is the line at
+// the top of the view, null when the view is not down among the lines, and `returnTo` puts it back there, in
+// a diff of the file read later too.
+export type DiffViewer = {
+  line(): number | null; land(target: DiffTarget): void; keysInSight(line: number | null): void; typing(): boolean;
+  place(): DiffPlace | null; returnTo(place: DiffPlace): void;
+};
+// By line, since pixels mean another line once a stretch never drawn has only a guessed height. `into` is how
+// far the view is past the line's top.
+export type DiffPlace = { reading: ReadingAt; into: number };
 
 // A stretch of the diff (diff-chunks.ts), and the height it keeps while it is not drawn.
 type Chunk = { element: HTMLElement; places: SplitPlace[]; height: number; isDrawn: boolean };
@@ -179,8 +187,7 @@ export function diffOverlay(
   }
 
   // Drawing scrolls nothing: a file drawn as it comes near is not the one being read. Only the stretches
-  // near the view are built, the rest room of their height: all of them, built again for each comment and
-  // each turn of the layout, took the window past 2.5 GB on a 1.8 MB diff (drawer-decision-17).
+  // near the view are built, the rest room of their height (drawer-decision-17).
   function draw(): void {
     const isTurned = isSplit !== diffLayout.isSplit();
     isSplit = diffLayout.isSplit();
@@ -198,15 +205,19 @@ export function diffOverlay(
       return chunk;
     });
     body.replaceChildren(...chunks.map(({ element }) => element));
-    // The ones in sight at once, so what is scrolled to next is where it will be; the observer does the rest.
+    drawSight();
+    for (const { element } of chunks) chunkSight.observe(element);
+    mark();
+  }
+
+  // The ones in sight at once, so what is scrolled to next is where it will be; the observer does the rest.
+  function drawSight(): void {
     const sight = scroller.getBoundingClientRect();
     const near = chunks.filter(({ element }) => {
       const place = element.getBoundingClientRect();
       return place.bottom > sight.top && place.top < sight.bottom;
     });
     for (const chunk of near) drawChunk(chunk);
-    for (const { element } of chunks) chunkSight.observe(element);
-    mark();
   }
 
   // Not measured while the panel is out of sight, when everything is 0 high.
@@ -394,6 +405,25 @@ export function diffOverlay(
       rangeFrom = null;
       at = 'step' in target ? entryRow(rows, target.step, target.byChange) : firstRow(rows, target.comment);
       light('comment' in target && target.comment !== undefined ? 'center' : 'nearest');
+    },
+    place() {
+      const sight = scroller.getBoundingClientRect().top;
+      if (body.getBoundingClientRect().top >= sight) return null;
+      const first = rows.findIndex((row, index) => row.kind === 'line' && (items[index]?.getBoundingClientRect().bottom ?? sight) > sight);
+      const reading = first === -1 ? null : readingAt(rows, first);
+      return reading && { reading, into: sight - (items[first]?.getBoundingClientRect().top ?? sight) };
+    },
+    returnTo({ reading, into }) {
+      const row = rowRead(rows, reading);
+      if (row === null) return;
+      const put = (): void => {
+        const item = itemAt(row);
+        if (item !== undefined) scroller.scrollTop += item.getBoundingClientRect().top + into - scroller.getBoundingClientRect().top;
+      };
+      put();
+      // The stretches it has scrolled to have their own heights only once drawn, and move the line.
+      drawSight();
+      put();
     },
     keysInSight(line) {
       if (box !== null) return;

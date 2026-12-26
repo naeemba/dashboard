@@ -202,8 +202,9 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   a changed line beside the one it replaced; again, one column. The next launch opens on the same.
 - Given the panel, when you drag its left edge or press Alt+= or Alt+-, then it is wider or
   narrower, and keeps that width across a restart.
-- Given a diff in sight whose file changes, then it is read again within 10 seconds, and a comment
-  being typed is left alone. An image is shown as itself; a file with no line to compare says why.
+- Given a diff in sight whose file changes, then it is read again within 10 seconds, the line at the
+  top of the view still there, and a comment being typed is left alone. An image is shown as itself;
+  a file with no line to compare says why.
 - Given a line of a diff, when you press C or click the + in its gutter, then a box opens
   under it: Enter keeps the comment, Shift+Enter starts a line, Escape drops what was
   typed. V, or a Shift click, chooses a range first. Enter on a comment not sent yet edits
