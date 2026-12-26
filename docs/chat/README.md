@@ -369,6 +369,12 @@ worker answering there costs the screen you type in nothing
 (`chat-paint-gate.ts`). A sheet opened from it, the agents list, an agent's
 conversation or a workflow's panel, still keeps up.
 
+In the v3 look (`appearance.v3`) the message box holds the foot, with a round send button at its end
+for the pointer that does what Enter does. Your messages are bubbles at the right, the work between
+them muted lines with an arrow, and the context is a figure with no bar, coloured from 70. It is the
+same markup in both looks, an agent's screen included, so a look turned over changes an open
+conversation in place; only the send button is new, and the old look hides it.
+
 ## Files
 
 Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
@@ -415,7 +421,9 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `chat-cache-clock.ts` (the rule is `src/shared/usage/cache-warmth.ts`); the popup it opens is
   `src/renderer/app/anchored-popup.ts` with `popup-placement.ts`
 - Styles: `chat.css`; the foot row and its context and usage popups in
-  `chat-foot.css`; the question box in `chat-ask.css`
+  `chat-foot.css`; the question box in `chat-ask.css`; the task strip in `chat-tasks.css`. The v3
+  look over them all is `chat-v3.css`, the popups and sheets it opens `chat-dialogs-v3.css`, and its
+  searches `src/renderer/app/dialogs-v3.css`
 
 ## Scenarios
 
@@ -705,3 +713,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   call one line; Save to file writes it to a dated `.txt` in the project's
   folder, and `/export notes` writes `notes.txt` there; a name outside the
   folder or already taken is refused and nothing is written.
+- Given the v3 look and text in the box, when you click the arrow at the box's end, then the message
+  is sent as Enter sends it and the box keeps the keyboard.
+- Given the v3 look is off, when a Claude screen is drawn, then there is no send button and the foot
+  is a row of its own under the box.

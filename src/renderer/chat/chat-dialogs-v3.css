@@ -1,0 +1,78 @@
+/* What the Claude screen opens, in the v3 look: the popups over its foot, and the sheets that show a
+   conversation, a workflow, an output, the changes or a /btw answer. Their colours are set by name in
+   chat-v3.css; the sheets' frame, and its searches, are dialogs-v3.css's. */
+
+/* The popups over the foot and the status bar, as a base menu (parts.css) with columns of their own. */
+html.v3 :is(.chat-context-dialog, .chat-usage-dialog, .chat-workers-dialog) {
+  border: none;
+  border-radius: var(--radius-popup);
+  background: var(--base-overlay);
+  box-shadow: var(--elevation-popup);
+  font: var(--weight-normal) var(--type-row)/var(--type-row-line) var(--ui-font);
+
+  .dialog-head {
+    padding: 9px var(--space-12);
+  }
+
+  .dialog-body {
+    padding: var(--space-4);
+  }
+
+  .anchored-list {
+    margin: 0;
+  }
+
+  .anchored-list li {
+    min-height: 32px;
+    box-sizing: border-box;
+    padding: var(--space-4) var(--space-8);
+  }
+
+  .anchored-list li.highlighted .search-detail {
+    color: var(--base-muted);
+  }
+
+  .anchored-section {
+    margin: var(--space-8) 0 0;
+    padding: var(--space-4) var(--space-8);
+  }
+
+  :is(.chat-context-detail, .chat-context-tokens, .chat-context-share, .chat-usage-detail) {
+    font-size: var(--type-small);
+  }
+
+  .chat-usage-value {
+    color: var(--base-strong);
+  }
+
+  .chat-meter-bar {
+    background: linear-gradient(to right, var(--tone) var(--used), var(--base-ring) var(--used));
+  }
+}
+
+/* The sheets to read: a page's ground, so the blocks in them stand out as they do on the screen. */
+html.v3 :is(.chat-agent-dialog, .diff-viewer-dialog, .queues-log-viewer-dialog) {
+  background: var(--background);
+
+  :is(.chat-agent-title, .chat-diff-file) {
+    color: var(--base-strong);
+    font-weight: var(--weight-heavy);
+  }
+
+  .chat-diff-file {
+    margin-top: var(--space-16);
+  }
+}
+
+html.v3 :is(.chat-workflow-phase, .chat-workflow-agent) {
+  padding: 7px var(--space-8);
+}
+
+html.v3 .chat-workflow-phase {
+  color: var(--base-strong);
+  cursor: pointer;
+}
+
+html.v3 .chat-btw-answer {
+  font: var(--weight-normal) var(--type-reading)/var(--type-reading-line) var(--ui-font);
+}

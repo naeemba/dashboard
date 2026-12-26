@@ -1,9 +1,12 @@
 /* The dialogs moved to the v3 look, over dialogs.css: a dialog joins by its name in the lists here. So
-   far the board's, and the question and the box to type in that every screen asks with. The menus
-   beside a field are base parts of their own (parts/select.ts). */
+   far the board's, the Claude screen's, and the question and the box to type in that every
+   screen asks with. The menus beside a field are base parts of their own (parts/select.ts). */
 
 html.v3 :is(
   .card-window, .filter-dialog, .card-search-dialog, .board-sort-menu-dialog, .milestone-switcher-dialog, .milestone-picker-dialog,
+  .chat-agents-dialog, .chat-history-dialog, .chat-resume-dialog, .chat-rewind-dialog, .chat-mcp-dialog, .chat-export-dialog,
+  .chat-model-dialog, .chat-mode-dialog, .chat-effort-dialog, .chat-btw-dialog,
+  .chat-agent-dialog, .diff-viewer-dialog, .queues-log-viewer-dialog,
   .prompt-dialog, .confirm-dialog
 ) {
   border: none;
@@ -20,8 +23,10 @@ html.v3 :is(
 
 /* The small ones, raised over the page: what is in them is shared, a list, a box or a question. */
 html.v3 :is(
-  .filter-dialog, .card-search-dialog, .board-sort-menu-dialog, .milestone-switcher-dialog, .milestone-picker-dialog, .prompt-dialog,
-  .confirm-dialog
+  .filter-dialog, .card-search-dialog, .board-sort-menu-dialog, .milestone-switcher-dialog, .milestone-picker-dialog,
+  .chat-agents-dialog, .chat-history-dialog, .chat-resume-dialog, .chat-rewind-dialog, .chat-mcp-dialog, .chat-export-dialog,
+  .chat-model-dialog, .chat-mode-dialog, .chat-effort-dialog, .chat-btw-dialog,
+  .prompt-dialog, .confirm-dialog
 ) {
   background: var(--base-overlay);
 

@@ -1,5 +1,6 @@
 import '../chat/chat.css';
 import '../chat/chat-foot.css';
+import '../chat/chat-v3.css';
 import { settingOf, type Content, type Question, type QuestionAnswer, type SessionSetting } from '../../shared/agents/agent-record';
 import type { Refused } from '../../shared/app/bridge';
 import { screenCommand, type CommandRow, type ScreenCommand } from '../../shared/chat/chat-commands';
@@ -11,7 +12,7 @@ import { confirmOverlay, searchOverlay } from '../app/overlay';
 import { createAttachments } from '../chat/chat-attachments';
 import { runBoxCommand } from '../chat/chat-box-commands';
 import { exportConversation } from '../chat/chat-export-view';
-import { footMeter, footSide, modelName, piece, stateName } from '../chat/chat-foot-view';
+import { footMeter, footSide, modelName, piece, sendButton, stateName } from '../chat/chat-foot-view';
 import { showJobLog } from '../chat/chat-job-view';
 import { changeTeller } from '../panes/pane-state';
 import { createLogView } from '../chat/chat-log-view';
@@ -69,6 +70,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
   const queue = createQueueStrip(sendNow);
   const foot = document.createElement('div');
   foot.className = 'chat-foot';
+  const sender = sendButton(send);
   element.append(log.element, queue.element, activity, ask.element, box.menu, attachments.element, prompt, foot);
 
   const sessionCommands = (): CommandRow[] => shown.commands.map(({ name, description }) => ({ name, description, argumentHint: '' }));
@@ -122,6 +124,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     foot.replaceChildren(
       footSide(...(named === undefined ? [] : [modelName(named)]), ...(effort === undefined ? [] : [piece(FOOT_EFFORT, effort)]), stateName(state)),
       footSide(...meters.map((each) => footMeter(each))),
+      sender,
     );
   }
   foot.addEventListener('click', (event) => {

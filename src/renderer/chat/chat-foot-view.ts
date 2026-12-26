@@ -1,4 +1,5 @@
 import type { CacheWarmth } from '../../shared/usage/cache-warmth';
+import { baseIconButton } from '../parts/button';
 import { FOOT_EFFORT, FOOT_MODE, FOOT_MODEL } from './foot-choices';
 import { contextMeter, modelTone, type ChatMeasure, type StatusMeter, type StatusTone, type FootState } from '../../shared/chat/chat-status';
 
@@ -36,6 +37,16 @@ export function footSide(...pieces: HTMLElement[]): HTMLElement {
   return side;
 }
 
+// The v3 look's button at the foot's end, for the pointer: Enter in the box is the key. The old look
+// hides it (chat-v3.css). The box keeps the keyboard.
+export function sendButton(send: () => void): HTMLElement {
+  const button = baseIconButton({ text: 'Send (Enter)', glyph: 'send', onPress: send });
+  button.classList.add('chat-send');
+  button.tabIndex = -1;
+  button.addEventListener('mousedown', (event) => event.preventDefault());
+  return button;
+}
+
 export function piece(className: string, text: string): HTMLSpanElement {
   const span = document.createElement('span');
   span.className = className;
@@ -56,6 +67,7 @@ export function meterBar(percentage: number | null, tone: string | null): HTMLSp
 function toned(element: HTMLElement, tone: StatusTone): HTMLElement {
   // Each tone is a theme colour of the same name; plain is the text's own.
   element.style.setProperty('--tone', `var(--${tone === 'plain' ? 'text' : tone})`);
+  element.dataset.tone = tone;
   return element;
 }
 
