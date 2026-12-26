@@ -36,8 +36,9 @@ for version in "$@"; do
   chmod 777 "$results/$version"
   # What a container takes away and a machine has: user namespaces and a /proc of one's own, which the app's
   # sandbox and Chromium's are made of.
-  # The limit is for a window that is there and never answers; a run takes seconds.
-  timeout 600 docker run --rm --init --shm-size 1g --env "ACP_VERSION=$version" --volume "$results/$version:/results" \
+  # The limit is for a window that is there and never answers; a run takes seconds. In the foreground, or
+  # Ctrl+C would not reach the container.
+  timeout --foreground 600 docker run --rm --init --shm-size 1g --env "ACP_VERSION=$version" --volume "$results/$version:/results" \
     --security-opt seccomp=unconfined --security-opt apparmor=unconfined --security-opt systempaths=unconfined \
     "$image" &
   running="$running $!"
