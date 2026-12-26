@@ -11,7 +11,7 @@ pullRequest: 807
 assignee: Naeem Baghi
 agent: terminal 8
 createdAt: 2026-12-23T19:19:48.452Z
-updatedAt: 2026-12-26T00:12:37.290Z
+updatedAt: 2026-12-26T00:13:22.118Z
 ---
 
 The owner wants to choose which fields show on each card on the board.
@@ -31,5 +31,9 @@ The owner confirmed on 2026-12-23: one visibility choice for the whole board.
 Approved on 2026-12-23: field visibility lives under a labelled Display button on the top row, as Linear does, instead of an eye icon.
 
 <!-- comment 2026-12-26T00:12:37.208Z -->
+
+Pull request #807 opened: Choose the fields every board card shows, from a Display button https://github.com/naeemba/dashboard/pull/807
+
+<!-- comment 2026-12-26T00:13:22.037Z -->
 
 Pull request #807 opened: Choose the fields every board card shows, from a Display button https://github.com/naeemba/dashboard/pull/807
