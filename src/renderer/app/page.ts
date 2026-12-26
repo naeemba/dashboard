@@ -180,7 +180,7 @@ export type Page = {
   pages: PagesView | null;
   // The manager's More tab, the list of its other sections.
   more: MoreView | null;
-  // The Claude screen. Null where the board is: the manager and a dead project have no folder to run
+  // Main's screen. Null where the board is: the manager and a dead project have no folder to run
   // a session in.
   chat: ChatView | null;
   // The page's browser tabs: a project's, or the manager's own (manager-page.ts).
