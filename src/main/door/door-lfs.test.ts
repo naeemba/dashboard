@@ -138,6 +138,17 @@ describeInSandbox('a file of Git LFS from the sandbox', () => {
     expect(calls()).toEqual([`push ${alias}`, `push ${SSH_ADDRESS}`]);
   });
 
+  it('goes to the push address of the repository that .lfsconfig names, and comes from the other', async () => {
+    const { world, calls } = lfsWorld();
+    const address = 'https://forge.test/owner/project.git';
+    write(path.join(world.project, '.lfsconfig'), `[lfs]\n\turl = ${address}/info/lfs\n`);
+    git(world.project, 'config', 'remote.origin.url', address);
+    git(world.project, 'config', 'remote.origin.pushurl', SSH_ADDRESS);
+    const { run } = await agentShell(world, helper, 'main');
+    await run(`${up('origin')}; ${down('origin')}`);
+    expect(calls()).toEqual([`push ${SSH_ADDRESS}`, `smudge ${address}`]);
+  });
+
   it('says why a file was refused that is larger than what a connection holds', async () => {
     const { world } = lfsWorld();
     write(path.join(world.project, '.lfsconfig'), '[lfs]\n\turl = https://forge.test/files\n');
