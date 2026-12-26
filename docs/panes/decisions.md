@@ -380,3 +380,7 @@ and foot give way to the box. The box gives way to a question until it is answer
 card too: three workers at the even height in a 1000x620 window had room for the question's padding
 and no word of it. The others' contents dim only while a pane has the keyboard, so opening a dialog
 changes nothing under it, and the headers never dim.
+
+A usage limit is the host's word on a pane id, and every machine's first main is `0:0`: going to
+another host or coming home forgets them all and reads them again (`pane-limits.ts`), or your main
+would read `usage limit until 4:40pm` on a host whose main is ready.

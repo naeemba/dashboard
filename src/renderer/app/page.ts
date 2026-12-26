@@ -34,6 +34,7 @@ import { bindingName, terminalTheme, type Settings } from '../../shared/settings
 import { droppedPathsText } from '../../shared/panes/shell';
 import { EDITOR_INDEX, MAIN_INDEX, PANEL_INDEX, isWorker, paneFromId, paneLabel, paneName, terminalId } from '../../shared/panes/terminals';
 import { drawHeaderDot, headerButton, paneHeader, setHeaderLabel } from '../panes/pane-header';
+import { paneLimits } from '../panes/pane-limits';
 import { allWorkers, followRoster } from '../chat/chat-workers-view';
 import { needSaying } from './needs-notice';
 import { bellAfterAnswer, isRinging, looksBusy, markAfterReport, markRings, marksWaiting, raisesNotification, redrawsForBell } from '../../shared/panes/waiting';
@@ -95,10 +96,7 @@ export const panesById = new Map<string, Pane>();
 const chatsBySlot = new Map<number, ChatView>();
 // What each pane does when its worker's hooks report, by terminal id, the way a pty's bytes find it.
 const markersById = new Map<string, (state: PaneMark) => void>();
-// `usage limit until 4:40pm` by terminal id, main's included, for each pane waiting out the usage
-// limit (usage-limit.ts): read when a pane or main's row is built, so a pane rebuilt or a reload keeps it.
-const limitsById = new Map<string, string>();
-// Main's frame's name row by slot, which showLimit writes: main is no pane, so panesById lacks it.
+// Main's frame's name row by slot, which relabelLimited writes: main is no pane, so panesById lacks it.
 const mainNamesBySlot = new Map<number, HTMLElement>();
 // The panes drawn as a screen, as main's last list said: a worker's Claude screen (pane run, the default off
 // Windows), or one of an agent in the runner. A main it does not name is a Claude screen.
@@ -244,7 +242,7 @@ export function toggleFold(page: Page, index: number): void {
 }
 
 // What a header says: the pane's label, then the usage limit it waits out, if it does.
-const frameLabel = (index: number, id: string, name?: string): string => paneLabel(index, limitsById.get(id), name);
+const frameLabel = (index: number, id: string, name?: string): string => paneLabel(index, paneLimits.of(id), name);
 
 const headerOf = (pane: Pane): Element | null => pane.element.querySelector(':scope > .pane-name');
 
@@ -254,10 +252,8 @@ function relabel(pane: Pane): void {
   setHeaderLabel(headerOf(pane), frameLabel(pane.index, pane.id, paneName(pane)));
 }
 
-// A pane's or main's usage limit changed, or was read again after a reload.
-function showLimit(id: string, state: string | null): void {
-  if (state === null) limitsById.delete(id);
-  else limitsById.set(id, state);
+// A pane's or main's usage limit changed, or was read again.
+function relabelLimited(id: string): void {
   const pane = panesById.get(id);
   if (pane !== undefined) return relabel(pane);
   const { slot, index } = paneFromId(id);
@@ -419,21 +415,16 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
   // Every header's state dot, on every page: a turn, the roster, a usage limit or a bell moved.
   function drawDots(): void {
     const statuses = new Map(allWorkers(options.bridge).map((worker) => [worker.id, worker.status]));
-    for (const [id, pane] of panesById) drawHeaderDot(headerOf(pane), { turn: pane.screen?.turn(), worker: statuses.get(id), isLimited: limitsById.has(id), isRinging: isRinging(pane.bell) });
-    for (const [slot, header] of mainNamesBySlot) drawHeaderDot(header, { turn: chatsBySlot.get(slot)?.turn(), worker: undefined, isLimited: limitsById.has(terminalId(slot, MAIN_INDEX)), isRinging: false });
+    for (const [id, pane] of panesById) drawHeaderDot(headerOf(pane), { turn: pane.screen?.turn(), worker: statuses.get(id), isLimited: paneLimits.of(id) !== undefined, isRinging: isRinging(pane.bell) });
+    for (const [slot, header] of mainNamesBySlot) drawHeaderDot(header, { turn: chatsBySlot.get(slot)?.turn(), worker: undefined, isLimited: paneLimits.of(terminalId(slot, MAIN_INDEX)) !== undefined, isRinging: false });
   }
   followRoster(options.bridge, drawDots);
   options.bridge.onChat((slot, event) => chatsBySlot.get(slot)?.receive(event));
   options.bridge.onAgentPane((id, push) => chatsBySlot.get(sessionKey(id))?.pushed?.(push));
   options.bridge.onPaneMark((id, state) => markersById.get(id)?.(state));
-  // A pane or main waiting out the usage limit says until when after its name, those already waiting
-  // read once for a window loaded again.
-  options.bridge.onPaneLimit((id, state) => {
-    showLimit(id, state);
-    drawDots();
-  });
-  void options.bridge.paneLimits().then((limits) => {
-    for (const [id, state] of Object.entries(limits)) showLimit(id, state);
+  // A pane or main waiting out the usage limit says until when after its name.
+  paneLimits.follow(options.bridge, (ids) => {
+    ids.forEach(relabelLimited);
     drawDots();
   });
   // Once, for every Claude screen: a PDF opened on any of them is the one viewer on screen.

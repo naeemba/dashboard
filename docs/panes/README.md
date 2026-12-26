@@ -221,7 +221,7 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   `panel-keyboard.ts` (who has the keyboard after), `terminal-panel.css`, its keys in
   `src/shared/keys/panel-actions.ts`; its shell is the pane at `PANEL_INDEX`, built by `page.ts`
 - A card's header: `pane-header.ts`, and `pane-state.ts` for which state its dot says; its style is
-  `index.css`'s `.pane-name`
+  `index.css`'s `.pane-name`; `pane-limits.ts` has the usage limit each pane waits out
 - Pane: `pane.ts`, `pane-actions.ts`, `pane-channels.ts`, `pane-layout.ts`,
   `pane-openers.ts`, `pane-reading.ts`, `pane-screen-copy.ts`, `pane-sends.ts`,
   `pane-output-wiring.ts` (output, start, exit and the working report), `terminals.ts` (with the
@@ -313,6 +313,8 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
 - Given a Claude or agent worker that is folded or scrolled out of the column, when its turn starts,
   ends or stops on a question, then the dot in its header says so at once, though the screen under
   it is not painted until it is back.
+- Given your main waits out a usage limit, when you connect to a host whose main is ready, then the
+  host's main has a green dot and no `usage limit until`; back home, yours says what holds by then.
 - Given an agent started in a pane whose shell was killed for it, when that
   shell's end arrives after the agent's start, then the agent goes on reading as
   running and main is told nothing of it.

@@ -2,6 +2,7 @@ import type { OpenProjects, Project } from '../../shared/app/bridge';
 import { isProjectPage, openPanesOf } from '../../shared/manager/manager';
 import { discardPanes, setScreenPanes, setTaskName, type Page } from './page';
 import { terminalId } from '../../shared/panes/terminals';
+import { paneLimits } from '../panes/pane-limits';
 import { planUsage } from '../usage/plan-usage';
 import { hostTracker, landingAfterMoves } from './page-reconcile';
 
@@ -66,7 +67,10 @@ export function createPageSync(ports: PageSyncPorts): PageSync {
     const current = projectPages().map((page) => ({ slot: page.slot, project: page.project }));
     const { moves, home, replacing } = hosts.movesFor(current, open);
     const apply = (): void => {
-      if (replacing) planUsage.forget();
+      if (replacing) {
+        planUsage.forget();
+        paneLimits.hostChanged();
+      }
       for (const move of moves) {
         if (move.kind === 'remove') removePage(move.slot);
         else {
