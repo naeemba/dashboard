@@ -1,5 +1,6 @@
 import './parts.css';
 import { icon, iconOnlyButton, type IconName } from '../app/icons';
+import { part } from './part';
 
 // The v3 look's button, chip, field row and the control a select opens from (docs/conventions says
 // which to use where). Each is a real <button>, so Tab, Enter and Space work and its disabled state is
@@ -72,4 +73,10 @@ export function selectControl({ label, value, ...press }: Press & { label: strin
   const control = pressable('base-select', press, named(value), icon('collapse'));
   control.setAttribute('aria-label', `${label}: ${value}`);
   return control;
+}
+
+// The same box round a value with no menu, one that is typed: the row it stands in is what a person presses.
+// `isUnset` is a value nobody gave, in words; `isTyping` is waiting for what is typed.
+export function valueControl({ text, glyph, isUnset = false, isTyping = false }: { text: string; glyph?: Node; isUnset?: boolean; isTyping?: boolean }): HTMLElement {
+  return part('span', `base-value${isUnset ? ' unset' : ''}${isTyping ? ' typing' : ''}`, glyph, text);
 }

@@ -14,3 +14,4 @@ One line per merged change: date and why.
   was closed on the first choice, so eight fields were eight openings
 - 2026-12-26 — A choice row, a switch row and a group box among the base parts, for the welcome
   screen now and the settings screen later, and Inter with the app (conventions-decision-2)
+- 2026-12-27 — A value control among the base parts, for the settings rows a value is typed in

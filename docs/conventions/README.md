@@ -22,7 +22,8 @@ these and builds no control of its own:
 | An action everyone knows by its icon | `baseIconButton`; its name is the tooltip | `button.ts` |
 | A property of a thing: column, priority, branch | `fieldRow`; the label is not drawn, only its tooltip; pressable only when given something to do | `button.ts` |
 | A choice in a form, its label beside it | `selectControl` | `button.ts` |
-| The menu either of those opens | `chooseOption`, on `anchored-popup.ts` | `select.ts` |
+| A value that is typed, in a form's row | `valueControl`; the row is what is pressed | `button.ts` |
+| The menu a `fieldRow` or a `selectControl` opens | `chooseOption`, on `anchored-popup.ts` | `select.ts` |
 | A list of things to turn on or off, from a button | `tickOptions`; Enter, Space, a click or a digit ticks a row and the menu stays open | `select.ts` |
 | A title or a description edited in place | `editableText`, `multiline` for a description | `editable-text.ts` |
 | A small fact on a card or a row | `chip`; pressable only when given something to do | `button.ts` |

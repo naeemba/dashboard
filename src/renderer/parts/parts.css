@@ -5,6 +5,7 @@
 .base-chip,
 .base-field,
 .base-select,
+.base-value,
 .base-text-rest,
 .base-text-box {
   box-sizing: border-box;
@@ -183,6 +184,29 @@ button.base-field:hover {
   color: var(--base-muted);
 }
 
+/* The same box for a value that is typed. It grows down for one too long for its row. */
+.base-value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  max-width: 100%;
+  min-height: 30px;
+  padding: var(--space-6) 11px;
+  border-radius: var(--radius-row);
+  background: var(--base-overlay);
+  box-shadow: 0 0 0 1px var(--base-ring);
+  color: var(--base-strong);
+}
+
+.base-value.unset {
+  color: var(--base-muted);
+}
+
+.base-value.typing {
+  background: var(--base-raised);
+  box-shadow: 0 0 0 1px var(--blue);
+}
+
 .base-select:hover,
 .base-select[aria-expanded="true"] {
   background: var(--base-raised-hover);
@@ -314,6 +338,11 @@ button.base-field:hover {
   color: var(--base-text);
   font: var(--weight-normal) var(--type-row)/var(--type-row-line) var(--ui-font);
   cursor: default;
+}
+
+/* A group with a note and no rows. */
+.base-group:empty {
+  display: none;
 }
 
 /* The line between two rows, which the one the keyboard is on does without. */
@@ -490,6 +519,7 @@ button.base-field:hover {
 .base-chip[hidden],
 .base-field[hidden],
 .base-select[hidden],
+.base-value[hidden],
 .base-menu-end[hidden],
 .base-text-rest[hidden],
 .base-text-box[hidden],
