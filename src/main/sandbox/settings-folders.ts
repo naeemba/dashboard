@@ -2,7 +2,8 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { followed, linkTarget } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
-import type { ClosedPath } from './sandbox-rules';
+import type { ClosedPath, SettingsBelow } from './sandbox-rules';
+import { readBelow } from './settings-below';
 import { readBehind, type FilesBehind, type Reach } from './settings-behind';
 import { readsIn, tellBehind, toBehind, type Behind, type Found } from './settings-links';
 
@@ -11,6 +12,7 @@ import { readsIn, tellBehind, toBehind, type Behind, type Found } from './settin
 
 type WatchOptions = {
   settingsFolders: ClosedPath[];
+  below: SettingsBelow | null;
   closed: ClosedPath[];
   mayWrite: string[];
   // The held ones (settings-links.ts), as another agent can have swapped one already.
@@ -32,7 +34,7 @@ function reachOf(closed: ClosedPath[], mayWrite: string[], targetOf: Reach['targ
   return { isHeld, isOut: (place) => !isHeld(place) && open.some((folder) => isInside(place, folder)) };
 }
 
-export async function watchSettingsFolders({ settingsFolders, closed, mayWrite, links, top }: WatchOptions): Promise<{ notes: string[]; watched: WatchedFolder[] }> {
+export async function watchSettingsFolders({ settingsFolders, below, closed, mayWrite, links, top }: WatchOptions): Promise<{ notes: string[]; watched: WatchedFolder[] }> {
   const targets = new Map(links.map((link) => [link.path, link.target]));
   const targetAtStart = (file: string): string | null => targets.get(file) ?? linkTarget(file);
   const reach = reachOf([...closed, ...settingsFolders], mayWrite, targetAtStart);
@@ -60,6 +62,10 @@ export async function watchSettingsFolders({ settingsFolders, closed, mayWrite, 
       if (behind === null) return { files: {}, order: [], where: `Links in ${folder} led to what the agent can write.` };
       return toBehind(behind, `The agent can write what links in ${folder} lead to.`);
     });
+  }
+  if (below !== null) {
+    const { folder } = below;
+    await watch(folder, `Settings of agents in folders of ${folder} changed`, [], (targetOf, known) => readBelow(below, top ?? folder, { ...reach, targetOf }, known));
   }
   return { notes, watched };
 }

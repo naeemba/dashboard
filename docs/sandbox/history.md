@@ -52,3 +52,6 @@
   it
 - 2026-12-26 — Files of Git LFS go and come through the app (sandbox-decision-12). Before, a push
   with one failed for the hidden sign-in, and a private clone stopped at its first one
+- 2026-12-26 — Settings of any agent that changed in a folder below the project's are told after the
+  turn (sandbox-decision-13). Before, an agent could write `packages/api/opencode.json` without a
+  word, and its command ran when the person next started OpenCode in `packages/api`

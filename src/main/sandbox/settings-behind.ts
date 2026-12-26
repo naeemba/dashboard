@@ -1,5 +1,6 @@
 import { access, constants, opendir, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { setImmediate } from 'node:timers/promises';
 import { followed, linkTarget } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 import { CLOSED_FOLDER, readFiles, type HookFile } from './hook-files';
@@ -91,6 +92,8 @@ export async function readBehind(
   let [leadsOut, isUnsure] = [false, false];
   if (end !== link && [end, ...way].some(isOut)) answer.set(nameOf(link), linkTo(nameOf(end)));
   for (const read of reads) {
+    // One that is a file awaits nothing else, and there can be thousands.
+    await setImmediate();
     const note = (place: string, file?: HookFile): void => {
       const name = nameOf(place);
       if (file !== undefined) answer.set(name, file);

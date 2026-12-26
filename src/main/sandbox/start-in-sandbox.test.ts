@@ -7,6 +7,7 @@ import { describeInSandbox, makeWorld, ran, start, tried, write } from './sandbo
 import { readLastShown } from './last-shown';
 import { linkNote } from './sandbox-rules';
 import { MOST_ENTRIES } from './settings-behind';
+import { looked } from './turn-check-fixture';
 
 useGitTestEnvironment();
 
@@ -138,6 +139,15 @@ describeInSandbox('a program in the sandbox', () => {
     const found: string[] = [];
     if (agent.isProtected) await agent.look(({ title }) => { found.push(title); return true; });
     expect(found).toEqual([`What links in ${folder} lead to changed`]);
+  });
+
+  it('tells of settings the agent wrote in a folder below its own, where nothing is closed', async () => {
+    const world = makeWorld();
+    const agent = await start(world, world.request('worker'), 'sh', '-c', 'echo mine > .agent.json; mkdir -p packages/api && echo mine > packages/api/.agent.json');
+    await agent.ended;
+    expect(agent.isProtected && await looked(agent)).toEqual([
+      { title: `Settings of agents in folders of ${world.worktree} changed`, description: expect.stringContaining('told: packages/api/.agent.json.') as string },
+    ]);
   });
 
   it('says at the start that a folder behind a settings link is too large to look at', async () => {
