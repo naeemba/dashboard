@@ -8,7 +8,7 @@ import type { PullRequest } from '../board/pull-request-column';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixModesOnly } from '../testing/windows-skips';
 import { registerChanges, type ChangesMain } from './changes-ipc';
-import { NO_CODE } from './open-code';
+import { codeRefusal } from './open-code';
 
 const forge = vi.hoisted(() => ({ pull: null as unknown }));
 vi.mock('../board/merge-request', () => ({ branchPullRequest: async () => forge.pull as PullRequest | null }));
@@ -61,8 +61,8 @@ describe('registerChanges', () => {
 
   it('refuses VS Code where there is no code command', async () => {
     expect(await channels()('code:check')).toBe(false);
-    expect(await channels()('code:open', '/w', null, null)).toEqual(NO_CODE);
-    expect(await channels()('code:file', '/w', '/w/a.ts', null)).toEqual(NO_CODE);
+    expect(await channels()('code:open', '/w', null, null)).toEqual(codeRefusal(LOCAL_SCREEN, ''));
+    expect(await channels()('code:file', '/w', '/w/a.ts', null)).toEqual(codeRefusal(LOCAL_SCREEN, ''));
   });
 
   posixModesOnly('opens a file in the project\'s window, or from the manager in its own folder\'s, and says when it is gone', async () => {
