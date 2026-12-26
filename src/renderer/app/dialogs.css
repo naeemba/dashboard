@@ -335,6 +335,14 @@
   cursor: default;
 }
 
+/* The name of a group over its rows: no row either. */
+.search-list li.search-group {
+  padding-top: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: default;
+}
+
 /* The last row opens the folder dialog; the rule sets it apart from the projects above it. */
 .search-list li.picker-new {
   margin-top: 4px;

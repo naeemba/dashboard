@@ -33,7 +33,8 @@ describe('what an agent offers', () => {
   });
 
   it('lists the commands for the settings there are', () => {
-    expect(ownCommands([MODE]).map(({ name }) => name)).toEqual(['diff', 'copy', 'export']);
+    // The model's goes to another agent too, so it is there for one with no models.
+    expect(ownCommands([MODE]).map(({ name }) => name)).toEqual(['diff', 'copy', 'export', 'model']);
     expect(ownCommands([MODELS, EFFORTS]).map(({ name }) => name)).toEqual(['diff', 'copy', 'export', 'model', 'effort']);
   });
 });

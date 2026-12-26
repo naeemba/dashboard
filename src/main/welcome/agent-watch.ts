@@ -2,9 +2,9 @@ import type { WelcomeAgent, WelcomeModel } from '../../shared/welcome/welcome';
 import type { OfferAnswer } from '../agents/profiles/agent-offer';
 import { installCommand, type AgentRecipe } from '../agents/recipes/recipe';
 
-// Which agents are on this machine and what each has, kept up to date while the welcome screen looks. A
-// read answers at once with what is known and starts the next look, so nothing waits on an agent and none
-// is asked with the screen away.
+// Which agents are on this machine and what each has, kept up to date while the welcome screen or a menu of
+// agents looks. A read waits for the look at which are installed, and never for an agent's answer, and none is
+// asked with nobody looking.
 
 // One that did not say the person is signed in is asked again this long after its last answer: they may be
 // signing in now. One that works may still get a provider whose models it then has, but each question starts it.
@@ -23,7 +23,7 @@ type Known = { installed?: boolean; answer?: OfferAnswer; answeredAt: number; as
 
 export function agentWatch({ recipes, isInstalled, ask, now }: AgentWatchPorts) {
   const known = new Map<string, Known>(recipes.map(({ id }) => [id, { answeredAt: -Infinity, asking: false }]));
-  let looking = false;
+  let looking: Promise<void> | null = null;
 
   async function askOne(recipe: AgentRecipe, held: Known): Promise<void> {
     held.asking = true;
@@ -51,11 +51,9 @@ export function agentWatch({ recipes, isInstalled, ask, now }: AgentWatchPorts) 
   }
 
   return {
-    read(): WelcomeAgent[] {
-      if (!looking) {
-        looking = true;
-        void look().catch(() => undefined).finally(() => { looking = false; });
-      }
+    async read(): Promise<WelcomeAgent[]> {
+      looking ??= look().catch(() => undefined).finally(() => { looking = null; });
+      await looking;
       return recipes.map((recipe) => shown(recipe, known.get(recipe.id) as Known));
     },
   };
@@ -78,8 +76,10 @@ function shown(recipe: AgentRecipe, { installed, answer }: Known): WelcomeAgent 
   };
 }
 
-// A provider nobody listed may be one of the person's own, on this machine even: so its name, and no claim.
+// A provider nobody listed may be one of the person's own, on this machine even: so its name, and no claim. A model
+// named with none, as Claude's are, says nothing of it.
 function goesTo(model: string, { modelHosts = {} }: AgentRecipe): string {
-  const [provider] = model.split('/');
+  const [provider, name] = model.split('/');
+  if (name === undefined) return '';
   return Object.hasOwn(modelHosts, provider) ? `Sent to ${modelHosts[provider]}` : `Through ${provider}`;
 }

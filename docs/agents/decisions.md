@@ -240,3 +240,28 @@ door of the sign-in-file gap (sandbox Known gaps), now closed.
   have any name.
 - **The sign-in file is not closed this way.** OpenCode renews its OAuth sign-in in `auth.json` in
   the same data folder, so that file stays writable to the agent and its own door stays open.
+
+## agents-decision-17: A chat goes on with another agent in a new one, told by the app
+
+2026-12-26. The person picks another agent's model in a chat. ACP has no way to hand a session from
+one agent to another, so a new session has to be told what the old one was about.
+
+- **A new pane, and the old chat as it was.** Taking the place of the old one would hide a
+  conversation the person may want to go back to. A chat with nothing said in it has nothing to
+  keep, so it changes in place and is not asked about.
+- **The app writes the summary, from the records.** Asking the old agent for one fails when it is
+  most wanted, with its account at its limit or signed out, and adds a turn to a chat that is to
+  stay as it was. The price is a list of what was said and changed, not a judgement of it. The whole
+  conversation in a file makes up for that.
+- **Ahead of the first message, not at system level.** It holds words from an earlier conversation,
+  web pages and command output among them, and instructions at system level would give those the
+  weight of the app's own.
+- **A read-only file, shown to that session alone.** The runner's folder stays hidden from agents,
+  as it holds every session. The file is not in the project, where it could be committed.
+- **The level and the switches come along, and the effort does not.** A pick is of an agent and a
+  model. Were the rules read again, a chat held to `ask` could go on in one that goes ahead. An
+  effort is in the old agent's own words.
+- **No second choice.** The person named one agent; starting another would send their code to
+  someone they did not pick.
+- **One list of agents.** The menu, the settings' Agent row and the welcome screen read the same
+  one, so what is said of where the code goes is written once.

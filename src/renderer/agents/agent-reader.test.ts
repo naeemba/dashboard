@@ -7,7 +7,7 @@ const line = (order: number, entry?: SessionEntry): SessionLine => ({
   order, time: '2026-12-25T10:00:00.000Z', ...(entry ?? { kind: 'event', session: 'own', record: { kind: 'message', id: `m${order}`, who: 'person', content: [{ type: 'text', text: `${order}` }] } }),
 });
 const OPENED: SessionEntry = { kind: 'opened', session: 'own', protection: { isProtected: true, notes: [] } };
-const answer = (lines: SessionLine[], more: Partial<AgentPaneRead> = {}): AgentPaneRead => ({ session: 's1', lines, isOpening: false, isInterrupted: false, refused: null, ...more });
+const answer = (lines: SessionLine[], more: Partial<AgentPaneRead> = {}): AgentPaneRead => ({ session: 's1', agent: 'one', lines, isOpening: false, isInterrupted: false, refused: null, ...more });
 
 function landed(read: AgentPaneRead) {
   const reader = agentReader();
@@ -51,9 +51,10 @@ describe('the conversation of a pane', () => {
 
   it('stands as it is told, also while it is read, and is read again for another session', () => {
     const { reader } = landed(answer([]));
-    const state = { session: 's1', isOpening: false, isInterrupted: false, refused: 'Not installed' };
+    const state = { session: 's1', agent: 'two', isOpening: false, isInterrupted: false, refused: 'Not installed' };
     expect(reader.stands(state)).toBe(true);
     expect(reader.refused()).toBe('Not installed');
+    expect(reader.agent()).toBe('two');
     expect(reader.stands({ ...state, session: 's2' })).toBe(false);
     reader.reading();
     reader.stands({ ...state, isOpening: true, refused: null });
