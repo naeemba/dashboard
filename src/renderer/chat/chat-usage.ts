@@ -1,3 +1,4 @@
+import { capital } from '../app/capital';
 import { relativeAge, timeOf } from '../../shared/app/age';
 import { todaysCap } from '../../shared/settings/budget-cap';
 import { isOverCap } from '../../shared/usage/weekly-reading';
@@ -96,7 +97,7 @@ function budgetRow(measure: ChatMeasure, budget: Settings['budget'], now: number
 function planRows(measure: ChatMeasure, budget: Settings['budget'], now: number): UsageRow[] {
   const subscription = measure.plan?.subscription;
   return [
-    ...(subscription ? [read('plan', 'Plan', subscription.charAt(0).toUpperCase() + subscription.slice(1))] : []),
+    ...(subscription ? [read('plan', 'Plan', capital(subscription))] : []),
     budgetRow(measure, budget, now),
     read('measured', 'Measured', clockTime(measure.at) ?? '', relativeAge(measure.at, now)),
   ];

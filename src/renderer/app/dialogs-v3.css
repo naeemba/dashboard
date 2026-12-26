@@ -1,0 +1,78 @@
+/* The dialogs moved to the v3 look, over dialogs.css: a dialog joins by its name in the lists here. So
+   far the board's, and the question and the box to type in that every screen asks with. The menus
+   beside a field are base parts of their own (parts/select.ts). */
+
+html.v3 :is(
+  .card-window, .filter-dialog, .card-search-dialog, .board-sort-menu-dialog, .milestone-switcher-dialog, .milestone-picker-dialog,
+  .prompt-dialog, .confirm-dialog
+) {
+  border: none;
+  border-radius: var(--radius-panel);
+  box-shadow: var(--elevation-dialog);
+  color: var(--base-text);
+  font: var(--weight-normal) var(--type-row)/var(--type-row-line) var(--ui-font);
+
+  .dialog-keys {
+    border-top-color: var(--base-line);
+    color: var(--base-muted);
+  }
+}
+
+/* The small ones, raised over the page: what is in them is shared, a list, a box or a question. */
+html.v3 :is(
+  .filter-dialog, .card-search-dialog, .board-sort-menu-dialog, .milestone-switcher-dialog, .milestone-picker-dialog, .prompt-dialog,
+  .confirm-dialog
+) {
+  background: var(--base-overlay);
+
+  .dialog-head {
+    border-bottom-color: var(--base-line);
+  }
+
+  .dialog-title {
+    color: var(--base-strong);
+    font-weight: var(--weight-heavy);
+  }
+
+  .dialog-title .icon {
+    color: var(--base-muted);
+  }
+
+  :is(.search-list li, .filter-row) {
+    min-height: 32px;
+    box-sizing: border-box;
+  }
+
+  :is(.search-list li, .filter-row):hover {
+    background: var(--base-hover);
+  }
+
+  :is(.search-list li, .filter-row).highlighted {
+    background: var(--base-selected);
+  }
+
+  :is(.search-name, .filter-value, .confirm-question) {
+    color: var(--base-strong);
+  }
+
+  :is(.search-detail, .filter-label, .prompt-question, .search-list .icon, .search-list .search-empty) {
+    color: var(--base-muted);
+  }
+
+  .search-preview {
+    border-left-color: var(--base-line);
+    color: var(--base-text);
+  }
+
+  :is(.search-input, .prompt-input, .filter-text) {
+    border: none;
+    border-radius: var(--radius-row);
+    background-color: var(--base-raised);
+    box-shadow: 0 0 0 1px var(--base-ring);
+    color: var(--base-strong);
+  }
+
+  :is(.search-input, .prompt-input, .filter-text):focus {
+    box-shadow: 0 0 0 1px var(--blue);
+  }
+}
