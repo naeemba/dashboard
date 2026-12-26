@@ -10,7 +10,7 @@ pullRequest: 790
 assignee: benyamin chehrazi
 agent: terminal 5
 createdAt: 2026-12-25T21:22:24.266Z
-updatedAt: 2026-12-26T16:16:06.603Z
+updatedAt: 2026-12-26T16:16:14.688Z
 finishedAt: 2026-12-26T16:16:06.603Z
 ---
 
@@ -59,5 +59,9 @@ Pull request #790 opened: Worker panes read as separate cards, with the plan's u
 Pull request #790 opened: Worker panes read as separate cards, with the plan's usage once on the status bar https://github.com/naeemba/dashboard/pull/790
 
 <!-- comment 2026-12-26T16:16:06.518Z -->
+
+Pull request #790 merged: Worker panes read as separate cards, with the plan's usage once on the status bar https://github.com/naeemba/dashboard/pull/790
+
+<!-- comment 2026-12-26T16:16:14.543Z -->
 
 Pull request #790 merged: Worker panes read as separate cards, with the plan's usage once on the status bar https://github.com/naeemba/dashboard/pull/790
