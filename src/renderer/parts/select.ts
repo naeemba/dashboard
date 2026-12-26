@@ -37,6 +37,30 @@ export async function chooseOption<Value>(
   return chosen;
 }
 
+// The menu a list of ticks is chosen from: Enter, Space, a click or a row's digit turns its option on or
+// off and leaves the menu open. `isOn` is read again after each. Settles once it is put away; the anchor
+// may have been redrawn by then, so the caller says where the keyboard goes.
+export async function tickOptions<Value>(
+  anchor: HTMLElement,
+  { heading, options, isOn, toggle }: {
+    heading: string; options: readonly SelectOption<Value>[]; isOn: (value: Value) => boolean; toggle: (value: Value) => void;
+  },
+): Promise<void> {
+  await anchoredPopup<never>({
+    name: 'base-menu',
+    anchor,
+    side: roomierSide(anchor.getBoundingClientRect(), window.innerHeight),
+    heading: () => heading,
+    sections: () => [{
+      title: null,
+      rows: options.map((option, index) => ({
+        key: String(index), shortcut: rowDigit(index), toggle: () => toggle(option.value),
+        cells: cells(option, isOn(option.value), rowDigit(index)),
+      })),
+    }],
+  });
+}
+
 function cells({ name, glyph }: SelectOption<unknown>, current: boolean, digit = ''): HTMLElement[] {
   const text = document.createElement('span');
   text.className = 'base-name';
