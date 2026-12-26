@@ -1,8 +1,8 @@
 ---
 id: bc2243d9-3020-4e81-af57-f9f687ec83aa
 title: "v3 stage 2.10: pick the agent in the message box, and continue a chat on another agent"
-column: Review
-order: 20
+column: Done
+order: 802
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 809
 assignee: Naeem Baghi
 agent: terminal 7
 createdAt: 2026-12-25T09:37:49.750Z
-updatedAt: 2026-12-26T12:38:50.933Z
+updatedAt: 2026-12-26T12:40:00.241Z
+finishedAt: 2026-12-26T12:40:00.241Z
 ---
 
 The second half of 12673ece (stage 2.9). Start it once that is merged and a second agent's recipe is in the app: with only Claude's, nobody can see it.
@@ -42,3 +43,7 @@ Pull request #809 opened: Pick the agent in the message box, and continue a chat
 <!-- comment 2026-12-26T12:38:50.933Z -->
 
 Pull request #809: review loop converged, ready to merge. 3 rounds, 8 findings fixed, none rejected, no thread open. CI passed on the head commit and there is no conflict with the base.
+
+<!-- comment 2026-12-26T12:40:00.163Z -->
+
+Pull request #809 merged: Pick the agent in the message box, and continue a chat on another agent https://github.com/naeemba/dashboard/pull/809
