@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { changeTeller, paneState, type PaneReading } from './pane-state';
 
 const read = (reading: Partial<PaneReading>) => {
-  const { dot, word } = paneState({ turn: undefined, worker: undefined, isRinging: false, ...reading });
+  const { dot, word } = paneState({ turn: undefined, worker: undefined, isLimited: false, isRinging: false, ...reading });
   return `${dot}: ${word}`;
 };
 
@@ -23,6 +23,12 @@ describe('paneState', () => {
     expect(read({ turn: 'working', worker: 'stalled' })).toBe('working: Working, silent a while');
     expect(read({ turn: 'ready', worker: 'paused' })).toBe('working: Paused on its own work');
     expect(read({ turn: 'ready', worker: 'limited' })).toBe('working: Waiting out the usage limit');
+  });
+
+  it('says the usage limit of a pane the roster leaves out or has not caught up on', () => {
+    expect(read({ turn: 'ready', isLimited: true })).toBe('working: Waiting out the usage limit');
+    expect(read({ worker: 'working', isLimited: true })).toBe('working: Waiting out the usage limit');
+    expect(read({ turn: 'waiting', isLimited: true })).toBe('asking: Needs an answer');
   });
 
   it('reads a terminal worker off the roster, and its bell first', () => {

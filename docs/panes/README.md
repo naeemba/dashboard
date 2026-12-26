@@ -103,11 +103,11 @@ dot, the name (`fix the login · terminal 3`) and a worker's grip, fold and clos
 it puts the keyboard in the pane. What is under it, a terminal or a screen, has 12px of room round
 it. The dot has the drawer's Sessions dots' colours and words, the word its tooltip: yellow working,
 red waiting on you, green ready or done, grey a shell with no agent. A screen's own turn says it,
-and the workers' roster says the rest: a stall, a pause, the usage limit, a worker in a terminal.
-The card with the keyboard has its border in the focus colour and its header tinted; the others'
-contents dim a little, except one waiting on you, whose border is red. A finished worker's border is
-green until you go there. A folded worker is its header alone. The editor fills its window unframed,
-as before.
+the usage limit main waits out or a pane does is said at once, and the workers' roster says the
+rest: a stall, a pause, a worker in a terminal. The card with the keyboard has its border in the
+focus colour and its header tinted; the others' contents dim a little, except one waiting on you,
+whose border is red. A finished worker's border is green until you go there. A folded worker is its
+header alone. The editor fills its window unframed, as before.
 
 A pane says what is in it as well as its number. A program can name its own pane
 by setting the terminal title — every shell does it on each prompt, and an agent

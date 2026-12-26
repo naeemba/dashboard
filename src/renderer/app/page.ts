@@ -416,11 +416,11 @@ export type PageBuilder = {
 // from the renderer are handed over once rather than on every call.
 export function createPageBuilder(given: PageOptions): PageBuilder {
   const options: PageOptions = { ...given, onChanged: () => { drawDots(); given.onChanged(); } };
-  // Every header's state dot, on every page: a turn, the roster or a bell moved.
+  // Every header's state dot, on every page: a turn, the roster, a usage limit or a bell moved.
   function drawDots(): void {
     const statuses = new Map(allWorkers(options.bridge).map((worker) => [worker.id, worker.status]));
-    for (const [id, pane] of panesById) drawHeaderDot(headerOf(pane), { turn: pane.screen?.turn(), worker: statuses.get(id), isRinging: isRinging(pane.bell) });
-    for (const [slot, header] of mainNamesBySlot) drawHeaderDot(header, { turn: chatsBySlot.get(slot)?.turn(), worker: undefined, isRinging: false });
+    for (const [id, pane] of panesById) drawHeaderDot(headerOf(pane), { turn: pane.screen?.turn(), worker: statuses.get(id), isLimited: limitsById.has(id), isRinging: isRinging(pane.bell) });
+    for (const [slot, header] of mainNamesBySlot) drawHeaderDot(header, { turn: chatsBySlot.get(slot)?.turn(), worker: undefined, isLimited: limitsById.has(terminalId(slot, MAIN_INDEX)), isRinging: false });
   }
   followRoster(options.bridge, drawDots);
   options.bridge.onChat((slot, event) => chatsBySlot.get(slot)?.receive(event));
@@ -428,8 +428,14 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
   options.bridge.onPaneMark((id, state) => markersById.get(id)?.(state));
   // A pane or main waiting out the usage limit says until when after its name, those already waiting
   // read once for a window loaded again.
-  options.bridge.onPaneLimit(showLimit);
-  void options.bridge.paneLimits().then((limits) => { for (const [id, state] of Object.entries(limits)) showLimit(id, state); });
+  options.bridge.onPaneLimit((id, state) => {
+    showLimit(id, state);
+    drawDots();
+  });
+  void options.bridge.paneLimits().then((limits) => {
+    for (const [id, state] of Object.entries(limits)) showLimit(id, state);
+    drawDots();
+  });
   // Once, for every Claude screen: a PDF opened on any of them is the one viewer on screen.
   options.bridge.onViewerDismiss(dismissViewerFromFrame);
   // Once, for every browser screen: main's pushes, and where the web page goes.
