@@ -308,8 +308,8 @@ outside one. What it costs: a node start per Edit, Write and shell command, and 
 use the copy the installed app last put there.
 
 **A Claude the app did not start gets it from `~/.claude/settings.json`.** At
-each launch the installed app copies its board program to
-`~/.claude/dashboard/board.js` and adds one PreToolUse entry running
+each launch, once there is a Claude (skills-decision-6), the installed app copies its board
+program to `~/.claude/dashboard/board.js` and adds one PreToolUse entry running
 `node "$HOME/.claude/dashboard/board.js" guard`, only when no entry already runs that command.
 Nothing else in the file is rewritten: every other key and hook stays as it was, the file keeps its
 mode, a linked `settings.json` stays a link and the entry lands in the file it points at, and a file

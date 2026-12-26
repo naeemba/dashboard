@@ -6,8 +6,8 @@ only when this build's copy differs (`replaceFileIfChanged`), and a skill that c
 logs one warning line and costs only that skill. A skill of a feature turned off for every project
 ([features](../features/README.md)) is not written, and the copy an earlier launch wrote is removed,
 only while its text is one the app wrote (skills-decision-5); both happen again as the switch turns.
-A dev run (`pnpm start`) installs nothing, and neither does a machine with no `~/.claude`
-(skills-decision-6).
+A dev run (`pnpm start`) installs nothing, and neither does a machine with no folder of
+Claude's until a Claude session starts there (skills-decision-6).
 
 | Skill | What it does | Where it is documented |
 |---|---|---|
@@ -190,6 +190,10 @@ Folders: `src/main/skills/`.
   `~/.claude/skills/dashboard-browser/SKILL.md`, `~/.claude/skills/dashboard-pages/SKILL.md`,
   `~/.claude/skills/start-task/SKILL.md` and the
   three `/create-task` files are written.
+- Given a `CLAUDE_CONFIG_DIR` elsewhere and no `~/.claude`, when the app launches, then
+  `~/.claude/dashboard/board.js`, the guard its own Claude sessions run, is written.
+- Given Claude installed while the app is open, when a worker is started on it, then the guard is
+  written before its session starts.
 - Given a `~/.claude/skills/work-card/SKILL.md` an earlier build wrote, when the app launches, then
   it and its folder are gone; given a `work-card` skill of the person's own, then it is left.
 - Given the browser off for every project, when the app launches or the switch turns, then the

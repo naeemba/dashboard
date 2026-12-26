@@ -80,9 +80,13 @@ it, so skills and guard wait for that folder, which Claude makes as it runs or s
 
 A look for a `claude` program was turned down: the app brings its own, and one installed but never
 run reads no skill yet. Who installs Claude and picks it on the welcome screen or in the settings'
-Agent row gets the skills with that choice, anybody else at the next launch.
+Agent row gets the skills with that choice, anybody else as the app starts a Claude session or at
+the next launch. A session's start does not look for the folder: its hooks run
+`~/.claude/dashboard/board.js`, and with that missing Claude Code lets every call through.
 
-Two limits. A folder an earlier build made on a machine with no Claude counts as Claude's, and goes
-on being refreshed: delete it to be rid of it. And a person whose `CLAUDE_CONFIG_DIR` is elsewhere
-and who has no `~/.claude` gets no skills; before, they got them in a folder their Claude does not
-read.
+The folder is `~/.claude` or the one `CLAUDE_CONFIG_DIR` names. With the second the files still go
+to `~/.claude`, where the guard is run from, though a Claude with its folder elsewhere does not read
+the skills there.
+
+One limit. A folder an earlier build made on a machine with no Claude counts as Claude's, and goes
+on being refreshed: delete it to be rid of it.

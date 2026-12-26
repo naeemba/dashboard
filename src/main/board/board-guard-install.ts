@@ -8,8 +8,8 @@ import { failureLine } from '../command/failure-line';
 import { GUARD_COMMAND, GUARD_ENTRY } from './board-guard';
 
 // The board guard for a Claude the app did not start: a terminal of your own, another editor's
-// agent. At each launch the app copies this build's board program to ~/.claude/dashboard/board.js and,
-// only when ~/.claude/settings.json has no PreToolUse entry running it, adds one (board-decision-8).
+// agent. At each launch, once there is a Claude (skills-decision-6), the app copies this
+// build's board program to ~/.claude/dashboard/board.js and, only when ~/.claude/settings.json has no PreToolUse entry running it, adds one (board-decision-8).
 //
 // The copy is at one path under $HOME, so the entry reads the same on every machine a dotfiles
 // settings.json is shared between, and keeps working while the app is being swapped for a new build.
