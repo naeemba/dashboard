@@ -11,7 +11,7 @@ pullRequest: 819
 assignee: Naeem Baghi
 agent: terminal 7
 createdAt: 2026-12-23T20:07:17.951Z
-updatedAt: 2026-12-26T23:30:20.517Z
+updatedAt: 2026-12-26T23:45:22.057Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -36,3 +36,7 @@ Pull request #819 opened: Shared dialogs, help and notices in the v3 look https:
 <!-- comment 2026-12-26T23:30:19.812Z -->
 
 Pull request #819 opened: Shared dialogs, help and notices in the v3 look https://github.com/naeemba/dashboard/pull/819
+
+<!-- comment 2026-12-26T23:45:22.057Z -->
+
+PR #819: converged, ready to merge. 1 review round, 2 low findings, both fixed (a comment in chrome.css, a line in docs/conventions/README.md); no design change. CI passed on the head commit. Worth knowing: in the v3 look a plain status bar notice gets the same red dot as a failure; the loop corrected the comment to say so and left the look alone.
