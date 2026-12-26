@@ -203,12 +203,8 @@ export function createBoardView(options: BoardOptions): BoardView {
   // The card the next arrival lands on, set by aimAt and spent by open().
   const aim = createCardAim();
   const toolbar = createBoardToolbar(options.projectPath, {
-    changed: () => { changedCardId = null; render(); },
-    settled: (filterReset) => {
-      if (filterReset) changedCardId = null;
-      element.focus({ preventScroll: true });
-      render();
-    },
+    redraw: (filterChanged) => { if (filterChanged) changedCardId = null; render(); },
+    focus: () => element.focus({ preventScroll: true }),
     search: () => openSearch(),
   });
   // The rows the filter keeps, in the order drawn, worked out once per render, which the keys and the

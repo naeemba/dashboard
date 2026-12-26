@@ -27,11 +27,11 @@ export type BoardToolbar = {
 };
 
 export type ToolbarPorts = {
-  // The filter or sort changed: the board redraws behind whatever is open.
-  changed(): void;
-  // A dialog closed or a control was clicked: the board takes the keyboard back and redraws.
-  // `filterReset` also lets go of the card the last change kept drawn, as `changed` does.
-  settled(filterReset: boolean): void;
+  // Draws the board again behind whatever is open. A changed filter also lets go of the card the last
+  // change or the search kept drawn; a sort or a choice of fields hides no card, so that one stays.
+  redraw(filterChanged: boolean): void;
+  // The board takes the keyboard back.
+  focus(): void;
   search(): void;
 };
 
@@ -56,23 +56,29 @@ export function createBoardToolbar(projectPath: string, ports: ToolbarPorts): Bo
   // One button for every redraw: its menu is open beside it while each tick redraws the row.
   const displayButton = control('board-display-button', 'display', 'Display', 'Choose the fields every card shows (V)', () => void pickDisplay());
 
+  // A dialog closed or a control was clicked.
+  function settled(filterChanged: boolean): void {
+    ports.focus();
+    ports.redraw(filterChanged);
+  }
+
   function setFilter(next: BoardFilter): void {
     localStorage.setItem(FILTER_KEY + projectPath, JSON.stringify(next));
   }
 
   function resetFilter(): void {
     setFilter(emptyFilter());
-    ports.settled(true);
+    settled(true);
   }
 
   // Each edit redraws the board behind the dialog, so you see what a choice keeps as you make it.
   function openFilter(): void {
     void openFilterDialog(filter(), (next) => {
       setFilter(next);
-      ports.changed();
+      ports.redraw(true);
     }).then((next) => {
       setFilter(next);
-      ports.settled(false);
+      settled(false);
     });
   }
 
@@ -86,9 +92,8 @@ export function createBoardToolbar(projectPath: string, ports: ToolbarPorts): Bo
       glyph: () => 'sort',
       opensOn: current,
     });
-    // A sort hides no card, so the one the search put on screen stays.
     if (choice !== undefined) localStorage.setItem(SORT_KEY + projectPath, choice);
-    ports.settled(false);
+    settled(false);
   }
 
   // Each tick redraws the cards behind the menu, so you see what a field adds as you choose it.
@@ -101,10 +106,10 @@ export function createBoardToolbar(projectPath: string, ports: ToolbarPorts): Bo
       isOn: (field) => display().includes(field),
       toggle: (field) => {
         localStorage.setItem(DISPLAY_KEY + projectPath, JSON.stringify(toggledDisplay(display(), field)));
-        ports.changed();
+        ports.redraw(false);
       },
     });
-    ports.settled(false);
+    settled(false);
   }
 
   function element(currentFilter: BoardFilter, currentSort: BoardSort, shown: number, total: number): HTMLElement {

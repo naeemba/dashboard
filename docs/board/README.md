@@ -579,6 +579,8 @@ board there does not parse, and when it cannot tell which branch on the remote i
   letter where you clicked; Enter or a click outside saves it and Escape puts it back.
 - Given the Display list with Branch turned off, when you look at any column, then no card shows its
   branch, and after a restart none does either; b on a card still opens its branch box.
+- Given a card finished a month ago that the search picked, when you turn a field on or off, then
+  the card stays drawn and selected.
 - Given a card's window and a board folder that cannot be written, when you rename the card there,
   then the window's last line says `Board not saved` and why, until a save lands. Clicking
   another row to leave the title's box keeps it there too.
