@@ -390,6 +390,16 @@ export function agentPanes(ports: AgentPanePorts) {
     return null;
   }
 
+  // What a chat on another agent needs to go on from the one in the pane, which stays as it is. Not in the
+  // middle of a turn: the new one would get half an answer, and two agents would work in the folder.
+  function goOnFrom(id: string): { projectPath: string; directory: string; from: string } | Refused {
+    const kept = live.get(id);
+    if (kept === undefined) return NOT_A_PANE;
+    if (isInTurn(kept.session)) return { refused: 'The agent is at work. Stop its turn before you go on with another agent.' };
+    const { projectPath, directory, session } = kept;
+    return { projectPath, directory, from: session };
+  }
+
   return {
     // `work` is a worker's; without it the pane waits for what the person types. `goesOn` is a chat's that goes on
     // from another on the agent picked for it.
@@ -441,21 +451,13 @@ export function agentPanes(ports: AgentPanePorts) {
       void actions.cancel.call({ session: kept.session });
       return true;
     },
-    // What a chat on another agent needs to go on from the one in the pane, which stays as it is. Not in the
-    // middle of a turn: the new one would get half an answer, and two agents would work in the folder.
-    goOnFrom(id: string): { projectPath: string; directory: string; from: string } | Refused {
-      const kept = live.get(id);
-      if (kept === undefined) return NOT_A_PANE;
-      if (isInTurn(kept.session)) return { refused: 'The agent is at work. Stop its turn before you go on with another agent.' };
-      const { projectPath, directory, session } = kept;
-      return { projectPath, directory, from: session };
-    },
+    goOnFrom,
     startAgain,
     // Another agent for the pane. A chat that has begun is left as it is, for the person to be asked first, and
     // that is decided here: a screen that could not read the conversation would take it for a new one.
     pickAgent(id: string, pick: AgentPick): Refused | { isBegun: true } | null {
-      const before = this.goOnFrom(id);
-      if ('refused' in before) return before;
+      const before = goOnFrom(id);
+      if (isRefused(before)) return before;
       const isBegun = store.lines(before.from, 0).some((line) => line.kind === 'event' && line.record.kind === 'message');
       return isBegun ? { isBegun } : startAgain(id, pick);
     },
