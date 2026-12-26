@@ -100,6 +100,8 @@ export type ChatHost = {
   mail: Pick<Mailbox, 'carrying' | 'deliver' | 'taken' | 'withdrawn' | 'dropDraft' | 'ended'>;
   // You sent a prompt from the box of the session in `slot`.
   personSpoke(slot: number): void;
+  // The agent of the runner's the project's workers run on, null for a Claude's.
+  workerAgent(projectPath: string): string | null;
   // What a worker screen starts with off (worker-off.ts).
   workerOff(): WorkerOff;
   // The conversation the main session is running now, for the app's session index: on every init,
@@ -274,7 +276,7 @@ export function registerChatSessions(
         promptSuggestions: true,
         pathToClaudeCodeExecutable: executable,
         // A worker's `projectPath` here is the folder it works in, a worktree for a card; its project is `worker.projectPath`.
-        systemPrompt: { type: 'preset', preset: 'claude_code', append: worker ? workerInstructions(worker.projectPath, projectPath) : mainPrompt(projectPath) },
+        systemPrompt: { type: 'preset', preset: 'claude_code', append: worker ? workerInstructions(worker.projectPath, projectPath) : mainPrompt(projectPath, process.platform, host.workerAgent(projectPath)) },
         canUseTool: (toolName, toolInput, options) => ask(slot, asks, {
           toolName,
           input: toolInput,

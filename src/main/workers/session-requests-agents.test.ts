@@ -64,6 +64,20 @@ describe('an agent of the runner\'s that starts a worker', () => {
     expect(world.started).toMatchObject([{ as: 'agent', asker }]);
   });
 
+  it('is what a main\'s worker runs on where the rules name one, unless the start says otherwise', async () => {
+    const world = project({ workerAgent: (projectPath) => (projectPath === '/work/api' ? 'other' : null) });
+    const answer = readyRequests(world.ports);
+    const start = (...words: string[]) => answer({ directory: '/work/api', args: ['start', ...words, 'fix it'] });
+    expect(await start('--card', 'card-7')).toMatchObject({ ok: true });
+    expect(await start('--screen', '--model', 'opus')).toMatchObject({ ok: true });
+    expect(world.started).toMatchObject([{ as: 'agent', directory: '/work/api.worktrees/card-7', dispatcherPath: '/work/api' }, { as: 'screen', choice: { model: 'opus' } }]);
+    await answer({ directory: '/work/api', args: ['claim'] });
+    for (const reply of [await start('--model', 'opus'), await answer({ directory: '/work/api', args: ['run', '2:3', '--model', 'opus', 'fix it'] })]) {
+      expect(reply).toEqual({ ok: false, output: expect.stringContaining('takes no --model') as string });
+    }
+    expect(world.started).toHaveLength(2);
+  });
+
   it('tells the next one in a card\'s worktree that nothing may be installed there, and a worker outside not', async () => {
     const world = project({ setUpLeft: () => 'pnpm install' });
     const answer = readyRequests(world.ports);

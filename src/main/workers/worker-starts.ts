@@ -11,6 +11,7 @@ import { workerSessionName } from './dispatch';
 import type { RunWork } from './pane-pool';
 import { answered, refused, type RunWords, type SessionCommand, type SessionReply } from './session-cli';
 import type { SessionPorts } from './session-ports';
+import { ruledKind } from './ruled-kind';
 import { workerFolder } from './worker-folder';
 import type { WorktreeHeld } from './worktree-held';
 
@@ -46,16 +47,18 @@ export function workerStarts(ports: SessionPorts, ledger: StartLedger) {
   });
 
   async function run(id: string, slot: number, dispatcherPath: string, words: RunWords): Promise<SessionReply> {
-    const { prompt, as, choice, name, asker } = words;
+    const { prompt, choice, name, asker } = words;
     // First: a worktree made for another kind is set up with the person's full rights.
-    const refusal = kindRefusal(asker, as) ?? ledger.refusalOf(id, slot);
+    const refusal = kindRefusal(asker, words.as) ?? ledger.refusalOf(id, slot);
     if (refusal !== null) return refused(refusal);
     const projectPath = pageFolder(ports, paneFromId(id).slot);
     if (isRefused(projectPath)) return refused(`${id} is not in a project open in Dashboard`);
     if (ports.agentIn(id)) return refused(`${id} already has a worker running — release it or claim another`);
     const program = ports.busyWith(id);
     if (program !== null) return refused(`${id} is running ${program} — claim another`);
-    const place = await workerFolder(id, projectPath, words, ports, {
+    const as = ruledKind(words, ports.workerAgent(projectPath));
+    if (isRefused(as)) return refused(as.refused);
+    const place = await workerFolder(id, projectPath, { ...words, as }, ports, {
       throwaways: ledger.throwaways, worktreeHeld: ledger.worktreeHeld, about: (other) => ledger.dispatched.get(other)?.about, state: ledger.state,
     });
     if (isRefused(place)) return refused(place.refused);
@@ -76,6 +79,9 @@ export function workerStarts(ports: SessionPorts, ledger: StartLedger) {
     const { project, first, after, prompt, card, worktree, from, as, choice, name, asker } = command;
     const refusedKind = kindRefusal(asker, as);
     if (refusedKind !== null) return { refused: refusedKind };
+    // Now, and not once a slot is free: whoever typed it is there to read why. What it runs as is asked again then.
+    const kind = ruledKind(command, ports.workerAgent(asked ?? projectPath));
+    if (isRefused(kind)) return kind;
     return ledger.start({
       dispatcherPath: projectPath, projectPath: asked ?? projectPath, cardId: card, after, first, returnTo: null,
       work: { kind: 'run', project, prompt, card, worktree, from, folder, as, choice, ...(name === undefined ? {} : { name }), ...(asker && { asker }) },

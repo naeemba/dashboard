@@ -76,6 +76,9 @@ describe('mainPrompt', () => {
   it('tells main what a plain run starts on its platform', () => {
     expect(mainPrompt('/work/api', 'linux')).toContain('--terminal runs Claude Code in its terminal instead');
     expect(mainPrompt('/work/api', 'win32')).toContain('--screen runs it as a Claude screen instead');
+    const onAgent = mainPrompt('/work/api', 'linux', 'other');
+    expect(onAgent).toContain('start the agent I chose for workers, other');
+    expect(onAgent).not.toContain('--terminal runs Claude Code in its terminal instead');
   });
 
   // A default changed in settings.ts reaches every text that names it: main plans its fan-out on these.

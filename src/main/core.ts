@@ -583,7 +583,7 @@ export function startCore(ports: CorePorts) {
   });
   const chats = registerChatSessions(table, {
     send: (slot, event) => { sendToRenderer('chat:receive', slot, event); workerScreens.observe(slot, event); },
-    projectPath: (slot) => workerScreens.directoryOf(slot) ?? agents.panes.directoryOf(slot) ?? projectIn(slot)?.path, worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData, saved: { conversations: kept.rows('main-conversations'), contexts: kept.rows('main-contexts') }, mail, personSpoke: mail.personSpoke, workerOff: workerOffNow, scoped: scopes.whenReady,
+    projectPath: (slot) => workerScreens.directoryOf(slot) ?? agents.panes.directoryOf(slot) ?? projectIn(slot)?.path, worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData, saved: { conversations: kept.rows('main-conversations'), contexts: kept.rows('main-contexts') }, mail, personSpoke: mail.personSpoke, workerAgent: (projectPath) => agents.agentFor('worker', projectPath), workerOff: workerOffNow, scoped: scopes.whenReady,
     conversation: sessionIndex.mainIs, remembered: sessionIndex.mainRemembers, runningInPane: sessionIndex.inPane,
     // Called only once a session runs, by which time the session command's answers are set up below.
     heard: (slot, sender) => { workerAnswers.heard(slot, sender); followPullRequests(slot); },
@@ -757,7 +757,7 @@ export function startCore(ports: CorePorts) {
   // (session-request-ports.ts). `dashboard project open`, `close` and `focus` come in on the same socket;
   // project-requests.ts tells them from the session command's and hands them to the project actions.
   const workerAnswers = sessionRequests(sessionRequestPorts({
-    projects, readings: slotReadings, mainsWorkers, agents: agents.panes,
+    projects, readings: slotReadings, mainsWorkers, agents: agents.panes, workerAgent: (projectPath) => agents.agentFor('worker', projectPath),
     openProject: project.openForClaim, pane, worktrees, reviews, giveCardPane, sendToRenderer, prompt: promptPane, browser, chats, mail, worktree,
     hasKeyboard: claudeSessions.hasKeyboard, reviewQueued: (cardId): boolean => workerAnswers.pool.reviewQueued(cardId), boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(kept.value('pane-queue'), userData, () => settings, cardPool, () => sendToRenderer('workers:queue-change'), (text, stays) => sendToRenderer('status:notice', 'budget', text, stays)),
     stallMinutes: () => settings.workers.stallMinutes, jobsWaiting: jobs.waitingFor, reported: session.reported,

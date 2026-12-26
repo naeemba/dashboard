@@ -2,6 +2,7 @@
 // so a typo is answered without the app, and by main, which answers the rest. One parser, because the
 // command and the app it talks to are built from the same tree and must not disagree on a spelling.
 
+import { TAKES_NO_CHOICE } from './ruled-kind';
 import type { WorkerState } from '../../shared/app/bridge';
 import type { StopWaiting } from '../../shared/workers/worker-roster';
 import { isRecord } from '../../shared/app/is-record';
@@ -249,7 +250,7 @@ function parseRunWords(read: FlagMap, verb: 'run' | 'start'): RunWords | Parsed 
   if (from === '') return refuse('--from needs a branch or a commit');
   const choice = typedChoice(flags.get('model') ?? null, flags.get('effort') ?? null, flags.get('mode') ?? null);
   if (typeof choice === 'string') return refuse(choice);
-  if (as === 'agent' && RUN_CHOICES.some((name) => flags.has(name))) return refuse('an agent in the sandbox runs on what its profile says; it takes no --model, --effort or --mode');
+  if (as === 'agent' && RUN_CHOICES.some((name) => flags.has(name))) return refuse(TAKES_NO_CHOICE);
   // Cleaned here, where it enters, so a queued one lists as the pane's bar will show it.
   const typedName = flags.get('name');
   const name = typedName === undefined ? undefined : paneTaskLabel(typedName);

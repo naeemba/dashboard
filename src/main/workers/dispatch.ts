@@ -136,12 +136,20 @@ export const appSessionSettings = (userData: string, kind: 'main' | 'worker', of
 
 // The one line about what a pane is for, as the card has it, and the commands that dispatch one.
 // Appended to Claude Code's own system prompt, so main is still an ordinary session otherwise.
-export function mainPrompt(projectPath: string, platform: string = process.platform): string {
+// `workerAgent`: the agent of the runner's its workers run on, null for the platform's default.
+export function mainPrompt(projectPath: string, platform: string = process.platform, workerAgent: string | null = null): string {
   const manager = projectPath === MANAGER_FOLDER;
   // The manager's folder is in no project, so the board and pr commands are told which.
   const projectFlag = manager ? ' --project <name|aka>' : '';
-  // What a plain start runs on this platform, so main is told: pane.dispatch's default.
-  const startUsage = defaultPaneKind(platform) === 'screen'
+  // What a plain start runs, so main is told: the agent the rules name, else pane.dispatch's default.
+  const startUsage = workerAgent !== null
+    ? ['  start [--project <name|aka>] [--card <card id> | --worktree [--from <ref>] | --in <folder>] [--screen]',
+      '        [--first] [--after <card id>] "<prompt>"',
+      `                         start the agent I chose for workers, ${workerAgent}, on the task in a worker`,
+      '                         pane, in a sandbox. Without --card or --worktree it only reads. --screen',
+      '                         runs Claude there instead, and only then are --model, --effort and',
+      '                         --mode taken']
+    : defaultPaneKind(platform) === 'screen'
     ? ['  start [--project <name|aka>] [--card <card id> | --worktree [--from <ref>] | --in <folder>] [--terminal]',
       '        [--model <name|alias>] [--effort <level>] [--mode <permission mode>]',
       '        [--first] [--after <card id>] "<prompt>"',

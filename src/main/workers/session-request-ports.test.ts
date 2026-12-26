@@ -40,7 +40,7 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
   ];
   const main: SessionRequestMain = {
     projects: [crm, undefined],
-    agents: { has: () => false, askerOf: () => undefined },
+    agents: { has: () => false, askerOf: () => undefined }, workerAgent: () => null,
     readings: {
       slotOfProject: () => 0, openPanes: () => [1, 2, 3], agentIn: () => false, inTurn: () => false,
       agentAtWorkIn: (worktree) => (worktree === entry.worktreePath ? terminalId(0, 2) : undefined),

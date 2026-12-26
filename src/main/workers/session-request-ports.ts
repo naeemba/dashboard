@@ -41,6 +41,7 @@ export type SessionRequestMain = {
   readings: Pick<SlotPanes, 'slotOfProject' | 'openPanes' | 'agentIn' | 'inTurn' | 'agentAtWorkIn' | 'directoryOf' | 'paneReadingsIn'>;
   mainsWorkers: ReadonlyMap<string, string>;
   agents: Pick<AgentPanes, 'has' | 'askerOf'>;
+  workerAgent: SessionPorts['workerAgent'];
   openProject: SessionPorts['openProject'];
   pane: Pick<PaneActions, 'open' | 'dispatch' | 'close' | 'send' | 'model' | 'modelOf' | 'nameOf'>;
   worktrees: Pick<ReturnType<typeof worktreeKeeper>, 'entries' | 'takePane' | 'record'>;
@@ -89,6 +90,7 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
   return {
     agentAt,
     askerOf: main.agents.askerOf,
+    workerAgent: main.workerAgent,
     agentHearing(id) {
       const [asker, dispatcherPath] = [main.agents.askerOf(id), main.mainsWorkers.get(id)];
       return asker === undefined || dispatcherPath === undefined ? undefined : agentAt(dispatcherPath, asker);
