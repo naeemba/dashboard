@@ -48,8 +48,9 @@ export async function recentRepositories(home: string, isOpen: (folder: string) 
 
 const newest = (found: Repository[]): Repository[] => found.sort((one, other) => other.changedAt - one.changedAt).slice(0, SHOWN);
 
+// `bigint`: a Windows id can be past what a plain number holds exactly, and two folders then round to one.
 async function identityOf(folder: string): Promise<string | null> {
-  const facts = await stat(folder).catch(() => null);
+  const facts = await stat(folder, { bigint: true }).catch(() => null);
   return facts === null ? null : `${facts.dev}:${facts.ino}`;
 }
 
