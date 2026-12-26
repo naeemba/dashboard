@@ -11,7 +11,7 @@ pullRequest: 815
 assignee: Naeem Baghi
 agent: terminal 7
 createdAt: 2026-12-25T09:32:53.844Z
-updatedAt: 2026-12-26T16:08:15.286Z
+updatedAt: 2026-12-26T16:50:38.058Z
 ---
 
 After the session screen and the first launch without Claude. A clean machine image with no Claude installed, in CI, with a scripted stand-in agent for ACP v1 and for v2: install, first launch, a chat, a worker, quit and reopen. Nothing is written to ~/.claude. See stage 2 in docs/research/v3-plan-details.md.
@@ -29,3 +29,7 @@ Pull request #815 opened: Test the app on a clean machine with no Claude, in CI 
 <!-- comment 2026-12-26T16:08:15.285Z -->
 
 The private repository from #789 is done: from a separate copy of the app on this machine, reading only, main in the sandbox cloned one over ssh and fetched in it. Plain ssh in the same sandbox was denied, so the sign-in stayed outside. Copy and clone deleted. The rest is in pull request 815.
+
+<!-- comment 2026-12-26T16:50:38.058Z -->
+
+Pull request 815 converged, ready to merge: 3 review rounds, 9 findings fixed, none rejected, none open. CI is green on the head commit ad4481828, with no conflict. One behaviour the review added: the skills and the board guard are also written to ~/.claude just before the app starts a Claude session, even with no such folder yet; other agents never cause that write.
