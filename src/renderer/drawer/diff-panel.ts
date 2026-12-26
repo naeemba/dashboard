@@ -41,7 +41,7 @@ export type DiffPanelPorts = Pick<FileDoors, 'viewFile' | 'openCode'> & Handover
   edit(page: Page, path: string): void;
   sendComments(page: Page, root: string): void;
   // A comment written on the page's branch, to go with its agent's next message.
-  copyComment(page: Page, comment: LineComment): void;
+  putOnAgent(page: Page, comment: LineComment): void;
   // The terminals view's width changed: its panes are measured again.
   resized(): void;
 };
@@ -138,7 +138,7 @@ export function createDiffPanel(ports: DiffPanelPorts): DiffPanel {
     hasNvim: () => shownFor !== null && isViewOn('nvim', shownFor.project.path),
     keeper() {
       const page = shownFor;
-      return (comment) => { if (page !== null) ports.copyComment(page, comment); };
+      return (comment) => { if (page !== null) ports.putOnAgent(page, comment); };
     },
     orphaned: () => list.focus({ preventScroll: true }),
   });

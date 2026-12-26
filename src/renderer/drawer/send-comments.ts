@@ -21,7 +21,7 @@ type SenderPorts = {
 
 export type CommentSender = {
   // A comment just written or reworded on the page's diff, onto its agent's pane.
-  copy(page: Page, comment: LineComment): void;
+  putOnAgent(page: Page, comment: LineComment): void;
   // The send key: every comment waiting on the branch goes with what is in its agent's message box,
   // or, to a terminal, with every other on its pane. Given a pane, by the button beside its chips, all of its go
   // to it or none do.
@@ -103,7 +103,7 @@ export function commentSender(ports: SenderPorts): CommentSender {
 
   const sending = new Set<string>();
   return {
-    copy(page, comment) {
+    putOnAgent(page, comment) {
       putOn(page, comment).catch((error: unknown) => ports.report(`The comment was not added to its agent: ${failureText(error)}`));
     },
     send(page, root, pane) {

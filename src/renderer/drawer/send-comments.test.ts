@@ -51,7 +51,7 @@ function sender(boxes: Record<string, ChatView['box'] | undefined>, first: Comme
   const put = async (...comments: LineComment[]): Promise<void> => {
     for (const each of comments) {
       diffComments.put(each);
-      made.copy(page, each);
+      made.putOnAgent(page, each);
     }
     await nextTurn();
   };

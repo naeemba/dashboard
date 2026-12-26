@@ -76,7 +76,7 @@ type Drawer = {
   // The comments waiting on a branch sent to its agent, from its diff.
   sendComments(page: Page, root: string, pane?: string): void;
   // One just written, put over its agent's message box.
-  copyComment(page: Page, comment: LineComment): void;
+  putOnAgent(page: Page, comment: LineComment): void;
 };
 
 // How the session stands, as a coloured dot with its word as the tooltip and what a screen reader says.
@@ -220,7 +220,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     if (shownFor !== null && tool === 'explorer' && isProjectPage(shownFor)) branch.open(shownFor.project.path, focusedPane(shownFor));
     else branch.close();
   }
-  const { send: sendComments, copy: copyComment } = commentSender({
+  const { send: sendComments, putOnAgent } = commentSender({
     bridge: ports.bridge, report: ports.report, notice: ports.notice,
     boxOf: (page, pane) => (paneFromId(pane).index === MAIN_INDEX ? page.chat : panesById.get(pane)?.screen)?.box,
     landed: (page, index) => ports.resumed(page, index, null),
@@ -718,7 +718,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     button,
     element,
     toggle,
-    sendComments, copyComment,
+    sendComments, putOnAgent,
     // Asked on every redraw of the title row: once another page is in front, the open drawer lists it.
     render() {
       const front = ports.page();
