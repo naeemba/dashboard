@@ -21,3 +21,7 @@ Done when: identityOf compares exact ids (stat with { bigint: true }) and the te
 <!-- comment 2026-12-26T15:30:03.266Z -->
 
 Pull request #814 opened: Welcome: compare folder ids exactly, so none is missed on Windows https://github.com/naeemba/dashboard/pull/814
+
+<!-- comment 2026-12-26T15:29:59.811Z -->
+
+Pull request #814 opened: Welcome: compare folder ids exactly, so none is missed on Windows https://github.com/naeemba/dashboard/pull/814
