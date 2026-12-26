@@ -37,6 +37,18 @@ describe('a pane whose chat goes on with another agent', () => {
     expect(opened.at(-1)).toEqual({ folder: '/work/api', session: 's3' });
   });
 
+  it('starts on the agent picked after a restart too, with the chat it goes on from', async () => {
+    const pane = { projectPath: '/work/api', index: 3, directory: '/work/api', session: 'old', pick: { agent: 'other', model: 'large' }, from: 's1' };
+    const opened: unknown[] = [];
+    const { panes } = wired({ kept: [pane], open: async (input) => { opened.push(input); return { output: '' }; } });
+    panes.comeBack(2, '/work/api');
+    expect(await panes.send('2:3', [])).toBeNull();
+    expect(opened).toEqual([{ folder: '/work/api', session: expect.any(String) as string, pick: pane.pick, from: 's1' }]);
+    // One whose pick cannot be read is no pane, rather than one on some other agent.
+    expect(wired({ kept: [{ ...pane, pick: { agent: 3 } }] }).panes.comeBack(2, '/work/api')).toEqual([]);
+    expect(wired({ kept: [{ ...pane, from: 3 }] }).panes.comeBack(2, '/work/api')).toEqual([]);
+  });
+
   it('leaves a chat that has begun as it is, and one at work', async () => {
     const { panes, known, lines, told } = wired();
     const pick = { agent: 'other', model: 'large' };
