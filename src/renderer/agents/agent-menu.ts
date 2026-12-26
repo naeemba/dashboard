@@ -17,14 +17,15 @@ export type MenuChat = { agent: string | null; models: ChoiceOption | undefined 
 const keyOf = ({ agent, model }: AgentPick): string => JSON.stringify([agent, model]);
 
 function itemsOf({ id, name, state, models, needsModel, signIn, reason, isUntried }: WelcomeAgent): MenuItem[] {
-  const without = (detail: string, why?: string): MenuItem[] => [{ agent: id, model: null, agentName: name, name, detail, ...(why !== undefined && { why }) }];
+  const marked = (detail: string): string => [isUntried ? 'Not tried yet' : '', detail].filter(Boolean).join('. ');
+  const without = (detail: string, why?: string): MenuItem[] => [{ agent: id, model: null, agentName: name, name, detail: marked(detail), ...(why !== undefined && { why }) }];
   switch (state) {
     case 'missing': return [];
     case 'looking': return without('Looking for its models…', `${name} has not said yet which models it has.`);
     case 'signed-out': return without(`Not signed in. Run ${signIn} in a terminal`, `${name} is not signed in. Run ${signIn} in a terminal, then pick it again.`);
     case 'cannot-start': return without('Cannot start', reason ?? `${name} cannot start.`);
     case 'ready':
-      if (models.length > 0) return models.map((model) => ({ agent: id, model: model.id, agentName: name, name: model.id, detail: [isUntried ? 'Not tried yet' : '', model.goesTo].filter(Boolean).join('. ') }));
+      if (models.length > 0) return models.map((model) => ({ agent: id, model: model.id, agentName: name, name: model.id, detail: marked(model.goesTo) }));
       // Without one it would choose a hosted one by itself.
       return needsModel ? without('No model yet', `${name} has no model to choose from. Sign in with ${signIn} in a terminal, then pick it again.`) : without('On its own model');
   }
