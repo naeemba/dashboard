@@ -37,6 +37,9 @@ export const placesOf = ({ project, personHere, person }: Choices): ProfileChoic
 const choicesFor = (purpose: string, choices: Choices): Choices =>
   (purpose === 'manager' ? { project: null, personHere: null, person: choices.person } : choices);
 
+const unreadLines = (choices: Choices): string[] =>
+  placesOf(choices).flatMap(({ unread }) => unread.map((line) => `passed over, as it does not read: ${line}`));
+
 const noProfile = (name: string): string => `there is no profile ${name}`;
 
 // `notes` are what the answer has to tell of it.
@@ -68,14 +71,19 @@ function personsFor(name: string, purpose: string, choices: Choices): Profile {
   return typeof found === 'string' ? ruledProfile(purpose, own) : found.profile;
 }
 
-// The first that reads of those the rules name for the purpose, else the first values.
-function ruledProfile(purpose: string, choices: Choices): Profile {
-  for (const { name } of namesFor({ purpose }, placesOf(choices))) {
-    const found = name === null ? '' : profileNamed(name, purpose, choices);
-    if (typeof found !== 'string') return found.profile;
+// The first profile that reads of those named for the start, null for none, and a line for each name before it.
+function firstNamed(asked: Asked, choices: Choices): { found: Found & { by: string } | null; passedOver: string[] } {
+  const passedOver: string[] = [];
+  for (const { name, by } of namesFor(asked, placesOf(choices))) {
+    const found = name === null ? 'it names nothing' : profileNamed(name, asked.purpose, choices);
+    if (typeof found !== 'string') return { found: { ...found, by }, passedOver };
+    passedOver.push(`${by} is passed over: ${found}`);
   }
-  return plainProfile('');
+  return { found: null, passedOver };
 }
+
+// The one the rules name for the purpose, else the first values.
+const ruledProfile = (purpose: string, choices: Choices): Profile => firstNamed({ purpose }, choices).found?.profile ?? plainProfile('');
 
 // The agent the rules name for the purpose, '' when they name none, and its model. Whether it can start is not asked.
 export function ruledPick(purpose: string, given: Choices): AgentPick {
@@ -218,17 +226,13 @@ export async function pickedChoice(purpose: string, { agent, model }: AgentPick,
 
 export async function startChoice(asked: Asked, given: Choices, ports: StartPorts): Promise<StartChoice | Refused> {
   const choices = choicesFor(asked.purpose, given);
-  const places = placesOf(choices);
-  const why = places.flatMap(({ unread }) => unread.map((line) => `passed over, as it does not read: ${line}`));
+  const why = unreadLines(choices);
   if (asked.dispatch !== undefined) {
     const found = profileNamed(asked.dispatch, asked.purpose, choices);
     // Whoever named it is there to read this. A rule nobody is looking at falls to the next one.
     return typeof found === 'string' ? { refused: [...why, found].join('\n') } : withSecond(found, [...why, 'this start names it'], asked, choices, ports);
   }
-  for (const { name, by } of namesFor(asked, places)) {
-    const found = name === null ? 'it names nothing' : profileNamed(name, asked.purpose, choices);
-    if (typeof found !== 'string') return withSecond(found, [...why, `${by} names it`], asked, choices, ports);
-    why.push(`${by} is passed over: ${found}`);
-  }
-  return madeChoice(why, ports);
+  const { found, passedOver } = firstNamed(asked, choices);
+  why.push(...passedOver);
+  return found === null ? madeChoice(why, ports) : withSecond(found, [...why, `${found.by} names it`], asked, choices, ports);
 }
