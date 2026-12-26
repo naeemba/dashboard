@@ -66,6 +66,9 @@ open, as the answer can come after it; a try that got no answer is made again af
 profile that none of these describes, such as a read-only one, is a row of its own, "As it is in
 settings.json", and going on keeps it.
 
+A new choice does not reach an agent already in use, a main screen included, until its `/new`, and
+the step says so (agents-decision-18).
+
 ## What it does not say yes to yet
 
 The screen says each of these where it matters (welcome-decision-2):
