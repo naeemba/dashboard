@@ -90,8 +90,10 @@ export function pageMains(ports: PageMainsPorts) {
       if (agent !== null) return panes.startAgain(id);
       const before = panes.goOnFrom(id);
       if (isRefused(before)) return before;
+      // With nothing said here, the conversation its Claude screen had is still the page's last.
+      const isUnused = panes.isMainUnused(slot);
       panes.leaveMain(slot, true);
-      chats.forget(slot);
+      if (!isUnused) chats.forget(slot);
       open(slot);
       return null;
     },

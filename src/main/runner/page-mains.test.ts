@@ -104,6 +104,7 @@ it('starts a new conversation on whom the rules name by now', () => {
   expect(mains.startAgain('1:0')).toEqual({ refused: 'at work' });
   expect(told).toEqual([]);
   begun.delete(9);
+  begun.add(1);
   expect(mains.startAgain('1:0')).toBeNull();
   expect(told).toEqual(['leave 1 for good', 'claude forgets 1', 'stop kept /work/api', 'claude 1']);
 });
@@ -129,10 +130,14 @@ it('opens no Claude screen when what the rules say has a mistake', async () => {
   // The conversation there stays in its pane, as no new one can start.
   expect(mains.startAgain('1:0')).toBe(mistake);
   expect(await mains.actionPorts.change(1, '/work/api', {} as Parameters<typeof mains.actionPorts.change>[2], undefined)).toBe(mistake);
+  expect(mains.actionPorts.newConversationRefusal(1)).toBe(mistake);
   expect(told).toEqual([]);
   rules.agent = null;
+  expect(mains.actionPorts.newConversationRefusal(1)).toBeNull();
+  expect(mains.actionPorts.newConversationRefusal(7)).toBeNull();
+  // The Claude screen goes on with the conversation it had before the mistake.
   expect(mains.startAgain('1:0')).toBeNull();
-  expect(told.splice(0)).toEqual(['leave 1 for good', 'claude forgets 1', 'stop kept /work/api', 'claude 1']);
+  expect(told.splice(0)).toEqual(['leave 1 for good', 'stop kept /work/api', 'claude 1']);
   rules.agent = mistake;
   mains.follow();
   expect(told.splice(0)).toEqual(['claude stops -1', 'open -1 /home/me/.dashboard on nobody: level must be one of', 'claude stops 1', 'open 1 /work/api on nobody: level must be one of'].map((line) => line.replace('-1', String(MANAGER_SLOT))));
