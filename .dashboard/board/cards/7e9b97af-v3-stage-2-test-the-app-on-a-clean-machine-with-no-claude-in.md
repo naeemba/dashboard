@@ -8,9 +8,9 @@ milestone: v3
 parent: null
 branch: v3-stage-2-test-the-app-on-a-clean-machine
 assignee: Naeem Baghi
-agent: terminal 6
+agent: terminal 7
 createdAt: 2026-12-25T09:32:53.844Z
-updatedAt: 2026-12-26T15:14:14.955Z
+updatedAt: 2026-12-26T15:21:23.769Z
 ---
 
 After the session screen and the first launch without Claude. A clean machine image with no Claude installed, in CI, with a scripted stand-in agent for ACP v1 and for v2: install, first launch, a chat, a worker, quit and reopen. Nothing is written to ~/.claude. See stage 2 in docs/research/v3-plan-details.md.
