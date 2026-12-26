@@ -54,8 +54,12 @@ describe('createPaneLimits', () => {
   it('keeps what it has when the read fails', async () => {
     const limits = createPaneLimits();
     const changed = vi.fn();
-    limits.follow({ onPaneLimit: () => undefined, paneLimits: () => Promise.reject(new Error('Lost the host')) }, changed);
+    limits.follow({
+      onPaneLimit: (listener) => { listener('0:2', UNTIL_NINE); },
+      paneLimits: () => Promise.reject(new Error('Lost the host')),
+    }, changed);
     await nextTurn();
-    expect(changed).not.toHaveBeenCalled();
+    expect(limits.of('0:2')).toBe(UNTIL_NINE);
+    expect(changed.mock.calls).toEqual([[['0:2']]]);
   });
 });
