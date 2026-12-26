@@ -140,7 +140,7 @@ export type Page = {
   // built.
   views: Partial<Record<Mode, HTMLElement>>;
   mode: Mode;
-  // The open workers in the order they are drawn, by number. Main is the Claude screen, `chat`, not one
+  // The open workers in the order they are drawn, by number. Main is a screen, `chat`, not one
   // of these. `focused` is the number of the one with the keyboard, MAIN_INDEX for main, never a place
   // in this list.
   panes: Pane[];
@@ -190,7 +190,7 @@ export type Page = {
 };
 
 // The pane with the keyboard, or the one that last had it. Undefined on a page with no terminals, and
-// while main has it: main is the Claude screen, not a pane.
+// while main has it: main is a screen, not a pane.
 export function focusedPane(page: Page): Pane | undefined {
   return page.panes.find((pane) => pane.index === page.focused);
 }
@@ -202,12 +202,12 @@ export function typedPane(page: Page): Pane | undefined {
 
 const panelHasKeyboard = (page: Page): boolean => page.panel?.element.contains(document.activeElement) ?? false;
 
-// Whether main, the Claude screen, is where the terminals view's keyboard is.
+// Whether main's screen is where the terminals view's keyboard is.
 export function mainHasKeyboard(page: Page): boolean {
   return page.focused === MAIN_INDEX && page.chat !== null;
 }
 
-// The Claude screen the terminals view's keyboard is on: main's, or a worker's run as one.
+// The screen the terminals view's keyboard is on: main's, or a worker's run as one.
 export function focusedChat(page: Page): ChatView | undefined {
   return mainHasKeyboard(page) ? page.chat ?? undefined : focusedPane(page)?.screen;
 }
@@ -721,7 +721,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     options.onChanged();
   }
 
-  // One worker onto the page, in the list where the layout places it. Main is the Claude screen, built with the page.
+  // One worker onto the page, in the list where the layout places it. Main is a screen built with the page.
   function addPane(page: Page, index: number): void {
     if (!page.workers) return;
     const id = terminalId(page.slot, index);

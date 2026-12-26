@@ -27,7 +27,7 @@ export function namedPanes(page: Page): (Pane & { name: string })[] {
   return allPanes(page).map((pane) => ({ ...pane, name: paneLabel(pane.index, undefined, paneName(pane)) }));
 }
 
-// Main as the lists of panes read it. It is the Claude screen, not a pane, and rings by having a
+// Main as the lists of panes read it. It is a screen, not a pane, and rings by having a
 // question open, so a project whose main is asking is marked on the tab strip, named on the status
 // bar and listed on the manager like one whose pane rang. What it prints is the question's title, the
 // one line that says what it wants: its screen is not a terminal with a last line of its own.

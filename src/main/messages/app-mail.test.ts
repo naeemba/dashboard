@@ -107,6 +107,7 @@ describe('a message for an agent of the runner\'s', () => {
     expect(states()).toEqual(['dropped', 'handed']);
     expect(told).toEqual([expect.stringContaining('main-shop')]);
   });
+
   it('waits again alone when another is still on its way', async () => {
     const { mail, states, refuse } = app();
     refuse('Not installed');
