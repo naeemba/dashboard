@@ -55,8 +55,8 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
     + 'copy a paste box. A slash lists commands, @ files. Task and workers keys open their '
     + 'panels. Caret keys edit the box.',
   agent: 'An agent in the runner, on the screen Claude has. A message sent during a turn may wait for its end: '
-    + 'Enter in the empty box stops the turn and sends it now, Up takes it back. A message also '
-    + 'starts an agent that is not running, after a restart too. A slash lists commands, @ files.',
+    + 'Enter in the empty box sends it now, Up takes it back. A message also starts an agent that '
+    + 'is not running. A slash lists commands, @ files. /model goes on with another agent, in a new chat.',
   lacking: 'These keys work on a Claude screen and do nothing here.',
   sections: 'The manager is tabs, named along its top: its terminals first, your pages, then More, which lists the '
     + 'rest. Two of these keys walk them, page by page; from a section under More, back is its list. The '

@@ -16,3 +16,4 @@ One line per merged change: date and why.
 - 2026-12-25 — pane.comment, for a diff's comments sent to the agent on its branch, and a first
   prompt for pane.open's New Claude (drawer-decision-14)
 - 2026-12-26 — settings.profile: the welcome screen's agent, model and permissions
+- 2026-12-26 — pane.continue: a chat goes on with another agent in a new pane

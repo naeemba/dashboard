@@ -48,5 +48,7 @@
 - 2026-12-26 — A worker pushes only to the branch it was started on (sandbox-decision-11). Before,
   it could push to another card's branch, whose review then ran its code outside the sandbox with
   nobody asked, and to main where the forge has no branch rules
+- 2026-12-26 — A chat that goes on from another may read the one folder with what was carried into
+  it
 - 2026-12-26 — Files of Git LFS go and come through the app (sandbox-decision-12). Before, a push
   with one failed for the hidden sign-in, and a private clone stopped at its first one

@@ -15,6 +15,8 @@ export type AgentReader = {
   // The same for how the session stands, which its lines do not say.
   stands(state: AgentPaneState): boolean;
   session(): string | null;
+  // Its agent, by its recipe's id.
+  agent(): string | null;
   // Why no agent is there, when the conversation does not say it.
   refused(): string | null;
   isOpening(): boolean;
@@ -26,6 +28,7 @@ export type AgentReader = {
 export function agentReader(): AgentReader {
   let folded = agentConversation();
   let session: string | null = null;
+  let agent: string | null = null;
   let refused: string | null = null;
   let isOpening = true;
   let last = 0;
@@ -54,7 +57,7 @@ export function agentReader(): AgentReader {
 
   function stands(state: AgentPaneState): boolean {
     if (state.session !== session) return false;
-    ({ isOpening, refused } = state);
+    ({ agent, isOpening, refused } = state);
     if (state.isInterrupted) folded.interrupted();
     return true;
   }
@@ -82,6 +85,7 @@ export function agentReader(): AgentReader {
     take: (from, lines) => afterRead(() => take(from, lines)),
     stands: (state) => afterRead(() => stands(state)),
     session: () => session,
+    agent: () => agent,
     refused: () => refused,
     isOpening: () => isOpening,
     isUp: () => folded.isUp(),

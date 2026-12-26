@@ -39,6 +39,12 @@ describe('the paths of a start', () => {
     expect(names(rules.mayWrite)).toEqual(['/home/me/.agent', '/home/me/cache', '/home/me/cache/tmp']);
   });
 
+  it('shows the conversation the chat goes on from, never to be written', () => {
+    const rules = rulesFor({}, { carried: '/home/me/records/carried/one' });
+    expect(names(rules.shown)).toContain('/home/me/records/carried/one');
+    expect(names(rules.mayWrite)).not.toContain('/home/me/records/carried/one');
+  });
+
   it('shows the app\'s own programs for the agent, first on its path and never to be written', () => {
     const rules = rulesFor({}, { helpers: '/home/me/records/door-1' });
     expect(names(rules.shown)).toContain('/home/me/records/door-1');

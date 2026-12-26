@@ -48,14 +48,15 @@ export function nextChoice({ choices, value }: ChoiceOption): Choice | undefined
   return choices.at((choices.findIndex((choice) => choice.value === value) + 1) % choices.length);
 }
 
-// The commands the screen answers itself. Every other one is the agent's, and goes to it as it was typed.
+// The commands the screen answers itself, `/model` whatever the agent offers, as it leads to another agent too.
+// Any other goes to the agent as typed.
 export function ownCommands(options: SessionOption[]): CommandRow[] {
   const row = (name: string, description: string): CommandRow => ({ name, description, argumentHint: '' });
   return [
     row('diff', 'Review every change made to a file in this conversation'),
     row('copy', 'Copy the last reply as markdown, or the one that many back named after it'),
     row('export', 'Copy the conversation to the clipboard or save it to a file; a name after it saves to that file'),
-    ...(settingOf(options, 'model') ? [row('model', 'Pick the model from a list, or switch straight to the one named after it')] : []),
+    row('model', 'Pick the agent and its model from a list, or switch straight to the model named after it'),
     ...(settingOf(options, 'effort') ? [row('effort', 'Pick how hard the model thinks from a list, or set the level named after it')] : []),
   ];
 }
