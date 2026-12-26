@@ -1,8 +1,8 @@
 ---
 id: 3e9ea465-ba04-4f1f-ac08-6d3d042935e3
 title: "v3 look: shared dialogs, help and notices"
-column: Review
-order: 9
+column: Done
+order: 811
 priority: medium
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 819
 assignee: Naeem Baghi
 agent: terminal 7
 createdAt: 2026-12-23T20:07:17.951Z
-updatedAt: 2026-12-26T23:45:22.057Z
+updatedAt: 2026-12-26T23:46:23.277Z
+finishedAt: 2026-12-26T23:46:23.277Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -40,3 +41,7 @@ Pull request #819 opened: Shared dialogs, help and notices in the v3 look https:
 <!-- comment 2026-12-26T23:45:22.057Z -->
 
 PR #819: converged, ready to merge. 1 review round, 2 low findings, both fixed (a comment in chrome.css, a line in docs/conventions/README.md); no design change. CI passed on the head commit. Worth knowing: in the v3 look a plain status bar notice gets the same red dot as a failure; the loop corrected the comment to say so and left the look alone.
+
+<!-- comment 2026-12-26T23:46:23.093Z -->
+
+Pull request #819 merged: Shared dialogs, help and notices in the v3 look https://github.com/naeemba/dashboard/pull/819
