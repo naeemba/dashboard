@@ -1,5 +1,5 @@
 import { isSshPlace, serverOf, sshPlace, type GitPlace } from './address';
-import { sshNameOf } from './forge-outside';
+import { serverNames } from './forge-outside';
 import type { OutsideRepository, ProjectAddress } from './outside-repository';
 
 // Which repositories the app connects an agent's git to with the person's sign-in (sandbox-decision-10). It pushes
@@ -28,7 +28,7 @@ export function isAt(at: GitPlace, address: string): boolean {
 async function serversBeside(address: string, repository: OutsideRepository): Promise<string[]> {
   const found = serverOf(address);
   if (found === null) return [];
-  const names = [found.name, ...(sshPlace(address) === null ? [] : [await sshNameOf(found.name, repository)])];
+  const names = await serverNames(address, found.name, repository);
   return [found.server, ...names.flatMap((name) => [`https://${name}`, `ssh://git@${name}`])];
 }
 

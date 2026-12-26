@@ -5,7 +5,7 @@ import path from 'node:path';
 import { addressKind, repositoryAt, splitHost, sshPlace, type GitPlace, type Repository } from './address';
 import type { DoorReply, DoorRequest } from './door-protocol';
 import { isSame } from './forge-command';
-import { sshNameOf } from './forge-outside';
+import { serverNames } from './forge-outside';
 import { PUSH } from './git-words';
 import type { OutsideRepository } from './outside-repository';
 import { noPushRefusal, type PushesTo } from './pushed-refs';
@@ -61,12 +61,10 @@ export function textOf(at: GitPlace): string | null {
   return PLAIN_SSH.test(text) ? text : null;
 }
 
-// The repository an address leads to, under each name its server has: an ssh alias can have a dot in it, and a real
-// name can lead to a bare number.
+// The repository an address leads to, under each name its server has.
 async function repositoriesAt(address: string, repository: OutsideRepository): Promise<Repository[]> {
   const found = repositoryAt(address);
-  if (found === null) return [];
-  return sshPlace(address) === null ? [found] : [found, { ...found, host: await sshNameOf(found.host, repository) }];
+  return found === null ? [] : (await serverNames(address, found.host, repository)).map((host) => ({ ...found, host }));
 }
 
 // The project's address for the repository at `named`: .lfsconfig is shared, so it can say https where the person
