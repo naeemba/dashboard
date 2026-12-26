@@ -93,8 +93,9 @@ describe('what an agent in the sandbox may ask', () => {
 
   // The app would run it with the person's rights.
   it('starts no review and no ship, whoever asks, and says who does', () => {
+    const onCard = new Map([[main, /`pane start --card <id>/], [manager, /`pane start --project <name> --card <id>/]]);
     for (const verb of ['review', 'ship', 'move']) for (const who of [main, manager, worker, reader]) {
-      const instead = verb === 'ship' && (who === main || who === manager) ? /pane start --card/ : /ready for the person to start its review/;
+      const instead = (verb === 'ship' ? onCard.get(who) : undefined) ?? /ready for the person to start its review/;
       expect(ask(who, BOARD_REQUEST, verb, '/work/api', 'c1f2', 'Review'), verb).toEqual({ refused: expect.stringMatching(instead) as string });
     }
   });
