@@ -4,6 +4,7 @@ import { isActionOn } from '../features/features';
 import { isSection } from '../manager/manager-sections';
 import { editsText } from './text-edit-keys';
 import type { Mode } from './modes';
+import { diffHears } from './diff-actions';
 import { panelHears } from './panel-actions';
 import type { Settings } from '../settings/settings';
 
@@ -26,7 +27,10 @@ export type KeyScreen = {
   agentLacks: ReadonlySet<ChatCommand> | null;
   // The terminal panel has the keyboard, over whatever `mode` names.
   panelFocused: boolean;
-  // A box of the Claude screen is being typed in, so it keeps its caret keys (boxKeeps).
+  // The diff panel has the keyboard, beside the terminals `mode` names.
+  diffFocused: boolean;
+  // A box of the Claude screen, or the diff panel's comment box, is being typed in, so it keeps its caret
+  // keys (boxKeeps).
   boxTyping: boolean;
 };
 
@@ -114,6 +118,7 @@ export function matchesShiftToo(entry: ActionEntry, input: KeyInput, binding: st
 // so the strip never offers a key that would not fire.
 export function heardOn(entry: ActionEntry, screen: KeyScreen): boolean {
   if (screen.panelFocused) return panelHears(entry) && isActionOn(entry, screen.project);
+  if (screen.diffFocused) return diffHears(entry) && !(screen.boxTyping && boxKeeps(entry, screen.keys)) && isActionOn(entry, screen.project);
   return hears(entry.scope, screen.mode, screen.onManagerPage, screen.chatFocused, screen.inkShowing)
     && !(screen.chatFocused && hiddenOnChat(entry, screen))
     && !isLacked(entry, screen)

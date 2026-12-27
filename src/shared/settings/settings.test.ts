@@ -315,8 +315,17 @@ describe('holderOfBinding, across overlapping scopes', () => {
     expect(scopesOverlap('drawer', 'explorer')).toBe(true);
     expect(scopesOverlap('explorer', 'drawer')).toBe(true);
     expect(scopesOverlap('drawer', 'terminals')).toBe(false);
-    // The terminal panel's height keys are a pane's grow and shrink keys, never heard with them.
+    // The terminal panel's height keys are a pane's grow and shrink keys, never heard with them, and so are
+    // the diff panel's width keys.
     expect(scopesOverlap('panel', 'terminals')).toBe(false);
+    expect(scopesOverlap('diff', 'terminals')).toBe(false);
+  });
+
+  it('sees the diff panel\'s keys and the pane numbers it hears as holding the same key', () => {
+    const settings = defaultSettings(true);
+    expect(holderOfBinding(settings, 'diff-wider', 'Cmd+2')).toBe('terminal-focus-2');
+    expect(holderOfBinding(settings, 'terminal-focus-2', 'Alt+H')).not.toBeNull();
+    expect(holderOfBinding(settings, 'diff-wider', 'Alt+=')).toBeNull();
   });
 
   it('sees the terminal panel\'s keys and the shell keys it hears as holding the same key', () => {

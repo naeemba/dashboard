@@ -49,3 +49,10 @@ export function headerButton(glyph: IconName, title: string, act: () => void): H
   });
   return button;
 }
+
+// The branch's changes beside the worker. Hidden where Files is off, by diff-panel.ts as that changes.
+export function changesButton(act: () => void): HTMLButtonElement {
+  const button = headerButton('branch', 'Changes beside it', act);
+  button.classList.add('pane-changes');
+  return button;
+}

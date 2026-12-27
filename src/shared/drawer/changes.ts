@@ -1,4 +1,3 @@
-import type { OpenProjects } from '../app/bridge';
 import type { PullRequestStatus } from '../board/pull-request-status';
 
 // What Explorer shows of a branch: where it can stand, what the branch changed against its base, and one
@@ -24,10 +23,9 @@ export type BranchPullRequest = { number: number; url: string; status: PullReque
 // A file's changes as git prints them, or why there is nothing to draw.
 export type ChangeDiff = { patch: string; branch: string } | { unshown: string };
 
-// Where a person's comments went (pane.comment): the worker they were typed to, with its project's name when
-// it is on another page, the pane opened on them with the list that has it on, or, both null, nowhere yet:
-// no agent is in that folder.
-export type CommentReply = { pane: string | null; project?: string; opened: { index: number; open: OpenProjects } | null };
+// Whose a branch's comments are (commentAgent): the worker at work in its folder, else the page's main,
+// with its project's name when it is on another page.
+export type CommentAgent = { pane: string; project?: string };
 
 export function changeTotals(files: readonly ChangedFile[]): { added: number; removed: number } {
   return files.reduce((sum, file) => ({ added: sum.added + file.added, removed: sum.removed + file.removed }), { added: 0, removed: 0 });

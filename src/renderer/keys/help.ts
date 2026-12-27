@@ -43,9 +43,11 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
     + 'page too; others are the page\'s. Up from the address walks the tabs. An agent\'s tab names '
     + 'its pane; revoke takes it back.',
   files: 'A project\'s files open read only, one tab each, from Explorer, quick open or a file link on the '
-    + 'Claude screen. Markdown, images and PDFs are rendered. A changed file opens from '
-    + 'Explorer as a diff: comment on its lines, then send them to the branch\'s agent. Tabs and scroll survive a '
-    + 'restart. Enter on the Edit row opens nvim.',
+    + 'Claude screen. Markdown, images and PDFs are rendered. Tabs and scroll survive a '
+    + 'restart. Enter on the Edit row opens nvim. A changed file\'s diff is not here: it opens beside the terminals.',
+  diff: 'A worker\'s branch against its base, beside the terminals: its files listed, their diffs under them. '
+    + 'It follows the focused worker. Click a file to jump to it, a line\'s + to comment, a comment to edit it. '
+    + 'Each comment is a chip on its agent\'s message box, or main\'s. Split view is remembered. Drag its left edge.',
   manager: 'No project, shells or nvim. Top line: week against budget, usage limit, held starts; '
     + 'queue key unfolds what waits and why. Needs you: what waits (red checks, failed jobs, near-cap '
     + 'panes), oldest first; snooze key hides one awhile. Projects, away line; beside, the selected '
@@ -107,10 +109,6 @@ export const UNBOUND_SHORTCUTS: Partial<Record<Mode, Shortcut[]>> = {
     { keys: 'Up, Down, Page keys', action: 'Scroll the file, or walk its folds' },
     { keys: 'Enter', action: 'On the Edit row, there with nvim on: open the file in nvim; on a fold: fold or unfold it' },
     { keys: 'Left, Right, A', action: 'Fold or unfold the highlighted block, or every one' },
-    { keys: 'N, P', action: 'On a diff: the next change, or the one before' },
-    { keys: 'C, V, Delete', action: 'On a diff: comment on the line, choose a range first, or delete a comment' },
-    { keys: 'S', action: 'On a diff: send every waiting comment to the branch\'s agent' },
-    { keys: 'F, O', action: 'On a diff: open the whole file, or VS Code at the line' },
   ],
   browser: [
     { keys: 'Left, Right, Enter', action: 'On the tab row: walk the tabs and the new tab, and go to one' },
@@ -120,6 +118,18 @@ export const UNBOUND_SHORTCUTS: Partial<Record<Mode, Shortcut[]>> = {
   ],
   manager: [{ keys: 'A letter, digit or symbol', action: 'Straight to the selected waiting pane' }],
 };
+
+// The changes' own keys, on their list or a diff of theirs, matched there (diff-panel-rows.ts, diff-rows.ts).
+export const DIFF_SHORTCUTS: Shortcut[] = [
+  { keys: 'Tab', action: 'Between the files and their diffs' },
+  { keys: 'Up, Down, Enter', action: 'On the files: walk them, and jump to one' },
+  { keys: 'Up, Down, N, P', action: 'On a diff: the next line or the one before, or the next change' },
+  { keys: 'C, V, Delete', action: 'On a diff: comment on the line, choose a range first, or delete a comment' },
+  { keys: 'T', action: 'Split or one column' },
+  { keys: 'S', action: 'Send the waiting comments, with what is in the message box, to the branch\'s agent' },
+  { keys: 'F, O', action: 'On a diff: open the whole file, or VS Code at the line' },
+  { keys: 'Escape', action: 'Back to the pane beside them' },
+];
 
 // One group of the action table, each row spelling the whole binding. An action with no key gets no
 // row: this dialog answers "what can I press here", and you cannot press an unbound action. The
@@ -170,8 +180,11 @@ export function helpSections(screen: KeyScreen, isMac: boolean): Section[] {
     { title: 'This agent does not offer', blurb: BLURBS.lacking, shortcuts: groupShortcuts('claude', screen, isMac, true) },
   ];
   const main: Section[] = mode !== 'terminals' ? [] : screen.agentLacks === null ? [claude] : agent;
+  const changes: Section[] = mode !== 'terminals' || screen.onManagerPage ? [] : [
+    { title: 'Changes', blurb: BLURBS.diff, shortcuts: [...groupShortcuts('diff', screen, isMac), ...DIFF_SHORTCUTS] },
+  ];
   const rest: readonly ('modes' | 'projects' | 'app')[] = ['modes', 'projects', 'app'];
-  return [first, ...main, ...rest.map((group) => ({
+  return [first, ...changes, ...main, ...rest.map((group) => ({
     title: { modes: 'Modes', projects: 'Projects', app: 'Dashboard' }[group],
     blurb: BLURBS[group],
     shortcuts: groupShortcuts(group, screen, isMac),
