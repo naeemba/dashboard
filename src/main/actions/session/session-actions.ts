@@ -80,15 +80,15 @@ type SessionActions = ReturnType<typeof sessionActions>;
 const refusedOrNull = (result: object): Refused | null => (isRefused(result) ? result : null);
 
 // The Claude screen's and the drawer's doors, on the channels the bridge already names. Each answers
-// the refusal as a value, as before: /rename its sentence, /rewind null, since its list of prompts has
-// refused already.
+// the refusal as a value, /rename as its sentence. chat:configure answers none: only a choice the app
+// could not read is refused there.
 export function registerSessionChannels(table: Channels, actions: SessionActions): void {
   table.handle('chat:reset', async (_screen, slot: number) => refusedOrNull(await actions.reset.call({ slot })));
   table.handle('chat:resume', async (_screen, slot: number, sessionId: string) => refusedOrNull(await actions.resume.call({ slot, sessionId })));
   table.handle('chat:branch', async (_screen, slot: number, title: string) => refusedOrNull(await actions.branch.call({ slot, title })));
-  table.handle('chat:rewind', async (_screen, slot: number, point: RewindPoint, choice: RewindChoice): Promise<RewindFilesResult | null> => {
+  table.handle('chat:rewind', async (_screen, slot: number, point: RewindPoint, choice: RewindChoice): Promise<RewindFilesResult | Refused | null> => {
     const rewound = await actions.rewind.call({ slot, point, choice });
-    return isRefused(rewound) ? null : rewound.restored;
+    return isRefused(rewound) ? rewound : rewound.restored;
   });
   table.handle('chat:configure', async (_screen, slot: number, change: ChatPreferences): Promise<void> => {
     await actions.configure.call({ slot, change });

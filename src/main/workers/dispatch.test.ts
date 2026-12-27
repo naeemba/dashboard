@@ -76,6 +76,7 @@ describe('mainPrompt', () => {
   it('tells main what a plain run starts on its platform', () => {
     expect(mainPrompt('/work/api', 'linux')).toContain('--terminal runs Claude Code in its terminal instead');
     expect(mainPrompt('/work/api', 'win32')).toContain('--screen runs it as a Claude screen instead');
+    expect(mainPrompt('/work/api', 'linux', { refused: 'a mistake' })).toBe(mainPrompt('/work/api', 'linux'));
     const onAgent = mainPrompt('/work/api', 'linux', 'other');
     expect(onAgent).toContain('start the agent I chose for workers, other');
     for (const claudes of ['--terminal runs Claude Code in its terminal instead', 'workers --model', 'board ship takes']) {

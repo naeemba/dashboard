@@ -96,4 +96,7 @@ export const LAYOUT_STEPS: readonly string[] = [
   // Whether an agent in the sandbox wrote the message, which only another one there is given
   // (messages-decision-8).
   'ALTER TABLE messages ADD COLUMN from_sandbox INTEGER NOT NULL DEFAULT 0;',
+  // The session that was at the receiver's place when an agent in the sandbox wrote the message, which is given to
+  // no other that may do more (messages-decision-9).
+  'ALTER TABLE messages ADD COLUMN receiver_session TEXT;',
 ];

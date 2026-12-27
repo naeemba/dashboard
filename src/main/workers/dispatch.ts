@@ -16,6 +16,8 @@ import { heavyRunsRule } from '../jobs/known-checks';
 import { FEEDBACK_PROMPT } from '../friction/feedback-cli';
 import { PASTE_BLOCKS_RULE } from '../../shared/chat/chat-paste';
 import { projectWorkerLines, WORKER_BRIEF_PATH } from './project-brief';
+import type { Refused } from '../../shared/app/bridge';
+import { isRefused } from '../actions/action';
 import type { WorkerOff } from './worker-off';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
 import { choiceArguments, EFFORTS, type WorkerChoice } from '../../shared/workers/worker-choice';
@@ -136,8 +138,10 @@ export const appSessionSettings = (userData: string, kind: 'main' | 'worker', of
 
 // The one line about what a pane is for, as the card has it, and the commands that dispatch one.
 // Appended to Claude Code's own system prompt, so main is still an ordinary session otherwise.
-// `workerAgent`: the agent of the runner's its workers run on, null for the platform's default.
-export function mainPrompt(projectPath: string, platform: string = process.platform, workerAgent: string | null = null): string {
+// `workers`: the agent of the runner's its workers run on, null for the platform's default. Under a mistake in the
+// rules it reads the default's: a start says the mistake itself, and it can be corrected before one.
+export function mainPrompt(projectPath: string, platform: string = process.platform, workers: string | Refused | null = null): string {
+  const workerAgent = isRefused(workers) ? null : workers;
   const manager = projectPath === MANAGER_FOLDER;
   // The manager's folder is in no project, so the board and pr commands are told which.
   const projectFlag = manager ? ' --project <name|aka>' : '';
