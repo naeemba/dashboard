@@ -147,3 +147,12 @@ So a `stays` line written under another owner's error goes where a held line
 does, and is shown when the error fades or is dismissed. A notice still covers
 an error, as it answers what the person just did. Holding the error instead was
 turned down: it would stay on the bar for good, which errors-decision-5 ended.
+
+## errors-decision-7: The box of a launch that stops waits for Electron to be ready
+
+On Linux `showErrorBox` before Electron's `ready` event prints to the terminal and shows nothing, so
+a launch from the icon ended without a word. Core runs before `ready`, so every stop was one of
+these: the worktree record, the records and a failure nobody caught.
+
+So `main.ts` shows the box once Electron is ready, on every system alike, and exits after it. Until
+then nothing else may run on: core's `stopLaunch` throws, and the `ready` handler opens no window.

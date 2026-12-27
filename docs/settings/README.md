@@ -84,19 +84,48 @@ symlink into a dotfiles repo: every write replaces the link's target whole, so a
 crash mid-save leaves the old file, not half of one. A link whose end is in a
 folder not there yet (dotfiles not cloned) is not written, rather than the folder
 made in the clone's way: the settings screen says so and that the change holds
-until a restart, a launch's own save warns in the log, and `dashboard budget`
-prints it. The board guard follows the same rule (`src/main/app/link-chain.ts`). It holds
-only what you changed; anything you left alone follows the app's default,
-including when that default moves. The app tidies the file each time it starts,
-so a line you write that already matches the default is taken out again. Delete
-it and everything is back to how it shipped. A change to the file while the app
-runs — by hand, or `dashboard budget --cap` — is taken at once (settings.adopt):
-a file that does not parse, as one half-saved in an editor, is ignored until it
-does, a deleted one is put back by the app's next save, and a file with no host
-token keeps the one the app holds. A save the app makes on its own, as the host a
-`--remote` join remembers, reaches the window the same way, so its next save (a zoom
-key) does not put the old host back. An open settings screen
-starts its next change from the new copy, the selection still on its row.
+until the file changes or the app restarts, a launch's own save warns in the log, and
+`dashboard budget` prints it. The board guard follows the same rule (`src/main/app/link-chain.ts`).
+It holds only what you changed; anything you left alone follows the app's default, including when
+that default moves. The app tidies the file each time it starts, so a line you write that already
+matches the default is taken out again. Delete it and everything is back to how it shipped. A change
+to the file while the app runs — by hand, or `dashboard budget --cap` — is taken at once
+(settings.adopt): a file that does not read, as one half-saved in an editor, is ignored until it
+does, and no save writes over it meanwhile (settings-decision-5); a deleted one is put back by the
+app's next save, and a file with no host token keeps the one the app holds. A save the app makes on
+its own, as the host a `--remote` join remembers, reaches the window the same way, so its next save
+(a zoom key) does not put the old host back. An open settings screen starts its next change from the
+new copy, the selection still on its row.
+
+### A file that does not read
+
+A settings.json that is there and is not JSON, or holds no object, stops the launch
+(settings-decision-5). A box names the file, the line and the mistake, such as `line 12: a comma
+with nothing after it`, and the app ends with the file as it was. Agents left running by the last
+run go on, and their panes are found again by the next launch that starts. With the app open, the
+settings screen shows the same line instead of saving, and so does each command that writes the
+file. A file that reads and holds a wrong value, a word for a number say, starts as before on the
+default for that line, and the line stays.
+
+### A schema, so an editor marks a mistake
+
+Each launch puts `settings.schema.json`, the JSON schema of the build that starts, beside
+settings.json (settings-decision-6). It needs no network. Name it in the first line of the file:
+
+    {
+      "$schema": "./settings.schema.json",
+      "font": { "size": 14 }
+    }
+
+An editor that knows JSON schemas (VS Code as it comes, nvim with the `jsonls` language server)
+then marks a comma too many, a name that is no setting, a value out of range and an agent the app
+does not know, and offers the names and what each does. The app keeps the line through every save
+and the launch tidy, and never adds it. Where settings.json is a link and you open the file it
+leads to, `./` is that file's folder: write the schema's whole address there,
+`"$schema": "file:///home/you/.config/dashboard/settings.schema.json"`. A launch that stops has put
+the schema there too, so another program can be given both files and asked for the correction.
+
+### Appearance and the rest
 
 The New look row under Appearance (`appearance.v3`, default off) draws the app in the v3 look, whose
 screens move onto it one at a time (conventions-decision-1). Turning it on moves the
@@ -310,6 +339,10 @@ Folders: `src/main/settings/`, `src/shared/settings/`, `src/renderer/settings/`.
 
 - `settings.ts`, `settings-store.ts` (`configFolder`, the one folder settings.json and the packaged
   `.env` are in)
+- a file that does not read: `settings-at-launch.ts`, the launch's check, and `json-mistake.ts`, the
+  line and the mistake; in `settings-store.ts`, `settingsIn` decides whether a text reads, and
+  `storedSettings` refuses one that does not to every writer
+- `settings-schema.ts`, the JSON schema. A new setting is a line there, and its test fails without
 - the screen: `settings-sections.ts`, what each section lists and what is shipped;
   `settings-place.ts`, the search, the walking and what each key does; `settings-view.ts` and
   `settings.css`, the frame, the lists of sections and what a row does. A new setting is a row in
@@ -349,6 +382,11 @@ Folders: `src/main/settings/`, `src/shared/settings/`, `src/renderer/settings/`.
 - Given a setting left at its shipped default, when the file is saved, then the line is left out.
 - Given an old file holding a shipped default, when the app launches, then the
   launch tidy removes the line.
+- Given a comma too many in settings.json, when the app launches, then a box names the file and the
+  line, the app ends, and the file is the same bytes.
+- Given the app running and a mistake typed into settings.json, when you change a setting, then the
+  screen names the line and the file is the same bytes.
+- Given a `$schema` line in the file, when the app saves or tidies it, then the line is still there.
 - Given an opacity under 0.2 or over 1, when the file is read, then the window
   is opaque.
 - Given a font size the screen accepts, when the file is read back, then the

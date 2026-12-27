@@ -88,7 +88,8 @@ import { sessionStore } from './app/session-store';
 import { mainResume, type PaneConversation } from './workers/claude-resume';
 import { workingPanes, WORKING_REPORT_MS } from '../shared/panes/working-panes';
 import { keepHostToken } from './remote-host/host-token';
-import { configFolder, readSettings, settingsFilePath, tidySettingsFile, writeSettings } from './settings/settings-store';
+import { configFolder, settingsFilePath, tidySettingsFile, writeSettings } from './settings/settings-store';
+import { settingsAtLaunch } from './settings/settings-at-launch';
 import { settingsActions } from './actions/settings/settings-actions';
 import { registerPages } from './pages/pages-ipc';
 import { browserActions } from './actions/browser/browser-actions';
@@ -133,7 +134,7 @@ export type CorePorts = {
   // Something that failed at a known cost, said on the bar now or once there is one (failure.ts).
   hold(message: string): void;
   // The launch cannot go on: say why, and exit.
-  stopLaunch(title: string, detail: string): void;
+  stopLaunch(title: string, detail: string): never;
   // This machine's own window, which may not be open yet or any more: each is then nothing.
   window: { send(channel: string, ...payload: unknown[]): void; raise(): void; recolour(settings: Settings): void };
   notify(title: string, body: string, clicked: () => void): void;
@@ -150,17 +151,22 @@ export type CorePorts = {
 export function startCore(ports: CorePorts) {
   const { version, packaged, paths, now, hold, window } = ports;
   const { home, userData, temporary } = paths;
-  // Packaged apps cannot ship a per-user .env inside the bundle, so read it from the home config directory.
-  const environmentFile = packaged
-    ? path.join(configFolder(process.env, home), '.env')
-    : path.join(paths.app, '.env');
+  // The .env, then the SSH agent every pane and session reaches git over: launch-environment.ts. First, as
+  // what it sets can move settings.json. A packaged app cannot ship a per-user .env in its bundle.
+  readLaunchEnvironment(packaged ? configFolder(process.env, home) : paths.app, hold);
+  const settingsFile = settingsFilePath(process.env, home);
+  // Before anything else is read or written: the worktree record is written back below with every pane
+  // cleared, and a launch that stops after that has lost which pane each worker left running is in. The
+  // window needs them too, before the renderer has run a line: its colour, its opacity, the first shell.
+  const isMac = process.platform === 'darwin';
+  let settings = settingsAtLaunch(settingsFile, isMac, ports.stopLaunch);
   const table = channels();
   const logStore = registerLog(table, userData, version, sendToRenderer);
   registerFriction(table, userData, sendToRenderer);
   const appWarning = (message: string) => logStore.log({ level: 'warn', kind: 'app', message });
   // Something the person has to know: in the log, and on the bar once there is one.
   const tellPerson = (message: string) => { appWarning(message); hold(message); };
-  // Before the records, the first file a launch writes (new-user.ts).
+  // Before the records, one of the files it looks for (new-user.ts).
   const isNew = isNewUser({ userData, home, platform: process.platform, environment: process.env });
   // Stops the launch when it cannot open them (records-decision-3), and reads 2.x's files in before
   // anything below reads the state they held.
@@ -172,9 +178,6 @@ export function startCore(ports: CorePorts) {
     if (isColumnNamed(to, DONE_COLUMN)) mail.cardDone(project);
   });
   const boardSync = boardSyncQueue((projectPath) => syncBoard(projectPath), (project, message) => logStore.log({ level: 'warn', kind: 'board', project, message }));
-
-  // The .env, then the SSH agent every pane and session reaches git over: launch-environment.ts.
-  readLaunchEnvironment(environmentFile, hold);
 
   // Empty at launch: every project comes from the picker, and the recents list remembers them across runs.
   // One per slot, and a slot is what every pane of that project is named by — so a project that is
@@ -193,13 +196,7 @@ export function startCore(ports: CorePorts) {
   // The record as this launch starts it, every pane cleared; worktree-record-at-launch.ts says why, and
   // stops the launch on a record it cannot read.
   const { entries: recordAtLaunch, panes: agentPanesBeforeLaunch } = worktreeRecordAtLaunch(worktreesFile, ports.stopLaunch);
-  const settingsFile = settingsFilePath(process.env, home);
-  // Read before the window exists: the background colour paints the first frame, the opacity is how the
-  // window is made, and the shell command spawns the first pane. All are needed before the renderer has
-  // run a line.
-  const isMac = process.platform === 'darwin';
   const shellFor = (chosen: Settings) => pickShell(chosen, process.env, process.platform);
-  let settings = readSettings(settingsFile, isMac);
   let shellCommand = shellFor(settings);
   // Which features are on (docs/features). `browser` is made further down: the launch's own write turns none over.
   const refreshFeatures = appFeatureSwitches({

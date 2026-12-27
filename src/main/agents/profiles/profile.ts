@@ -53,7 +53,7 @@ export const unreadChoices = (from: string, unread: string[]): ProfileChoices =>
 export const plainProfile = (agent: string): Profile =>
   ({ name: agent, agent, model: null, effort: null, level: FIRST_LEVEL, sandbox: {}, second: null });
 
-const FIELDS = ['agent', 'model', 'effort', 'level', 'sandbox', 'second'];
+export const PROFILE_FIELDS = ['agent', 'model', 'effort', 'level', 'sandbox', 'second'];
 const listed = (names: readonly string[]): string => names.join(', ');
 
 function readSwitches(stored: unknown, mistake: (text: string) => void): Partial<SandboxSwitches> {
@@ -80,7 +80,7 @@ function readProfile(name: string, stored: unknown): Profile | string[] {
   if (!isRecord(stored)) return ['it must be a set of fields'];
   const mistakes: string[] = [];
   const mistake = (text: string): void => { mistakes.push(text); };
-  for (const field of Object.keys(stored)) if (!FIELDS.includes(field)) mistake(`there is no field "${field}" (it takes ${listed(FIELDS)})`);
+  for (const field of Object.keys(stored)) if (!PROFILE_FIELDS.includes(field)) mistake(`there is no field "${field}" (it takes ${listed(PROFILE_FIELDS)})`);
   const text = (field: string): string | null => {
     const value = stored[field] ?? null;
     const read = trimmedTextOrNull(value);

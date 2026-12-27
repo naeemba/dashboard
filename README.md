@@ -342,6 +342,11 @@ with. The file holds only what you changed; anything you left alone follows the 
 including when that default moves. The app tidies the file each time it starts, so a line you write
 that already matches the default is taken out again.
 
+A `settings.json` with a mistake in it, a comma too many say, stops the app from starting: a box
+names the file, the line and the mistake, and the file is left as it is. To have your editor mark
+one as you type, make `"$schema": "./settings.schema.json"` the first line of the file. The app puts
+that schema beside it at each start, so it needs no network and is always your version's.
+
 A key binding is written the way you would say it, `Ctrl+Shift+K`, matching the physical key rather
 than whatever character the keyboard reports for it, so Option+H is Option+H on any layout. `null`
 means no key at all. Delete the file and everything — keys, theme, font, shell — goes back to how it

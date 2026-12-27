@@ -41,6 +41,8 @@ sentence alone is logged.
   then the message goes on the status bar and every shell keeps running.
 - Given `worktrees.json` cannot be read at launch, when the app starts, then a
   box names the file and the app exits without writing the record.
+- Given the launch stops, when the app was started from its icon, then the box is on the screen, on
+  Linux too (errors-decision-7).
 - Given a `.env` that will not load, when the app starts, then it opens without
   those settings and the bar names the file.
 - Given a failure repeats on a timer, when it is logged, then the same sentence

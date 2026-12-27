@@ -9,8 +9,8 @@ import { action } from '../action';
 // settings-store.ts) still rewrites the file's own lines outside it.
 
 export type SettingsWritePorts = {
-  // The file, written privately and without this build's defaults (settings-store.ts). A refusal is a
-  // link chain it will not write through (linkWriteTarget).
+  // The file, written privately and without this build's defaults (settings-store.ts). A refusal is
+  // writeSettings's: a link chain it will not write through, or a file that does not read.
   writeFile(settings: Settings): Refused | undefined;
   pickShell(settings: Settings): string;
   // Main's live copy, which every reader asks.
@@ -30,7 +30,7 @@ export const settingsWrite = action<SettingsWritePorts, { settings: Settings }, 
     ports.keep(settings, shellCommand);
     // Kept, not saved: the change holds in this run, and the refusal says why it will not survive one.
     const refusal = ports.writeFile(settings);
-    if (refusal !== undefined) return { refused: `${refusal.refused}; the change holds until the app restarts` };
+    if (refusal !== undefined) return { refused: `${refusal.refused}; the change holds until the file changes or the app restarts` };
     return { output: 'settings saved', shellCommand };
   },
 });
