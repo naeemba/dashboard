@@ -37,7 +37,7 @@ const percentage = (description: string): Schema => ({ description, type: ['numb
 
 // A pattern has no flag to pass over case with, and parseBinding does.
 const anyCase = (word: string): string => word.replace(/[a-z]/gi, (letter) => `[${letter.toUpperCase()}${letter.toLowerCase()}]`);
-const oneWordOf = (words: readonly string[]): string => `(${words.map((word) => anyCase(word.replace(/[[\].]/g, '\\$&'))).join('|')})`;
+const oneWordOf = (words: readonly string[]): string => `(${words.map((word) => anyCase(word.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'))).join('|')})`;
 const KEY = `^ *(${oneWordOf(MODIFIERS)} *\\+ *)*([A-Za-z0-9]|[Ff]([1-9]|1[0-2])|${oneWordOf(Object.keys(NAMED_KEYS))}) *$`;
 
 // What isSite takes, in a pattern other languages read too: theirs have no JavaScript group names.
