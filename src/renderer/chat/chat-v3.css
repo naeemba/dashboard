@@ -271,6 +271,15 @@ html.v3 .chat {
   }
 }
 
+/* The working line, one line of it at its least: the reason an agent did not start has several, and in a
+   short pane they scroll rather than push the foot out. */
+html.v3 .chat > .chat-working {
+  box-sizing: border-box;
+  align-items: safe center;
+  min-height: 26px;
+  overflow-y: auto;
+}
+
 /* Under this a turn and a queued message leave the task strip no room for a row the task key picked. */
 @container (max-height: 210px) {
   html.v3 .chat > .chat-tasks { display: none; }
