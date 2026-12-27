@@ -32,7 +32,7 @@ export async function rewind(
     if (choice === undefined) return undefined;
     const restored = await bridge.chatRewind(slot, point, choice);
     if (restored !== null && 'refused' in restored) {
-      say.onNotice(restored.refused.replaceAll('\n', ' · '));
+      say.onNotice(restored.refused);
       return undefined;
     }
     const notice = restored === null ? null : restoredNotice(restored);
