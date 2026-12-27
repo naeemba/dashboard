@@ -35,3 +35,5 @@ One line per merged change: date and why.
   until the error goes (errors-decision-6)
 - 2026-12-25 — A held line rewritten by its owner stays under a newer message, since the update's
   download now rewrites it with each figure and would cover a failure within seconds
+- 2026-12-27 — The box of a launch that stops is shown on Linux too, where it was only printed to
+  the terminal (errors-decision-7)

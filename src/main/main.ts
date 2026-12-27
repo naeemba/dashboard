@@ -22,12 +22,24 @@ function liveWindow(): BrowserWindow | undefined {
   return mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
 }
 
-// showErrorBox is the only dialog there is before the app is ready: every other one wants a window.
-// exit rather than quit, because quit runs the ordinary shutdown over a main process that is half built
-// and has nothing to shut down yet.
-function stopLaunch(title: string, detail: string): void {
-  dialog.showErrorBox(title, detail);
-  app.exit(1);
+// Waits for ready: before it, showErrorBox on Linux only prints to the terminal, so a launch from the icon
+// would end without a word (errors-decision-7). exit rather than quit, because quit runs the ordinary
+// shutdown over a main process that is half built and has nothing to shut down yet.
+let isStopping = false;
+function sayAndExit(title: string, detail: string): void {
+  if (isStopping) return;
+  isStopping = true;
+  void app.whenReady().then(() => {
+    dialog.showErrorBox(title, detail);
+    app.exit(1);
+  });
+}
+
+// Core's own stop. It throws, so nothing after it in core runs while the box waits; the throw lands in the
+// handler below, whose own stop finds this one under way.
+function stopLaunch(title: string, detail: string): never {
+  sayAndExit(title, detail);
+  throw new Error(`${title}: ${detail}`);
 }
 
 // Everything a failure costs, and whether the app survives one, is failure.ts's. What is wired here is
@@ -42,7 +54,7 @@ const failures = failureReporter({
     window.webContents.send('failure:show', message);
     return true;
   },
-  stop: stopLaunch,
+  stop: sayAndExit,
 });
 process.on('uncaughtException', (error: unknown) => failures.report(error));
 process.on('unhandledRejection', (error: unknown) => failures.report(error));
@@ -123,6 +135,7 @@ async function isComputerDark(): Promise<boolean> {
 }
 
 app.on('ready', async () => {
+  if (isStopping) return;
   app.setAboutPanelOptions({ applicationVersion: __BUILD_VERSION__ });
   if (core.openAs !== null) core.openAs(await isComputerDark());
   createWindow();
