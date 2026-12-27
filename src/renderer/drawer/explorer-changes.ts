@@ -132,7 +132,10 @@ export function rowChange(row: DrawerRow, changes: BranchChanges | null): RowCha
   if (file === undefined && row.kind === 'folder') {
     return changes.files.some((file) => file.name.startsWith(`${row.path}/`)) ? { status: 'modified', letter: '', counts: '' } : null;
   }
-  if (file === undefined) return null;
+  return file === undefined ? null : fileChange(file);
+}
+
+export function fileChange(file: ChangedFile): RowChange {
   const counts = [file.added > 0 ? `+${file.added}` : '', file.removed > 0 ? `−${file.removed}` : ''].filter(Boolean).join(' ');
   return { status: file.status, letter: LETTERS[file.status], counts };
 }

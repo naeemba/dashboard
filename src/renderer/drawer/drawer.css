@@ -395,8 +395,8 @@
   color: var(--red);
 }
 
-/* A changed file's diff in the same viewer (diff-viewer.ts): the row the keys come to stays clear of the
-   Edit row stuck over it. Chat's diff classes colour the text; here the code keeps its own. */
+/* A changed file's diff in the diff panel (diff-viewer.ts, diff-panel.css): the row the keys come to stays
+   clear of the file's row stuck over it. Chat's diff classes colour the text; here the code keeps its own. */
 .diff-line,
 .diff-comment,
 .diff-hunk {
@@ -407,11 +407,11 @@
   color: var(--text);
 }
 
-.diff-line.diff-added:not(.highlighted) {
+.diff-line.diff-added:not(.diff-file:focus-within .highlighted) {
   background: color-mix(in srgb, var(--green) 14%, transparent);
 }
 
-.diff-line.diff-removed:not(.highlighted) {
+.diff-line.diff-removed:not(.diff-file:focus-within .highlighted) {
   background: color-mix(in srgb, var(--red) 14%, transparent);
 }
 
@@ -440,6 +440,7 @@
 /* The + to comment on a line with the mouse, faint until the line is pointed at or chosen. */
 .diff-comment-add {
   flex: none;
+  align-self: flex-start;
   width: 1.5em;
   border-radius: 4px;
   background: var(--blue);

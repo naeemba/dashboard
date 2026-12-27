@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { parseDiff } from '../../shared/drawer/changes';
 import type { LineComment } from './line-comments';
-import { chosenLines, commentHere, diffKey, diffKeysLine, diffRows, firstRow, lineNow, rowInSight, rowLeft, stepHunk, stepRow, type DiffRow } from './diff-rows';
+import {
+  chosenLines, commentHere, diffKey, diffKeysLine, diffRows, entryRow, firstRow, lineNow, readingAt, rowAtTop, rowInSight, rowRead, splitPlaces, stepHunk, stepRow, type DiffRow,
+} from './diff-rows';
 
 const hunks = parseDiff(['@@ -1,7 +1,7 @@', ' one', '-two', '+2', ' three', ' four', '-five', ' six', '+seven', ' eight', '@@ -20,2 +20,3 @@', ' twenty', '+new', ' last'].join('\n'));
 const comment = (over: Partial<LineComment> = {}): LineComment => ({
@@ -15,14 +17,6 @@ describe('diffRows', () => {
   it('puts each comment after the last line it is on, by the side it was made on', () => {
     const shown = diffRows(hunks, [comment(), comment({ id: 'old', side: 'before', from: 2, to: 2, quote: ['-two'] }), comment({ id: 'gone', quote: ['+was here'] })]).map(text);
     expect(shown.slice(0, 8)).toEqual(['edit', '"gone"', 'hunk', 'one', 'two', '"old"', '2', '"c1"']);
-  });
-
-  it('has no Edit row with nothing to edit the file in, and the keys never rest on the header left on top', () => {
-    const adrift = comment({ quote: ['+was here'] });
-    expect(diffRows(hunks, [adrift], false).map(text).slice(0, 3)).toEqual(['"c1"', 'hunk', 'one']);
-    const bare = diffRows(hunks, [], false);
-    expect(text(bare[rowLeft(bare, 0)])).toBe('one');
-    expect(text(rows[rowLeft(rows, 1)])).toBe('edit');
   });
 });
 
@@ -87,6 +81,38 @@ describe('walking the diff', () => {
   });
 });
 
+describe('coming in from the file beside it', () => {
+  it('lands on the end it was entered by, on a row or on a change', () => {
+    expect([entryRow(rows, 1, false), entryRow(rows, -1, false)].map((row) => text(rows[row]))).toEqual(['edit', 'last']);
+    expect([entryRow(rows, 1, true), entryRow(rows, -1, true)].map((row) => text(rows[row]))).toEqual(['two', 'new']);
+    expect(entryRow(diffRows([], []), 1, true)).toBe(0);
+  });
+});
+
+describe('splitPlaces', () => {
+  const drawn = (among: DiffRow[]): string[] => splitPlaces(among).map((place) => (
+    'full' in place ? text(among[place.full]) : `${place.left === null ? '' : text(among[place.left])}|${place.right === null ? '' : text(among[place.right])}`
+  ));
+
+  it('puts what a change takes out beside what it puts in, and every other row over both', () => {
+    expect(drawn(rows)).toEqual(['edit', 'hunk', 'one', 'two|2', 'three', 'four', 'five|', 'six', '|seven', 'eight', 'hunk', 'twenty', '|new', 'last']);
+  });
+
+  it('leaves the longer side\'s last lines alone, and a second change after it apart', () => {
+    const uneven = diffRows(parseDiff('@@ -1,3 +1,3 @@\n-a\n-b\n+A\n-c\n+C\n+D'), []);
+    expect(drawn(uneven)).toEqual(['edit', 'hunk', 'a|A', 'b|', 'c|C', '|D']);
+  });
+
+  it('draws a comment under the pair its line is in, and every row once', () => {
+    const commented = diffRows(hunks, [
+      comment({ id: 'old', side: 'before', quote: ['-two'] }), comment(), comment({ id: 'same', from: 3, to: 3, quote: [' three'] }), comment({ id: 'gone', quote: ['+was here'] }),
+    ]);
+    expect(drawn(commented).slice(0, 8)).toEqual(['edit', '"gone"', 'hunk', 'one', 'two|2', '"old"', '"c1"', 'three']);
+    const placed = splitPlaces(commented).flatMap((place) => ('full' in place ? [place.full] : [place.left, place.right])).filter((at) => at !== null);
+    expect(placed.sort((one, other) => one - other)).toEqual(commented.map((_row, index) => index));
+  });
+});
+
 describe('commenting', () => {
   it('is on the row alone, or on a range chosen either way round', () => {
     expect(chosenLines(rows, at('2'), null).map((line) => line.text)).toEqual(['2']);
@@ -120,15 +146,64 @@ describe('rowInSight', () => {
   });
 });
 
+describe('rowAtTop', () => {
+  const commented = diffRows(hunks, [comment(), comment({ id: 'end', from: 22, to: 22, quote: [' last'] })]);
+  // Scrolled with its top in this row, and only the rows from `first` to `last` drawn.
+  const topIn = (top: number, first = 0, last = commented.length - 1) => (index: number): boolean | undefined =>
+    index < first || index > last ? undefined : index >= top;
+  const line = (label: string): number => at(label, commented);
+
+  it('is the line there, or under a comment between two lines the next one', () => {
+    expect(rowAtTop(commented, topIn(line('four')))).toBe(line('four'));
+    expect(rowAtTop(commented, topIn(line('"c1"')))).toBe(line('three'));
+  });
+
+  it('is the line above a comment under the last one', () => {
+    expect(rowAtTop(commented, topIn(line('"end"')))).toBe(line('last'));
+  });
+
+  it('passes over the rows not drawn, and is none with none drawn', () => {
+    expect(rowAtTop(commented, topIn(0, line('six')))).toBe(line('six'));
+    expect(rowAtTop(commented, topIn(line('"c1"'), 0, line('"c1"')))).toBe(line('2'));
+    expect(rowAtTop(commented, () => undefined)).toBeNull();
+  });
+});
+
 describe('the keys', () => {
   it('answers each by name, a capital from Caps Lock included', () => {
-    expect(['ArrowDown', 'ArrowUp', 'n', 'P', 'v', 'Escape', 'C', 'Delete', 's', 'f', 'o', 'Enter', 'x'].map(diffKey)).toEqual([
-      'next', 'previous', 'next-hunk', 'previous-hunk', 'range', 'drop-range', 'comment', 'delete', 'send', 'file', 'code', 'ignore', 'ignore',
+    expect(['ArrowDown', 'ArrowUp', 'n', 'P', 'v', 'Escape', 'C', 'Delete', 's', 'T', 'f', 'o', 'Tab', 'Enter', 'x'].map(diffKey)).toEqual([
+      'next', 'previous', 'next-hunk', 'previous-hunk', 'range', 'back', 'comment', 'delete', 'send', 'split', 'file', 'code', 'list', 'ignore', 'ignore',
     ]);
   });
 
   it('names sending and VS Code only when there is something to send or open', () => {
-    expect(diffKeysLine(0, false)).toBe('N P changes · C comments · V range · F file');
-    expect(diffKeysLine(2, true)).toBe('N P changes · C comments · V range · S sends 2 · F file · O VS Code');
+    expect(diffKeysLine(0, false)).toBe('Tab files · N P changes · C comments · V range · T layout · F file · Escape back');
+    expect(diffKeysLine(2, true)).toBe('Tab files · N P changes · C comments · V range · S sends 2 · T layout · F file · O VS Code · Escape back');
+  });
+});
+
+describe('the line at the top of the view, once the file has changed', () => {
+  const file = (...lines: string[]): DiffRow[] => diffRows(parseDiff([`@@ -0,0 +1,${lines.length} @@`, ...lines.map((line) => `+${line}`)].join('\n')), []);
+  const was = file('a', '}', 'b', '}', 'c', 'd', 'e');
+  // The line that was on this row, as its row and text now.
+  const read = (row: number, now: DiffRow[]): string => {
+    const reading = readingAt(was, row);
+    const found = reading && rowRead(now, reading);
+    return found === null ? 'none' : `${found}:${text(now[found])}`;
+  };
+
+  it('is followed to where its lines went, told by the ones under it from others that read the same', () => {
+    const now = file('new', 'new', 'a', '}', 'b', '}', 'c', 'd', 'e');
+    expect([read(at('b', was), now), read(5, now)]).toEqual(['6:b', '7:}']);
+  });
+
+  it('is found by itself when the lines under it changed', () => {
+    expect(read(at('c', was), file('new', 'a', '}', 'b', '}', 'c', 'other', 'e'))).toBe('7:c');
+  });
+
+  it('is the line that has its number when it has gone, or the last one', () => {
+    expect(read(at('c', was), file('a', '}', 'b', '}', 'other', 'd', 'e'))).toBe('6:other');
+    expect(read(at('c', was), file('a', '}'))).toBe('3:}');
+    expect(read(at('c', was), diffRows([], []))).toBe('none');
   });
 });
