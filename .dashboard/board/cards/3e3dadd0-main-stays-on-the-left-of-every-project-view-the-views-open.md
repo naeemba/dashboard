@@ -10,7 +10,7 @@ branch: main-stays-on-the-left-of-every-project-vie
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-21T11:41:58.801Z
-updatedAt: 2026-12-27T01:00:50.534Z
+updatedAt: 2026-12-27T01:00:58.041Z
 ---
 
 User's design, 2026-12-21: on a project page main's Claude screen is always on the left with a collapse button; Terminals (workers), nvim, Board, Notes, Browser and Files become tabs at the right end of the project row; the chosen one shows on the right. Today each of those views except Terminals replaces the whole page (showMode in src/renderer/app/page.ts).
@@ -47,3 +47,7 @@ Plan
 7. The browser's web view already follows its element through a ResizeObserver. Collapse and a drag of the split line are checked by hand.
 
 Approach not taken: keep main inside the terminals view and move its element into whichever view is shown. Moving it in the DOM drops the keyboard and resets its scroll on every view change.
+
+<!-- comment 2026-12-27T01:00:58.041Z -->
+
+On hold by the person, back in Todo. #786 has merged, so what stopped the first run is gone: start from the plan above on the new main.
