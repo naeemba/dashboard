@@ -30,7 +30,7 @@ export const settingsWrite = action<SettingsWritePorts, { settings: Settings }, 
     ports.keep(settings, shellCommand);
     // Kept, not saved: the change holds in this run, and the refusal says why it will not survive one.
     const refusal = ports.writeFile(settings);
-    if (refusal !== undefined) return { refused: `${refusal.refused}; the change holds until the app restarts` };
+    if (refusal !== undefined) return { refused: `${refusal.refused}; the change holds until the file changes or the app restarts` };
     return { output: 'settings saved', shellCommand };
   },
 });

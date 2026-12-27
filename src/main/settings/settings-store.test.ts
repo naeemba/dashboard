@@ -79,6 +79,33 @@ describe('writeSettings', () => {
     expect(JSON.parse(readFileSync(path, 'utf8')).profiles.old).toBeUndefined();
   });
 
+  // Whoever is correcting the file has all of it still in there.
+  it('refuses to write over a file that does not read, and leaves its bytes', () => {
+    for (const text of ['{\n  "font": { "size": 14 },\n}\n', '', '[1]']) {
+      const path = file();
+      writeFileSync(path, text);
+      expect(writeSettings(path, { ...defaultSettings(true), shellCommand: '/bin/fish' }, true)?.refused).toContain(path);
+      expect(readFileSync(path, 'utf8')).toBe(text);
+    }
+  });
+
+  it('keeps the file\'s $schema line, first, through a save and the launch tidy', () => {
+    const path = file();
+    const font = { name: 'Menlo', size: 14 };
+    writeFileSync(path, JSON.stringify({ $schema: './settings.schema.json', font, zoom: 1 }));
+    tidySettingsFile(path, true);
+    expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ $schema: './settings.schema.json', font });
+    writeSettings(path, { ...defaultSettings(true), font }, true);
+    expect(Object.entries(JSON.parse(readFileSync(path, 'utf8')))[0]).toEqual(['$schema', './settings.schema.json']);
+  });
+
+  it('puts a deleted file back with the profiles and rules the app read from it', () => {
+    const path = file();
+    const own = { profiles: { quick: { agent: 'one' } }, rules: { worker: 'quick' } };
+    writeSettings(path, { ...defaultSettings(true), ...own }, true);
+    expect(JSON.parse(readFileSync(path, 'utf8'))).toMatchObject(own);
+  });
+
   it('writes no browser.proxy the file does not hold', () => {
     const path = file();
     writeFileSync(path, '{}');
@@ -289,7 +316,7 @@ describe('writeSettingsSection', () => {
     for (const text of ['{ "font": ', '[1]']) {
       const path = file();
       writeFileSync(path, text);
-      expect(() => writeSettingsSection(path, 'budget', { weeklyCap: 74 })).toThrow('fix it, then set it again');
+      expect(() => writeSettingsSection(path, 'budget', { weeklyCap: 74 })).toThrow('fix it, then try again');
       expect(readFileSync(path, 'utf8')).toBe(text);
     }
   });
@@ -348,7 +375,10 @@ describe('adoptedSettings', () => {
   it('takes nothing from a file that is gone or half-saved', () => {
     const path = file();
     expect(adoptedSettings(path, defaultSettings(false), false)).toBeNull();
-    writeFileSync(path, '{ "budget": ');
-    expect(adoptedSettings(path, defaultSettings(false), false)).toBeNull();
+    // A list would otherwise read as the defaults, and put every setting back.
+    for (const text of ['{ "budget": ', '[]', 'null']) {
+      writeFileSync(path, text);
+      expect(adoptedSettings(path, { ...defaultSettings(false), zoom: 1.5 }, false)).toBeNull();
+    }
   });
 });

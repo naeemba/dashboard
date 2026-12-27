@@ -35,7 +35,7 @@ describe('settings.write', () => {
       writeFile: () => ({ refused: 'settings.json not written: it links to /gone/settings.json, whose folder is not there' }),
     });
     await expect(write.call({ settings: {} as Settings })).resolves.toEqual({
-      refused: 'settings.json not written: it links to /gone/settings.json, whose folder is not there; the change holds until the app restarts',
+      refused: 'settings.json not written: it links to /gone/settings.json, whose folder is not there; the change holds until the file changes or the app restarts',
     });
     expect(done).toEqual(['keep']);
   });

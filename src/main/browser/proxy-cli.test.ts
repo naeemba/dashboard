@@ -20,7 +20,7 @@ describe('shownProxy', () => {
     expect(shownProxy(JSON.stringify({ browser: { proxy } }), file)).toBe(`*.example.com through socks5://127.0.0.1:1055, set in ${file}`);
     expect(shownProxy(null, file)).toBe(`every site goes direct: no browser.proxy in ${file}`);
     expect(shownProxy('{"browser":{"proxy":null}}', file)).toBe(`every site goes direct: no browser.proxy in ${file}`);
-    expect(shownProxy('{', file)).toBe(`${file} does not read as JSON, so the app uses its defaults: every site goes direct`);
+    expect(shownProxy('{', file)).toBe(`${file} does not read, line 1: the file ends before the { of line 1 is closed: a running app keeps the proxy it had, and no launch starts until it is fixed`);
     expect(shownProxy(JSON.stringify({ browser: { proxy: { ...proxy, hosts: [] } } }), file))
       .toBe(`browser.proxy in ${file} does not read, so every site goes direct: no host listed: only the hosts a proxy lists go through it, like *.example.com`);
   });

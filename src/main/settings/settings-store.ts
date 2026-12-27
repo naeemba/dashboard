@@ -5,10 +5,12 @@ import { parseSettings, withoutShipped, type Settings } from '../../shared/setti
 import { storedTheme } from '../../shared/settings/theme-choice';
 import { linkWriteTarget } from '../app/link-chain';
 import type { Refused } from '../../shared/app/bridge';
+import { failureText } from '../../shared/errors/failure';
 import { readText } from '../app/missing-file';
 import { replaceFile } from '../app/replace-file';
 import { ExpectedFailure } from '../command/failure-line';
 import { configHome } from '../app/config-home';
+import { jsonMistake } from './json-mistake';
 
 // The folder settings.json and the packaged app's .env share, so moving one moves both.
 export function configFolder(environment: Readonly<Record<string, string | undefined>>, home: string): string {
@@ -24,9 +26,8 @@ export function settingsFilePath(environment: Readonly<Record<string, string | u
   return path.join(configFolder(environment, home), 'settings.json');
 }
 
-// Like the session and recents files, reading and writing alike: a missing or damaged file means the
-// defaults, and a write that fails must not take down whatever the caller was doing. Losing a settings
-// change is a nuisance; losing the window is not.
+// A missing or damaged file means the defaults, for a command that only looks. The launch reads it through
+// settingsAtLaunch, which stops on a damaged one.
 export function readSettings(file: string, isMac: boolean): Settings {
   try {
     return parseSettings(JSON.parse(readFileSync(file, 'utf8')), isMac);
@@ -59,32 +60,34 @@ function writePrivately(file: string, text: string): Refused | undefined {
 // What the app itself never writes: browser.proxy, by hand or by `browser proxy`, and profiles, rules and
 // projects, by hand. A save puts back the file's own block as it was typed, not what parseSettings made of it or
 // what the app read before the last edit: a proxy with a typo in its server reads as null, the default,
-// and the save would otherwise drop it, host list and all. A file that is not there or not JSON has no
-// block to keep.
+// and the save would otherwise drop it, host list and all. $schema is the line an editor finds the schema by.
+// A file that is not there (null) has no block to keep, and gets back what the app read.
 const HAND_WRITTEN = ['profiles', 'rules', 'projects'];
-function withFilesOwn(written: unknown, file: string): unknown {
-  let stored: unknown;
-  try {
-    stored = JSON.parse(readFileSync(file, 'utf8'));
-  } catch {
-    return written;
-  }
-  if (!isRecord(written) || !isRecord(stored)) return written;
+function withFilesOwn(written: unknown, stored: Record<string, unknown> | null): unknown {
+  if (!isRecord(written) || stored === null) return written;
   const kept = Object.entries(stored).filter(([name]) => HAND_WRITTEN.includes(name));
   const rest = Object.entries(written).filter(([name]) => !HAND_WRITTEN.includes(name));
   const browser = { ...(isRecord(written.browser) ? written.browser : {}) };
   delete browser.proxy;
   if (isRecord(stored.browser) && 'proxy' in stored.browser) browser.proxy = stored.browser.proxy;
-  return { ...Object.fromEntries([...rest, ...kept]), browser };
+  return { ...('$schema' in stored && { $schema: stored.$schema }), ...Object.fromEntries([...rest, ...kept]), browser };
 }
 
 // isMac is here rather than at the call site because withoutShipped is not optional: a caller that
 // forgot it would write this build's defaults into the file and freeze them, with nothing failing.
-// Answers a refusal (linkWriteTarget's), which the caller shows; a write that fails is swallowed.
+// Answers a refusal, which the caller shows: linkWriteTarget's, or a file that does not read, which is never
+// written over (settings-decision-5). A write that fails is swallowed: losing a settings change is a
+// nuisance, losing the window is not.
 export function writeSettings(file: string, settings: Settings, isMac: boolean): Refused | undefined {
+  let stored: Record<string, unknown> | null;
+  try {
+    stored = storedSettings(file);
+  } catch (error: unknown) {
+    return { refused: failureText(error) };
+  }
   try {
     const written = { ...settings, theme: storedTheme(settings.theme, settings.appearance.v3) };
-    return writePrivately(file, serialize(withFilesOwn(withoutShipped(written, isMac), file)));
+    return writePrivately(file, serialize(withFilesOwn(withoutShipped(written, isMac), stored)));
   } catch {
     // The change is live in this run; it just will not survive a restart.
     return undefined;
@@ -123,22 +126,24 @@ export function tidySettingsFile(file: string, isMac: boolean): void {
 // every other line is written back as it was. A file that does not read as an object is refused rather
 // than replaced: one setting is not worth the rest of somebody's.
 export function writeSettingsSection<Section extends 'budget' | 'workers' | 'browser'>(file: string, section: Section, fields: Partial<Settings[Section]>): void {
-  const stored = storedSettings(file);
+  const stored = storedSettings(file) ?? {};
   const kept = isRecord(stored[section]) ? stored[section] : {};
   const refusal = writeStored(file, { ...stored, [section]: { ...kept, ...fields } });
   if (refusal !== undefined) throw new ExpectedFailure(refusal.refused);
 }
 
-// The file as it is written, for a writer of what the app's own Settings do not hold. One that is not there
-// holds nothing yet.
-export function storedSettings(file: string): Record<string, unknown> {
+// The file as it is written, for the launch's check and for every writer: what it throws is why the file
+// does not read. Null when it is not there.
+export function storedSettings(file: string): Record<string, unknown> | null {
+  const text = readText(file);
+  if (text === null) return null;
   let stored: unknown;
   try {
-    stored = JSON.parse(readText(file) ?? '{}');
-  } catch {
-    throw new ExpectedFailure(`${file} does not read as JSON; fix it, then set it again`);
+    stored = JSON.parse(text);
+  } catch (error: unknown) {
+    throw new ExpectedFailure(`${file} does not read, ${jsonMistake(text) ?? failureText(error)}; fix it, then try again`);
   }
-  if (!isRecord(stored)) throw new ExpectedFailure(`${file} does not hold an object; fix it, then set it again`);
+  if (!isRecord(stored)) throw new ExpectedFailure(`${file} does not hold an object; fix it, then try again`);
   return stored;
 }
 
@@ -146,12 +151,14 @@ export const writeStored = (file: string, stored: Record<string, unknown>): Refu
 
 // What the app takes from the file when it changes on disk: `budget --cap`, or an edit by hand. Null
 // leaves the app's settings as they are: a file that is gone (the app's own next write brings it back,
-// and the host token with it) or that does not parse, as one half-saved in an editor does, and one
-// that says what the app already holds, as its own writes do.
+// and the host token with it) or that does not hold an object, as one half-saved in an editor does not,
+// and one that says what the app already holds, as its own writes do.
 export function adoptedSettings(file: string, current: Settings, isMac: boolean): Settings | null {
   let next: Settings;
   try {
-    next = parseSettings(JSON.parse(readFileSync(file, 'utf8')), isMac);
+    const stored = storedSettings(file);
+    if (stored === null) return null;
+    next = parseSettings(stored, isMac);
   } catch {
     return null;
   }

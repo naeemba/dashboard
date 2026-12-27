@@ -1,6 +1,8 @@
 import { isRecord } from '../../shared/app/is-record';
 import { proxyLine, readProxy } from '../../shared/browser/proxy';
+import { failureText } from '../../shared/errors/failure';
 import { isRefused } from '../actions/action';
+import { jsonMistake } from '../settings/json-mistake';
 
 // `dashboard browser proxy`: the proxy every project's browser sends its listed hosts through
 // (browser-decision-11), shown, set and cleared from a pane or a terminal, with no app needed: it is
@@ -32,8 +34,8 @@ export function shownProxy(text: string | null, file: string): string {
   let stored: unknown;
   try {
     stored = JSON.parse(text ?? '{}');
-  } catch {
-    return `${file} does not read as JSON, so the app uses its defaults: every site goes direct`;
+  } catch (error: unknown) {
+    return `${file} does not read, ${jsonMistake(text ?? '') ?? failureText(error)}: a running app keeps the proxy it had, and no launch starts until it is fixed`;
   }
   const block = isRecord(stored) && isRecord(stored.browser) ? stored.browser.proxy : undefined;
   if (block === undefined || block === null) return `${proxyLine(null)}: no browser.proxy in ${file}`;

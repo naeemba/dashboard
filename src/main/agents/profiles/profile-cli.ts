@@ -6,6 +6,7 @@ import { readFlagMap } from '../../command/flags';
 import { listedFolder, projectsListed } from '../../projects/projects-file';
 import { listedAgent, listedAgents, type ListedAgent } from '../recipes/recipe';
 import { RECIPES } from '../recipes/recipes';
+import { jsonMistake } from '../../settings/json-mistake';
 import { switchText } from '../../../shared/agents/switch-text';
 import { EVERY_PURPOSE, PERMISSION_LEVELS, readChoices, unreadChoices, type Profile, type ProfileChoices } from './profile';
 import { looserMistakes, nameMistakes, placesOf, type Asked, type Choices, type StartChoice } from './start-choice';
@@ -75,7 +76,7 @@ export function personChoices({ text, filePath }: { text: string | null; filePat
   return { personHere: here === undefined ? null : projectEntry(`settings.json, projects "${here.path}"`, here.entry), person };
 }
 
-const ENTRY_FIELDS = ['profiles', 'rules'];
+export const ENTRY_FIELDS = ['profiles', 'rules'];
 
 function projectEntry(from: string, entry: unknown): ProfileChoices {
   if (!isRecord(entry)) return unreadChoices(from, [`${from}: it must hold profiles and rules`]);
