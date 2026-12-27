@@ -22,7 +22,8 @@ these and builds no control of its own:
 | An action everyone knows by its icon | `baseIconButton`; its name is the tooltip | `button.ts` |
 | A property of a thing: column, priority, branch | `fieldRow`; the label is not drawn, only its tooltip; pressable only when given something to do | `button.ts` |
 | A choice in a form, its label beside it | `selectControl` | `button.ts` |
-| The menu either of those opens | `chooseOption`, on `anchored-popup.ts` | `select.ts` |
+| A value that is typed, in a form's row | `valueControl`; the row is what is pressed | `button.ts` |
+| The menu a `fieldRow` or a `selectControl` opens | `chooseOption`, on `anchored-popup.ts` | `select.ts` |
 | A list of things to turn on or off, from a button | `tickOptions`; Enter, Space, a click or a digit ticks a row and the menu stays open | `select.ts` |
 | A title or a description edited in place | `editableText`, `multiline` for a description | `editable-text.ts` |
 | A small fact on a card or a row | `chip`; pressable only when given something to do | `button.ts` |
@@ -61,12 +62,13 @@ Where the theme's foreground cannot reach it on a fill, as Solarized Dark's cann
 step past the foreground and the fill stays. A moved screen's own CSS sits under
 `html.v3`, the class the setting puts on the page. In `src/renderer/app/dialogs-v3.css` every search
 list takes the look's surface by itself, whatever opened it, and any other dialog by its name;
-inside any of them but the card window, today's colour names mean the look's colours, so its rules
-in `dialogs.css` need no copy. The card window has rules of its own, in
-`src/renderer/board/card-window-v3.css`.
-Moved so far: the card window, the filter, the search lists, the question and the box to type in,
-the help, What's new, updates and the worktree list. Outside a dialog, the which-key panel, and the
-two notices in the title row and the status bar, whose colour is a dot beside plain words.
+inside any but the card window and the settings screen, today's colour names mean the look's
+colours, so its rules in `dialogs.css` need no copy. Those two have rules of their own, in
+`src/renderer/board/card-window-v3.css` and `src/renderer/settings/settings-v3.css`.
+Moved so far: the card window, the settings screen, the filter, the search lists, the question and
+the box to type in, the help, What's new, updates and the worktree list. Outside a dialog, the
+which-key panel, and the two notices in the title row and the status bar, whose colour is a dot
+beside plain words.
 
 To see every part live, turn on the v3 look on the settings screen and press Enter on the row under
 it (`parts-demo.ts`). It is drawn in the theme that is on.

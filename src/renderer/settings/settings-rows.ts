@@ -101,7 +101,7 @@ export type SettingsRow = { label: string; about?: string } & (
   | { kind: 'budget-limit'; value: string }
   // The weekly cap and the daily pace: a percentage, or empty for what `empty` names.
   | { kind: 'budget-percentage'; field: 'weeklyCap' | 'dailyShare'; noun: string; empty: string; value: string }
-  | { kind: 'toggle'; name: ToggleName; value: string }
+  | { kind: 'toggle'; name: ToggleName; value: 'on' | 'off' }
   // workers.cap or workers.totalCap: a whole number, or empty for no cap.
   | { kind: 'worker-cap'; field: WorkerCapField; value: string }
   // One of the job queue's gate figures (job-settings.ts).
@@ -155,6 +155,35 @@ export function shownValue(row: SettingsRow): string {
     case 'worker-cap': return 'no cap';
     case 'new-chat': return 'the first one that is ready';
     default: return 'from the environment';
+  }
+}
+
+// What the v3 look draws at a row's end, by what Enter does on the row: turns it over, lists its values, takes a
+// key or a typed value, or does the one thing it is for.
+export type RowControl = 'switch' | 'list' | 'key' | 'value' | 'copy' | 'open' | 'reset';
+
+export function controlOf(row: SettingsRow): RowControl {
+  switch (row.kind) {
+    case 'toggle': return 'switch';
+    case 'theme':
+    case 'font-name':
+    case 'budget-limit':
+    case 'new-chat': return 'list';
+    case 'key': return 'key';
+    case 'color':
+    case 'font-size':
+    case 'shell':
+    case 'weather-place':
+    case 'host-port':
+    case 'budget-percentage':
+    case 'worker-cap':
+    case 'job-setting':
+    case 'agent-cap': return 'value';
+    case 'host-token': return 'copy';
+    case 'base-parts':
+    case 'welcome': return 'open';
+    case 'reset-section':
+    case 'reset-all': return 'reset';
   }
 }
 

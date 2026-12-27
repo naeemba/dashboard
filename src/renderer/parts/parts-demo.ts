@@ -3,7 +3,7 @@ import { capital } from '../app/capital';
 import { icon } from '../app/icons';
 import { isModified } from '../keys/shortcuts';
 import { openOverlay } from '../app/overlay';
-import { baseButton, baseIconButton, chip, fieldRow, selectControl } from './button';
+import { baseButton, baseIconButton, chip, fieldRow, selectControl, valueControl } from './button';
 import { editableText } from './editable-text';
 import { columnGlyph, drawGlyph, priorityGlyph } from './glyphs';
 import { choiceRow, groupBox, plainRow, switchRow } from './rows';
@@ -133,6 +133,8 @@ export function openPartsDemo(closed: () => void): void {
       fields(),
       section('Select control', choice([{ name: 'The weekly cap', value: 'cap' }, { name: 'The daily pace', value: 'pace' }, { name: 'No limit', value: 'none' }], undefined, 'cap',
         (_value, name, onPress) => selectControl({ label: 'Limit', value: name, onPress }), 'Hold the usage to')),
+      section('Value control', element('base-demo-row',
+        valueControl({ text: '14' }), valueControl({ text: 'no cap', isUnset: true }), valueControl({ text: 'press a key…', isTyping: true }))),
       section('Menu of ticks', ticks()),
       section('Priority and column', element('base-demo-row', ...PRIORITIES.map((priority) => drawGlyph(priorityGlyph(priority)))),
         element('base-demo-row', ...DEFAULT_COLUMNS.map((name) => drawGlyph(columnGlyph(name))))),
