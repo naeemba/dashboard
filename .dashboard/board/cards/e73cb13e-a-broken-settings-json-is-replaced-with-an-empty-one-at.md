@@ -1,16 +1,17 @@
 ---
 id: e73cb13e-3f16-420e-ba74-50e7888a571f
 title: "A broken settings.json is replaced with an empty one at launch: do not start, say what is wrong"
-column: Doing
-order: 1
+column: Review
+order: 11
 priority: high
 milestone: v3
 parent: null
 branch: a-broken-settings-json-is-replaced-with-an
+pullRequest: 825
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-27T00:14:46.742Z
-updatedAt: 2026-12-27T00:17:44.951Z
+updatedAt: 2026-12-27T00:34:59.668Z
 ---
 
 Found 2026-12-27 on main (84734e6b1), in an isolated copy: settings.json with one comma too many, then a launch. The app reads it as the defaults, finds no host token, makes one and saves (core.ts keepHostToken, settings-store.ts writeSettings). The whole file is replaced: theme, font, keys, workers, profiles and rules are gone, with no copy and no word. After that the file reads, so the refusal of #823 (agents-decision-19) never comes and main opens as a Claude screen with no sandbox.
@@ -32,3 +33,7 @@ Both parts go in one pull request: the launch that stops and says the file, line
 - The error is seen by a person who starts the app from its icon, not only in a terminal, on Linux, Mac and Windows.
 - The schema is tied to the settings type or its parser by a test, so a new setting without its line in the schema fails. It covers profiles, rules and projects, which are written by hand. Say in the docs how an editor finds it, working offline and matching the installed version. The app must keep a $schema line in the file through its own saves and the launch tidy.
 - A file that reads but has a wrong value keeps today's behaviour; the schema marks it in an editor.
+
+<!-- comment 2026-12-27T00:34:59.592Z -->
+
+Pull request #825 opened: settings: a settings.json that does not read stops the launch, and a schema for editors https://github.com/naeemba/dashboard/pull/825
