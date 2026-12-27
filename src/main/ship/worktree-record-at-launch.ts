@@ -21,19 +21,18 @@ import { livingEntries, panesAtLaunch, readWorktrees, writeWorktrees } from './w
 // restart resumes the agent in that pane and nowhere else. agentToResume holds why.
 //
 // The read throws rather than answering an unreadable file with an empty list, and readWorktrees says
-// why. Nothing after it could carry on without the list, so the launch stops here: a box naming the file,
-// then exit, which `stop` is (main.ts). The message is all anyone gets, so it names the file.
-export function worktreeRecordAtLaunch(file: string, stop: (title: string, detail: string) => void): { entries: WorktreeEntry[]; panes: Map<string, number> } {
-  let atLaunch: { entries: WorktreeEntry[]; panes: Map<string, number> } = { entries: [], panes: new Map() };
+// why. Nothing after it could carry on without the list, so the launch stops here: `stop` throws, and never
+// on to the write below, as an empty list would replace the file that could not be read. The message is all
+// anyone gets, so it names the file.
+export function worktreeRecordAtLaunch(file: string, stop: (title: string, detail: string) => never): { entries: WorktreeEntry[]; panes: Map<string, number> } {
+  let atLaunch: { entries: WorktreeEntry[]; panes: Map<string, number> };
   try {
     atLaunch = panesAtLaunch(livingEntries(readWorktrees(file), existsSync));
   } catch (error: unknown) {
-    stop(
+    return stop(
       'Dashboard cannot read its worktree record',
       `${file}\n\n${failureText(error)}\n\nNothing has been changed. Open Dashboard again once that file can be read.`,
     );
-    // Never on to the write below: an empty list would replace the file that could not be read.
-    return atLaunch;
   }
   // Outside the try: a failed write is worktree-store's to swallow, and inside it would read as a write
   // that can stop the launch.
