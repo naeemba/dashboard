@@ -57,7 +57,7 @@ export function personChoices({ text, filePath }: { text: string | null; filePat
   try {
     stored = JSON.parse(text ?? '{}');
   } catch (error: unknown) {
-    return unread(failureText(error));
+    return unread(jsonMistake(text ?? '') ?? failureText(error));
   }
   if (!isRecord(stored)) return unread('it does not hold an object');
   const person = readChoices('settings.json', { profiles: stored.profiles, rules: stored.rules });

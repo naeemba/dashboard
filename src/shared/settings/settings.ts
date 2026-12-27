@@ -137,7 +137,7 @@ const DEFAULT_HOST_BIND = '127.0.0.1';
 // would not read it, and a settings screen row for it would edit nothing.
 const THEME_COLORS = Object.keys(THEME);
 
-const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
 export function isHexColor(value: unknown): value is string {
   return typeof value === 'string' && HEX_COLOR.test(value);
@@ -199,7 +199,7 @@ export function budgetPercentage(value: unknown): number | null {
 }
 
 // Below this a window is too faint to find the text in, and nothing on screen would turn it back.
-const LEAST_OPACITY = 0.2;
+export const LEAST_OPACITY = 0.2;
 
 function isWindowOpacity(value: unknown): value is number {
   return typeof value === 'number' && value >= LEAST_OPACITY && value <= 1;
@@ -300,7 +300,7 @@ function asRecord(value: unknown): Record<string, unknown> {
 // the binding moved. The old line is read only where the new one is absent, so a file holding both is
 // the new one's to answer.
 // Add a row here in the same change that renames an action, or the rename is a silent unbinding.
-const RENAMED_ACTIONS: Record<string, string> = { 'project-close': 'manager-close' };
+export const RENAMED_ACTIONS: Record<string, string> = { 'project-close': 'manager-close' };
 
 // What the file has to say about an action: its own line, or the line it was written under before it
 // was renamed. Asked with `in` rather than `??`, because an explicit null is the user saying "no key at
