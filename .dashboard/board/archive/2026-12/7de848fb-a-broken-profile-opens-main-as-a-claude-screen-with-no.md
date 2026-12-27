@@ -11,7 +11,7 @@ pullRequest: 823
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-26T15:22:45.621Z
-updatedAt: 2026-12-27T00:14:27.793Z
+updatedAt: 2026-12-27T00:15:02.913Z
 finishedAt: 2026-12-27T00:14:27.793Z
 ---
 
@@ -36,5 +36,9 @@ Pull request #823 opened: Start nothing where a mistake in the rules left main w
 #823 converged, ready to merge. The review loop ran 3 rounds: 11 findings addressed, none rejected, nothing open. CI passed on the head commit. The loop kept the design and settled two edges of it: after a mistake in the rules, a message in main's pane starts only an agent the rules name, and an agent picked by hand is no longer refused with the mistake, but held as the rules that do read say. Not merged: that is left to the user.
 
 <!-- comment 2026-12-27T00:14:27.345Z -->
+
+Pull request #823 merged: Start nothing where a mistake in the rules left main without its sandbox https://github.com/naeemba/dashboard/pull/823
+
+<!-- comment 2026-12-27T00:15:02.835Z -->
 
 Pull request #823 merged: Start nothing where a mistake in the rules left main without its sandbox https://github.com/naeemba/dashboard/pull/823
