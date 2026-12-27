@@ -5,7 +5,7 @@ import { readFlagMap } from '../../command/flags';
 import { listedFolder, projectsListed } from '../../projects/projects-file';
 import { listedAgent, listedAgents, type ListedAgent } from '../recipes/recipe';
 import { RECIPES } from '../recipes/recipes';
-import { jsonMistake } from '../../settings/json-mistake';
+import { settingsIn } from '../../settings/settings-store';
 import { switchText } from '../../../shared/agents/switch-text';
 import { EVERY_PURPOSE, PERMISSION_LEVELS, readChoices, unreadChoices, type Profile, type ProfileChoices } from './profile';
 import { looserMistakes, nameMistakes, placesOf, type Asked, type Choices, type StartChoice } from './start-choice';
@@ -52,14 +52,9 @@ export function projectChoices({ text, filePath }: { text: string | null; filePa
 // What settings.json says, for every project and for the one in this folder. Not the app's readSettings,
 // which takes a damaged file for an empty one.
 export function personChoices({ text, filePath }: { text: string | null; filePath: string }, folder: string | null, home: string, realPath: (folder: string) => string): Pick<Choices, 'personHere' | 'person'> {
-  const unread = (reason: string): Pick<Choices, 'personHere' | 'person'> => ({ personHere: null, person: unreadChoices(filePath, [`${filePath}: ${reason}`]) });
-  let stored: unknown;
-  try {
-    stored = JSON.parse(text ?? '{}');
-  } catch {
-    return unread(jsonMistake(text ?? '') ?? 'it is not JSON');
-  }
-  if (!isRecord(stored)) return unread('it does not hold an object');
+  const read = settingsIn(text ?? '{}');
+  if ('refused' in read) return { personHere: null, person: unreadChoices(filePath, [`${filePath} ${read.refused}`]) };
+  const { stored } = read;
   const person = readChoices('settings.json', { profiles: stored.profiles, rules: stored.rules });
   const projects = stored.projects ?? {};
   if (!isRecord(projects)) {

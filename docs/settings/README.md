@@ -340,7 +340,8 @@ Folders: `src/main/settings/`, `src/shared/settings/`, `src/renderer/settings/`.
 - `settings.ts`, `settings-store.ts` (`configFolder`, the one folder settings.json and the packaged
   `.env` are in)
 - a file that does not read: `settings-at-launch.ts`, the launch's check, and `json-mistake.ts`, the
-  line and the mistake; `storedSettings` in `settings-store.ts` refuses it to every writer
+  line and the mistake; in `settings-store.ts`, `settingsIn` decides whether a text reads, and
+  `storedSettings` refuses one that does not to every writer
 - `settings-schema.ts`, the JSON schema. A new setting is a line there, and its test fails without
 - the screen: `settings-sections.ts`, what each section lists and what is shipped;
   `settings-place.ts`, the search, the walking and what each key does; `settings-view.ts` and

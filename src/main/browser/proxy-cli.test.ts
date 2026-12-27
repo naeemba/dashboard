@@ -21,6 +21,9 @@ describe('shownProxy', () => {
     expect(shownProxy(null, file)).toBe(`every site goes direct: no browser.proxy in ${file}`);
     expect(shownProxy('{"browser":{"proxy":null}}', file)).toBe(`every site goes direct: no browser.proxy in ${file}`);
     expect(shownProxy('{', file)).toBe(`${file} does not read, line 1: the file ends before the { of line 1 is closed: a running app keeps the proxy it had, and no launch starts until it is fixed`);
+    for (const text of ['[]', 'null']) {
+      expect(shownProxy(text, file)).toBe(`${file} does not hold an object: a running app keeps the proxy it had, and no launch starts until it is fixed`);
+    }
     expect(shownProxy(JSON.stringify({ browser: { proxy: { ...proxy, hosts: [] } } }), file))
       .toBe(`browser.proxy in ${file} does not read, so every site goes direct: no host listed: only the hosts a proxy lists go through it, like *.example.com`);
   });

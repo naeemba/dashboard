@@ -137,14 +137,20 @@ export function writeSettingsSection<Section extends 'budget' | 'workers' | 'bro
 export function storedSettings(file: string): Record<string, unknown> | null {
   const text = readText(file);
   if (text === null) return null;
+  const read = settingsIn(text);
+  if ('refused' in read) throw new ExpectedFailure(`${file} ${read.refused}; fix it, then try again`);
+  return read.stored;
+}
+
+// Whether a text reads as a settings.json at all. The refusal goes after the file's name.
+export function settingsIn(text: string): { stored: Record<string, unknown> } | Refused {
   let stored: unknown;
   try {
     stored = JSON.parse(text);
   } catch {
-    throw new ExpectedFailure(`${file} does not read, ${jsonMistake(text)}; fix it, then try again`);
+    return { refused: `does not read, ${jsonMistake(text)}` };
   }
-  if (!isRecord(stored)) throw new ExpectedFailure(`${file} does not hold an object; fix it, then try again`);
-  return stored;
+  return isRecord(stored) ? { stored } : { refused: 'does not hold an object' };
 }
 
 export const writeStored = (file: string, stored: Record<string, unknown>): Refused | undefined => writePrivately(file, serialize(stored));
