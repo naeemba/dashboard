@@ -95,7 +95,7 @@ const WORK_LOST = 'its agent no longer runs, nor the work it had left in the bac
 const NOT_GIVEN = 'the app closed before its agent had the last message';
 const OTHER_CONVERSATION = 'A new conversation began as this was sent, and it went to the one before';
 // The first agent that is ready would be one that nobody chose (agents-decision-18).
-const IS_CLAUDES: Refused = { refused: 'The rules leave main to its Claude screen by now. Start a new conversation with /new to open it' };
+const IS_CLAUDES: Refused = { refused: 'The rules leave this pane to its Claude screen by now. Start a new conversation with /new to open it' };
 const NOT_A_PANE: Refused = { refused: 'No agent is in this pane' };
 // Never sent again: the text was let through to an agent that may do less (messages-decision-9).
 export const NOT_FOR_IT: Refused = { refused: 'The agent in this pane may do more than the one this was written to' };
