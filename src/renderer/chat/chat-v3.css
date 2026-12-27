@@ -271,9 +271,14 @@ html.v3 .chat {
   }
 }
 
-/* Under this the strips have no room for a row: what is left of them is a line of border and padding. */
+/* Under this a turn and a queued message leave the task strip no room for a row the task key picked. */
+@container (max-height: 210px) {
+  html.v3 .chat > .chat-tasks { display: none; }
+}
+
+/* Under this what is left of the queue is a line of border and padding. */
 @container (max-height: 165px) {
-  html.v3 .chat > :is(.chat-tasks, .chat-queued) { display: none; }
+  html.v3 .chat > .chat-queued { display: none; }
 }
 
 /* Where chat.css's 118px stands in this look: its box (73), its foot (40) and the working line (26) need
