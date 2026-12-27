@@ -17,7 +17,7 @@ export function messageLifetime(kind: StatusKind, message: string): number {
 }
 
 // The bar has the height of one line, and a reason can have several.
-export function onOneLine(message: string): string {
+export function onStatusLine(message: string): string {
   return message.trim().replace(/\s*\n\s*/g, ' · ');
 }
 

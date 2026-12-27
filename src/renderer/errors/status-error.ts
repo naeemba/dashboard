@@ -1,6 +1,6 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { errorDraft, logsStatusMessage, noticeDraft, rememberRead, type FailureRead } from './error-log';
-import { dismissClears, messageLifetime, onOneLine, raisesErrorBanner, writeStatus, type StatusBar, type StatusKind } from './status-message';
+import { dismissClears, messageLifetime, onStatusLine, raisesErrorBanner, writeStatus, type StatusBar, type StatusKind } from './status-message';
 import { failureNotice, whenFailureRead } from '../../shared/errors/failure';
 import { isModified } from '../keys/shortcuts';
 
@@ -53,7 +53,7 @@ export function createStatusError(bridge: DashboardBridge, notifies: () => boole
   // `kind` null is a line that stays until cleared.
   function draw(owner: string, message: string, kind: StatusKind | null, hold = false): void {
     const before = bar.shown;
-    bar = writeStatus(bar, { owner, message: onOneLine(message), held: hold, kind });
+    bar = writeStatus(bar, { owner, message: onStatusLine(message), held: hold, kind });
     const shown = bar.shown;
     if (shown === before) return;
     element.textContent = shown?.message ?? '';
