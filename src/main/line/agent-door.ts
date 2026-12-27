@@ -3,8 +3,7 @@ import { isRefused } from '../actions/action';
 import { BROWSER_REQUEST } from '../browser/browser-cli';
 import { FEEDBACK_REQUEST } from '../friction/feedback-cli';
 import type { FrictionDraft } from '../../shared/friction/friction-entry';
-import { heldSwitches } from '../sandbox/sandbox-request';
-import type { StoredSession } from '../runner/agent-store';
+import { heldAs, type StoredSession } from '../runner/agent-store';
 import { answered, refused, type SessionReply, type SessionRequest } from '../workers/session-cli';
 import { asAgent, type AskingSession, type RightsPorts } from './agent-rights';
 import { browserOnLine } from './browser-line';
@@ -29,8 +28,7 @@ export function agentDoor(ports: AgentDoorPorts) {
   function asking(session: string): AskingSession | Refused {
     const [stored, at] = [ports.session(session), ports.placeOf(session)];
     if (stored === undefined || at === undefined) return { refused: IN_NO_PANE };
-    const readOnly = stored.level === 'read-only';
-    return { asker: { session, place: at.place }, pane: at.pane, project: at.project, role: stored.role, folder: stored.folder, readOnly, switches: heldSwitches({ readOnly, switches: stored.switches }) };
+    return { asker: { session, place: at.place }, pane: at.pane, project: at.project, role: stored.role, folder: stored.folder, ...heldAs(stored) };
   }
   const rights: RightsPorts = {
     ...ports,

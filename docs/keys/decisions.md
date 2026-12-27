@@ -104,3 +104,13 @@ twin everywhere. Ctrl+Shift+J is the jump to what needs you.
 VS Code's other key for its terminal is Ctrl with the backtick, the scrollback key here, so the
 panel has Shift on it. xterm sends no bytes for Ctrl+Shift+backtick, so it costs a pane nothing.
 It is a settings row, `panel-toggle`, for a keyboard that has the key somewhere awkward.
+
+## keys-decision-9: The changes panel is Cmd+D on a mac and Ctrl+Shift+R elsewhere
+
+Cmd+D is T3 Code's key for the same panel, and Cmd with a letter reaches no shell. Off a mac its
+twin, Ctrl+D, is end of file: it closes a shell. R is for review; Ctrl with Shift and a letter sends
+a shell nothing of its own.
+
+Alt+V, VS Code, was heard only while Explorer's filter had the keyboard, and did nothing in a diff.
+It is heard in the changes panel and the Files view now. A Claude screen keeps it for the summary
+view: that key is older, and pressed far more often there.

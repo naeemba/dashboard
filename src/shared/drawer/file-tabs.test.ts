@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closeTab, NO_FILE_TABS, openTab, parseFileTabs, reopenTab, scrolledTab, stepTab, type FileTabs } from './file-tabs';
+import { closeTab, codePlace, nameInProject, NO_FILE_TABS, openTab, parseFileTabs, reopenTab, scrolledTab, stepTab, type FileTabs } from './file-tabs';
 
 const tab = (path: string, scroll = 0): { path: string; scroll: number } => ({ path, scroll });
 const three: FileTabs = { tabs: [tab('/a'), tab('/b'), tab('/c')], active: 1, closed: [] };
@@ -75,20 +75,34 @@ describe('scrolledTab', () => {
   });
 });
 
-describe('a file and its changes', () => {
-  it('are two tabs, each brought forward by its own, and a diff comes back as one', () => {
-    const both = openTab(openTab(NO_FILE_TABS, '/w/a.ts'), '/w/a.ts', 0, '/w');
-    expect(both.tabs).toEqual([{ path: '/w/a.ts', scroll: 0 }, { path: '/w/a.ts', scroll: 0, diff: '/w' }]);
-    expect(openTab(both, '/w/a.ts').active).toBe(0);
-    expect(openTab(both, '/w/a.ts', 0, '/w').active).toBe(1);
-    expect(openTab(both, '/w/a.ts', 0, '/').tabs).toHaveLength(3);
-    expect(reopenTab(closeTab(both))).toEqual({ ...both, closed: [] });
-    expect(parseFileTabs(JSON.parse(JSON.stringify(both)))).toEqual(both);
-    expect(parseFileTabs({ tabs: [{ path: '/a', diff: 7 }], active: 0 }).tabs).toEqual([{ path: '/a', scroll: 0 }]);
+describe('codePlace', () => {
+  it('is the file in the project\'s window, or in its own folder\'s from outside it', () => {
+    expect(codePlace('/w/api', undefined)).toEqual({ root: '/w/api', name: null });
+    expect(codePlace('/w/api', '/w/api/src/a.ts')).toEqual({ root: '/w/api', name: 'src/a.ts' });
+    expect(codePlace('/w/api', '/w/api.fix/src/a.ts')).toEqual({ root: '/w/api.fix/src', name: 'a.ts' });
+  });
+});
+
+describe('nameInProject', () => {
+  it('is whole for a file outside the project, and cut on either separator', () => {
+    expect(nameInProject('/w/api', '/w/api.fix/a.ts')).toBe('/w/api.fix/a.ts');
+    expect(nameInProject('C:\\w', 'C:\\w\\a.ts')).toBe('a.ts');
   });
 });
 
 describe('parseFileTabs', () => {
+  it('drops a tab saved while a file\'s changes were one', () => {
+    expect(parseFileTabs({ tabs: [{ path: '/w/a.ts', scroll: 4, diff: '/w' }, { path: '/w/a.ts', scroll: 0 }], active: 1 }))
+      .toEqual({ tabs: [{ path: '/w/a.ts', scroll: 0 }], active: 0, closed: [] });
+  });
+
+  it('keeps the file in front there when one before it is dropped', () => {
+    const saved = { tabs: [{ ...tab('/a'), diff: '/w' }, tab('/a'), tab('/b'), tab('/c')], active: 2 };
+    expect(parseFileTabs(saved)).toEqual(three);
+    expect(parseFileTabs({ ...saved, active: 0 }).active).toBe(0);
+    expect(parseFileTabs({ tabs: [tab('/a'), { ...tab('/b'), diff: '/w' }], active: 1 }).active).toBe(0);
+  });
+
   it('reads back what it was given', () => {
     const state = { tabs: [tab('/a', 12)], active: 0, closed: [tab('/b', 3)] };
     expect(parseFileTabs(JSON.parse(JSON.stringify(state)))).toEqual(state);

@@ -10,3 +10,6 @@ One line per merged change: date and why.
   its key says who sent it (command-decision-19)
 - 2026-12-26 — A message an agent in the sandbox wrote is dropped when its main is a Claude screen
   by the time it is given: a page's main can now be either kind, and change between the two
+- 2026-12-27 — A message an agent in the sandbox wrote is dropped when its receiver may do more by
+  the time it is given: a main replaced by one with more rights got what was let through to the
+  weaker one (messages-decision-9)

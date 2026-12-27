@@ -22,7 +22,7 @@ export type PromptBoxOptions = {
   // Up in the empty box: takes back the last message still waiting. False when there is none.
   withdraw(): boolean;
   send(): void;
-  // Backspace in the empty box.
+  // Backspace in the empty box, pressed anew: one held down to clear the box stops there.
   dropAttachment(): void;
 };
 
@@ -43,6 +43,8 @@ export type PromptBox = {
   accept(suggestion: string | null): void;
   stash(): void;
   forgetRecalled(): void;
+  // The text for a send from outside the box: what Up brought back is put away, and the draft is in it again.
+  ownText(): string;
 };
 
 export function createPromptBox(options: PromptBoxOptions): PromptBox {
@@ -164,7 +166,7 @@ export function createPromptBox(options: PromptBoxOptions): PromptBox {
       if (row) complete(row, false);
     } else if (arrow !== 0) {
       if ((arrow === -1 && options.withdraw()) || walkHistory(arrow)) event.preventDefault();
-    } else if (event.key === 'Backspace' && prompt.value === '') {
+    } else if (event.key === 'Backspace' && prompt.value === '' && !event.repeat) {
       options.dropAttachment();
     }
   });
@@ -198,6 +200,11 @@ export function createPromptBox(options: PromptBoxOptions): PromptBox {
     forgetRecalled() {
       recalled = null;
       draft = '';
+    },
+    ownText() {
+      prompt.value = stashedText(prompt.value, draft, recalled);
+      recalled = null;
+      return prompt.value;
     },
   };
 }

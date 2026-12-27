@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest';
+import { FIRST_SWITCHES } from '../sandbox/sandbox-request';
+import { NOT_FOR_IT } from './agent-panes';
 import { settled, wired } from './agent-panes-fixture';
 
 const API = '/work/api';
@@ -122,4 +124,84 @@ it('has no conversation to go back to after a new one was asked for', async () =
   panes.openMain(2, API, other, true);
   await settled();
   expect(told.at(-1)).toBe('open s3');
+});
+
+it('starts nothing when what the rules say has a mistake, says it, and starts once it is corrected', async () => {
+  const mistake = { refused: 'there is no agent nobody' };
+  const { panes, rules, told, heard } = wired();
+  rules.main = mistake;
+  panes.openMain(2, API, mistake);
+  await settled();
+  expect(await panes.read('2:0')).toMatchObject({ refused: mistake.refused, isOpening: false, lines: [] });
+  expect(await panes.send('2:0', [])).toEqual(mistake);
+  expect(panes.tell('2:0', 'worker 3 is done')).toBeInstanceOf(Promise);
+  await settled();
+  expect(heard.at(-1)).toBe('2:0 ended: there is no agent nobody');
+  expect(told).toEqual([]);
+  expect(panes.isMainUnused(2)).toBe(true);
+  rules.main = other;
+  expect(await panes.send('2:0', [])).toBeNull();
+  expect(told).toHaveLength(2);
+});
+
+it('starts no agent nobody chose once the corrected rules leave main to its Claude screen', async () => {
+  const mistake = { refused: 'there is no agent nobody' };
+  const { panes, rules, told } = wired();
+  rules.main = mistake;
+  panes.openMain(2, API, mistake);
+  await settled();
+  rules.main = null;
+  expect(await panes.send('2:0', [])).toEqual({ refused: expect.stringContaining('/new') as string });
+  expect(await panes.tell('2:0', 'worker 3 is done')).toHaveProperty('refused');
+  expect(told).toEqual([]);
+});
+
+it('starts the agent the person picked in place of a main that a mistake holds', async () => {
+  const mistake = { refused: 'there is no agent nobody' };
+  const { panes, rules, told, lines } = wired();
+  rules.main = mistake;
+  panes.openMain(2, API, mistake);
+  await settled();
+  expect(panes.pickAgent('2:0', { agent: 'third', model: null })).toBeNull();
+  await settled();
+  expect(told.at(-1)).toMatch(/^open /);
+  expect(await panes.read('2:0')).toMatchObject({ refused: null });
+  expect(panes.isMainUnused(2)).toBe(false);
+  expect(panes.isMainBegun(2)).toBe(false);
+  lines.push(message);
+  expect(panes.isMainBegun(2)).toBe(true);
+});
+
+it('has the conversation back that a mistake in the rules found there, with the mistake over its box', async () => {
+  const mistake = { refused: 'there is no agent nobody' };
+  const { panes, rules, told, lines } = wired({ kept: [main], sessions: { old: { state: 'idle', agentSession: 'theirs' } } });
+  lines.push(message);
+  rules.main = mistake;
+  panes.openMain(2, API, mistake);
+  await settled();
+  expect(await panes.read('2:0')).toMatchObject({ session: 'old', refused: mistake.refused });
+  expect(await panes.send('2:0', [])).toBeNull();
+  expect(await panes.read('2:0')).toMatchObject({ refused: null });
+  expect(told).toEqual(['send old']);
+});
+
+it('gives no text that was let through to one session to another that may do more', async () => {
+  const session = (switches: object, level = 'go-ahead') => ({ state: 'idle' as const, agentSession: 'theirs', role: 'main', level, switches: { ...FIRST_SWITCHES, ...switches } });
+  const { panes, told, heard, known } = wired({ sessions: { old: session({ pushing: false }), same: session({ pushing: false }), readOnly: session({}, 'read-only') } });
+  panes.openMain(2, API, other);
+  await settled();
+  known.set('s1', session({}) as never);
+  told.length = 0;
+  expect(await panes.tell('2:0', 'push it', 'old')).toEqual(NOT_FOR_IT);
+  expect(await panes.tell('2:0', 'push it', 'readOnly')).toEqual(NOT_FOR_IT);
+  // Nobody is told of a turn that never was, and nothing is over its box.
+  expect(heard.at(-1)).toBe('2:0 over');
+  expect(await panes.read('2:0')).toMatchObject({ refused: null });
+  expect(told).toEqual([]);
+  known.set('s1', session({ pushing: false }) as never);
+  expect(await panes.tell('2:0', 'push it', 'same')).toBeNull();
+  // A worker that never came up has no records, and the next one there is held to the same asker.
+  expect(await panes.tell('2:0', 'go on', 'never came up')).toBeNull();
+  known.set('s1', session({}) as never);
+  expect(await panes.tell('2:0', 'push it', 's1')).toBeNull();
 });

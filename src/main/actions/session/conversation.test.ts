@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Refused } from '../../../shared/app/bridge';
 import type { ScreenSession } from '../../chat/chat-sessions';
 import { slotConversation, stillWorking, WORKER_KEEPS_ITS_CONVERSATION } from '../../chat/slot-conversation';
 import { bind } from '../action';
@@ -23,9 +24,10 @@ function setUp() {
     conversation: (slot: number) => conversations[slot],
     working: (slot: number) => midTurn.has(slot),
     stop: vi.fn(),
-    change: vi.fn(async () => undefined),
+    change: vi.fn(async (): Promise<Refused | null> => null),
     runningInPane: (sessionId: string) => (sessionId === 'busy' ? 'terminal 3' : null),
     fork: vi.fn(async () => undefined),
+    newConversationRefusal: vi.fn((): Refused | null => null),
     rewindFiles: vi.fn<SessionRewindPorts['rewindFiles']>(async () => ({ canRewind: true, filesChanged: ['a.ts'] })),
   };
   return { ports, conversations, midTurn };
@@ -119,6 +121,19 @@ describe('session.rewind', () => {
     expect(ports.change.mock.calls).toEqual([[1, '/api', conversations[1], { cutAt: 'm1' }], [1, '/api', conversations[1], undefined]]);
   });
 
+  it('puts no code back when the new conversation it leads to is refused', async () => {
+    const { ports } = setUp();
+    const mistake = { refused: 'a mistake in its rules' };
+    ports.newConversationRefusal.mockReturnValue(mistake);
+    const rewind = bind(sessionRewind, ports);
+    const both = { code: true, conversation: true };
+    await expect(rewind.call({ slot: 1, point: { id: 'p1', before: null, text: 'x' }, choice: both })).resolves.toBe(mistake);
+    expect(ports.rewindFiles).not.toHaveBeenCalled();
+    // Neither of these starts one.
+    await expect(rewind.call({ slot: 1, point: { id: 'p2', before: 'm1', text: 'x' }, choice: both })).resolves.toHaveProperty('output');
+    await expect(rewind.call({ slot: 1, point: { id: 'p1', before: null, text: 'x' }, choice: { code: true, conversation: false } })).resolves.toHaveProperty('output');
+  });
+
   it('leaves the conversation alone when the code cannot go back', async () => {
     const { ports } = setUp();
     ports.rewindFiles.mockResolvedValueOnce({ canRewind: false, filesChanged: [] });
@@ -146,4 +161,12 @@ describe('the conversation changes on a slot the app cannot read', () => {
     await expect(bind(sessionResume, ports).call({ slot: 9, sessionId: 's1' })).resolves.toEqual({ refused: NO_PROJECT_FOLDER });
     expect(ports.change).not.toHaveBeenCalled();
   });
+});
+
+it('says why no new conversation takes the place of the one there', async () => {
+  const { ports } = setUp();
+  const refused = { refused: 'a mistake in the rules' };
+  ports.change.mockResolvedValue(refused);
+  expect(await bind(sessionReset, ports).call({ slot: 1 })).toEqual(refused);
+  expect(await bind(sessionRewind, ports).call({ slot: 1, point: { id: 'p1', before: null, text: 'hi' }, choice: { code: false, conversation: true } })).toEqual(refused);
 });

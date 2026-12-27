@@ -52,3 +52,6 @@ One line per merged change: date and why.
 - 2026-12-26 — A project's main, the workers it starts and the manager run on the agent the rules
   name: the choice reached New Agent only, so with no Claude on the machine a project's main did not
   work (agents-decision-18)
+- 2026-12-27 — A mistake in the rules starts nothing and is told, where it opened a Claude screen: a
+  mistyped agent in the profile meant to hold main to the sandbox gave a main with none, without a
+  word (agents-decision-19)

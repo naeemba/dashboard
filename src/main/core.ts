@@ -280,7 +280,7 @@ export function startCore(ports: CorePorts) {
   const mail = appMail({
     database: records, failed: messageFailed, now, slotOfProject: (projectPath) => slotOfProject(projectPath), projectPath: (slot) => projectIn(slot)?.path,
     openSlots: () => [MANAGER_SLOT, ...projects.keys()], openPanes: (slot) => openPanes(slot), agentIn: (id) => agentIn(id), screenIn: (id) => workerScreens.has(id),
-    hand: (key) => chats.hand(key), address: (key) => chats.address(key) ?? mains.address(key) ?? agents.panes.addressOf(key), isRunners: (id) => agents.panes.has(id), tellAgent: (id, text) => agents.panes.tell(id, text), type: (id, text) => typeIntoPane((data) => shells.get(id)?.write(data), text), prompt: (id, text, from) => promptPane(id, text, from), gaveWork: (id, slot) => workerAnswers.gaveWork(id, slot),
+    hand: (key) => chats.hand(key), address: (key) => chats.address(key) ?? mains.address(key) ?? agents.panes.addressOf(key), sessionIn: (id) => agents.panes.sessionIn(id), tellAgent: (...told) => agents.panes.tell(...told), type: (id, text) => typeIntoPane((data) => shells.get(id)?.write(data), text), prompt: (id, text, from) => promptPane(id, text, from), gaveWork: (id, slot) => workerAnswers.gaveWork(id, slot),
     tellPerson: (text) => { appWarning(text); sendToRenderer('status:notice', 'messages', text, true); },
   });
   const tellBuildChange = buildChangeTeller(userData, version, mail.tell);
@@ -586,7 +586,7 @@ export function startCore(ports: CorePorts) {
   });
   const chats = registerChatSessions(table, {
     send: (slot, event) => { sendToRenderer('chat:receive', slot, event); workerScreens.observe(slot, event); },
-    projectPath: (slot) => workerScreens.directoryOf(slot) ?? agents.panes.directoryOf(slot) ?? projectIn(slot)?.path, isRunners: (slot) => agents.panes.has(terminalId(slot, MAIN_INDEX)), worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData, saved: { conversations: kept.rows('main-conversations'), contexts: kept.rows('main-contexts') }, mail, personSpoke: mail.personSpoke, workerAgent: (projectPath) => agents.agentFor('worker', projectPath)?.agent ?? null, workerOff: workerOffNow, scoped: (request) => { beforeClaudeStarts(); return scopes.whenReady(request); },
+    projectPath: (slot) => workerScreens.directoryOf(slot) ?? agents.panes.directoryOf(slot) ?? projectIn(slot)?.path, isRunners: (slot) => agents.panes.has(terminalId(slot, MAIN_INDEX)), worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData, saved: { conversations: kept.rows('main-conversations'), contexts: kept.rows('main-contexts') }, mail, personSpoke: mail.personSpoke, workerAgent: agents.workerAgent, workerOff: workerOffNow, scoped: (request) => { beforeClaudeStarts(); return scopes.whenReady(request); },
     conversation: sessionIndex.mainIs, remembered: sessionIndex.mainRemembers, runningInPane: sessionIndex.inPane,
     // Called only once a session runs, by which time the session command's answers are set up below.
     heard: (slot, sender) => { workerAnswers.heard(slot, sender); followPullRequests(slot); },
@@ -723,7 +723,7 @@ export function startCore(ports: CorePorts) {
     boardSync,
     autoLoop: () => settings.review.autoLoop,
     autoMerge: () => settings.review.autoMerge,
-    startWork: (start) => workerAnswers.startCard(start), workerAgent: (projectPath) => agents.agentFor('worker', projectPath)?.agent ?? null, startAgentOnCard: (...card) => workerAnswers.startAgentOnCard(...card), reviewQueued: (cardId) => workerAnswers.pool.reviewQueued(cardId),
+    startWork: (start) => workerAnswers.startCard(start), workerAgent: agents.workerAgent, startAgentOnCard: (...card) => workerAnswers.startAgentOnCard(...card), reviewQueued: (cardId) => workerAnswers.pool.reviewQueued(cardId),
     log: (draft) => logStore.log(draft),
     pullRequestOf: async (projectPath, branch) => {
       const pull = await branchPullRequest(runProgram, projectPath, branch, FORGE_ANSWER_TIMEOUT_MS);
@@ -760,7 +760,7 @@ export function startCore(ports: CorePorts) {
   // (session-request-ports.ts). `dashboard project open`, `close` and `focus` come in on the same socket;
   // project-requests.ts tells them from the session command's and hands them to the project actions.
   const workerAnswers = sessionRequests(sessionRequestPorts({
-    projects, readings: slotReadings, mainsWorkers, agents: agents.panes, workerAgent: (projectPath) => agents.agentFor('worker', projectPath)?.agent ?? null,
+    projects, readings: slotReadings, mainsWorkers, agents: agents.panes, workerAgent: agents.workerAgent,
     openProject: project.openForClaim, pane, worktrees, reviews, giveCardPane, sendToRenderer, prompt: promptPane, browser, chats, mail, worktree,
     hasKeyboard: claudeSessions.hasKeyboard, reviewQueued: (cardId): boolean => workerAnswers.pool.reviewQueued(cardId), boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(kept.value('pane-queue'), userData, () => settings, cardPool, () => sendToRenderer('workers:queue-change'), (text, stays) => sendToRenderer('status:notice', 'budget', text, stays)),
     stallMinutes: () => settings.workers.stallMinutes, jobsWaiting: jobs.waitingFor, reported: session.reported, stopsKept: kept.value('worker-stops'), userData,

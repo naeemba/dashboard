@@ -9,7 +9,7 @@ import type { HookTold } from '../workers/session-cli';
 import type { StopWaiting } from '../../shared/workers/worker-roster';
 import { loginShellSearchPath } from '../app/shell-path';
 import { randomUUID, type UUID } from 'node:crypto';
-import type { ChatContent, ChatPreferences } from '../../shared/app/bridge';
+import type { ChatContent, ChatPreferences, Refused } from '../../shared/app/bridge';
 import type { Channels } from '../app/channels';
 import { conversationChange, reportedPreferences, type ChatEvent } from '../../shared/chat/chat-transcript';
 import { chromeArgumentsFor } from './chat-chrome';
@@ -102,8 +102,8 @@ export type ChatHost = {
   mail: Pick<Mailbox, 'carrying' | 'deliver' | 'taken' | 'withdrawn' | 'dropDraft' | 'ended'>;
   // You sent a prompt from the box of the session in `slot`.
   personSpoke(slot: number): void;
-  // The agent of the runner's the project's workers run on, null for a Claude's.
-  workerAgent(projectPath: string): string | null;
+  // The agent of the runner's the project's workers run on, null for a Claude's, refused for none.
+  workerAgent(projectPath: string): string | Refused | null;
   // What a worker screen starts with off (worker-off.ts).
   workerOff(): WorkerOff;
   // The conversation the main session is running now, for the app's session index: on every init,
@@ -494,15 +494,19 @@ export function registerChatSessions(
   // nextConversation says. `from` is the one read before any await.
   async function changeConversation(
     slot: number, projectPath: string, from: SlotConversation, next: string | undefined | { cutAt: string },
-  ): Promise<void> {
+  ): Promise<null> {
     const change = nextConversation(from, host.worker(slot), next);
-    if ('nothing' in change) return;
-    if ('fork' in change) return forkInto(slot, projectPath, from, change.fork, '');
+    if ('nothing' in change) return null;
+    if ('fork' in change) {
+      await forkInto(slot, projectPath, from, change.fork, '');
+      return null;
+    }
     restart(slot, projectPath, () => {
       if ('carryOnIn' in change) from.screen?.carryOnIn(change.carryOnIn);
       else if ('remember' in change) remember(projectPath, change.remember);
       else rewound.set(projectPath, change.cut);
     });
+    return null;
   }
 
   // The session closed, what it starts on next changed, and a fresh one started, which every screen reads back.
@@ -559,6 +563,7 @@ export function registerChatSessions(
       working: turns.has,
       stop,
       change: changeConversation,
+      newConversationRefusal: () => null,
       runningInPane: host.runningInPane,
       fork: forkInto,
       rewindFiles: async (slot, projectPath, pointId, dryRun) => (

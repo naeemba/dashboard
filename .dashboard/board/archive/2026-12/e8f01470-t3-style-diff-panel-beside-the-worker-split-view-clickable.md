@@ -1,8 +1,8 @@
 ---
 id: e8f01470-869c-447e-9d44-2a4611d2b8fa
 title: "T3-style diff panel beside the worker: split view, clickable file list, comments"
-column: Review
-order: 1
+column: Done
+order: 814
 priority: medium
 parent: null
 branch: t3-style-diff-panel-beside-the-worker-split
@@ -10,7 +10,8 @@ pullRequest: 786
 assignee: benyamin chehrazi
 agent: terminal 4
 createdAt: 2026-12-25T17:57:34.162Z
-updatedAt: 2026-12-25T18:49:15.179Z
+updatedAt: 2026-12-27T00:24:59.702Z
+finishedAt: 2026-12-27T00:24:22.097Z
 ---
 
 Benyamin: 'make it like t3 for me'. He can't work with the current flow, where Explorer opens a changed file's diff in a Files tab, one column, driven by keys (#781, drawer-decision-14). He chose three things from T3 Code's diff panel (github.com/pingdotgg/t3code, MIT; read its diff panel for reference, copy no code or look):
@@ -32,3 +33,11 @@ Pull request #786 opened: A branch's changes in a panel beside the worker, split
 <!-- comment 2026-12-25T18:49:14.740Z -->
 
 Pull request #786 opened: A branch's changes in a panel beside the worker, split or unified https://github.com/naeemba/dashboard/pull/786
+
+<!-- comment 2026-12-27T00:24:21.937Z -->
+
+Pull request #786 merged: A branch's changes in a panel beside the worker, split or unified https://github.com/naeemba/dashboard/pull/786
+
+<!-- comment 2026-12-27T00:24:59.616Z -->
+
+Pull request #786 merged: A branch's changes in a panel beside the worker, split or unified https://github.com/naeemba/dashboard/pull/786

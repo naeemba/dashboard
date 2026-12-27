@@ -163,7 +163,7 @@ body *:not(.xterm, .xterm *) {
    gutters off the list, so three even workers fill it exactly. Nothing is clipped at the card's edge,
    since the edge you drag hangs in the gutter outside it; the terminal and the screen clip themselves. */
 .workers > .pane {
-  --pane-foot: var(--frame-edge);
+  --pane-foot: calc(var(--frame-edge) + var(--comments-row, 0px));
   position: relative;
   overflow: visible;
   flex: var(--weight, 1) 0 calc((100% - 2 * var(--frame-gap)) / 3 * var(--weight, 1) - var(--pane-head) - var(--pane-foot) - 2px);

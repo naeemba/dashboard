@@ -5,17 +5,16 @@ import { caselessKey } from '../keys/shortcuts';
 // A file's diff as the rows its viewer draws and the keys walk (drawer-decision-14). diff-viewer.ts puts
 // them on screen; every rule with a branch is here.
 
-// `edit` is the row at the top, as every viewer's, left out with no nvim to open the file in; a hunk's header
-// is drawn and never landed on; a comment follows the last line it is on, or, once its lines are no longer in
-// the diff as it quotes them, comes first. Its `span` is the numbers of those lines now, or the ones it was
-// written at.
+// `edit` is the row at the top, as every viewer's; a hunk's header is drawn and never landed on; a comment
+// follows the last line it is on, or, once its lines are no longer in the diff as it quotes them, comes first.
+// Its `span` is the numbers of those lines now, or the ones it was written at.
 export type DiffRow =
   | { kind: 'edit' }
   | { kind: 'hunk'; header: string }
   | { kind: 'line'; line: NumberedLine }
   | { kind: 'comment'; comment: LineComment; span: string };
 
-export function diffRows(hunks: readonly Hunk[], comments: readonly LineComment[], isEditable = true): DiffRow[] {
+export function diffRows(hunks: readonly Hunk[], comments: readonly LineComment[]): DiffRow[] {
   const lines = hunks.flatMap((hunk) => hunk.lines);
   const places = comments.map((comment) => {
     const at = quotedAt(comment, lines);
@@ -30,7 +29,7 @@ export function diffRows(hunks: readonly Hunk[], comments: readonly LineComment[
     }),
   ]);
   const adrift = places.filter(({ at }) => at === null).map(({ row }) => row);
-  return [...(isEditable ? [{ kind: 'edit' } as const] : []), ...adrift, ...body];
+  return [{ kind: 'edit' }, ...adrift, ...body];
 }
 
 // The next row a key lands on, or the same one at either end: a diff is read from top to bottom, so the
@@ -38,13 +37,6 @@ export function diffRows(hunks: readonly Hunk[], comments: readonly LineComment[
 export function stepRow(rows: readonly DiffRow[], at: number, step: 1 | -1): number {
   for (let next = at + step; next >= 0 && next < rows.length; next += step) if (rows[next].kind !== 'hunk') return next;
   return at;
-}
-
-// Where the keys go once the comment they were on is gone: the row above it, else, with no Edit row to
-// stop on, the first one under the top header.
-export function rowLeft(rows: readonly DiffRow[], at: number): number {
-  const above = stepRow(rows, Math.min(at, rows.length), -1);
-  return rows[above]?.kind === 'hunk' ? stepRow(rows, above, 1) : above;
 }
 
 const isChange = (row: DiffRow | undefined): boolean => row?.kind === 'line' && row.line.kind !== 'same';
@@ -59,6 +51,50 @@ function changeStarts(rows: readonly DiffRow[]): number[] {
 export function stepHunk(rows: readonly DiffRow[], at: number, step: 1 | -1): number {
   const starts = changeStarts(rows);
   return (step === 1 ? starts.find((start) => start > at) : starts.filter((start) => start < at).at(-1)) ?? at;
+}
+
+// Where the keys land coming into a diff from the one before it, or, with a step of -1, the one after: on its
+// first or last change, or its first or last row.
+export function entryRow(rows: readonly DiffRow[], step: 1 | -1, byChange: boolean): number {
+  if (byChange) return changeStarts(rows).at(step === 1 ? 0 : -1) ?? 0;
+  return step === 1 ? 0 : stepRow(rows, rows.length, -1);
+}
+
+// Where each row is drawn with old and new side by side: over the full width, or the lines a change takes
+// out beside the ones it puts in, first with first, the longer side's last ones alone. A comment comes under
+// the pair its line is in. The rows and their order stay the unified diff's, so the keys, a range and a comment
+// mean the same lines in both.
+export type SplitPlace = { full: number } | { left: number | null; right: number | null };
+
+export function splitPlaces(rows: readonly DiffRow[]): SplitPlace[] {
+  const places: SplitPlace[] = [];
+  type Cell = { at: number; under: number[] };
+  let left: Cell[] = [];
+  let right: Cell[] = [];
+  let last: Cell | null = null;
+  const flush = (): void => {
+    for (let pair = 0; pair < Math.max(left.length, right.length); pair += 1) {
+      places.push({ left: left[pair]?.at ?? null, right: right[pair]?.at ?? null });
+      for (const full of [...left[pair]?.under ?? [], ...right[pair]?.under ?? []]) places.push({ full });
+    }
+    left = [];
+    right = [];
+    last = null;
+  };
+  rows.forEach((row, at) => {
+    if (row.kind === 'comment' && last !== null) return void last.under.push(at);
+    if (row.kind !== 'line' || row.line.kind === 'same') {
+      flush();
+      return void places.push({ full: at });
+    }
+    const isRemoved = row.line.kind === 'removed';
+    // Lines taken out after some were put in are the next change's.
+    if (isRemoved && right.length > 0) flush();
+    last = { at, under: [] };
+    (isRemoved ? left : right).push(last);
+  });
+  flush();
+  return places;
 }
 
 // Where the viewer opens: on the comment asked for, else on the line it was written at, for one no longer
@@ -78,6 +114,37 @@ export function rowInSight(rows: readonly DiffRow[], line: number | null, isInSi
   if (kept !== -1 && isInSight(kept)) return kept;
   const first = rows.findIndex((row, index) => (row.kind === 'line' || row.kind === 'comment') && isInSight(index));
   return first === -1 ? null : first;
+}
+
+// The line that keeps the view's place: the first to end below its top, or the last one drawn, since a comment
+// under the last line has none below it. `isBelowTop` is undefined for a row not drawn.
+export function rowAtTop(rows: readonly DiffRow[], isBelowTop: (index: number) => boolean | undefined): number | null {
+  const next = rows.findIndex((row, index) => row.kind === 'line' && isBelowTop(index) === true);
+  const line = next !== -1 ? next : rows.findLastIndex((row, index) => row.kind === 'line' && isBelowTop(index) !== undefined);
+  return line === -1 ? null : line;
+}
+
+// The line at the top of the view, with the next ones, as a comment quotes its lines.
+export type ReadingAt = NonNullable<ReturnType<typeof linesPlace>>;
+
+export function readingAt(rows: readonly DiffRow[], at: number): ReadingAt | null {
+  const lines: NumberedLine[] = [];
+  for (let index = at; index < rows.length && lines.length < 3; index += 1) {
+    const row = rows[index];
+    if (row.kind === 'line') lines.push(row.line);
+  }
+  return linesPlace(lines);
+}
+
+// The row that line is on once the file has changed: where the lines still read the same, else where the first
+// of them does, else the line that has its number now, or the last one. Null with no line left.
+export function rowRead(rows: readonly DiffRow[], { side, from, to, quote }: ReadingAt): number | null {
+  const lineRows = rows.flatMap((row, index) => (row.kind === 'line' ? [{ index, line: row.line }] : []));
+  const lines = lineRows.map(({ line }) => line);
+  const last = quotedAt({ quote, to }, lines);
+  const first = last !== null ? last + 1 - quote.length : quotedAt({ quote: quote.slice(0, 1), to: from }, lines);
+  const at = first ?? lines.findIndex((line) => (line[side] ?? 0) >= from);
+  return lineRows.at(at)?.index ?? null;
 }
 
 // The lines between the row a range started on and the one the keys are on, or that one alone.
@@ -103,7 +170,7 @@ export function lineNow(rows: readonly DiffRow[], at: number): number | null {
   return null;
 }
 
-export type DiffKey = 'next' | 'previous' | 'next-hunk' | 'previous-hunk' | 'range' | 'drop-range' | 'comment' | 'delete' | 'send' | 'file' | 'code' | 'ignore';
+export type DiffKey = 'next' | 'previous' | 'next-hunk' | 'previous-hunk' | 'range' | 'back' | 'comment' | 'delete' | 'send' | 'split' | 'file' | 'code' | 'list' | 'ignore';
 
 // What an unmodified key does; the viewer hands a modified one back before asking (keys-rule-1).
 export function diffKey(key: string): DiffKey {
@@ -113,7 +180,10 @@ export function diffKey(key: string): DiffKey {
     case 'n': return 'next-hunk';
     case 'p': return 'previous-hunk';
     case 'v': return 'range';
-    case 'Escape': return 'drop-range';
+    // Out of a range first, then to the pane beside the diff.
+    case 'Escape': return 'back';
+    case 'Tab': return 'list';
+    case 't': return 'split';
     case 'c': return 'comment';
     case 'Delete': return 'delete';
     case 's': return 'send';
@@ -124,5 +194,5 @@ export function diffKey(key: string): DiffKey {
 }
 
 export function diffKeysLine(waiting: number, code: boolean): string {
-  return ['N P changes', 'C comments', 'V range', ...(waiting > 0 ? [`S sends ${waiting}`] : []), 'F file', ...(code ? ['O VS Code'] : [])].join(' · ');
+  return ['Tab files', 'N P changes', 'C comments', 'V range', ...(waiting > 0 ? [`S sends ${waiting}`] : []), 'T layout', 'F file', ...(code ? ['O VS Code'] : []), 'Escape back'].join(' · ');
 }

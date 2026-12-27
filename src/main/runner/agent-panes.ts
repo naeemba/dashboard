@@ -12,7 +12,8 @@ import type { AgentActions } from '../actions/agent/agent-actions';
 import type { KeptValue } from '../records/state';
 import { readAskingAgent, type AskingAgent } from '../workers/asking-agent';
 import type { HookTold } from '../workers/session-cli';
-import type { AgentStore } from './agent-store';
+import { doesNoMore } from '../sandbox/looser-switches';
+import { heldAs, type AgentStore } from './agent-store';
 import { joinedLines } from './joined-lines';
 import { lastMessage } from './last-message';
 import { followCalls, runningIn, type ToolCalls } from './running-calls';
@@ -54,14 +55,16 @@ type Kept = {
 // of that main, when one asked for it.
 export type AgentWork = { prompt: string; dispatcherPath: string; taskName: string | null; asker?: AskingAgent };
 
+type ForWhoever = { writtenFor: string | undefined };
+
 export type AgentPanePorts = {
   kept: KeptValue;
   store: Pick<AgentStore, 'session' | 'lines' | 'isBegun' | 'openQuestions' | 'lastState'>;
   actions: Pick<AgentActions, 'open' | 'send' | 'stop' | 'cancel' | 'choose'>;
   // Settled once the records have what was said while the app was away.
   ready: Promise<void>;
-  // Whom the rules name for the main of the page in `slot`, null for the Claude screen.
-  mainAgent(slot: number, projectPath: string): AgentPick | null;
+  // Whom the rules name for the main of the page in `slot`, null for the Claude screen, refused for nobody.
+  mainAgent(slot: number, projectPath: string): AgentPick | Refused | null;
   newId(): string;
   // The pages' panes changed: every screen draws them again.
   changed(): void;
@@ -91,7 +94,11 @@ const NOT_RUNNING = 'its agent no longer runs';
 const WORK_LOST = 'its agent no longer runs, nor the work it had left in the background';
 const NOT_GIVEN = 'the app closed before its agent had the last message';
 const OTHER_CONVERSATION = 'A new conversation began as this was sent, and it went to the one before';
+// The first agent that is ready would be one that nobody chose (agents-decision-18).
+const IS_CLAUDES: Refused = { refused: 'The rules leave this pane to its Claude screen by now. Start a new conversation with /new to open it' };
 const NOT_A_PANE: Refused = { refused: 'No agent is in this pane' };
+// Never sent again: the text was let through to an agent that may do less (messages-decision-9).
+export const NOT_FOR_IT: Refused = { refused: 'The agent in this pane may do more than the one this was written to' };
 
 // How often an agent in the middle of a turn is said to be alive: a stall is counted in minutes.
 const SIGN_EVERY_MS = 30_000;
@@ -271,11 +278,18 @@ export function agentPanes(ports: AgentPanePorts) {
   function begin(id: string, kept: Kept): Promise<Refused | null> {
     const slot = mainSlotOf(id);
     // Here, as a message to a main that never opened also begins one, by the rules as they are by then.
-    if (slot !== null) kept.ruled = ports.mainAgent(slot, kept.projectPath) ?? undefined;
+    const ruled = slot === null ? null : ports.mainAgent(slot, kept.projectPath);
+    // An agent the person picked is held by the rules where it starts (pickedChoice).
+    const named = slot !== null && ruled === null ? IS_CLAUDES : ruled;
+    const refused = kept.pick === undefined && isRefused(named) ? named : null;
+    kept.ruled = isRefused(ruled) ? undefined : ruled ?? undefined;
     kept.session = ports.newId();
     kept.givenAt = 0;
     save();
-    return open(id, kept);
+    if (refused === null) return open(id, kept);
+    refusals.set(kept.session, refused.refused);
+    tellState(id, kept.session);
+    return Promise.resolve(refused);
   }
 
   // It may not run, and then there is nothing to stop.
@@ -303,29 +317,43 @@ export function agentPanes(ports: AgentPanePorts) {
     save();
   }
 
-  // `isForWhoever`: a text for the agent in the pane, whichever that is by now. What the person writes is
+  // Whether a text let through to the session `writtenFor` may go to this one. One with no records is a worker
+  // that never came up, and the next in its pane is held to the same asker.
+  function isFor(session: string, writtenFor: string | undefined): boolean {
+    const before = writtenFor === undefined || writtenFor === session ? undefined : store.session(writtenFor);
+    if (before === undefined) return true;
+    const now = store.session(session);
+    return now !== undefined && doesNoMore(heldAs(now), { role: before.role, ...heldAs(before) });
+  }
+
+  // `forWhoever`: a text for the agent in the pane, whichever that is by now, `writtenFor` as in isFor. What the person writes is
   // for the conversation they see.
-  async function sendTo(id: string, content: unknown, isForWhoever = false): Promise<Refused | null> {
+  async function sendTo(id: string, content: unknown, forWhoever?: ForWhoever): Promise<Refused | null> {
     const kept = live.get(id);
     if (kept === undefined) return NOT_A_PANE;
     await ports.ready;
     const notOpen = await whenOpen(id, kept);
     if (notOpen !== null) return notOpen;
+    // Not before: the rights of one still on its way up are not known.
+    if (!isFor(kept.session, forWhoever?.writtenFor)) {
+      giveUndelivered(id);
+      return NOT_FOR_IT;
+    }
     // Again, as the records may have got only now what was said while the app was closed.
     markGiven(kept);
     const { session } = kept;
     const answer = await actions.send.call({ session, content });
     const isReplaced = live.get(id) === kept && kept.session !== session;
-    if (isRefused(answer)) return isForWhoever && isReplaced && hasOpened(kept.session) ? sendTo(id, content, true) : answer;
+    if (isRefused(answer)) return forWhoever && isReplaced && hasOpened(kept.session) ? sendTo(id, content, forWhoever) : answer;
     // The agent that took it was stopped for the new conversation, so nobody works on it.
-    if (isReplaced) return isForWhoever ? sendTo(id, content, true) : { refused: OTHER_CONVERSATION };
+    if (isReplaced) return forWhoever ? sendTo(id, content, forWhoever) : { refused: OTHER_CONVERSATION };
     if (refusals.delete(session)) tellState(id, session);
     giveUndelivered(id);
     return null;
   }
 
   // It is at work from here, so one that cannot start is told of. `told` says whose words they are.
-  async function give(id: string, content: unknown, told: HookTold, isForWhoever = false): Promise<Refused | null> {
+  async function give(id: string, content: unknown, told: HookTold, forWhoever?: ForWhoever): Promise<Refused | null> {
     stopping.delete(id);
     const kept = live.get(id);
     if (kept === undefined) return NOT_A_PANE;
@@ -334,12 +362,15 @@ export function agentPanes(ports: AgentPanePorts) {
     markGiven(kept);
     atWork(id, told);
     giving.push(kept);
-    const refused = await sendTo(id, content, isForWhoever).finally(() => giving.splice(giving.indexOf(kept), 1));
-    if (refused !== null) failed(id, refused.refused);
+    const refused = await sendTo(id, content, forWhoever).finally(() => giving.splice(giving.indexOf(kept), 1));
+    // No turn began, and nobody has to hear of it as an agent that failed.
+    if (refused === NOT_FOR_IT) {
+      if (!isInTurn(kept.session) && endWork(id)) ports.turnOver(id);
+    } else if (refused !== null) failed(id, refused.refused);
     return refused;
   }
   // From a main, another session or the app.
-  const hand = (id: string, text: string): Promise<Refused | null> => give(id, [{ type: 'text', text }], { promptSource: 'sdk', handed: true }, true);
+  const hand = (id: string, text: string, writtenFor?: string): Promise<Refused | null> => give(id, [{ type: 'text', text }], { promptSource: 'sdk', handed: true }, { writtenFor });
 
   // What a pane that is back does now, as the app has heard nothing of it since its restart.
   function tellBack(id: string, kept: Kept, isGiven: boolean): void {
@@ -497,15 +528,15 @@ export function agentPanes(ports: AgentPanePorts) {
       return store.isBegun(before.from) ? { isBegun: true } : startAgain(id, pick);
     },
     // Text another session or the app has for whoever is in the pane. Undefined when that is no agent of the runner's.
-    tell(id: string, text: string): Promise<Refused | null> | undefined {
+    tell(id: string, text: string, writtenFor?: string): Promise<Refused | null> | undefined {
       const kept = live.get(id);
       if (kept === undefined) return undefined;
       telling.push(kept);
-      return hand(id, text).finally(() => telling.splice(telling.indexOf(kept), 1)).then((refused) => {
+      return hand(id, text, writtenFor).finally(() => telling.splice(telling.indexOf(kept), 1)).then((refused) => {
         if (live.get(id) !== kept) return refused;
         // Nobody in front of the screen asked for it, so the screen says that it waits.
-        if (refused !== null) undelivered.set(id, refused.refused);
-        else if (!undelivered.delete(id)) return null;
+        if (refused !== null && refused !== NOT_FOR_IT) undelivered.set(id, refused.refused);
+        else if (!undelivered.delete(id)) return refused;
         tellState(id, kept.session);
         return refused;
       });
@@ -535,17 +566,19 @@ export function agentPanes(ports: AgentPanePorts) {
     // The pane closed: its agent goes with it.
     drop,
     // The main of the page in `slot`, back on the session it had when the rules still name whom they named for it
-    // (`ruled`), or the person picked its agent. Else, and with `isNew`, on a new one.
-    openMain(slot: number, projectPath: string, ruled: AgentPick, isNew = false): void {
+    // (`ruled`), or the person picked its agent. Else, and with `isNew`, on a new one. A mistake in the rules
+    // (refused) is told over the conversation there was, which goes on as it was held (agents-decision-19).
+    openMain(slot: number, projectPath: string, ruled: AgentPick | Refused, isNew = false): void {
       const isMain = isMainOf(projectPath);
-      const goesOn = ({ pick, ruled: before }: Kept): boolean => pick !== undefined || (before?.agent === ruled.agent && before.model === ruled.model);
+      const goesOn = ({ pick, ruled: before }: Kept): boolean => pick !== undefined || isRefused(ruled) || (before?.agent === ruled.agent && before.model === ruled.model);
       if (isNew || !waiting.some((kept) => isMain(kept) && goesOn(kept))) {
         // After a restart its runner can still be at work on it.
         waiting.filter(isMain).forEach(letGo);
         waiting = waiting.filter((kept) => !isMain(kept));
         return start(terminalId(slot, MAIN_INDEX), projectPath, projectPath);
       }
-      bringBack(slot, isMain);
+      const [back] = bringBack(slot, isMain);
+      if (isRefused(ruled)) refusals.set(back.session, ruled.refused);
       ports.changed();
     },
     // The project's page opens with a Claude screen, beside which what its main was before a restart would go on
@@ -571,6 +604,11 @@ export function agentPanes(ports: AgentPanePorts) {
     isMainUnused(slot: number): boolean {
       const kept = live.get(terminalId(slot, MAIN_INDEX));
       return kept !== undefined && isUnused(kept);
+    },
+    // Whether something was said to it, also where the person picked its agent.
+    isMainBegun(slot: number): boolean {
+      const kept = live.get(terminalId(slot, MAIN_INDEX));
+      return kept !== undefined && store.isBegun(kept.session);
     },
     // The folder is gone, and its agents go with it: a review makes the worktree again, and one left behind
     // would work beside it.

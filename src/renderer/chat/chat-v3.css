@@ -290,9 +290,9 @@ html.v3 .chat > .chat-tasks {
   html.v3 .chat > .chat-tasks { display: none; }
 }
 
-/* The same with a question, the command list or an image open under it. */
+/* The same with a question, the command list, an image or a comment on a diff under it. */
 @container (max-height: 360px) {
-  html.v3 .chat > .chat-tasks:has(~ :is(.chat-ask:not([hidden]), .chat-menu:not([hidden]), .chat-attached:not(:empty))) { display: none; }
+  html.v3 .chat > .chat-tasks:has(~ :is(.chat-ask:not([hidden]), .chat-menu:not([hidden]), .chat-attached:not(:empty), .comment-chips:not([hidden]))) { display: none; }
 }
 
 /* Under this what is left of the queue is a line of border and padding. */

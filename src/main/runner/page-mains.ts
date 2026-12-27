@@ -16,10 +16,10 @@ export type PageMainsPorts = {
   // Whose page is in the slot, the manager's included.
   project(slot: number): Pick<Project, 'path' | 'missing'> | undefined;
   openSlots(): readonly number[];
-  // Who runs its main in the runner, null for the Claude screen. The same one agent-panes.ts writes down as a
+  // Who runs its main in the runner, null for the Claude screen, refused for nobody. The same one agent-panes.ts writes down as a
   // conversation begins, or a main would lose its conversation at each open.
-  mainAgent(slot: number, folder: string): AgentPick | null;
-  panes: Pick<AgentPanes, 'has' | 'openMain' | 'stopKeptMain' | 'leaveMain' | 'isMainUnused' | 'startAgain' | 'goOnFrom'>;
+  mainAgent(slot: number, folder: string): AgentPick | Refused | null;
+  panes: Pick<AgentPanes, 'has' | 'openMain' | 'stopKeptMain' | 'leaveMain' | 'isMainUnused' | 'isMainBegun' | 'startAgain' | 'goOnFrom'>;
   chats: Pick<ReturnType<typeof registerChatSessions>, 'open' | 'stop' | 'forget' | 'actionPorts'>;
   // Gives it what waits for it.
   deliver(to: Address): void;
@@ -84,11 +84,16 @@ export function pageMains(ports: PageMainsPorts) {
     startAgain(id: string): Refused | null {
       const { slot, index } = paneFromId(id);
       const folder = index === MAIN_INDEX ? folderOf(slot) : undefined;
-      if (folder === undefined || ports.mainAgent(slot, folder) !== null) return panes.startAgain(id);
+      const agent = folder === undefined ? undefined : ports.mainAgent(slot, folder);
+      // The conversation there stays in its pane, as no other could take its place.
+      if (isRefused(agent)) return agent;
+      if (agent !== null) return panes.startAgain(id);
       const before = panes.goOnFrom(id);
       if (isRefused(before)) return before;
+      // With nothing said here, the conversation its Claude screen had is still the page's last.
+      const isBegun = panes.isMainBegun(slot);
       panes.leaveMain(slot, true);
-      chats.forget(slot);
+      if (isBegun) chats.forget(slot);
       open(slot);
       return null;
     },
@@ -96,16 +101,23 @@ export function pageMains(ports: PageMainsPorts) {
     // to give it what waits.
     actionPorts: {
       ...claude,
+      newConversationRefusal(slot: number): Refused | null {
+        const folder = folderOf(slot);
+        const agent = folder === undefined ? null : ports.mainAgent(slot, folder);
+        return isRefused(agent) ? agent : null;
+      },
       // A new conversation on a page's Claude screen goes by the rules too.
-      change(slot: number, projectPath: string, from: Parameters<typeof claude.change>[2], next: Parameters<typeof claude.change>[3]): Promise<void> {
+      change(slot: number, projectPath: string, from: Parameters<typeof claude.change>[2], next: Parameters<typeof claude.change>[3]): Promise<Refused | null> {
         const folder = next === undefined ? folderOf(slot) : undefined;
         const agent = folder === undefined ? null : ports.mainAgent(slot, folder);
         if (folder === undefined || agent === null) return claude.change(slot, projectPath, from, next);
+        // The conversation there stays, as no other could take its place.
+        if (isRefused(agent)) return Promise.resolve(agent);
         chats.stop(slot);
         chats.forget(slot);
         folders.set(slot, folder);
         panes.openMain(slot, folder, agent, true);
-        return Promise.resolve();
+        return Promise.resolve(null);
       },
       start(slot: number): Promise<string> {
         const folder = folders.get(slot);
