@@ -11,7 +11,7 @@ pullRequest: 825
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-27T00:14:46.742Z
-updatedAt: 2026-12-27T01:05:00.717Z
+updatedAt: 2026-12-27T01:05:24.376Z
 finishedAt: 2026-12-27T01:05:00.717Z
 ---
 
@@ -44,5 +44,9 @@ Pull request #825 opened: settings: a settings.json that does not read stops the
 Review of #825 converged, ready to merge: 2 rounds, 6 findings fixed, CI green on ff209bde6. One medium finding left out of scope, in issue #826: read-only commands (dashboard budget, dashboard workers, the feature switches) still read a broken settings.json as the defaults.
 
 <!-- comment 2026-12-27T01:05:00.639Z -->
+
+Pull request #825 merged: settings: a settings.json that does not read stops the launch, and a schema for editors https://github.com/naeemba/dashboard/pull/825
+
+<!-- comment 2026-12-27T01:05:24.143Z -->
 
 Pull request #825 merged: settings: a settings.json that does not read stops the launch, and a schema for editors https://github.com/naeemba/dashboard/pull/825
