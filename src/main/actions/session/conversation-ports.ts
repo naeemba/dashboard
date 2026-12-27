@@ -1,3 +1,4 @@
+import type { Refused } from '../../../shared/app/bridge';
 import type { SlotConversation } from '../../chat/slot-conversation';
 
 // What session.reset, .resume, .branch and .rewind ask of the page's session, which chat-sessions.ts
@@ -16,5 +17,5 @@ export type ConversationPorts = {
   stop(slot: number): void;
   // The page, or the screen `from` was read for, goes on in another conversation: the id, undefined
   // for a new one, or a cut. `from` is the one read before any await (nextConversation).
-  change(slot: number, projectPath: string, from: SlotConversation, next: string | undefined | { cutAt: string }): Promise<void>;
+  change(slot: number, projectPath: string, from: SlotConversation, next: string | undefined | { cutAt: string }): Promise<Refused | null>;
 };

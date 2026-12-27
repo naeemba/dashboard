@@ -415,14 +415,14 @@ board git does not track, and the manager's, are untouched.
 An agent changes the board only through the `board` command: a PreToolUse hook
 refuses its Edit or Write of a card file, and a shell redirect into one, and
 says which command to run instead. Every Claude the app starts carries the hook,
-and at each launch the installed app adds it to `~/.claude/settings.json` when
-it is not there, so a Claude in a terminal of your own gets it too; nothing
-else in that file is touched, and a file it cannot read as settings is left
-alone with a warning in the log (board-decision-8). The app's own sessions are
-told what to know about the board in their system prompt, not in a
-`CLAUDE.md`: the command, `board comment` for a finding, and that the app moves
-a shipped card and finds its pull request, so an agent does neither. A person
-editing the files in an editor is not stopped.
+and at each launch, once there is a Claude (skills-decision-6), the installed app
+adds it to `~/.claude/settings.json` when it is not there, so a Claude in a
+terminal of your own gets it too; nothing else in that file is touched, and a
+file it cannot read as settings is left alone with a warning in the log (board-decision-8). The
+app's own sessions are told what to know about the board in their system prompt, not in a
+`CLAUDE.md`: the command, `board comment` for a finding, and that the app moves a shipped card and
+finds its pull request, so an agent does neither. A person editing the files in an editor is not
+stopped.
 
 Main on the runner writes the board by the same command, in its own project. A worker there cannot
 write the project's board from its worktree: `board comment` on its own card is asked of the app,
@@ -499,9 +499,9 @@ project's board on the default branch of its remote and pushes it, leaving the b
 and working tree it is run from alone. It needs no Dashboard pane and no `DASHBOARD_BOARD`, so a
 plain terminal, another project or a headless review agent runs it the same.
 
-At every launch the installed app writes three files, and rewrites them only when this
-build's copy differs. A dev run (`pnpm start`) installs nothing; run a branch's program by hand with
-`node .vite/build/create-task-cli-entry.js`.
+At every launch, once there is a Claude (skills-decision-6), the installed app writes three
+files, and rewrites them only when this build's copy differs. A dev run (`pnpm start`) installs
+nothing; run a branch's program by hand with `node .vite/build/create-task-cli-entry.js`.
 
 - `~/.claude/skills/create-task/SKILL.md`, the `/create-task` skill
 - `~/.claude/skills/create-task/create-task.js`, the program it runs, with a

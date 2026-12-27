@@ -326,3 +326,30 @@ a project's main and the manager did not work.
   review (workers-decision-26); it starts a worker on the card, and the refusal says how.
 - **A worker's report always reaches its main**, also one written in the sandbox for a main that is
   a Claude screen by then. A Claude main starts such workers and reads their reports anyway.
+
+## agents-decision-19: A mistake in the rules opens no Claude screen
+
+2026-12-27. This replaces a part of agents-decision-18: there a broken profile, or an agent the app
+does not know, counted as no rule. You write `"agent": "opncode"` in the profile that is to hold
+main to the sandbox, and main opened as a Claude screen with all your rights, and nothing said so.
+
+**Where a rule was passed over, or its agent is not known, and what is left is a Claude screen or a
+profile with its sandbox off, nothing starts and the mistake is told.** No rule at all keeps the
+Claude screen.
+
+- **A next rule that leads into the sandbox is still followed** (agents-decision-7): a typo does not
+  stop a night's workers where another rule holds them.
+- **A second choice counts as the way on** for an agent the app does not know, as it does for one
+  that is signed out. `dashboard profile which` and the page then agree.
+- **A file that does not read counts too**, as what it says of main is not known. The cost: a comma
+  too many in settings.json, and no main opens until it is corrected, also for a person who wrote no
+  rule. The other way is the silent one this decision is about.
+- **A conversation is not lost to a typo.** The one main had on the runner comes back, held as it
+  was. The one on its Claude screen comes back with that screen, also by `/new` in the pane that
+  told the mistake.
+- **Asked where a start chooses its profile too** (`startChoice`): New Agent, `--agent` and an agent
+  you picked go by the rules without the page, and a second choice or a farther profile of the same
+  name can have its sandbox off.
+- **On Windows nothing changes**: with no runner there is no sandbox to be held to, and it is always
+  the Claude screen.
+- **`--screen` is not refused**: whoever types it says what is to run.

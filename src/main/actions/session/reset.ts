@@ -17,7 +17,10 @@ export const sessionReset = action<ConversationPorts, { slot: number }, { output
     if (ports.working(slot)) return { refused: stillWorking('start the new conversation') };
     const projectPath = pageFolder(ports, slot);
     if (isRefused(projectPath)) ports.stop(slot);
-    else await ports.change(slot, projectPath, conversation, undefined);
+    else {
+      const refused = await ports.change(slot, projectPath, conversation, undefined);
+      if (refused !== null) return refused;
+    }
     return { output: 'a new conversation' };
   },
 });

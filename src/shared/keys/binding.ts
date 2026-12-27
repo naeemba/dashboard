@@ -16,7 +16,7 @@ export type Keystroke = { code: string; ctrl: boolean; meta: boolean; alt: boole
 
 // The keys a binding may name, written the way a person writes them. Letters and digits are spelled
 // as themselves; everything else needs a name because `Slash` is not what anyone would type.
-const NAMED_KEYS: Record<string, string> = {
+export const NAMED_KEYS: Record<string, string> = {
   '[': 'BracketLeft', ']': 'BracketRight', ',': 'Comma', '.': 'Period', '/': 'Slash',
   ';': 'Semicolon', "'": 'Quote', '-': 'Minus', '=': 'Equal', '`': 'Backquote',
   LEFT: 'ArrowLeft', RIGHT: 'ArrowRight', UP: 'ArrowUp', DOWN: 'ArrowDown',
@@ -48,7 +48,7 @@ function nameOfCode(code: string): string | null {
 
 // Ctrl, Cmd, Alt, Shift, always in that order. One order means the file, the settings screen and the
 // help dialog all spell a key the same way, and a hand-edited `shift+ctrl+k` is tidied on the next write.
-const MODIFIERS = ['Ctrl', 'Cmd', 'Alt', 'Shift'] as const;
+export const MODIFIERS = ['Ctrl', 'Cmd', 'Alt', 'Shift'] as const;
 
 export function parseBinding(text: string): Keystroke | null {
   const parts = text.split('+').map((part) => part.trim()).filter((part) => part !== '');

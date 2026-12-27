@@ -8,10 +8,10 @@ import { isFilledText, isFilledTextOrNull, isSlot } from '../input';
 import { pageFolder } from '../../projects/page-folder';
 
 // Whose a person's comments on a branch's diff are, and those comments typed to a worker in a terminal.
-// A Claude or agent screen has a message box they are copied into as they are written, and is sent by its
-// own Enter (send-comments.ts), so only a terminal's come through this action. They are the person's
-// words, not main's: typed as pane.send types, but with no line asking for a report, so the turn they
-// start is a conversation with the person and main is told nothing of it (prompt-source.ts).
+// A Claude or agent screen's go with its own message (send-comments.ts), so only a terminal's come through
+// this action. They are the person's words, not main's: typed as pane.send types, but with no line asking
+// for a report, so the turn they start is a conversation with the person and main is told nothing of it
+// (prompt-source.ts).
 type CommentPlace = { slot: number; root: string; focused: string | null };
 
 type CommentAgentPorts = {

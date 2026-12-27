@@ -120,6 +120,33 @@ and a test that runs real git calls `useGitTestEnvironment()`, which gives it 60
 Under vitest `electron` is a stub that does nothing, so no test starts the Electron download
 (workflow-decision-15).
 
+## The clean machine
+
+The CI job `clean-machine` makes the `.deb` on Ubuntu 22.04, as the release does, installs it in a
+container with Node and no Claude, and uses it by keys, as a new person would.
+`scripts/clean-machine/`:
+
+| File | What it is |
+|---|---|
+| `run.sh` | Builds the machine from the newest `.deb` in `out/`, and runs it once for each version of ACP, side by side |
+| `Dockerfile` | The machine. What the app needs beyond a desktop has to come with its package |
+| `opencode` | The [stand-in agent](../agents/README.md#tests-and-the-stand-in-agent), under the name of an agent the app has a recipe for |
+| `drive.mjs` | The steps, over Chromium's DevTools port |
+
+The steps: the welcome screen, a chat with main, a write outside the project that the sandbox
+refuses, a worker in a worktree of its own, a chat with the manager, a quit, and a reopen where main
+and the worker are back, the worker's report arrives and the chat goes on. After each no program of
+Claude's may run. At the end `~/.claude` and `~/.claude.json` may not exist, and no runner is left.
+A run that fails leaves pictures and the window's text in `out/clean-machine/`, an artifact in CI.
+
+By hand it needs Docker, and `dpkg` and `fakeroot` for the `.deb`:
+
+    pnpm run make --targets deb && scripts/clean-machine/run.sh
+
+A `.deb` made on a system with a newer glibc than Debian 12's does not start there: its `pty.node`
+asks for the newer one. The stand-in proves the app, not a real agent: OpenCode and Claude were run
+by hand ([recipes](../agents/README.md#recipes)).
+
 ## Screenshots
 
 A card that changes what the app shows puts pictures of it in the pull request's body, under the
@@ -218,6 +245,9 @@ start from the last stable one, so 3.0.0's cover every alpha and beta. A `2.x` p
 new", since the board is on main: its notes are GitHub's list of the pull requests into `2.x`.
 
 ## Scenarios
+
+- Given the `.deb` without `bubblewrap` in its dependencies, or a launch that writes a skill with no
+  `~/.claude`, when CI runs, then `clean-machine` fails and names it.
 
 - Given a code change is done, when the checks pass, then the installed app is left running and the
   change is reported as needing a rebuild.

@@ -41,9 +41,9 @@ export function commentChips(store: ReturnType<typeof commentStore>) {
       homes.set(id, { pane, at });
       changed();
     },
-    // A message leaves the pane with every comment on it, or those of `only`; a command goes alone.
-    leave(pane: string, typed: string, only?: readonly LineComment[]): LeavingMessage {
-      const comments = startsCommand(typed) ? [] : on(pane).filter(({ id }) => only === undefined || only.some((each) => each.id === id));
+    // A message leaves the pane with every comment on it; a command goes alone.
+    leave(pane: string, typed: string): LeavingMessage {
+      const comments = startsCommand(typed) ? [] : on(pane);
       const text = withComments(typed, comments.map((comment) => ({ comment, at: homes.get(comment.id)?.at ?? null })));
       going = [...going, ...comments];
       if (comments.length > 0) changed();

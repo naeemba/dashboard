@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dismissClears, ERROR_LIFETIME_MS, messageLifetime, NOTICE_LIFETIME_MS, raisesErrorBanner, writeStatus, type StatusBar, type StatusLine } from './status-message';
+import { dismissClears, ERROR_LIFETIME_MS, messageLifetime, NOTICE_LIFETIME_MS, onStatusLine, raisesErrorBanner, writeStatus, type StatusBar, type StatusLine } from './status-message';
 import { FAILURE_REPEAT_WINDOW_MS } from '../../shared/app/log-entry';
 
 describe('messageLifetime', () => {
@@ -9,6 +9,13 @@ describe('messageLifetime', () => {
   });
   it('gives a long sentence the time it takes to read', () => {
     expect(messageLifetime('notice', 'x'.repeat(400))).toBeGreaterThan(NOTICE_LIFETIME_MS);
+  });
+});
+
+describe('onStatusLine', () => {
+  it('joins the lines of a reason, without its blank ones', () => {
+    expect(onStatusLine('Nothing is started.\n\n  level must be one of\nCorrect it\n')).toBe('Nothing is started. · level must be one of · Correct it');
+    expect(onStatusLine('')).toBe('');
   });
 });
 

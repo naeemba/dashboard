@@ -16,7 +16,7 @@ import {
   codeFile, panelEmpty, panelFiles, panelHighlight, panelListKey, panelRowKey, panelRows, type PanelRow,
 } from './diff-panel-rows';
 import { diffKeysLine } from './diff-rows';
-import { createDiffStack } from './diff-stack';
+import { createDiffStack, type StackPlace } from './diff-stack';
 import type { PanelAsk } from './diff-viewer';
 import { explorerBranch } from './explorer-branch';
 import { fileChange } from './explorer-changes';
@@ -41,7 +41,7 @@ export type DiffPanelPorts = Pick<FileDoors, 'viewFile' | 'openCode'> & Handover
   edit(page: Page, path: string): void;
   sendComments(page: Page, root: string): void;
   // A comment written on the page's branch, to go with its agent's next message.
-  copyComment(page: Page, comment: LineComment): void;
+  putOnAgent(page: Page, comment: LineComment): void;
   // The terminals view's width changed: its panes are measured again.
   resized(): void;
 };
@@ -115,7 +115,7 @@ export function createDiffPanel(ports: DiffPanelPorts): DiffPanel {
   // The file asked for before the changes are read.
   let wanted: { root: string; name: string; comment?: LineComment; isAsked: boolean } | null = null;
   // Where each folder was scrolled to and its row chosen, for coming back from another's.
-  const left = new Map<string, { name: string; into: number; chosen: string }>();
+  const left = new Map<string, StackPlace & { chosen: string }>();
 
   const branch = explorerBranch({
     bridge: ports.bridge,
@@ -137,7 +137,7 @@ export function createDiffPanel(ports: DiffPanelPorts): DiffPanel {
     bridge: ports.bridge, scroller, edit, ask: answer,
     keeper() {
       const page = shownFor;
-      return (comment) => { if (page !== null) ports.copyComment(page, comment); };
+      return (comment) => { if (page !== null) ports.putOnAgent(page, comment); };
     },
     orphaned: () => list.focus({ preventScroll: true }),
   });

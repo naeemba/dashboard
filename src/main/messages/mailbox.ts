@@ -12,15 +12,16 @@ import type { Address, MessageStore, Outgoing } from './message-store';
 // How a session is reached is `reach`'s, the one place a new way in is added.
 
 // Gives the session a prompt under `key`. `queued`: it says itself when it takes it (taken). `given`:
-// nothing will say, so it counts as delivered now.
-export type Hand = (key: string, content: ChatContent) => 'queued' | 'given';
+// nothing will say, so it counts as delivered now. `writtenFor`: the session it was let through to, where
+// another at its place may not get it (messages-decision-9).
+export type Hand = (key: string, content: ChatContent, writtenFor?: string) => 'queued' | 'given';
 
 export type MailboxPorts = {
   store: MessageStore;
   // How the session at the address is given a prompt now, or null while there is none there.
   reach(to: Address): Hand | null;
-  // Whether the agent there is in the sandbox, by what sits there now.
-  isInSandbox(at: Address): boolean;
+  // The session of the agent in the sandbox there now, undefined when that is no such agent.
+  sessionAt(at: Address): string | undefined;
   // What agents in the sandbox had written for the session there was dropped.
   dropped(to: Address): void;
 };
@@ -32,7 +33,7 @@ const isSlashCommand = (content: ChatContent) => content[0]?.type === 'text' && 
 
 const block = (text: string): ChatContent[number] => ({ type: 'text', text });
 
-export function mailbox({ store, reach, isInSandbox, dropped }: MailboxPorts) {
+export function mailbox({ store, reach, sessionAt, dropped }: MailboxPorts) {
   // Written in this run and not due yet: a worker's report waiting for its main's turn to end
   // (draft). Not kept, so after a restart a draft goes out like any other.
   const drafts = new Set<string>();
@@ -46,10 +47,12 @@ export function mailbox({ store, reach, isInSandbox, dropped }: MailboxPorts) {
     return [block(heldNoticesText(held.map(({ text, repeated }) => (repeated ? text + MAYBE_REPEATED_SHORT : text)))), ...content];
   }
 
-  function handOver(to: Address, { key, text, repeated }: Outgoing, hand: Hand): void {
+  const isInSandbox = (at: Address): boolean => sessionAt(at) !== undefined;
+
+  function handOver(to: Address, { key, text, repeated, writtenFor }: Outgoing, hand: Hand): void {
     store.hand(key, [key]);
     const content = carrying(to, key, repeated ? [block(text), block(MAYBE_REPEATED)] : [block(text)]);
-    if (hand(key, content) === 'given') store.taken(key);
+    if (hand(key, content, writtenFor) === 'given') store.taken(key);
   }
 
   // Everything written for the session and due, in the order it was written. Nothing while there is no
@@ -68,7 +71,8 @@ export function mailbox({ store, reach, isInSandbox, dropped }: MailboxPorts) {
   function send(to: Address, notice: MainNotice, from: Address | null = null): string {
     const key = randomUUID();
     const text = noticeText(notice);
-    const written = store.write({ key, from, to, text, urgency: wakesMain(notice) ? 'wakes' : 'waits', fromSandbox: from !== null && isInSandbox(from) });
+    const fromSandbox = from !== null && isInSandbox(from);
+    const written = store.write({ key, from, to, text, urgency: wakesMain(notice) ? 'wakes' : 'waits', fromSandbox, writtenFor: fromSandbox ? sessionAt(to) : undefined });
     if (written && !wakesMain(notice)) return key;
     if (written) deliver(to);
     // A disk that will not take it costs the record, not the message.

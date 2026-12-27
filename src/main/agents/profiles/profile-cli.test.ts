@@ -51,9 +51,9 @@ describe('what settings.json says', () => {
 
   it('is what is wrong with a file that does not read', () => {
     const { mistakes, unread } = read('{ "rules": { "worker": "quick" }, }').person;
-    expect(mistakes).toEqual([expect.stringMatching(/^\/me\/settings\.json: .*JSON/)]);
+    expect(mistakes).toEqual(['/me/settings.json does not read, line 1: a comma with nothing after it']);
     expect(unread).toEqual(mistakes);
-    expect(read('[]').person.unread).toEqual(['/me/settings.json: it does not hold an object']);
+    expect(read('[]').person.unread).toEqual(['/me/settings.json does not hold an object']);
   });
 
   it('is also what it says for this project alone, found by its folder', () => {

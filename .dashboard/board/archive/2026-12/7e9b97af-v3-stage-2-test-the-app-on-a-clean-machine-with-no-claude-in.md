@@ -1,8 +1,8 @@
 ---
 id: 7e9b97af-24ca-4371-988f-baa6311f6141
 title: "v3 stage 2: test the app on a clean machine with no Claude, in CI"
-column: Review
-order: 6
+column: Done
+order: 809
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 815
 assignee: Naeem Baghi
 agent: terminal 7
 createdAt: 2026-12-25T09:32:53.844Z
-updatedAt: 2026-12-26T16:50:38.058Z
+updatedAt: 2026-12-26T23:16:59.866Z
+finishedAt: 2026-12-26T23:16:11.296Z
 ---
 
 After the session screen and the first launch without Claude. A clean machine image with no Claude installed, in CI, with a scripted stand-in agent for ACP v1 and for v2: install, first launch, a chat, a worker, quit and reopen. Nothing is written to ~/.claude. See stage 2 in docs/research/v3-plan-details.md.
@@ -33,3 +34,11 @@ The private repository from #789 is done: from a separate copy of the app on thi
 <!-- comment 2026-12-26T16:50:38.058Z -->
 
 Pull request 815 converged, ready to merge: 3 review rounds, 9 findings fixed, none rejected, none open. CI is green on the head commit ad4481828, with no conflict. One behaviour the review added: the skills and the board guard are also written to ~/.claude just before the app starts a Claude session, even with no such folder yet; other agents never cause that write.
+
+<!-- comment 2026-12-26T23:16:11.095Z -->
+
+Pull request #815 merged: Test the app on a clean machine with no Claude, in CI https://github.com/naeemba/dashboard/pull/815
+
+<!-- comment 2026-12-26T23:16:59.772Z -->
+
+Pull request #815 merged: Test the app on a clean machine with no Claude, in CI https://github.com/naeemba/dashboard/pull/815

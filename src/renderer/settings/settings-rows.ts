@@ -101,8 +101,9 @@ export type SettingsRow = { label: string; about?: string } & (
   | { kind: 'budget-limit'; value: string }
   // The weekly cap and the daily pace: a percentage, or empty for what `empty` names.
   | { kind: 'budget-percentage'; field: 'weeklyCap' | 'dailyShare'; noun: string; empty: string; value: string }
-  // `fixed` is why it cannot be turned over, said on Enter.
-  | { kind: 'toggle'; name: ToggleName; value: string; fixed?: string }
+  | { kind: 'toggle'; name: ToggleName; value: 'on' | 'off' }
+  // The editor files open in, the other one on Enter. `fixed` is why it cannot be, said instead.
+  | { kind: 'editor'; value: 'nvim' | 'VS Code'; fixed?: string }
   // workers.cap or workers.totalCap: a whole number, or empty for no cap.
   | { kind: 'worker-cap'; field: WorkerCapField; value: string }
   // One of the job queue's gate figures (job-settings.ts).
@@ -134,6 +135,7 @@ export function settingKey(row: SettingsRow): string | null {
     case 'budget-limit': return 'budget.limit';
     case 'budget-percentage': return `budget.${row.field}`;
     case 'toggle': return TOGGLES[row.name].join('.');
+    case 'editor': return TOGGLES.filesInCode.join('.');
     case 'worker-cap': return `workers.${row.field}`;
     case 'job-setting': return `jobs.${row.field}`;
     case 'agent-cap': return `agents.${row.field}`;
@@ -156,6 +158,36 @@ export function shownValue(row: SettingsRow): string {
     case 'worker-cap': return 'no cap';
     case 'new-chat': return 'the first one that is ready';
     default: return 'from the environment';
+  }
+}
+
+// What the v3 look draws at a row's end, by what Enter does on the row: turns it over, lists its values, takes a
+// key or a typed value, or does the one thing it is for.
+export type RowControl = 'switch' | 'list' | 'key' | 'value' | 'copy' | 'open' | 'reset';
+
+export function controlOf(row: SettingsRow): RowControl {
+  switch (row.kind) {
+    case 'toggle': return 'switch';
+    case 'theme':
+    case 'font-name':
+    case 'budget-limit':
+    case 'editor':
+    case 'new-chat': return 'list';
+    case 'key': return 'key';
+    case 'color':
+    case 'font-size':
+    case 'shell':
+    case 'weather-place':
+    case 'host-port':
+    case 'budget-percentage':
+    case 'worker-cap':
+    case 'job-setting':
+    case 'agent-cap': return 'value';
+    case 'host-token': return 'copy';
+    case 'base-parts':
+    case 'welcome': return 'open';
+    case 'reset-section':
+    case 'reset-all': return 'reset';
   }
 }
 

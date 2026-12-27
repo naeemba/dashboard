@@ -5,7 +5,7 @@ import { failureText } from '../../shared/errors/failure';
 import { isModified } from '../keys/shortcuts';
 import { neighborFile, scrollToKeep } from './diff-panel-rows';
 import { diffKey } from './diff-rows';
-import { diffOverlay, type DiffTarget, type DiffViewer, type PanelAsk } from './diff-viewer';
+import { diffOverlay, type DiffPlace, type DiffTarget, type DiffViewer, type PanelAsk } from './diff-viewer';
 import { fileChange } from './explorer-changes';
 import { fileIcon, markChanged } from './explorer-rows-view';
 import type { LineComment } from './line-comments';
@@ -37,6 +37,18 @@ type Section = {
   drawn: string | null; isReading: boolean; isNear: boolean; isOld: boolean;
 };
 
+// Where the view is: the first file in sight, the line at the top of it, and how far into the file for one
+// with no line there.
+export type StackPlace = { name: string; into: number; at: DiffPlace | null };
+
+// Loaded before it is drawn: until then it is 0 high, and a place kept in it would be in the file after it.
+async function loadedImage(source: string): Promise<HTMLImageElement> {
+  const image = new Image();
+  image.src = source;
+  await image.decode().catch(() => undefined);
+  return image;
+}
+
 export function createDiffStack(ports: DiffStackPorts) {
   const { scroller } = ports;
   // The folder the diffs are of, and its changed files in the list's order.
@@ -47,8 +59,8 @@ export function createDiffStack(ports: DiffStackPorts) {
   let landing: { section: Section; target: DiffTarget } | null = null;
   // The file last asked for by name, put back at the top as one near it is first drawn, taller or shorter
   // than the room kept for it. Until the person scrolls or presses a key there.
-  // `into` is how far into it, for one come back to, which has no target.
-  let asked: { section: Section; into: number; target: DiffTarget | null } | null = null;
+  // `place` is where in it, for one come back to, which has no target.
+  let asked: { section: Section; place: StackPlace | null; target: DiffTarget | null } | null = null;
 
   // A diff for each changed file, in the list's order; one already drawn stays as it is, scroll, keys and
   // half-typed comment.
@@ -150,21 +162,23 @@ export function createDiffStack(ports: DiffStackPorts) {
       const line = before?.line() ?? null;
       const isFirst = section.drawn === null;
       const isHeld = section.element.contains(document.activeElement);
+      const place = before?.place() ?? null;
       put();
+      if (place !== null && section.viewer !== before) section.viewer?.returnTo(place);
       if (isHeld) section.element.focus({ preventScroll: true });
       if (landing?.section === section) land();
       if (isFirst && asked !== null) return toAsked(asked);
       // The same answer drew nothing, and the keys stay on the very row they were on.
       if (!isFirst && isHeld && section.viewer !== before) section.viewer?.keysInSight(line);
     };
-    const say = (message: string, image: string | null = null): void => {
-      const drawn = `${message}\n${image ?? ''}`;
+    const say = (message: string, image: HTMLImageElement | null = null): void => {
+      const drawn = `${message}\n${image?.src ?? ''}`;
       if (section.drawn === drawn) return;
       section.drawn = drawn;
       section.viewer = null;
-      const shown = document.createElement(image === null ? 'p' : 'img');
+      const shown = image ?? document.createElement('p');
       shown.className = image === null ? 'drawer-empty' : 'doc-viewer-image';
-      if (shown instanceof HTMLImageElement) Object.assign(shown, { src: image, alt: name });
+      if (shown instanceof HTMLImageElement) shown.alt = name;
       else shown.textContent = message;
       section.element.style.minHeight = '';
       section.sheet.host.show('doc-viewer', shown, { head: fileTop(section), enter: () => ports.edit(name) });
@@ -173,7 +187,8 @@ export function createDiffStack(ports: DiffStackPorts) {
       if ('unshown' in reply) {
         // No lines to compare, but maybe a picture to look at.
         const file = await ports.bridge.readForViewer(`${readIn}/${name}`).catch(() => reply);
-        return settled(() => say(reply.unshown, 'image' in file ? file.image : null));
+        const image = 'image' in file ? await loadedImage(file.image) : null;
+        return settled(() => say(reply.unshown, image));
       }
       const { patch, branch: on } = reply;
       settled(() => {
@@ -194,7 +209,7 @@ export function createDiffStack(ports: DiffStackPorts) {
   // The keys into a file: at its top for one asked for by name, or only as far as it takes to see where they land.
   function arrive(section: Section, target: DiffTarget, { toTop, focuses }: { toTop: boolean; focuses: boolean }): void {
     landing = { section, target };
-    asked = toTop ? { section, into: 0, target } : null;
+    asked = toTop ? { section, place: null, target } : null;
     if (toTop || section.drawn === null) section.element.scrollIntoView({ block: toTop ? 'start' : 'nearest' });
     if (focuses) section.element.focus({ preventScroll: true });
     if (section.drawn === null) read(section);
@@ -209,9 +224,12 @@ export function createDiffStack(ports: DiffStackPorts) {
     else section.element.scrollIntoView({ block: 'nearest' });
   }
 
-  function toAsked({ section, into, target }: NonNullable<typeof asked>): void {
+  function toAsked({ section, place, target }: NonNullable<typeof asked>): void {
     section.element.scrollIntoView({ block: 'start' });
-    scroller.scrollTop += into;
+    // Left at its top until its lines are drawn: that far into the room kept for it can be past its end, where
+    // it would never be read.
+    if (place?.at) section.viewer?.returnTo(place.at);
+    else if (section.drawn !== null) scroller.scrollTop += place?.into ?? 0;
     if (target !== null && landing === null) section.viewer?.land(target);
   }
   for (const type of ['wheel', 'pointerdown', 'keydown']) scroller.addEventListener(type, () => { asked = null; }, { passive: true });
@@ -242,15 +260,17 @@ export function createDiffStack(ports: DiffStackPorts) {
     },
     isEmpty: (): boolean => sections.size === 0,
     has: (name: string): boolean => sections.has(name),
-    // The first file in sight and how far into it, for `returnTo`, or null with none.
-    place(): { name: string; into: number } | null {
+    // For `returnTo`, or null with no file in sight.
+    place(): StackPlace | null {
+      // Its lines not drawn yet, the view is only at the top of the file.
+      if (asked?.place && asked.section.drawn === null) return asked.place;
       const reading = [...sections.values()].find(isInSight);
-      return reading === undefined ? null : { name: reading.file.name, into: intoSight(reading) };
+      return reading === undefined ? null : { name: reading.file.name, into: intoSight(reading), at: reading.viewer?.place() ?? null };
     },
-    returnTo({ name, into }: { name: string; into: number }): void {
-      const section = sections.get(name);
+    returnTo(place: StackPlace): void {
+      const section = sections.get(place.name);
       if (section === undefined) return;
-      asked = { section, into, target: null };
+      asked = { section, place, target: null };
       toAsked(asked);
     },
     arrive(name: string, target: DiffTarget, how: { toTop: boolean; focuses: boolean }): void {
@@ -265,7 +285,9 @@ export function createDiffStack(ports: DiffStackPorts) {
     keepPlace(change: () => void): void {
       const reading = sectionRead();
       const before = reading?.element.getBoundingClientRect();
+      const at = reading?.viewer?.place() ?? null;
       change();
+      if (at !== null) return reading?.viewer?.returnTo(at);
       if (reading === undefined || before === undefined) return;
       scroller.scrollTop += scrollToKeep(scroller.getBoundingClientRect().top, before, reading.element.getBoundingClientRect());
     },

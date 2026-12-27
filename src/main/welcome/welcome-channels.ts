@@ -56,7 +56,7 @@ export function registerWelcome(table: Channels, { isDue, settingsFile, home, se
   };
   const stored = (): Record<string, unknown> | Refused => {
     try {
-      return storedSettings(settingsFile);
+      return storedSettings(settingsFile) ?? {};
     } catch (error: unknown) {
       if (error instanceof ExpectedFailure) return { refused: failureText(error) };
       throw error;

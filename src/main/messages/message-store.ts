@@ -13,9 +13,10 @@ export type Address = { project: string; place: number };
 // `wakes` starts a turn; `waits` rides along with the next prompt that does.
 export type Urgency = 'wakes' | 'waits';
 
-export type Message = { key: string; from: Address | null; to: Address; text: string; urgency: Urgency; fromSandbox?: boolean };
+export type Message = { key: string; from: Address | null; to: Address; text: string; urgency: Urgency; fromSandbox?: boolean; writtenFor?: string };
 
-export type Outgoing = { key: string; text: string; repeated: boolean };
+// `writtenFor`: the session it was let through to, for one an agent in the sandbox wrote.
+export type Outgoing = { key: string; text: string; repeated: boolean; writtenFor?: string };
 
 // How long a delivered or dropped message is kept (messages-decision-5).
 export const KEPT_DAYS = 14;
@@ -32,9 +33,9 @@ export function messageStore(database: DatabaseSync, failed: (error: unknown) =>
     one.project, one.place, other.project, other.place, other.project, other.place, one.project, one.place,
   ];
   const insert = database.prepare(`INSERT INTO messages
-    (key, time, sender_project, sender_place, receiver_project, receiver_place, text, urgency, state, counted, from_sandbox)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'written', ?, ?)`);
-  const outgoing = database.prepare(`SELECT key, text, repeated FROM messages WHERE ${TO} AND state = 'written' AND urgency = ? ORDER BY id`);
+    (key, time, sender_project, sender_place, receiver_project, receiver_place, text, urgency, state, counted, from_sandbox, receiver_session)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'written', ?, ?, ?)`);
+  const outgoing = database.prepare(`SELECT key, text, repeated, receiver_session FROM messages WHERE ${TO} AND state = 'written' AND urgency = ? ORDER BY id`);
   const revise = database.prepare("UPDATE messages SET text = ? WHERE key = ? AND state = 'written'");
   const hand = database.prepare("UPDATE messages SET state = 'handed', carrier = ? WHERE state = 'written' AND key IN (SELECT value FROM json_each(?))");
   const take = database.prepare("UPDATE messages SET state = 'delivered' WHERE carrier = ? AND state = 'handed'");
@@ -71,12 +72,12 @@ export function messageStore(database: DatabaseSync, failed: (error: unknown) =>
 
   return {
     // Whether it was written: one that was not is still to be said, only not kept.
-    write: ({ key, from, to, text, urgency, fromSandbox = false }: Message): boolean => changes(() => insert.run(
-      key, new Date(now()).toISOString(), from?.project ?? null, from?.place ?? null, to.project, to.place, text, urgency, from === null ? 0 : 1, fromSandbox ? 1 : 0,
+    write: ({ key, from, to, text, urgency, fromSandbox = false, writtenFor }: Message): boolean => changes(() => insert.run(
+      key, new Date(now()).toISOString(), from?.project ?? null, from?.place ?? null, to.project, to.place, text, urgency, from === null ? 0 : 1, fromSandbox ? 1 : 0, writtenFor ?? null,
     )),
     // What was not given to the session there, oldest first.
     outgoing: (to: Address, urgency: Urgency): Outgoing[] => attempt([], () => outgoing.all(to.project, to.place, urgency)
-      .map((row) => ({ key: String(row.key), text: String(row.text), repeated: row.repeated === 1 }))),
+      .map((row) => ({ key: String(row.key), text: String(row.text), repeated: row.repeated === 1, writtenFor: row.receiver_session === null ? undefined : String(row.receiver_session) }))),
     revise: (key: string, text: string): boolean => changes(() => revise.run(text, key)),
     // Whether an agent in the sandbox had written something for the session there that it was not given.
     dropFromSandbox: (to: Address): boolean => changes(() => dropFromSandbox.run(to.project, to.place)),

@@ -202,8 +202,9 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   a changed line beside the one it replaced; again, one column. The next launch opens on the same.
 - Given the panel, when you drag its left edge or press Alt+= or Alt+-, then it is wider or
   narrower, and keeps that width across a restart.
-- Given a diff in sight whose file changes, then it is read again within 10 seconds, and a comment
-  being typed is left alone. An image is shown as itself; a file with no line to compare says why.
+- Given a diff in sight whose file changes, then it is read again within 10 seconds, the line at the
+  top of the view still there, and a comment being typed is left alone. An image is shown as itself;
+  a file with no line to compare says why.
 - Given a line of a diff, when you press C or click the + in its gutter, then a box opens
   under it: Enter keeps the comment, Shift+Enter starts a line, Escape drops what was
   typed. V, or a Shift click, chooses a range first. Enter on a comment not sent yet edits
@@ -227,8 +228,9 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given a message taken back with Up before it was read, then your words are in the box and the
   comments are chips again.
 - Given a worker running in a terminal, then its chips are at the foot of its pane, and its prompt
-  holds nothing of them. The arrow at their end types all of them out to it as one prompt, S those
-  of the branch checked out there now; Enter in the prompt sends only what is typed there.
+  holds nothing of them. S and the arrow at their end type all of them out to it as one prompt,
+  those of a branch it has left too; Enter in the prompt sends only what is typed there. Once its
+  agent is at work in none of their folders, the arrow sends nothing and says so.
 - Given a worker closed with chips on it, then its comments wait in the panel, and the next pane
   given its number has none of them.
 - Given a comment half typed, when you switch to another project, then it is a chip on its own

@@ -13,7 +13,8 @@ Folders: `src/shared/errors/`, `src/renderer/errors/`.
 
 ## On screen
 
-The status bar's message goes by itself: a notice after 8 seconds, an error
+The status bar joins a message of several lines into one, with ` · ` between them; the
+log keeps them as they were. The message goes by itself: a notice after 8 seconds, an error
 after 20, longer for a sentence that takes longer to read. A click on it, or a
 bare Escape anywhere, clears it sooner; the Escape still reaches the pane or
 dialog it was pressed in. Every notice is logged as info and every error as
@@ -40,6 +41,8 @@ sentence alone is logged.
   then the message goes on the status bar and every shell keeps running.
 - Given `worktrees.json` cannot be read at launch, when the app starts, then a
   box names the file and the app exits without writing the record.
+- Given the launch stops, when the app was started from its icon, then the box is on the screen, on
+  Linux too (errors-decision-7).
 - Given a `.env` that will not load, when the app starts, then it opens without
   those settings and the bar names the file.
 - Given a failure repeats on a timer, when it is logged, then the same sentence

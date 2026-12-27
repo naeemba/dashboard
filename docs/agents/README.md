@@ -315,7 +315,8 @@ Each runs on the agent the [rules](#profiles-and-rules) name for its purpose: `m
 | The rules name | It is |
 |---|---|
 | An agent other than Claude | An agent of the runner, in the sandbox of its role, on this screen |
-| Claude, no agent the app knows, or nothing | Today's Claude screen (`docs/chat`), as before |
+| Claude, or no rule is written | Today's Claude screen (`docs/chat`), as before |
+| A broken profile, one that is not there, or an agent the app does not know | Nobody, and the reason is told (agents-decision-19) |
 
 On Windows it is always the Claude screen, as there is no runner.
 
@@ -326,6 +327,17 @@ On Windows it is always the Claude screen, as there is no runner.
   a main on a Claude screen gets
   ([workers](../workers/README.md#a-worker-an-agent-of-the-runner-starts),
   [ship](../ship/README.md)). `--screen` and `--terminal` still start a Claude.
+- **A mistake in the rules starts nothing** where it would end in a Claude screen, or in an agent
+  with its sandbox off. Main's pane says over the box what is wrong and in which file, and `pane
+  start` and a ship are refused with it. Correct it and start again: in main's pane with `/new`,
+  which also opens the Claude screen where the rules leave main to that, on the conversation it
+  had. A message there starts only an agent the rules name, and one you pick with "Choose an agent"
+  is held as the rules that do read say. A settings.json or projects.yaml that does not read counts
+  as a mistake. A conversation main already had on the runner comes back with the mistake over its
+  box, and goes on in the sandbox it had; its `/new` is refused until then, as is one on a Claude
+  screen, and a `/rewind` to before its first prompt, which then puts no files back either. Where
+  the next rule, or the profile's second choice, leads to an agent in the sandbox, that one starts,
+  as everywhere ([below](#profiles-and-rules)). `--screen` still starts a Claude.
 - **The rules are read as the page opens.** Change them and a main that nothing was said to follows
   at once. One you have talked to stays until its project is opened again, or until its `/new`. It
   then starts a new conversation when the rules name another agent or another model than they did
@@ -659,7 +671,8 @@ a record of it: an agent can write a `.git` file that names any project.
 
 **A mistake** is named, with its place, and costs that profile only. A rule that
 names a broken profile, or one that is not there, is passed over for the next
-nearest, and the answer says so, as it does of a file that does not read. A start that names one
+nearest (for main, the manager and workers never down to a Claude screen: agents-decision-19), and
+the answer says so, as it does of a file that does not read. A start that names one
 itself is refused (agents-decision-7). `dashboard profile list` also names what only shows between
 them: a second choice, a rule or an agent that is not there, and a project's rule for the manager,
 which never counts.
@@ -706,8 +719,10 @@ request of ours that breaks the protocol. The tests start it as a real process,
 on Windows too, and put both versions through the same cases. Its environment says
 which models it has, whether the person is signed in and how its limit stands
 (`STAND_IN_MODELS`, `STAND_IN_SIGN_IN`, `STAND_IN_LIMIT`), whether it takes instructions at
-system level (`STAND_IN_INSTRUCTIONS`), and in which words it refuses a session
-(`STAND_IN_REFUSAL`).
+system level (`STAND_IN_INSTRUCTIONS`), in which words it refuses a session (`STAND_IN_REFUSAL`),
+its modes (`STAND_IN_MODES`) and the file it keeps its sessions in (`STAND_IN_SESSIONS`), so that
+one can be resumed after a stop. [The clean machine](../workflow/README.md#the-clean-machine) runs
+it under the name `opencode`.
 
 ## Files
 
@@ -806,7 +821,7 @@ system level (`STAND_IN_INSTRUCTIONS`), and in which words it refuses a session
   about, then the project's profile is used.
 - Given `"level": "yolo"` in the profile a rule names, when `dashboard profile list`
   runs, then the mistake is named, every other profile works, and the purpose falls
-  to the next rule.
+  to the next rule, when that one is held by the sandbox.
 - Given `"level": "ask"` in the person's profile for workers, when projects.yaml gives
   workers a profile that goes ahead, then a worker still asks, and `list` and `which`
   name the mistake and where to loosen it.
@@ -821,6 +836,8 @@ system level (`STAND_IN_INSTRUCTIONS`), and in which words it refuses a session
   in and sends again, then the instructions go ahead of that message.
 - Given a session whose sandbox has a list of sites, when it asks for `dashboard guide browser`,
   then it is told that this session does not have it, and which guides it has.
+- Given `"agent": "opncode"` in the profile the rule for `main` names, when the project opens, then
+  no agent and no Claude screen starts, and the pane says there is no agent opncode.
 - Given main on the runner, when it runs `pane start "<task>"`, then an agent starts in the sandbox,
   and its last message comes into main's conversation.
 
@@ -848,14 +865,16 @@ system level (`STAND_IN_INSTRUCTIONS`), and in which words it refuses a session
   the app, which has a home folder of its own, and a sign-in is not copied (agents-rule-4).
 - Antigravity with a sign-in: [what is not known](#antigravity), and the list for whoever tries it.
   Started by the person in a folder below the project's top it reads the `.agents` there as well
-  (page), which is not closed. Nor is a personal folder that the project already names in its
-  `.gemini/config.json` (page): with `people/{user}` there, a worker of any agent can write
-  `people/ann/.agents/hooks.json`, and it runs when Ann next starts `agy` in that project.
+  (page), which is told and not closed (sandbox-decision-13). So is a personal folder that the
+  project already names in its `.gemini/config.json` (page): with `people/{user}` there, a worker of
+  any agent can write `people/ann/.agents/hooks.json`, and it runs when Ann next starts `agy` in
+  that project.
 - With `XDG_DATA_HOME` or `XDG_STATE_HOME` set, OpenCode keeps its data in a folder the recipe does
   not open, so it cannot write there from the sandbox. Not tried.
-- By its code, and not tried: OpenCode reads settings in the folder it starts in, so one an agent
-  writes in `packages/api/opencode.json` is not closed, and runs when the person starts OpenCode in
-  `packages/api`. Its data, state and cache folders can hold plugins too.
+- OpenCode reads settings in the folder it starts in and those above, so a command an agent writes
+  in `packages/api/opencode.json` runs when the person starts OpenCode in `packages/api`. That
+  file is not closed, and is told after the turn (sandbox-decision-13).
+- By its code, and not tried: OpenCode's data, state and cache folders can hold plugins too.
 - An agent that was told its place ahead of its first message can lose it when it shortens a long
   conversation. Nothing tells it again.
 - The project's own `.dashboard/worker-brief.md` can name what only one agent has. It is the

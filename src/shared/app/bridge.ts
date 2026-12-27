@@ -459,7 +459,7 @@ export type DashboardBridge = WelcomeBridge & {
   // The prompts /rewind lists, and putting the code, the conversation or both back to before one;
   // null for a page with no project. The prompts are refused on a worker screen.
   chatPrompts(slot: number): Promise<RewindPoint[] | { refused: string }>;
-  chatRewind(slot: number, point: RewindPoint, choice: RewindChoice): Promise<RewindFilesResult | null>;
+  chatRewind(slot: number, point: RewindPoint, choice: RewindChoice): Promise<RewindFilesResult | Refused | null>;
   // The session's MCP servers for /mcp, and reconnecting, disabling or enabling one of them.
   chatMcpServers(slot: number): Promise<McpServer[]>;
   chatChangeMcpServer(slot: number, name: string, action: McpAction): Promise<void>;

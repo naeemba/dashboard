@@ -66,7 +66,7 @@ function needsNote({ features }: Settings, name: SwitchedFeature): string {
 function editorRow(settings: Settings): SettingsRow {
   const hasNvim = isViewOn('nvim', null);
   return {
-    kind: 'toggle', name: 'filesInCode', label: 'Open files in', value: hasNvim && !isOn(settings, 'filesInCode') ? 'nvim' : 'VS Code',
+    kind: 'editor', label: 'Open files in', value: hasNvim && !isOn(settings, 'filesInCode') ? 'nvim' : 'VS Code',
     about: 'nvim, with Files to read one, or VS Code for both: from Explorer, quick open, an Edit row or a path in a pane.',
     ...(!hasNvim && { fixed: 'nvim is turned off under Features, so VS Code is the only editor.' }),
   };

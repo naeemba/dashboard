@@ -27,10 +27,10 @@ describe('settingsActions', () => {
     const refused = `${file} not written: it links to ${join(folder, 'gone', 'settings.json')}, whose folder is not there`;
 
     await expect(handlers.get('settings:write')!(null, defaultSettings(false)))
-      .resolves.toEqual({ refused: `${refused}; the change holds until the app restarts` });
+      .resolves.toEqual({ refused: `${refused}; the change holds until the file changes or the app restarts` });
     doors.save(defaultSettings(false));
     await new Promise((resolve) => setImmediate(resolve));
-    expect(warned).toEqual([`${refused}; the change holds until the app restarts`]);
+    expect(warned).toEqual([`${refused}; the change holds until the file changes or the app restarts`]);
     // Refused, it still holds in this run, so the window's copy follows it.
     expect(told).toEqual([defaultSettings(false)]);
   });

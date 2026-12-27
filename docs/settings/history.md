@@ -66,3 +66,10 @@ One line per merged change: date and why.
 - 2026-12-26 — The Agent row under New chats: the agent and the model a new chat starts with, which
   took the welcome screen or a profile written by hand before
 - 2026-12-27 — An Open files in row, nvim or VS Code, under Explorer (nvim-decision-3)
+- 2026-12-27 — The screen and its lists drawn in the v3 look while `appearance.v3` is on: on and off
+  were words, and no value looked like something to press
+- 2026-12-27 — A settings.json that does not read stops the launch with its line and mistake, and no
+  save writes over it: one comma too many had the whole file replaced by a new host token
+  (settings-decision-5)
+- 2026-12-27 — `settings.schema.json` beside the file, so an editor marks a mistake as it is typed
+  (settings-decision-6)

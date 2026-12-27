@@ -116,6 +116,37 @@ export function rowInSight(rows: readonly DiffRow[], line: number | null, isInSi
   return first === -1 ? null : first;
 }
 
+// The line that keeps the view's place: the first to end below its top, or the last one drawn, since a comment
+// under the last line has none below it. `isBelowTop` is undefined for a row not drawn.
+export function rowAtTop(rows: readonly DiffRow[], isBelowTop: (index: number) => boolean | undefined): number | null {
+  const next = rows.findIndex((row, index) => row.kind === 'line' && isBelowTop(index) === true);
+  const line = next !== -1 ? next : rows.findLastIndex((row, index) => row.kind === 'line' && isBelowTop(index) !== undefined);
+  return line === -1 ? null : line;
+}
+
+// The line at the top of the view, with the next ones, as a comment quotes its lines.
+export type ReadingAt = NonNullable<ReturnType<typeof linesPlace>>;
+
+export function readingAt(rows: readonly DiffRow[], at: number): ReadingAt | null {
+  const lines: NumberedLine[] = [];
+  for (let index = at; index < rows.length && lines.length < 3; index += 1) {
+    const row = rows[index];
+    if (row.kind === 'line') lines.push(row.line);
+  }
+  return linesPlace(lines);
+}
+
+// The row that line is on once the file has changed: where the lines still read the same, else where the first
+// of them does, else the line that has its number now, or the last one. Null with no line left.
+export function rowRead(rows: readonly DiffRow[], { side, from, to, quote }: ReadingAt): number | null {
+  const lineRows = rows.flatMap((row, index) => (row.kind === 'line' ? [{ index, line: row.line }] : []));
+  const lines = lineRows.map(({ line }) => line);
+  const last = quotedAt({ quote, to }, lines);
+  const first = last !== null ? last + 1 - quote.length : quotedAt({ quote: quote.slice(0, 1), to: from }, lines);
+  const at = first ?? lines.findIndex((line) => (line[side] ?? 0) >= from);
+  return lineRows.at(at)?.index ?? null;
+}
+
 // The lines between the row a range started on and the one the keys are on, or that one alone.
 export function chosenLines(rows: readonly DiffRow[], at: number, from: number | null): NumberedLine[] {
   const [first, last] = from === null || from <= at ? [from ?? at, at] : [at, from];

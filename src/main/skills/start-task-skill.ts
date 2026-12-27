@@ -1,8 +1,8 @@
 // /start-task, the one command that starts any ticket (a Jira key, a Notion link, a GitHub or GitLab
 // issue, a board card, pasted text) by proving it, planning it and only then building it. A person
 // types it; a shipped card's agent is started on it (workPrompt in ship/work-prompt.ts).
-// install-skills.ts writes it to ~/.claude/skills/start-task/SKILL.md at every launch, so a ship
-// never depends on a file outside the app.
+// install-skills.ts writes it to ~/.claude/skills/start-task/SKILL.md at every launch once
+// there is a Claude (skills-decision-6), so a ship never depends on a file outside the app.
 //
 // One text for both on purpose (skills-decision-4): what only a dispatched worker needs (the worktree
 // already made, the base and remote, the version policy, the review loop, the cards in flight, the

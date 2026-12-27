@@ -1,7 +1,6 @@
 import './settings.css';
 import { actionByName } from '../../shared/keys/actions';
 import { formatBinding, keystrokeOf } from '../../shared/keys/binding';
-import { keycaps } from '../keys/keycaps';
 import type { EverydayRead, WelcomeBridge } from '../../shared/welcome/welcome';
 import { agentMenu } from '../agents/agent-menu';
 import { newChatNote, newChatValue } from './new-chat';
@@ -9,15 +8,20 @@ import { confirmOverlay, openOverlay, searchOverlay } from '../app/overlay';
 import { markedRows } from '../../shared/app/fuzzy';
 import { themeChoices, type ThemeChoice } from '../../shared/settings/theme-choice';
 import { failureText } from '../../shared/errors/failure';
+import { isNewLook } from '../app/appearance';
 import { preloadFont } from '../app/font-preload';
 import type { TriedLook } from '../app/painted-theme';
 import { fontRows, installedMonospaceFonts } from './font-choice';
 import { bindKey, BUDGET_LIMITS, DEFAULT_FONT, holdersOfBinding, resetAll, type BudgetLimit, type Settings } from '../../shared/settings/settings';
-import { canReset, editedSettings, resetRow, settingKey, shownValue, toggled, type EditableRow, type SettingsRow } from './settings-rows';
+import { classicLook } from './settings-classic';
+import { newLook } from './settings-v3';
+import type { DrawnRow, SettingsLook } from './settings-look';
+import { canReset, editedSettings, resetRow, settingKey, toggled, type EditableRow, type SettingsRow } from './settings-rows';
 import {
   keysLine, keyStep, onRow, openSection, putAway, rowsShown, searched, sectionAt, sectionsShown, stepRow, stepSection, titlesShown, type Place, type Zone,
 } from './settings-place';
 import { changedFrom, LIMIT_NAMES, resetSection, settingsSections, shippedValues, type SettingsGroup } from './settings-sections';
+import { part } from '../parts/part';
 import { openPartsDemo } from '../parts/parts-demo';
 import { caselessKey, isModified } from '../keys/shortcuts';
 import { rebindNotice } from './rebind-notice';
@@ -88,8 +92,12 @@ export function openSettings(
     pane.className = 'settings-pane';
     dialog.classList.add('settings-split');
     dialog.append(side, pane);
-    // The selected row as last drawn, where a box opens.
-    const selectedItem = (): Element | null => pane.querySelector('.settings-row.selected');
+    // Asked at each drawing: the New look row turns it over with this screen open.
+    const look = (): SettingsLook => (isNewLook() ? newLook : classicLook);
+    // The selected row as last drawn, where a box opens; none for a search that finds nothing.
+    let selectedDrawn: DrawnRow | undefined;
+    // Read through a function: render() clears it, and TypeScript would hold it undefined for the rest of render.
+    const drawnRow = (): DrawnRow | undefined => selectedDrawn;
     const zone = (): Zone => (document.activeElement === box ? 'box' : onSections ? 'sections' : 'rows');
 
     function commit(next: Settings): void {
@@ -152,54 +160,29 @@ export function openSettings(
       commit(row.kind === 'reset-all' ? resetAll(settings, isMac) : resetSection(settings, row.section, platform));
     }
 
-    function valueElement(row: SettingsRow, waiting: boolean): HTMLElement {
-      const value = document.createElement('span');
-      value.className = 'settings-value';
-      if (row.kind === 'color') {
-        const swatch = document.createElement('span');
-        swatch.className = 'settings-swatch';
-        swatch.style.background = row.value;
-        value.append(swatch);
-      }
-      if (waiting) value.append('press a key…');
-      else if (row.kind === 'key' && row.binding !== null) value.append(keycaps(row.binding));
-      else value.append(shownValue(row));
-      if (row.kind === 'key' && row.binding === null) value.classList.add('unbound');
-      const usual = changedFrom(row, shipped);
-      if (usual !== null) value.append(textElement('span', 'settings-default', `default ${usual}`));
-      return value;
-    }
-
     function rowElement(row: SettingsRow, index: number): HTMLElement {
-      const item = document.createElement('li');
-      item.className = 'settings-row';
-      const label = textElement('span', 'settings-label', row.label);
-      if (row.about !== undefined) label.append(textElement('span', 'settings-about', row.about));
-      const selected = index === place.row;
-      item.classList.toggle('selected', selected);
-      item.append(label, valueElement(row, selected && armed !== null));
-      item.addEventListener('click', (event) => {
+      const isSelected = index === place.row;
+      const drawn = look().row(row, { isSelected, isArmed: isSelected && armed !== null, usual: changedFrom(row, shipped) });
+      if (isSelected) selectedDrawn = drawn;
+      drawn.element.addEventListener('click', (event) => {
         // In this row's own box or around its buttons, or beside one whose refusal is on screen to be read.
-        if (editor?.closest('.settings-value')?.contains(event.target as Node) || endEdit?.() === false) return;
+        if ((editor !== null && drawnRow()?.value.contains(event.target as Node)) || endEdit?.() === false) return;
         refresh();
         go(onRow(sections, place, row), 'rows');
         // As it is now: the file may have moved since this was drawn, and taken the row with it.
         const live = selectedRow();
         if (live?.kind === row.kind && settingKey(live) === settingKey(row)) activate(live);
       });
-      return item;
+      return drawn.element;
     }
 
     // `start` is the place of its first row among all those shown.
     function groupElement(group: SettingsGroup, title: string, start: number): HTMLElement {
-      const element = document.createElement('section');
-      element.className = 'settings-group';
+      const element = part('section', 'settings-group');
       // A section of one group carries its name already.
-      if (group.title !== title) element.append(textElement('h3', 'settings-heading', group.title));
-      if (group.note !== undefined) element.append(textElement('p', 'settings-note', group.note));
-      const list = document.createElement('ul');
-      list.append(...group.rows.map((row, index) => rowElement(row, start + index)));
-      element.append(list);
+      if (group.title !== title) element.append(part('h3', 'settings-heading', group.title));
+      if (group.note !== undefined) element.append(part('p', 'settings-note', group.note));
+      if (group.rows.length > 0) element.append(look().list(group.title, group.rows.map((row, index) => rowElement(row, start + index))));
       return element;
     }
 
@@ -208,7 +191,7 @@ export function openSettings(
       const current = sectionAt(sections, place);
       const titles = document.createElement('ul');
       titles.append(...titlesShown(sections, place).map((title) => {
-        const item = textElement('li', 'settings-section', title);
+        const item = part('li', 'settings-section', title);
         item.classList.toggle('selected', title === current);
         item.addEventListener('click', () => {
           if (endEdit?.() !== false) go(openSection(sections, place, title), 'rows');
@@ -217,10 +200,11 @@ export function openSettings(
       }));
       side.replaceChildren(titles);
 
+      selectedDrawn = undefined;
       let start = 0;
       const drawn = sectionsShown(sections, place).map(({ title, groups }) => {
         const section = document.createElement('section');
-        section.append(textElement('h2', 'settings-title', title));
+        section.append(part('h2', 'settings-title', title));
         for (const group of groups) {
           section.append(groupElement(group, title, start));
           start += group.rows.length;
@@ -228,7 +212,7 @@ export function openSettings(
         return section;
       });
       pane.replaceChildren(...drawn);
-      if (drawn.length === 0) pane.append(textElement('p', 'settings-note', 'No setting matches that search.'));
+      if (drawn.length === 0) pane.append(part('p', 'settings-note', 'No setting matches that search.'));
 
       dialog.dataset.zone = at;
       footer.textContent = message !== '' ? message
@@ -236,7 +220,7 @@ export function openSettings(
       footer.classList.toggle('settings-message', message !== '');
       // The first row under a heading brings the heading back into sight, and the top row the title too.
       if (place.row === 0) pane.scrollTop = 0;
-      const item = selectedItem();
+      const item = drawnRow()?.element;
       if (item?.previousElementSibling === null) item.closest('.settings-group')?.firstElementChild?.scrollIntoView({ block: 'nearest' });
       item?.scrollIntoView({ block: 'nearest' });
     }
@@ -256,21 +240,23 @@ export function openSettings(
     // was typed, Escape puts the old value back (settings-decision-4). Leaving the box keeps it too.
     function startEditing(row: EditableRow): void {
       const input = document.createElement('input');
-      input.className = 'settings-edit';
+      input.className = look().boxClass;
       input.value = row.value;
       // A shell or a place with a Persian name in it turns the box round as you type.
       input.dir = 'auto';
       editor = input;
-      const actions = document.createElement('span');
-      actions.className = 'settings-edit-actions';
-      actions.append(editButton('Enter', 'Save', () => finish()), editButton('Escape', 'Cancel', cancel));
+      const actions = part('span', 'settings-edit-actions', look().editButton('Enter', 'Save', () => finish()), look().editButton('Escape', 'Cancel', cancel));
+      // A click never reaches the row under it, which would open the box again, and Tab stays out of them,
+      // since leaving the box saves.
+      actions.addEventListener('click', (event) => event.stopPropagation());
+      for (const button of actions.querySelectorAll('button')) button.tabIndex = -1;
       // In place, because drawing the rows again would take the box away.
-      selectedItem()?.querySelector('.settings-value')?.replaceChildren(input, actions);
+      drawnRow()?.value.replaceChildren(input, actions);
       footer.textContent = 'Type a value. Enter saves it, Escape puts the old one back.';
       input.focus();
       input.select();
       // Save and Cancel make the row taller, past the pane's edge when it is the last in sight.
-      selectedItem()?.scrollIntoView({ block: 'nearest' });
+      drawnRow()?.element.scrollIntoView({ block: 'nearest' });
 
       // Setting editor to null first, and moving the focus change to the very end, is what keeps this
       // safe to call twice: dialog.focus() fires this same input's blur synchronously, and the blur
@@ -412,7 +398,8 @@ export function openSettings(
       }
       if (row.kind === 'reset-section' || row.kind === 'reset-all') return void resetMany(row);
       // On or off, so Enter turns it over rather than opening a box.
-      if (row.kind === 'toggle') return row.fixed === undefined ? commit(toggled(settings, row.name)) : say(row.fixed);
+      if (row.kind === 'toggle') return commit(toggled(settings, row.name));
+      if (row.kind === 'editor') return row.fixed === undefined ? commit(toggled(settings, 'filesInCode')) : say(row.fixed);
       if (row.kind === 'host-token') {
         void navigator.clipboard.writeText(row.value);
         return say('Token copied');
@@ -498,26 +485,4 @@ export function openSettings(
     // listener never sees a keystroke meant for this screen.
     go(place, 'box');
   });
-}
-
-// A key and what it does, clicked for the same. A click never reaches the row under it, and Tab stays out
-// of it, since leaving the box saves.
-function editButton(key: string, label: string, onClick: () => void): HTMLButtonElement {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'settings-edit-action';
-  button.tabIndex = -1;
-  button.append(keycaps(key), label);
-  button.addEventListener('click', (event) => {
-    event.stopPropagation();
-    onClick();
-  });
-  return button;
-}
-
-function textElement(tag: 'span' | 'h2' | 'h3' | 'p' | 'li', className: string, text: string): HTMLElement {
-  const element = document.createElement(tag);
-  element.className = className;
-  element.textContent = text;
-  return element;
 }

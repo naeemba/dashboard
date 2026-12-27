@@ -1,5 +1,148 @@
 # Changelog
 
+## v3.0.0-alpha.1 (2026-12-27)
+
+### What's new
+
+- Alt+N and Alt+O still hide pane keys on every Claude screen
+- Hold workflow-rule-6's Windows skip spellings with a lint rule
+- Base UI parts: spacing tokens, field row, select, editable text, chip, button
+- Release tooling for v3: alphas and betas from main, patches from 2.x, an update channel
+- Research (v3): what we have, every feature of the app and today's architecture
+- Research (v3): what we want, every open wish and what it asks of the architecture
+- Modifier+arrow keys in the Claude screen's box move the caret as each OS does
+- v3 stage 0: trial of Claude over ACP inside the sandbox, go or stop
+- v3 stage 1.4: one list of features that tabs, keys, help, commands and agent tools read
+- v3 stage 1.1: one SQLite file for the app's own records, with layout steps and backups
+- v3 stage 1.5: turn the browser off in settings, the first feature with a switch
+- v3 stage 1.3: the app's core imports nothing from Electron
+- v3 stage 1.2: sessions, layout, queue, messages, notices and usage move into SQLite, imported once
+- v3 stage 2.1: talk to any ACP agent, versions 1 and 2, in one shared message format
+- v3 stage 2.2: start any program in the sandbox, with a switch for every limit
+- v3 stage 2.3: messages and worker reports are kept in the records, so a quit loses none
+- v3 stage 2.7: profiles and rules, so the person decides which agent does what
+- v3 stage 2.4: the runner, a process that keeps sandboxed agents working while the app is closed
+- v3 stage 2.5: sandboxed agents push and open pull requests through the app, with no question
+- v3 stage 2.6: after each turn, find and undo what an agent changed that would run outside the sandbox
+- Redesign the settings screen
+- v3: tell the person when settings behind a replaced settings link change later
+- v3 stage 2.8: agent instructions and guides that do not assume Claude
+- GitLab from the sandbox: glab, private clones, submodule remotes and Git LFS go through the app like gh
+- v3 stage 2.9: one session screen for every agent, on the shared message format
+- v3: tell of a change behind a link inside a settings folder that was there when the agent started
+- Flaky test: door-gh.test.ts fails now and then
+- Sandbox: glab api must not show a project's or group's runner token
+- v3 stage 2: a sandboxed agent's dashboard command reaches the running app
+- Cmd+J opens a terminal panel that slides up from the bottom, over everything, resizable
+- Explorer shows a branch's changes: changed files marked, a diff in the viewer, line comments sent to the worker
+- v3 stage 2: OpenCode as the second agent, its recipe written from real runs
+- Main pane resize doesn't work: the split between main and the worker panes can't be dragged
+- Update download resumes after a drop and shows its progress
+- v3: ask an agent what it has inside the sandbox
+- v3: can the account in OpenCode's database make it run a command, as its sign-in file can
+- Settings → Features lists every optional feature, so nvim, Board, Notes, Files can be hidden
+- Sandbox: clone private repositories, and fetch and push a submodule's remote
+- pane start --terminal in a new pane often marks the agent as ended while it still runs
+- Sandbox: hide a sign-in kept in GH_CONFIG_DIR or GLAB_CONFIG_DIR from agents
+- v3: after a restart, pane list shows running for a pane whose agent was stopped
+- Board cards are laid out whether on screen or not: arriving on a board freezes, and the drawer or a window resize relayouts every hidden board
+- Folded and scrolled-out worker screens still repaint while you type
+- The first project takes 5 seconds to open when the pane host cannot start (no $SHELL, or Windows without node)
+- Flaky test: a download in update/install.test.ts drops its connection when the machine is busy
+- Sandbox: hide cloud and GPG keys kept where a variable says (KUBECONFIG, AWS_SHARED_CREDENTIALS_FILE, GNUPGHOME and others)
+- Sandbox: hide the Google service account key GOOGLE_APPLICATION_CREDENTIALS names
+- Let a sandboxed worker push only to its own branch
+- Card window redone on the base parts: spacing, hover and edit states, styled menus
+- v3 stage 2: the welcome screen, for a first launch with or without Claude
+- Board: choose which fields each card shows, from an eye icon on the top row
+- Sandbox: Git LFS goes through the app
+- v3 stage 2.10: pick the agent in the message box, and continue a chat on another agent
+- New Agent fails when the login shell's node is version 20: Promise.withResolvers is not a function
+- v3 stage 2: a project's main, the workers it dispatches and the manager run on the chosen agent
+- After a restart, pane list shows running for a Claude screen or terminal worker that had finished
+- Welcome screen can miss a repository on Windows: large file ids are rounded
+- v3 stage 2: Antigravity's recipe, as far as it goes without a sign-in
+- Worker panes read as separate cards: gap, header band with a state dot, focus, one-line footer
+- v3 stage 2: test the app on a clean machine with no Claude, in CI
+- v3: an agent's settings in a subfolder of the project are not closed
+- v3 look: shared dialogs, help and notices
+- v3 look: settings screen, with a switch part
+- A broken profile opens main as a Claude screen with no sandbox, without a word
+- T3-style diff panel beside the worker: split view, clickable file list, comments
+- v3 look: Claude screen, its dialogs and popups
+- A broken settings.json is replaced with an empty one at launch: do not start, say what is wrong
+
+### What's Changed
+* Base parts and tokens for the v3 look, behind appearance.v3 by @naeemba in https://github.com/naeemba/dashboard/pull/744
+* Cut v3 alphas and betas from main, patches from 2.x, and add an update channel by @naeemba in https://github.com/naeemba/dashboard/pull/743
+* List every feature and today's architecture, for the v3 decisions by @naeemba in https://github.com/naeemba/dashboard/pull/745
+* docs: every open wish for v3, and what it asks of the architecture by @naeemba in https://github.com/naeemba/dashboard/pull/746
+* docs: the plan for v3, for review by @naeemba in https://github.com/naeemba/dashboard/pull/749
+* Settings: sections, a search over every row, and resets by @beny1993 in https://github.com/naeemba/dashboard/pull/748
+* fix(keys): the Claude screen's box keeps its caret keys, and Up walks history by drawn row by @moharnadreza in https://github.com/naeemba/dashboard/pull/747
+* docs: the v3 trial says go: Claude works in the sandbox over ACP by @naeemba in https://github.com/naeemba/dashboard/pull/750
+* One list of the app's features that every door reads by @naeemba in https://github.com/naeemba/dashboard/pull/756
+* Keep the app's own records in one SQLite file by @naeemba in https://github.com/naeemba/dashboard/pull/751
+* The browser can be turned off, for you or for one project by @naeemba in https://github.com/naeemba/dashboard/pull/758
+* Keep the app's state in its records file, read in once from 2.x's files by @naeemba in https://github.com/naeemba/dashboard/pull/759
+* Start the app's core without Electron by @naeemba in https://github.com/naeemba/dashboard/pull/762
+* Start any program in the sandbox, with a switch for every limit by @naeemba in https://github.com/naeemba/dashboard/pull/761
+* agents: talk to any ACP agent, versions 1 and 2, in one message format by @naeemba in https://github.com/naeemba/dashboard/pull/760
+* Keep every message to a session in the records, so a quit loses none by @naeemba in https://github.com/naeemba/dashboard/pull/763
+* Profiles and rules, so the person decides which agent does what by @naeemba in https://github.com/naeemba/dashboard/pull/765
+* Agents run in the sandbox, in a process that outlives the window by @naeemba in https://github.com/naeemba/dashboard/pull/764
+* Sandboxed agents push and use gh through the app, with the keys hidden by @naeemba in https://github.com/naeemba/dashboard/pull/768
+* v3: after each turn, find and undo what an agent changed that runs outside the sandbox by @naeemba in https://github.com/naeemba/dashboard/pull/767
+* Settings: save and cancel on typed rows, a font list, and a gear on the rail by @beny1993 in https://github.com/naeemba/dashboard/pull/769
+* Tell of a change to the settings behind a replaced settings link by @naeemba in https://github.com/naeemba/dashboard/pull/770
+* agents: instructions and guides that any agent can follow by @naeemba in https://github.com/naeemba/dashboard/pull/771
+* Agents in the sandbox use GitLab's glab through the app, as they use gh by @naeemba in https://github.com/naeemba/dashboard/pull/772
+* One session screen for any agent of the runner's, in a worker pane by @naeemba in https://github.com/naeemba/dashboard/pull/774
+* Tell of a change behind a link that a closed settings folder had at the start by @naeemba in https://github.com/naeemba/dashboard/pull/775
+* Sandbox tests read what a script printed in the order it was printed by @naeemba in https://github.com/naeemba/dashboard/pull/776
+* Hide tokens and secrets in what glab and gh api answer an agent by @naeemba in https://github.com/naeemba/dashboard/pull/778
+* A sandboxed agent's dashboard command reaches the running app by @naeemba in https://github.com/naeemba/dashboard/pull/777
+* Open a terminal panel over any view with Cmd+J by @beny1993 in https://github.com/naeemba/dashboard/pull/780
+* Explorer shows a branch's changes, with comments sent to its agent by @beny1993 in https://github.com/naeemba/dashboard/pull/781
+* Add OpenCode as the second agent by @naeemba in https://github.com/naeemba/dashboard/pull/782
+* Fix the line between main and the workers not dragging by @beny1993 in https://github.com/naeemba/dashboard/pull/783
+* Resume an update download after a drop and show its progress by @beny1993 in https://github.com/naeemba/dashboard/pull/784
+* Ask an agent what it has inside the sandbox by @naeemba in https://github.com/naeemba/dashboard/pull/785
+* sandbox: close OpenCode's database-account escape with its own OPENCODE_DB by @naeemba in https://github.com/naeemba/dashboard/pull/787
+* settings: a row for every optional feature, and each one turns off cleanly by @beny1993 in https://github.com/naeemba/dashboard/pull/788
+* sandbox: clone private repositories, and fetch and push submodules by @naeemba in https://github.com/naeemba/dashboard/pull/789
+* An agent started in a new pane no longer reads as ended while it runs by @naeemba in https://github.com/naeemba/dashboard/pull/792
+* sandbox: hide a sign-in kept in GH_CONFIG_DIR or GLAB_CONFIG_DIR by @naeemba in https://github.com/naeemba/dashboard/pull/794
+* Lay out only the board cards on screen by @naeemba in https://github.com/naeemba/dashboard/pull/796
+* Bring a runner's pane back from a restart in the state it was in by @naeemba in https://github.com/naeemba/dashboard/pull/791
+* Hold a folded or scrolled-out worker screen's paint until it is back in view by @naeemba in https://github.com/naeemba/dashboard/pull/795
+* Stop waiting for a pane host that could not start, and say why by @naeemba in https://github.com/naeemba/dashboard/pull/797
+* Keep the bytes an update download got before a drop, and load core outside its test's limit by @naeemba in https://github.com/naeemba/dashboard/pull/799
+* sandbox: hide cloud, cluster and GPG keys kept where a variable says by @naeemba in https://github.com/naeemba/dashboard/pull/802
+* Let a sandboxed worker push only to its own branch by @naeemba in https://github.com/naeemba/dashboard/pull/801
+* Card window in the v3 look: two columns, room between the parts, styled menus by @naeemba in https://github.com/naeemba/dashboard/pull/803
+* Open a welcome screen at a new user's first launch by @naeemba in https://github.com/naeemba/dashboard/pull/800
+* Choose the fields every board card shows, from a Display button by @naeemba in https://github.com/naeemba/dashboard/pull/807
+* Carry Git LFS files through the app for an agent in the sandbox by @naeemba in https://github.com/naeemba/dashboard/pull/806
+* Pick the agent in the message box, and continue a chat on another agent by @naeemba in https://github.com/naeemba/dashboard/pull/809
+* Name the Node version agents need, before one starts by @naeemba in https://github.com/naeemba/dashboard/pull/811
+* Main, its workers and the manager run on the chosen agent by @naeemba in https://github.com/naeemba/dashboard/pull/812
+* Bring Claude screens and terminal workers back from a restart in the state they were in by @naeemba in https://github.com/naeemba/dashboard/pull/804
+* Welcome: compare folder ids exactly, so none is missed on Windows by @naeemba in https://github.com/naeemba/dashboard/pull/814
+* Antigravity is the third agent, not tried yet by @naeemba in https://github.com/naeemba/dashboard/pull/793
+* Worker panes read as separate cards, with the plan's usage once on the status bar by @beny1993 in https://github.com/naeemba/dashboard/pull/790
+* Test the app on a clean machine with no Claude, in CI by @naeemba in https://github.com/naeemba/dashboard/pull/815
+* Tell of agents' settings that changed below the project's folder by @naeemba in https://github.com/naeemba/dashboard/pull/817
+* Shared dialogs, help and notices in the v3 look by @naeemba in https://github.com/naeemba/dashboard/pull/819
+* Settings: draw the screen in the v3 look behind appearance.v3 by @naeemba in https://github.com/naeemba/dashboard/pull/821
+* Start nothing where a mistake in the rules left main without its sandbox by @naeemba in https://github.com/naeemba/dashboard/pull/823
+* A branch's changes in a panel beside the worker, split or unified by @beny1993 in https://github.com/naeemba/dashboard/pull/786
+* The Claude screen, its popups and sheets in the v3 look by @naeemba in https://github.com/naeemba/dashboard/pull/820
+* settings: a settings.json that does not read stops the launch, and a schema for editors by @naeemba in https://github.com/naeemba/dashboard/pull/825
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.86.0...v3.0.0-alpha.1
+
 ## v2.86.0 (2026-12-23)
 
 ### What's new

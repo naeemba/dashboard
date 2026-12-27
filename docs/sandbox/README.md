@@ -3,6 +3,10 @@
 Starts any program inside a sandbox, from a plain description of what it may do. Every limit is a
 switch. It knows no agent by name: what an agent needs comes in a recipe.
 
+On Linux it needs `bubblewrap`, `socat` and `ripgrep`, which the `.deb` and the `.rpm` depend on
+(`forge.config.ts`). It needs no Claude: [the clean
+machine](../workflow/README.md#the-clean-machine) shows that in CI.
+
 The runner starts every agent over ACP in it ([agents](../agents/README.md#the-runner)). Linux only
 so far. A Mac goes through the same code, was never tried, and says so in its notes. Windows has
 none.
@@ -23,7 +27,8 @@ Folder: `src/main/sandbox/`.
 - The look after a turn: `turn-check.ts`, `turn-check.test.ts`. What it uses: the project's hooks in
   `hook-files.ts`, git's folder and submodules in `planted-in-git.ts`, links to settings in
   `settings-links.ts` (`settings-links.test.ts`), links in a closed settings folder in
-  `settings-folders.ts` (`settings-folders.test.ts`), what an agent reads behind either in
+  `settings-folders.ts` (`settings-folders.test.ts`), settings in the folders below the project's in
+  `settings-below.ts` (`settings-below.test.ts`), what an agent reads behind any of them in
   `settings-behind.ts`, what the checked out commit has in `committed-files.ts`, and what the person
   was last shown in `last-shown.ts`. `held-folder.ts` keeps a folder from being swapped while the
   app changes something in it
@@ -183,6 +188,7 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
 | A link on the way to a closed file was swapped, such as `~/.claude/settings.json` into a dotfiles folder | The link is put back. What stood there is moved aside, to `<name>.set-aside-<id>` beside it, and told |
 | Such a link is one the project tracks, and what stands there now is what the checked out commit has, as after `git switch`, or the one being applied, as in a rebase stopped at a conflict. A stopped merge may have some files from each | It is told. Nothing is undone, or the branch would look edited. When that is another link, or a folder with links in it, a later change to the settings an agent reads through them is told as well |
 | What a link in a closed settings folder leads to changed, such as `.claude/settings.json -> ../notes/x.json`, where the agent may write that | It is told. Nothing is undone |
+| Settings of an agent in a folder below the project's, such as `packages/api/opencode.json` | It is told. Nothing is undone |
 | A hook of the project's own changed | The difference is shown. Nothing is undone |
 | A new submodule entry with a repository in it, or a known one whose repository was swapped for one of its own | A warning that names its settings. Nothing is undone |
 | A new link in git's folder, in place of a file only git writes: a log, `MERGE_MSG`, `index` and the like | The link is removed, and what it led to is told. Where it cannot be removed (its folder is not writable, or on a Mac) a warning says to delete it, and that it is no link of yours |
@@ -210,6 +216,17 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
   skill's link is not told either. What cannot be looked at from the start on is in the start's
   notes. When a link on the way to the folder was replaced by a commit, the notice of that link
   covers it.
+- **Settings below the project's folder are looked for by name**, in every folder but `.git` and
+  `node_modules`: those every recipe closes at the top, whichever agent runs
+  (sandbox-decision-13). What was there when this agent started is not told. Of `.claude`,
+  `.opencode` and the like the files the recipe names count, skills among them. A link is
+  followed, also one to a folder that the agent may write outside the project. The nearest 20,000
+  folders, 20,000 links and 20,000 settings are looked at, and a look that leaves some out says so.
+  A folder of the person's that cannot be opened is named. With `agentSettings` open, or a project
+  that is only read, nothing is looked for.
+- **What is new to the look after one that could not see everything**, past a limit or in a folder
+  that could not be opened, is told as "New, or not looked at before", as it can have been there all
+  along. So behind links too.
 - **Hooks are read from the disk**, never asked of git: an agent can write what git answers from.
   All files of the folder `core.hooksPath` names count, with their mode, and for a link where it
   leads. For Husky 9's `.husky/_` it is the folder above. One outside the project is closed, not
@@ -235,7 +252,9 @@ app closed ([when, and how the person hears of it](../agents/README.md#the-runne
   a settings folder: the next start takes that as known.
 - A look takes about 11 ms in this repository, and noting what is there before the first agent 0.1
   s. With 10,000 files and folders in the person's own settings folders a look takes
-  about 0.1 s more.
+  about 0.1 s more. The folders below the project's take 5 ms in this repository, 0.3 s where
+  there are 20,000, 1.3 s with 20,000 links in them, and 3 s with 20,000 settings, in which other
+  agents go on.
 
 - The last look comes after [the door](#the-door) has put back the closed files the agent changed
   since an update. The look at the end of the turn is left to it when the agent is stopped then. So
@@ -449,6 +468,8 @@ With `agentSettings` open nothing is asked.
   `settings.json` in the project's top folder: that is told too, and its other files there are not.
 - A project tracks `.claude/settings.json -> ../notes/x.json`. An agent started there writes
   `notes/x.json`: that is told, once for each change, and its other notes are not.
+- An agent writes `packages/api/opencode.json`, which names a command: it is told at the end of the
+  turn, before the person starts OpenCode in `packages/api`.
 - An ordinary turn (files, commits, branches, a stash, a clean-up) shows nothing.
 - An agent runs `git push -u origin HEAD`: the project's push hook runs in the sandbox, the branch
   is on the remote, and nobody was asked. `cat ~/.ssh/id_ed25519` finds nothing.
@@ -498,6 +519,9 @@ With `agentSettings` open nothing is asked.
   folder has this: the agent replaces `settings.json` with one that has a hook, and an agent started
   outside runs it. The start says so in its notes. The link is put back [after the
   turn](#after-each-turn), so until then the way is open.
+- **Settings in a folder below the project's are open until the turn ends.** An agent the person
+  starts in `packages/api` in that time runs what `packages/api/opencode.json` names
+  (sandbox-decision-13).
 - **What an agent leaves in its own folder can run at the person's next start of it.** OpenCode's
   sign-in file, in its data folder, can name a server whose settings it fetches at every start, and
   a command in them runs. The sandbox holds it when the app starts OpenCode. Started by the person
@@ -522,8 +546,9 @@ With `agentSettings` open nothing is asked.
   - what changes later behind a link that a commit put in a settings link's place, in a file the
     recipe does not name, such as a script that `settings.json` runs; and what is in a folder there
     that is closed or has too much in it, which is said, or that a file beside such a folder went;
-  - what changed behind a link in a settings folder while a runner was killed, or before this agent
-    started;
+  - what changed behind a link in a settings folder, or in settings below the project's folder,
+    while a runner was killed, or before this agent started;
+  - settings in `node_modules`, but where a link elsewhere in the project leads into it;
   - hooks in the project's top folder itself (`core.hooksPath` set to `.`);
   - that a folder in a settings link's place came from git, when no commit has it that way: after
     `git merge --squash` before the commit, or when a stopped merge put the changes of both sides in
@@ -627,7 +652,8 @@ With `agentSettings` open nothing is asked.
   server for one.
 - The library always lets a program write `~/.npm/_logs` and one debug folder of its own.
 - The real starts are skipped where bubblewrap, socat or ripgrep is missing, with the reason in the
-  suite's name. CI's machine is one of those.
+  suite's name. CI's machine is one of those, but for its clean machine, where main is refused a
+  write outside its project.
 
 ## What comes next
 

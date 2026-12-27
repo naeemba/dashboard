@@ -88,7 +88,8 @@ import { sessionStore } from './app/session-store';
 import { mainResume, type PaneConversation } from './workers/claude-resume';
 import { workingPanes, WORKING_REPORT_MS } from '../shared/panes/working-panes';
 import { keepHostToken } from './remote-host/host-token';
-import { configFolder, readSettings, settingsFilePath, tidySettingsFile, writeSettings } from './settings/settings-store';
+import { configFolder, settingsFilePath, tidySettingsFile, writeSettings } from './settings/settings-store';
+import { settingsAtLaunch } from './settings/settings-at-launch';
 import { settingsActions } from './actions/settings/settings-actions';
 import { registerPages } from './pages/pages-ipc';
 import { browserActions } from './actions/browser/browser-actions';
@@ -133,7 +134,7 @@ export type CorePorts = {
   // Something that failed at a known cost, said on the bar now or once there is one (failure.ts).
   hold(message: string): void;
   // The launch cannot go on: say why, and exit.
-  stopLaunch(title: string, detail: string): void;
+  stopLaunch(title: string, detail: string): never;
   // This machine's own window, which may not be open yet or any more: each is then nothing.
   window: { send(channel: string, ...payload: unknown[]): void; raise(): void; recolour(settings: Settings): void };
   notify(title: string, body: string, clicked: () => void): void;
@@ -150,17 +151,22 @@ export type CorePorts = {
 export function startCore(ports: CorePorts) {
   const { version, packaged, paths, now, hold, window } = ports;
   const { home, userData, temporary } = paths;
-  // Packaged apps cannot ship a per-user .env inside the bundle, so read it from the home config directory.
-  const environmentFile = packaged
-    ? path.join(configFolder(process.env, home), '.env')
-    : path.join(paths.app, '.env');
+  // The .env, then the SSH agent every pane and session reaches git over: launch-environment.ts. First, as
+  // what it sets can move settings.json. A packaged app cannot ship a per-user .env in its bundle.
+  readLaunchEnvironment(packaged ? configFolder(process.env, home) : paths.app, hold);
+  const settingsFile = settingsFilePath(process.env, home);
+  // Before anything else is read or written: the worktree record is written back below with every pane
+  // cleared, and a launch that stops after that has lost which pane each worker left running is in. The
+  // window needs them too, before the renderer has run a line: its colour, its opacity, the first shell.
+  const isMac = process.platform === 'darwin';
+  let settings = settingsAtLaunch(settingsFile, isMac, ports.stopLaunch);
   const table = channels();
   const logStore = registerLog(table, userData, version, sendToRenderer);
   registerFriction(table, userData, sendToRenderer);
   const appWarning = (message: string) => logStore.log({ level: 'warn', kind: 'app', message });
   // Something the person has to know: in the log, and on the bar once there is one.
   const tellPerson = (message: string) => { appWarning(message); hold(message); };
-  // Before the records, the first file a launch writes (new-user.ts).
+  // Before the records, one of the files it looks for (new-user.ts).
   const isNew = isNewUser({ userData, home, platform: process.platform, environment: process.env });
   // Stops the launch when it cannot open them (records-decision-3), and reads 2.x's files in before
   // anything below reads the state they held.
@@ -172,9 +178,6 @@ export function startCore(ports: CorePorts) {
     if (isColumnNamed(to, DONE_COLUMN)) mail.cardDone(project);
   });
   const boardSync = boardSyncQueue((projectPath) => syncBoard(projectPath), (project, message) => logStore.log({ level: 'warn', kind: 'board', project, message }));
-
-  // The .env, then the SSH agent every pane and session reaches git over: launch-environment.ts.
-  readLaunchEnvironment(environmentFile, hold);
 
   // Empty at launch: every project comes from the picker, and the recents list remembers them across runs.
   // One per slot, and a slot is what every pane of that project is named by — so a project that is
@@ -193,13 +196,7 @@ export function startCore(ports: CorePorts) {
   // The record as this launch starts it, every pane cleared; worktree-record-at-launch.ts says why, and
   // stops the launch on a record it cannot read.
   const { entries: recordAtLaunch, panes: agentPanesBeforeLaunch } = worktreeRecordAtLaunch(worktreesFile, ports.stopLaunch);
-  const settingsFile = settingsFilePath(process.env, home);
-  // Read before the window exists: the background colour paints the first frame, the opacity is how the
-  // window is made, and the shell command spawns the first pane. All are needed before the renderer has
-  // run a line.
-  const isMac = process.platform === 'darwin';
   const shellFor = (chosen: Settings) => pickShell(chosen, process.env, process.platform);
-  let settings = readSettings(settingsFile, isMac);
   let shellCommand = shellFor(settings);
   // Which features are on (docs/features). `browser` is made further down: the launch's own write turns none over.
   const refreshFeatures = appFeatureSwitches({
@@ -238,6 +235,9 @@ export function startCore(ports: CorePorts) {
   // The command files and the socket every pane is handed: pane-environment.ts. session-socket.ts says
   // why the socket is this run's own.
   const buildFolder = unpacked(path.join(paths.app, '.vite', 'build'));
+  const refreshSkills = skillRefresh({ packaged, home, claudeFolder: claudeFolder(process.env, home), userData }, buildFolder, (message) => logStore.log({ level: 'warn', kind: 'app', message }));
+  // Its hooks run the guard from ~/.claude, so that is written first (skills-decision-6).
+  const beforeClaudeStarts = () => refreshSkills(true);
   const commands = keptCommands(buildFolder, path.join(userData, 'commands'), (message) => logStore.log({ level: 'warn', kind: 'app', message }));
   const sessionSocket = sessionSocketPath(process.platform, socketsFolder(process.platform, userData, temporary), process.pid);
   const paneEnvironment = environmentForPanes(process.env, commands, sessionSocket, userData, packaged ? process.execPath : null);
@@ -277,7 +277,7 @@ export function startCore(ports: CorePorts) {
   const mail = appMail({
     database: records, failed: messageFailed, now, slotOfProject: (projectPath) => slotOfProject(projectPath), projectPath: (slot) => projectIn(slot)?.path,
     openSlots: () => [MANAGER_SLOT, ...projects.keys()], openPanes: (slot) => openPanes(slot), agentIn: (id) => agentIn(id), screenIn: (id) => workerScreens.has(id),
-    hand: (key) => chats.hand(key), address: (key) => chats.address(key) ?? mains.address(key) ?? agents.panes.addressOf(key), isRunners: (id) => agents.panes.has(id), tellAgent: (id, text) => agents.panes.tell(id, text), type: (id, text) => typeIntoPane((data) => shells.get(id)?.write(data), text), prompt: (id, text, from) => promptPane(id, text, from), gaveWork: (id, slot) => workerAnswers.gaveWork(id, slot),
+    hand: (key) => chats.hand(key), address: (key) => chats.address(key) ?? mains.address(key) ?? agents.panes.addressOf(key), sessionIn: (id) => agents.panes.sessionIn(id), tellAgent: (...told) => agents.panes.tell(...told), type: (id, text) => typeIntoPane((data) => shells.get(id)?.write(data), text), prompt: (id, text, from) => promptPane(id, text, from), gaveWork: (id, slot) => workerAnswers.gaveWork(id, slot),
     tellPerson: (text) => { appWarning(text); sendToRenderer('status:notice', 'messages', text, true); },
   });
   const tellBuildChange = buildChangeTeller(userData, version, mail.tell);
@@ -558,7 +558,7 @@ export function startCore(ports: CorePorts) {
     startAgain: (id) => mains.startAgain(id), turns: mainTurns(() => workerAnswers, mail.personSpoke),
   });
   registerWelcome(table, {
-    isDue: isNew, settingsFile, home, searchPath: async () => (await shellPathRead()).path, ask: agents.ask, machineRefusal: agents.machineRefusal, openProjects: openProjectPaths, chooseFolder: ports.chooseFolder, profileWritten: () => mains.follow(),
+    isDue: isNew, settingsFile, home, searchPath: async () => (await shellPathRead()).path, ask: agents.ask, machineRefusal: agents.machineRefusal, openProjects: openProjectPaths, chooseFolder: ports.chooseFolder, profileWritten: () => { refreshSkills(); mains.follow(); },
   });
   // Every change to a pane, from every door: every agent a pane starts, of every kind (workers-decision-8),
   // a pane opened, closed, typed into, and each one back after a restart.
@@ -566,7 +566,7 @@ export function startCore(ports: CorePorts) {
     platform: process.platform, shellCommand: () => shellCommand, userData, workerOff: workerOffNow, newSession: sessionIndex.launched, ranAs: sessionIndex.ranAs,
     startedWith: sessionIndex.choiceOf, defaults: () => settings.workers, forgetAnswers: forgetPane, mainsWorkers,
     commands: terminalCommands, setPaneCommand, shells, spawn: panes.spawn,
-    agentStarted: (id) => agentsAtWork.started(id, now()), startScreen: workerScreens.start,
+    agentStarted: (id) => { beforeClaudeStarts(); agentsAtWork.started(id, now()); }, startScreen: workerScreens.start,
     log: (draft) => logStore.log(draft),
     project: projectIn, agents: agents.panes, openPanes, drop: dropPane, changed: () => panesChanged(), scopeOf: (id) => panes.scopeUnits.get(id), stopScope,
     endClaim: (projectPath, index) => worktrees.takePane(projectPath, index, ''),
@@ -583,7 +583,7 @@ export function startCore(ports: CorePorts) {
   });
   const chats = registerChatSessions(table, {
     send: (slot, event) => { sendToRenderer('chat:receive', slot, event); workerScreens.observe(slot, event); },
-    projectPath: (slot) => workerScreens.directoryOf(slot) ?? agents.panes.directoryOf(slot) ?? projectIn(slot)?.path, isRunners: (slot) => agents.panes.has(terminalId(slot, MAIN_INDEX)), worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData, saved: { conversations: kept.rows('main-conversations'), contexts: kept.rows('main-contexts') }, mail, personSpoke: mail.personSpoke, workerAgent: (projectPath) => agents.agentFor('worker', projectPath)?.agent ?? null, workerOff: workerOffNow, scoped: scopes.whenReady,
+    projectPath: (slot) => workerScreens.directoryOf(slot) ?? agents.panes.directoryOf(slot) ?? projectIn(slot)?.path, isRunners: (slot) => agents.panes.has(terminalId(slot, MAIN_INDEX)), worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData, saved: { conversations: kept.rows('main-conversations'), contexts: kept.rows('main-contexts') }, mail, personSpoke: mail.personSpoke, workerAgent: agents.workerAgent, workerOff: workerOffNow, scoped: (request) => { beforeClaudeStarts(); return scopes.whenReady(request); },
     conversation: sessionIndex.mainIs, remembered: sessionIndex.mainRemembers, runningInPane: sessionIndex.inPane,
     // Called only once a session runs, by which time the session command's answers are set up below.
     heard: (slot, sender) => { workerAnswers.heard(slot, sender); followPullRequests(slot); },
@@ -720,7 +720,7 @@ export function startCore(ports: CorePorts) {
     boardSync,
     autoLoop: () => settings.review.autoLoop,
     autoMerge: () => settings.review.autoMerge,
-    startWork: (start) => workerAnswers.startCard(start), workerAgent: (projectPath) => agents.agentFor('worker', projectPath)?.agent ?? null, startAgentOnCard: (...card) => workerAnswers.startAgentOnCard(...card), reviewQueued: (cardId) => workerAnswers.pool.reviewQueued(cardId),
+    startWork: (start) => workerAnswers.startCard(start), workerAgent: agents.workerAgent, startAgentOnCard: (...card) => workerAnswers.startAgentOnCard(...card), reviewQueued: (cardId) => workerAnswers.pool.reviewQueued(cardId),
     log: (draft) => logStore.log(draft),
     pullRequestOf: async (projectPath, branch) => {
       const pull = await branchPullRequest(runProgram, projectPath, branch, FORGE_ANSWER_TIMEOUT_MS);
@@ -757,7 +757,7 @@ export function startCore(ports: CorePorts) {
   // (session-request-ports.ts). `dashboard project open`, `close` and `focus` come in on the same socket;
   // project-requests.ts tells them from the session command's and hands them to the project actions.
   const workerAnswers = sessionRequests(sessionRequestPorts({
-    projects, readings: slotReadings, mainsWorkers, agents: agents.panes, workerAgent: (projectPath) => agents.agentFor('worker', projectPath)?.agent ?? null,
+    projects, readings: slotReadings, mainsWorkers, agents: agents.panes, workerAgent: agents.workerAgent,
     openProject: project.openForClaim, pane, worktrees, reviews, giveCardPane, sendToRenderer, prompt: promptPane, browser, chats, mail, worktree,
     hasKeyboard: claudeSessions.hasKeyboard, reviewQueued: (cardId): boolean => workerAnswers.pool.reviewQueued(cardId), boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(kept.value('pane-queue'), userData, () => settings, cardPool, () => sendToRenderer('workers:queue-change'), (text, stays) => sendToRenderer('status:notice', 'budget', text, stays)),
     stallMinutes: () => settings.workers.stallMinutes, jobsWaiting: jobs.waitingFor, reported: session.reported, stopsKept: kept.value('worker-stops'), userData,
@@ -837,8 +837,6 @@ export function startCore(ports: CorePorts) {
   } catch (error: unknown) {
     hold(`The manager's terminals have no folder: ${failureText(error)}`);
   }
-
-  const refreshSkills = skillRefresh({ packaged, home, userData }, buildFolder, (message) => logStore.log({ level: 'warn', kind: 'app', message }));
 
   function stop(): void {
     remoteHost?.close();

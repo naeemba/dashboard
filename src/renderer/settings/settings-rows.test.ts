@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canReset, editedSettings, resetRow, settingKey, shownValue, toggled, withBudgetPercentage, withWorkerCap, type EditableRow, type SettingsRow,
+  canReset, controlOf, editedSettings, resetRow, settingKey, shownValue, toggled, withBudgetPercentage, withWorkerCap, type EditableRow, type SettingsRow,
 } from './settings-rows';
 import { rowsOf, settingsSections } from './settings-sections';
 import { bindKey, DEFAULT_FONT, DEFAULT_WEATHER_PLACE, defaultSettings, isOn, parseSettings, type Settings } from '../../shared/settings/settings';
@@ -195,6 +195,11 @@ describe('resetRow', () => {
     expect(resetRow(settings, rowAt(settings, 'review.autoMerge'), true)).toBe(settings);
   });
 
+  it('puts the editor files open in back to nvim', () => {
+    const code = toggled(settings, 'filesInCode');
+    expect(resetRow(code, rowAt(code, 'editor.code'), true).editor).toEqual({ code: false });
+  });
+
   it('puts a key back on its own platform\'s default', () => {
     const changed = bindKey(settings, 'help', 'F9');
     expect(resetRow(changed, rowAt(changed, 'keys.help'), true).keys).toEqual(settings.keys);
@@ -214,5 +219,20 @@ describe('resetRow', () => {
     expect(canReset(hosted, rowAt(hosted, 'host.token'))).toBe(false);
     expect(resetRow(hosted, rowAt(hosted, 'host.token'), true)).toBe(hosted);
     expect(canReset(hosted, { kind: 'reset-all', label: '' })).toBe(false);
+  });
+});
+
+describe('controlOf', () => {
+  const rows = rowsListed(toggled(settings, 'v3'), 'linux');
+  const controls = (kind: string) => [...new Set(rows.filter((row) => row.kind === kind).map(controlOf))];
+
+  it('draws what Enter does: turns over, lists, takes a key or a value, copies, opens or resets', () => {
+    expect(controls('toggle')).toEqual(['switch']);
+    expect(['theme', 'font-name', 'budget-limit', 'editor', 'new-chat'].flatMap(controls)).toEqual(['list', 'list', 'list', 'list', 'list']);
+    expect(controls('key')).toEqual(['key']);
+    expect(['color', 'font-size', 'shell', 'worker-cap'].flatMap(controls)).toEqual(['value', 'value', 'value', 'value']);
+    expect(controls('host-token')).toEqual(['copy']);
+    expect(['base-parts', 'welcome'].flatMap(controls)).toEqual(['open', 'open']);
+    expect(['reset-section', 'reset-all'].flatMap(controls)).toEqual(['reset', 'reset']);
   });
 });

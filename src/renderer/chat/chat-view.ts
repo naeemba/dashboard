@@ -1,5 +1,7 @@
 import './chat.css';
 import './chat-foot.css';
+import './chat-v3.css';
+import './chat-dialogs-v3.css';
 import type { PermissionMode, PermissionResult } from '@anthropic-ai/claude-agent-sdk';
 import { actionByName, type ChatCommand } from '../../shared/keys/actions';
 import { isActionOn } from '../../shared/features/features';
@@ -19,7 +21,7 @@ import { rowAnswer, rowLines, rowTitle, takesDigit } from './chat-row-answers';
 import type { PaneAnswers } from '../../shared/manager/manager';
 import { runScreenCommand, showFootSetting, type CommandScreen } from './chat-screen-dispatch';
 import { footSetting, MODE_LABELS, MODELS, MODES } from './foot-choices';
-import { contextNote, FOOT_CONTEXT, FOOT_WORKERS, footSides, piece } from './chat-foot-view';
+import { contextNote, createFoot, FOOT_CONTEXT, FOOT_WORKERS, footSides, piece, redrawFoot } from './chat-foot-view';
 import { showUsage } from './chat-usage-view';
 import { createMeasures } from './chat-context-view';
 import { followWorkers, showWorkers } from './chat-workers-view';
@@ -143,12 +145,11 @@ export function createChatView(options: ChatViewOptions): ChatView {
   activity.hidden = true;
   const activityText = document.createElement('span');
   activity.append(piece('chat-spinner', '✻'), activityText);
-  const foot = document.createElement('div');
-  foot.className = 'chat-foot';
+  const foot = createFoot(box.enter);
   const stop = (task: ChatTask | 'ended' | null): void => void stopTask(options, slot, task, () => transcript.tasks, () => focus());
   const workflows = createWorkflowView(() => transcript, stop, () => focus());
   const agents = createAgentsView(() => transcript, { ...options, openPdf, openWorkflow: workflows.open }, () => focus());
-  const tasks = createTaskStrip({ open: agents.open, stop, stopKey: () => options.binding('claude-task-stop') }, () => focus());
+  const tasks = createTaskStrip({ open: agents.open, stop, stopKey: () => options.binding('claude-task-stop'), onNotice: options.onNotice }, () => focus());
   const queue = createQueueStrip();
   const editor = createPromptEditor(bridge, slot, prompt, options);
   element.append(log.element, queue.element, tasks.element, activity, ask.element, box.menu, attachments.element, chips.element, prompt, foot);
@@ -188,7 +189,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     if (key === drawnFoot && measured === drawnMeasure) return;
     drawnFoot = key;
     drawnMeasure = measured;
-    foot.replaceChildren(...footSides(shown, MODE_LABELS[mode], effortShown.label, effortShown.ultrathink, state, measured, note, workers));
+    redrawFoot(foot, footSides(shown, MODE_LABELS[mode], effortShown.label, effortShown.ultrathink, state, measured, note, workers));
   }
   // A part of the foot for its popup to open from, or in a card too short for the foot (chat.css) what is
   // drawn instead: the box, or the question in its place.

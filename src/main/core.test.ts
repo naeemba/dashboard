@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { expect, it, vi } from 'vitest';
@@ -7,6 +7,7 @@ import { addCard, columnNamed, emptyBoard, TODO_COLUMN } from '../shared/board/b
 import { LOCAL_SCREEN } from '../shared/remote-host/screens';
 import { builtInThemeOf } from '../shared/settings/theme-choice';
 import { fakePorts } from './actions/browser/browser-fixture';
+import type { CorePorts } from './core';
 import { temporaryFolder } from './testing/temporary-folder';
 
 // app-rule-3: whatever core reaches, however far down, none of it is Electron.
@@ -26,6 +27,30 @@ vi.stubGlobal('fetch', () => Promise.reject(new Error('no network in this test')
 expect(homedir()).toBe(home);
 // Out here, where no test's limit counts it: core is some 550 files to load (workflow-decision-15).
 const { startCore } = await import('./core');
+
+it('does not start on a settings.json that does not read, and leaves it and the record of its workers alone', () => {
+  const userData = path.join(home, 'stopped-user-data');
+  const settingsFolder = path.join(home, '.config', 'dashboard');
+  mkdirSync(userData);
+  mkdirSync(settingsFolder, { recursive: true });
+  const settingsFile = path.join(settingsFolder, 'settings.json');
+  const broken = '{\n  "font": { "size": 14 },,\n  "rules": { "main": "safe" }\n}\n';
+  writeFileSync(settingsFile, broken);
+  // The pane a worker is in, which a launch that goes on clears.
+  const workers = JSON.stringify([{ path: home, branch: 'fix', pane: 3 }]);
+  writeFileSync(path.join(userData, 'worktrees.json'), workers);
+  try {
+    expect(() => startCore({
+      paths: { home, userData, temporary: home, app: home, resources: home }, packaged: false,
+      stopLaunch: (title, detail) => { throw new Error(`${title}: ${detail}`); },
+    } as CorePorts)).toThrow(`${settingsFile} does not read, line 2: one comma too many`);
+    expect(readFileSync(settingsFile, 'utf8')).toBe(broken);
+    expect(readFileSync(path.join(userData, 'worktrees.json'), 'utf8')).toBe(workers);
+    expect(readdirSync(userData)).toEqual(['worktrees.json']);
+  } finally {
+    rmSync(settingsFolder, { recursive: true });
+  }
+});
 
 it('starts in plain Node on a temporary folder, opens and closes a project, keeps a card and stops', async () => {
   const folders = { userData: path.join(home, 'user-data'), temporary: path.join(home, 'temporary'), project: path.join(home, 'project') };

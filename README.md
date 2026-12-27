@@ -223,6 +223,11 @@ Download the build for your system from [Releases](https://github.com/naeemba/da
   and later, open it once, then go to System Settings → Privacy & Security and click Open Anyway.
 - Windows: SmartScreen says "Windows protected your PC". Click More info, then Run anyway.
 
+The `.deb` and the `.rpm` bring git and the three programs of the agents' sandbox with them. On
+RHEL, Rocky or Alma, turn on EPEL before you install the `.rpm`: `ripgrep` is only there. With the
+Linux `.zip`, install them yourself: `git`, `bubblewrap`, `socat` and `ripgrep`. Without
+the last three an agent can change any file you can.
+
 After that the app keeps itself up to date: when a newer release is out the status bar says so, and
 Ctrl+Shift+G downloads it and restarts into it when you pick Restart. The status bar says how much
 is down, and a download cut off by a drop or a quit carries on from there when you pick Update again
@@ -258,7 +263,8 @@ Certificate…, Identity Type *Self Signed Root*, Certificate Type *Code Signing
 macOS ask for folder access once more.
 
 Every launch of the installed app also installs the `/create-task`, `/adopt-docs` and `/start-task`
-skills for Claude Code, rewriting a file only when this build's copy differs:
+skills for Claude Code, rewriting a file only when this build's copy differs. With no folder of
+Claude's on the machine it writes none of this, until you have Claude:
 
 - `~/.claude/skills/create-task/SKILL.md`: the `/create-task` command
 - `~/.claude/skills/create-task/create-task.js`: the program it runs, at a path that does not move.
@@ -337,6 +343,11 @@ with. The file holds only what you changed; anything you left alone follows the 
 including when that default moves. The app tidies the file each time it starts, so a line you write
 that already matches the default is taken out again.
 
+A `settings.json` with a mistake in it, a comma too many say, stops the app from starting: a box
+names the file, the line and the mistake, and the file is left as it is. To have your editor mark
+one as you type, make `"$schema": "./settings.schema.json"` the first line of the file. The app puts
+that schema beside it at each start, so it needs no network and is always your version's.
+
 A key binding is written the way you would say it, `Ctrl+Shift+K`, matching the physical key rather
 than whatever character the keyboard reports for it, so Option+H is Option+H on any layout. `null`
 means no key at all. Delete the file and everything — keys, theme, font, shell — goes back to how it
@@ -356,8 +367,9 @@ is, stays readable on every screen.
 
 The New look row, `"appearance": { "v3": true }` in the file, draws the app in its new look, off
 until you turn it on. It is not finished: screens move to it one at a time, and today it brings the
-Near Black theme, unless you chose a theme yourself, the board's card window and popups, and a row
-that shows the parts it is built from.
+Near Black theme, unless you chose a theme yourself, the board's card window and popups, the Claude
+screen with its popups, the search lists, questions, help, notices, updates and worktree list, and a
+row that shows the parts it is built from.
 
 `"opacity": 0.7` in the file lets the desktop show through behind the text, from 0.2 up; it takes
 effect at the next launch, and on Linux it needs a compositor.

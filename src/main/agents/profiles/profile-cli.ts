@@ -1,11 +1,11 @@
 import type { Refused } from '../../../shared/app/bridge';
 import { isRecord } from '../../../shared/app/is-record';
-import { failureText } from '../../../shared/errors/failure';
 import { wholePath } from '../../app/whole-path';
 import { readFlagMap } from '../../command/flags';
 import { listedFolder, projectsListed } from '../../projects/projects-file';
 import { listedAgent, listedAgents, type ListedAgent } from '../recipes/recipe';
 import { RECIPES } from '../recipes/recipes';
+import { settingsIn } from '../../settings/settings-store';
 import { switchText } from '../../../shared/agents/switch-text';
 import { EVERY_PURPOSE, PERMISSION_LEVELS, readChoices, unreadChoices, type Profile, type ProfileChoices } from './profile';
 import { looserMistakes, nameMistakes, placesOf, type Asked, type Choices, type StartChoice } from './start-choice';
@@ -49,17 +49,11 @@ export function projectChoices({ text, filePath }: { text: string | null; filePa
   return entry === undefined ? null : readChoices(`projects.yaml, ${entry.name}`, entry);
 }
 
-// What settings.json says, for every project and for the one in this folder. Not the app's readSettings,
-// which takes a damaged file for an empty one.
+// What settings.json says, for every project and for the one in this folder.
 export function personChoices({ text, filePath }: { text: string | null; filePath: string }, folder: string | null, home: string, realPath: (folder: string) => string): Pick<Choices, 'personHere' | 'person'> {
-  const unread = (reason: string): Pick<Choices, 'personHere' | 'person'> => ({ personHere: null, person: unreadChoices(filePath, [`${filePath}: ${reason}`]) });
-  let stored: unknown;
-  try {
-    stored = JSON.parse(text ?? '{}');
-  } catch (error: unknown) {
-    return unread(failureText(error));
-  }
-  if (!isRecord(stored)) return unread('it does not hold an object');
+  const read = settingsIn(text ?? '{}');
+  if ('refused' in read) return { personHere: null, person: unreadChoices(filePath, [`${filePath} ${read.refused}`]) };
+  const { stored } = read;
   const person = readChoices('settings.json', { profiles: stored.profiles, rules: stored.rules });
   const projects = stored.projects ?? {};
   if (!isRecord(projects)) {
@@ -75,7 +69,7 @@ export function personChoices({ text, filePath }: { text: string | null; filePat
   return { personHere: here === undefined ? null : projectEntry(`settings.json, projects "${here.path}"`, here.entry), person };
 }
 
-const ENTRY_FIELDS = ['profiles', 'rules'];
+export const ENTRY_FIELDS = ['profiles', 'rules'];
 
 function projectEntry(from: string, entry: unknown): ProfileChoices {
   if (!isRecord(entry)) return unreadChoices(from, [`${from}: it must hold profiles and rules`]);

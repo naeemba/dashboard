@@ -1,6 +1,7 @@
 import { isRecord } from '../../shared/app/is-record';
 import { proxyLine, readProxy } from '../../shared/browser/proxy';
 import { isRefused } from '../actions/action';
+import { settingsIn } from '../settings/settings-store';
 
 // `dashboard browser proxy`: the proxy every project's browser sends its listed hosts through
 // (browser-decision-11), shown, set and cleared from a pane or a terminal, with no app needed: it is
@@ -29,13 +30,10 @@ export function parseProxyCommand(words: readonly string[]): ProxyCommand {
 // What `browser proxy` prints for the settings file's text, null when there is none. A block that does
 // not read says why, since the app reads it as none and sends every site direct.
 export function shownProxy(text: string | null, file: string): string {
-  let stored: unknown;
-  try {
-    stored = JSON.parse(text ?? '{}');
-  } catch {
-    return `${file} does not read as JSON, so the app uses its defaults: every site goes direct`;
-  }
-  const block = isRecord(stored) && isRecord(stored.browser) ? stored.browser.proxy : undefined;
+  const settings = settingsIn(text ?? '{}');
+  if ('refused' in settings) return `${file} ${settings.refused}: a running app keeps the proxy it had, and no launch starts until it is fixed`;
+  const { browser } = settings.stored;
+  const block = isRecord(browser) ? browser.proxy : undefined;
   if (block === undefined || block === null) return `${proxyLine(null)}: no browser.proxy in ${file}`;
   const read = readProxy(block);
   return isRefused(read)

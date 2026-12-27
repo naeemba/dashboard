@@ -1,15 +1,16 @@
 ---
 id: 8055f5b2-cb37-4ca3-89da-0f4b8f1fb5a7
 title: "Setting: open files and folders in nvim or VS Code"
-column: Doing
-order: 0
+column: Review
+order: 8
 priority: medium
 parent: null
 branch: setting-open-files-and-folders-in-nvim-or-v
+pullRequest: 818
 assignee: benyamin chehrazi
 agent: terminal 3
 createdAt: 2026-12-25T20:56:43.554Z
-updatedAt: 2026-12-25T21:03:45.221Z
+updatedAt: 2026-12-27T00:35:14.897Z
 ---
 
 Benyamin: in Files, clicking the project folder opens it in nvim. He wants that optional now that VS Code can be opened (#781/#786, src/main/drawer/open-code.ts). Add a setting (Explorer or Files section in Settings, a row the arrows walk) choosing the editor: nvim (default, as today) or VS Code. Everywhere a click or Enter opens a file or folder in nvim, it follows the setting: the Files view's folder and file opening, the diff's Edit row, Explorer. Find each such door. With VS Code chosen but no code command, or in a remote window, fall back to nvim and say why once. If the editor feature (nvim) is turned off, VS Code is the only choice. Docs, help blurb if keys or screens change.
@@ -41,3 +42,27 @@ Plan once both are merged
 <!-- comment 2026-12-25T21:03:45.220Z -->
 
 Benyamin's answer: everywhere a file opens in nvim, the setting can choose VS Code instead. That covers the diff's Edit row, terminal path clicks, Explorer and Files. No new folder-click behaviour is needed. Ctrl+G and scrollback stay nvim. Build after #786 and #788 merge.
+
+<!-- comment 2026-12-26T21:25:58.308Z -->
+
+Pull request #818 opened: settings: open files in nvim or VS Code, from every door https://github.com/naeemba/dashboard/pull/818
+
+<!-- comment 2026-12-26T21:26:07.936Z -->
+
+Pull request #818 opened: settings: open files in nvim or VS Code, from every door https://github.com/naeemba/dashboard/pull/818
+
+<!-- comment 2026-12-26T22:01:07.100Z -->
+
+Benyamin 2026-12-27: Explorer/quick open/Claude links follow the setting too (as built). Project folder: keep as built (Open in VS Code row + terminal folder paths), no new click.
+
+<!-- comment 2026-12-26T23:23:10.003Z -->
+
+Agreed: a review loop on #818 once #786 has merged, then merge it if the loop is clean. The branch already contains all of #786.
+
+<!-- comment 2026-12-27T00:05:51.672Z -->
+
+From the review of #821 (settings screen look): #818 adds an 'Open files in' row that picks nvim or VS Code. Whichever of #818 and #821 merges second must give that row its own control in controlOf (settings-rows.ts). Otherwise the v3 look draws it as a switch that stays off and names neither editor.
+
+<!-- comment 2026-12-27T00:35:14.897Z -->
+
+#825 (settings.json that does not read, with a schema) ties every setting to a line in settings-schema.ts by a test. Whichever of #818 and #825 merges second needs that line for the editor setting.

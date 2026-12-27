@@ -19,6 +19,11 @@ describe('parseArguments', () => {
       .toMatchObject({ look: 'v3', out: 'open.png', steps: [{ press: 'x' }], themes: ['mocha'], settle: 3, push: 'usage-popup' });
   });
 
+  it('shoots a light theme alone, or beside the default', () => {
+    expect(parseArguments(['open.png', '--theme', 'light']).themes).toEqual(['light']);
+    expect(parseArguments(['open.png', '--theme', 'dark-and-light']).themes).toEqual(['default', 'light']);
+  });
+
   it('refuses a file that is not a png, an unknown theme, a bad width or wait and an option with no value', () => {
     expect(() => parseArguments(['open.jpg'])).toThrow('usage');
     expect(() => parseArguments(['open.png', '--theme', 'latte'])).toThrow('not an option');

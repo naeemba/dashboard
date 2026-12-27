@@ -33,7 +33,7 @@ export type ShipPorts = {
   attachPane(entry: WorktreeEntry, slot: number, prompt: string, choice?: WorkerChoice): Promise<ShipResult>;
   // The agent of the runner's the rules name for the project's workers, null for a Claude's. The second starts it
   // on the card, in a sandbox and in the card's worktree, which it makes when there is none.
-  workerAgent(projectPath: string): string | null;
+  workerAgent(projectPath: string): string | Refused | null;
   startAgentOnCard(projectPath: string, cardId: string, prompt: string): Promise<{ output: string } | Refused>;
   // Whether a card shipped in the project bumps its version: its projects.yaml entry, off by default.
   bumpsVersion(projectPath: string): boolean;
@@ -121,7 +121,7 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
 
   // The same onto an agent of the runner's. The project's queue is let go before the start, which takes it for
   // itself while it makes the worktree.
-  async function shipToAgent({ projectPath, cardId, title, slot, choice = NO_CHOICE }: ShipRequest, agent: string, hasWorktree: boolean): Promise<ShipResult> {
+  async function shipToAgent({ projectPath, cardId, title, slot, choice = NO_CHOICE }: ShipRequest, agent: string | Refused, hasWorktree: boolean): Promise<ShipResult> {
     const kind = ruledKind({ as: null, choice }, agent);
     if (isRefused(kind)) return { ok: false, message: kind.refused };
     const base = hasWorktree ? await baseBranch(projectPath) : await ports.queue(projectPath, () => freshBase(projectPath));

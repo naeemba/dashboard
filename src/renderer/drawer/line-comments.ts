@@ -39,7 +39,7 @@ export function unsentIn(comments: readonly LineComment[], root: string, branch:
 // Where a comment's lines still are among a diff's, as the last one's index, or null once they are not
 // there as it quotes them: its number alone may be other code by now. Lines added above move the number,
 // so of the places that read as quoted the nearest is taken, its own when that is one.
-export function quotedAt(comment: LineComment, lines: readonly NumberedLine[]): number | null {
+export function quotedAt(comment: Pick<LineComment, 'quote' | 'to'>, lines: readonly NumberedLine[]): number | null {
   const { quote, to } = comment;
   const shown = (line: NumberedLine | undefined): string | null => (line === undefined ? null : SIGNS[line.kind] + line.text);
   let nearest: { at: number; away: number } | null = null;

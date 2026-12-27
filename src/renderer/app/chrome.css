@@ -249,6 +249,35 @@
   margin-left: 8px;
 }
 
+/* The two notices in the v3 look. A red dot is a pane that asks, or any line on the status bar: a failure
+   and a plain notice share that element. A green one is a pane that finished. */
+html.v3 :is(.needs-notice, .error:not(:empty)) {
+  border: none;
+  background: var(--base-raised);
+  box-shadow: inset 0 0 0 1px var(--base-ring);
+  color: var(--base-strong);
+  font: var(--weight-normal) var(--type-small)/var(--type-small-line) var(--ui-font);
+}
+
+html.v3 :is(.needs-notice, .error:not(:empty))::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: var(--space-8);
+  border-radius: 50%;
+  background: var(--red);
+  vertical-align: 1px;
+}
+
+html.v3 .needs-notice:hover {
+  background: var(--base-raised-hover);
+}
+
+html.v3 .needs-notice.finished::before {
+  background: var(--green);
+}
+
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
 .add-pane[hidden],
 .mode-switch[hidden],
