@@ -49,8 +49,7 @@ export function projectChoices({ text, filePath }: { text: string | null; filePa
   return entry === undefined ? null : readChoices(`projects.yaml, ${entry.name}`, entry);
 }
 
-// What settings.json says, for every project and for the one in this folder. Not the app's readSettings,
-// which takes a damaged file for an empty one.
+// What settings.json says, for every project and for the one in this folder.
 export function personChoices({ text, filePath }: { text: string | null; filePath: string }, folder: string | null, home: string, realPath: (folder: string) => string): Pick<Choices, 'personHere' | 'person'> {
   const read = settingsIn(text ?? '{}');
   if ('refused' in read) return { personHere: null, person: unreadChoices(filePath, [`${filePath} ${read.refused}`]) };
