@@ -10,7 +10,7 @@ import { FOLD_SIZE_LIMIT, splitLines } from './data-folds';
 import { diffChunks, guessedHeight, placeRows } from './diff-chunks';
 import { diffLayout } from './diff-layout';
 import {
-  commentHere, diffKey, diffRows, entryRow, firstRow, lineNow, readingAt, rowInSight, rowRead, splitPlaces, stepHunk, stepRow, type DiffKey, type DiffRow, type ReadingAt, type SplitPlace,
+  commentHere, diffKey, diffRows, entryRow, firstRow, lineNow, readingAt, rowAtTop, rowInSight, rowRead, splitPlaces, stepHunk, stepRow, type DiffKey, type DiffRow, type ReadingAt, type SplitPlace,
 } from './diff-rows';
 import type { ViewerHost } from './doc-viewer';
 
@@ -410,10 +410,12 @@ export function diffOverlay(
       const sight = scroller.getBoundingClientRect().top;
       const place = body.getBoundingClientRect();
       if (place.top >= sight || place.bottom <= sight) return null;
-      const next = rows.findIndex((row, index) => row.kind === 'line' && (items[index]?.getBoundingClientRect().bottom ?? sight) > sight);
-      // On a comment under the last line there is no next one, and it is kept by the line above.
-      const line = next !== -1 ? next : rows.findLastIndex((row, index) => row.kind === 'line' && items[index] !== undefined);
-      const reading = line === -1 ? null : readingAt(rows, line);
+      const line = rowAtTop(rows, (index) => {
+        const item = items[index];
+        return item && item.getBoundingClientRect().bottom > sight;
+      });
+      if (line === null) return null;
+      const reading = readingAt(rows, line);
       return reading && { reading, into: sight - (items[line]?.getBoundingClientRect().top ?? sight) };
     },
     returnTo({ reading, into }) {

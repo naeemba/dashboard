@@ -116,6 +116,14 @@ export function rowInSight(rows: readonly DiffRow[], line: number | null, isInSi
   return first === -1 ? null : first;
 }
 
+// The line that keeps the view's place: the first to end below its top, or the last one drawn, since a comment
+// under the last line has none below it. `isBelowTop` is undefined for a row not drawn.
+export function rowAtTop(rows: readonly DiffRow[], isBelowTop: (index: number) => boolean | undefined): number | null {
+  const next = rows.findIndex((row, index) => row.kind === 'line' && isBelowTop(index) === true);
+  const line = next !== -1 ? next : rows.findLastIndex((row, index) => row.kind === 'line' && isBelowTop(index) !== undefined);
+  return line === -1 ? null : line;
+}
+
 // The line at the top of the view, with the next ones, as a comment quotes its lines.
 export type ReadingAt = NonNullable<ReturnType<typeof linesPlace>>;
 
