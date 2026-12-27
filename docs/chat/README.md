@@ -727,6 +727,8 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   nothing.
 - Given the v3 look and a row of the task strip picked with the keyboard in it, when the pane gets
   too short for the strip, then the box has the keyboard, and the stop key says no task is picked.
+- Given the keyboard in the task strip and another window in front, when the last task leaves the
+  strip, then the box has the keyboard once the app is back in front.
 - Given the v3 look and a worker 150px tall whose agent did not start for a reason of several lines,
   when it is drawn, then the foot is whole and the reason scrolls.
 - Given the v3 look is off, when a Claude screen is drawn, then there is no send button and the foot

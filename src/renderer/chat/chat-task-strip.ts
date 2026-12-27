@@ -93,8 +93,10 @@ export function createTaskStrip(actions: StripActions, back: () => void): TaskSt
   function draw(): void {
     panel = taskPanel(running, finished, Date.now(), unfolded);
     selected = keptRow(panel.ids, selected);
+    // Asked first: the browser lets go of the focus as the strip is hidden.
+    const held = holdsKeyboard();
     element.hidden = panel.rows.length === 0;
-    if (element.hidden && holdsKeyboard()) back();
+    if (element.hidden && held) back();
     tick(!element.hidden);
     head.textContent = panel.header;
     const shape = JSON.stringify([panel.hidden, panel.rows.map((each) => ({ ...each, elapsed: '' }))]);
