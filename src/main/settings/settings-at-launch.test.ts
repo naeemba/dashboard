@@ -44,4 +44,10 @@ describe('settingsAtLaunch', () => {
     const schema = path.join(path.dirname(file), SETTINGS_SCHEMA_FILE);
     expect(JSON.parse(readFileSync(schema, 'utf8'))).toMatchObject({ type: 'object' });
   });
+
+  it('goes on when the schema cannot be written', () => {
+    const file = settingsFile('{ "weatherPlace": "Oslo" }');
+    mkdirSync(path.join(path.dirname(file), SETTINGS_SCHEMA_FILE));
+    expect(settingsAtLaunch(file, false, stop).weatherPlace).toBe('Oslo');
+  });
 });
