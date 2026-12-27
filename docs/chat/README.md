@@ -722,5 +722,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
 - Given the v3 look and a worker 150px tall with a turn and tasks running, when it is drawn, then
   the foot is whole and the task and queue strips are not drawn. The task key says the pane is too
   short and picks nothing.
+- Given the v3 look and a row of the task strip picked with the keyboard in it, when the pane gets
+  too short for the strip, then the box has the keyboard, and the stop key says no task is picked.
 - Given the v3 look is off, when a Claude screen is drawn, then there is no send button and the foot
   is a row of its own under the box.
