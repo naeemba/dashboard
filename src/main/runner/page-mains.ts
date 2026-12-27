@@ -19,7 +19,7 @@ export type PageMainsPorts = {
   // Who runs its main in the runner, null for the Claude screen, refused for nobody. The same one agent-panes.ts writes down as a
   // conversation begins, or a main would lose its conversation at each open.
   mainAgent(slot: number, folder: string): AgentPick | Refused | null;
-  panes: Pick<AgentPanes, 'has' | 'openMain' | 'stopKeptMain' | 'leaveMain' | 'isMainUnused' | 'startAgain' | 'goOnFrom'>;
+  panes: Pick<AgentPanes, 'has' | 'openMain' | 'stopKeptMain' | 'leaveMain' | 'isMainUnused' | 'isMainBegun' | 'startAgain' | 'goOnFrom'>;
   chats: Pick<ReturnType<typeof registerChatSessions>, 'open' | 'stop' | 'forget' | 'actionPorts'>;
   // Gives it what waits for it.
   deliver(to: Address): void;
@@ -91,9 +91,9 @@ export function pageMains(ports: PageMainsPorts) {
       const before = panes.goOnFrom(id);
       if (isRefused(before)) return before;
       // With nothing said here, the conversation its Claude screen had is still the page's last.
-      const isUnused = panes.isMainUnused(slot);
+      const isBegun = panes.isMainBegun(slot);
       panes.leaveMain(slot, true);
-      if (!isUnused) chats.forget(slot);
+      if (isBegun) chats.forget(slot);
       open(slot);
       return null;
     },

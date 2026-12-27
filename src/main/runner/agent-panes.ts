@@ -605,6 +605,11 @@ export function agentPanes(ports: AgentPanePorts) {
       const kept = live.get(terminalId(slot, MAIN_INDEX));
       return kept !== undefined && isUnused(kept);
     },
+    // Whether something was said to it, also where the person picked its agent.
+    isMainBegun(slot: number): boolean {
+      const kept = live.get(terminalId(slot, MAIN_INDEX));
+      return kept !== undefined && store.isBegun(kept.session);
+    },
     // The folder is gone, and its agents go with it: a review makes the worktree again, and one left behind
     // would work beside it.
     closeIn(folder: string): void {

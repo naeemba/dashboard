@@ -10,6 +10,7 @@ function wired(agent: string | Refused | null) {
   const told: string[] = [];
   const live = new Set<string>();
   const begun = new Set<number>();
+  const picked = new Set<number>();
   const asked: string[] = [];
   const mains = pageMains({
     project: (slot) => projects.get(slot), openSlots: () => [MANAGER_SLOT, 1, 2],
@@ -19,7 +20,8 @@ function wired(agent: string | Refused | null) {
       openMain: (slot, folder, ruled, isNew = false) => { live.add(`${slot}:0`); told.push(`open ${slot} ${folder} on ${'refused' in ruled ? `nobody: ${ruled.refused}` : ruled.agent}${isNew ? ' anew' : ''}`); },
       stopKeptMain: (folder) => { told.push(`stop kept ${folder}`); },
       leaveMain: (slot, isOver = false) => { live.delete(`${slot}:0`); told.push(`leave ${slot}${isOver ? ' for good' : ''}`); },
-      isMainUnused: (slot) => !begun.has(slot),
+      isMainUnused: (slot) => !begun.has(slot) && !picked.has(slot),
+      isMainBegun: (slot) => begun.has(slot),
       startAgain: (id) => { told.push(`again ${id}`); return null; },
       goOnFrom: () => (begun.has(9) ? { refused: 'at work' } : { projectPath: '', directory: '', from: '' }),
     },
@@ -31,7 +33,7 @@ function wired(agent: string | Refused | null) {
     },
     deliver: ({ project, place }) => { told.push(`deliver ${project} ${place}`); },
   });
-  return { mains, told, asked, begun, rules, projects };
+  return { mains, told, asked, begun, picked, rules, projects };
 }
 
 it('opens the Claude screen where the rules name no agent for the runner', async () => {
@@ -107,6 +109,16 @@ it('starts a new conversation on whom the rules name by now', () => {
   begun.add(1);
   expect(mains.startAgain('1:0')).toBeNull();
   expect(told).toEqual(['leave 1 for good', 'claude forgets 1', 'stop kept /work/api', 'claude 1']);
+});
+
+it('keeps the Claude conversation when an agent was picked in the pane and nothing was said to it', () => {
+  const { mains, told, rules, picked } = wired({ refused: 'level must be one of' });
+  mains.open(1);
+  picked.add(1);
+  rules.agent = null;
+  told.length = 0;
+  expect(mains.startAgain('1:0')).toBeNull();
+  expect(told).toEqual(['leave 1 for good', 'stop kept /work/api', 'claude 1']);
 });
 
 it('starts a Claude screen\'s new conversation on whom the rules name by now, and no earlier one', async () => {

@@ -158,7 +158,7 @@ it('starts no agent nobody chose once the corrected rules leave main to its Clau
 
 it('starts the agent the person picked in place of a main that a mistake holds', async () => {
   const mistake = { refused: 'there is no agent nobody' };
-  const { panes, rules, told } = wired();
+  const { panes, rules, told, lines } = wired();
   rules.main = mistake;
   panes.openMain(2, API, mistake);
   await settled();
@@ -166,6 +166,10 @@ it('starts the agent the person picked in place of a main that a mistake holds',
   await settled();
   expect(told.at(-1)).toMatch(/^open /);
   expect(await panes.read('2:0')).toMatchObject({ refused: null });
+  expect(panes.isMainUnused(2)).toBe(false);
+  expect(panes.isMainBegun(2)).toBe(false);
+  lines.push(message);
+  expect(panes.isMainBegun(2)).toBe(true);
 });
 
 it('has the conversation back that a mistake in the rules found there, with the mistake over its box', async () => {
