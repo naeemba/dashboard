@@ -30,6 +30,8 @@ export type PromptBox = {
   element: HTMLTextAreaElement;
   menu: HTMLElement;
   menuOpen(): boolean;
+  // What the Enter key does, for the send button too: takes the open list's picked row, else sends.
+  enter(): void;
   closeMenu(): void;
   // The commands as the session now lists them.
   setCommands(rows: CommandRow[]): void;
@@ -111,6 +113,12 @@ export function createPromptBox(options: PromptBoxOptions): PromptBox {
   }
   menu.onClick((row) => complete(row, true));
 
+  function enter(): void {
+    if (!menu.open()) return options.send();
+    const row = menu.picked();
+    if (row) complete(row, true);
+  }
+
   function walkHistory(direction: -1 | 1): boolean {
     if (prompt.selectionStart !== prompt.selectionEnd || !caretOnEdgeRow(prompt, direction)) return false;
     const walked = [...options.sent(), ...stashed];
@@ -149,15 +157,15 @@ export function createPromptBox(options: PromptBoxOptions): PromptBox {
     if (menuOpen && arrow !== 0) {
       event.preventDefault();
       menu.move(arrow);
-    } else if (menuOpen && (event.key === 'Tab' || event.key === 'Enter')) {
-      event.preventDefault();
-      const row = menu.picked();
-      if (row) complete(row, event.key === 'Enter');
-    } else if (arrow !== 0) {
-      if ((arrow === -1 && options.withdraw()) || walkHistory(arrow)) event.preventDefault();
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      options.send();
+      enter();
+    } else if (menuOpen && event.key === 'Tab') {
+      event.preventDefault();
+      const row = menu.picked();
+      if (row) complete(row, false);
+    } else if (arrow !== 0) {
+      if ((arrow === -1 && options.withdraw()) || walkHistory(arrow)) event.preventDefault();
     } else if (event.key === 'Backspace' && prompt.value === '' && !event.repeat) {
       options.dropAttachment();
     }
@@ -167,6 +175,7 @@ export function createPromptBox(options: PromptBoxOptions): PromptBox {
     element: prompt,
     menu: menu.element,
     menuOpen: menu.open,
+    enter,
     closeMenu,
     setCommands(rows) { commands = rows; },
     empty(sent) {

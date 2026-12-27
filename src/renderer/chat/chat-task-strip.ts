@@ -17,7 +17,8 @@ export type TaskStrip = {
   element: HTMLElement;
   render(tasks: ChatTasks, finished: readonly FinishedTask[]): void;
   step(): void;
-  // The picked task, as pickedTask in chat-tasks.ts decides it: an ended row's task is 'ended'.
+  // The picked task, as pickedTask in chat-tasks.ts decides it: an ended row's task is 'ended'. Null
+  // in a pane too short to draw the strip.
   picked(): ChatTask | 'ended' | null;
   // The running tasks last drawn.
   tasks(): ChatTasks;
@@ -32,6 +33,7 @@ type StripActions = {
   stop(task: ChatTask | 'ended' | null): void;
   // What the stop key is bound to, for the stop mark's tooltip.
   stopKey(): string | null;
+  onNotice(message: string): void;
 };
 
 export function createTaskStrip(actions: StripActions, back: () => void): TaskStrip {
@@ -53,7 +55,12 @@ export function createTaskStrip(actions: StripActions, back: () => void): TaskSt
   let built = '';
   let ticking = 0;
 
+  // Outlives the focus the browser drops, with or without a focusout, off an element it stops drawing.
+  let hadKeyboard = false;
+
   const holdsKeyboard = () => element.contains(document.activeElement);
+  // A short pane does not draw the strip (chat-v3.css), and a row nobody sees is not one to act on.
+  const isSquashed = () => !element.hidden && !element.checkVisibility();
 
   function taskOf(id: string | null): ChatTask | undefined {
     return running.find((task) => task.id === id) ?? finished.find((task) => task.id === id);
@@ -86,8 +93,10 @@ export function createTaskStrip(actions: StripActions, back: () => void): TaskSt
   function draw(): void {
     panel = taskPanel(running, finished, Date.now(), unfolded);
     selected = keptRow(panel.ids, selected);
+    // Asked first: the browser lets go of the focus as the strip is hidden.
+    const held = holdsKeyboard();
     element.hidden = panel.rows.length === 0;
-    if (element.hidden && holdsKeyboard()) back();
+    if (element.hidden && held) back();
     tick(!element.hidden);
     head.textContent = panel.header;
     const shape = JSON.stringify([panel.hidden, panel.rows.map((each) => ({ ...each, elapsed: '' }))]);
@@ -153,10 +162,23 @@ export function createTaskStrip(actions: StripActions, back: () => void): TaskSt
 
   // The rest folds away again once the keyboard leaves the panel.
   element.addEventListener('focusout', (event) => {
+    if (element.checkVisibility()) hadKeyboard = false;
     if (!unfolded || element.contains(event.relatedTarget as Node | null)) return;
     unfolded = false;
     draw();
   });
+
+  element.addEventListener('focusin', () => { hadKeyboard = true; });
+
+  // A pane that got too short for the strip gives the keyboard back; a screen that is itself out of sight
+  // does not take it. The browser may not have dropped the focus yet when this runs.
+  new ResizeObserver(() => {
+    if (element.checkVisibility()) return;
+    const lost = holdsKeyboard() || (hadKeyboard && document.activeElement === document.body);
+    hadKeyboard = false;
+    unfolded = false;
+    if (lost && element.parentElement?.checkVisibility()) back();
+  }).observe(element);
 
   return {
     element,
@@ -168,11 +190,12 @@ export function createTaskStrip(actions: StripActions, back: () => void): TaskSt
       draw();
     },
     step() {
+      if (isSquashed()) return actions.onNotice('This pane is too short to show its tasks. Make it taller to pick one.');
       pick(nextRow(panel.ids, selected));
       if (selected === null) back();
       else element.focus();
     },
-    picked: () => pickedTask(running, selected),
+    picked: () => isSquashed() ? null : pickedTask(running, selected),
     tasks: () => running,
     holdsKeyboard,
   };

@@ -1,0 +1,436 @@
+/* A session's screen in the v3 look, Claude's and an agent's: the conversation, the message box with the
+   foot inside it, the task strip, the question and the command list. The markup is the old look's, and
+   its rules (chat.css, chat-foot.css, chat-tasks.css, chat-ask.css) take the look's colours through
+   today's names, set here; the rest says what differs. The dialogs it opens are chat-dialogs-v3.css. */
+
+html.v3 :is(
+  .chat, .chat-agent-dialog, .diff-viewer-dialog, .queues-log-viewer-dialog, .chat-btw-dialog,
+  .chat-context-dialog, .chat-usage-dialog, .chat-workers-dialog
+) {
+  --text-strong: var(--base-strong);
+  --text: var(--base-text);
+  --muted: var(--base-muted);
+  --line: var(--base-line);
+  --hover: var(--base-hover);
+  --tint: var(--base-selected);
+  --surface-raised: var(--base-raised);
+  --surface-sunken: var(--base-raised);
+  --radius: var(--radius-card);
+}
+
+html.v3 :is(.chat-code, .chat-diff, .chat-input, .chat-output) {
+  box-shadow: inset 0 0 0 1px var(--base-line);
+}
+
+/* A row the arrows walk; its fill under them is the old rules' own, by its name above. */
+html.v3 :is(.chat-task, .chat-ask-row, .chat-menu-row, .chat-workflow-phase) {
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 32px;
+  border-radius: var(--radius-row);
+
+  &:not(.selected):hover {
+    background: var(--base-hover);
+  }
+}
+
+html:not(.v3) .chat-send {
+  display: none;
+}
+
+/* The conversation. No margin on every entry here: the summary view's work box sets its own. */
+html.v3 .chat-entry {
+  border-left-color: transparent;
+  color: var(--base-text);
+  font: var(--weight-normal) var(--type-reading)/var(--type-reading-line) var(--ui-font);
+
+  /* Where the arrows are, as every row in this look says it. */
+  &.selected {
+    border-radius: var(--radius-row);
+    background: var(--base-selected);
+    outline: 1.5px solid var(--blue);
+    outline-offset: -1.5px;
+  }
+
+  &[data-stamp]::before {
+    font-size: var(--type-small);
+    line-height: var(--type-small-line);
+  }
+
+  &.chat-text :is(b, strong, h1, h2, h3, h4, h5, h6),
+  .chat-text :is(b, strong, h1, h2, h3, h4, h5, h6) {
+    color: var(--base-strong);
+    font-weight: var(--weight-heavy);
+  }
+
+  :not(pre) > code {
+    padding: 1px var(--space-4);
+    border-radius: var(--radius-key);
+    background: var(--base-hover);
+  }
+
+  /* The message starts right under its time. */
+  &.chat-text > :first-child {
+    margin-top: 2px;
+  }
+
+  &.chat-text > :last-child {
+    margin-bottom: 0;
+  }
+
+  table {
+    margin-block: var(--space-12);
+  }
+
+  :is(th, td) {
+    font-size: var(--type-row);
+  }
+
+  .chat-paste {
+    overflow: hidden;
+    border-radius: var(--radius-card);
+  }
+
+  .chat-pdf {
+    border-color: var(--base-ring);
+    border-radius: var(--radius-card);
+  }
+
+  .chat-plan {
+    padding-left: var(--space-12);
+    border-left: 1px solid var(--base-ring);
+  }
+}
+
+/* What you sent is a bubble at the right, as wide as its words. */
+html.v3 .chat-entry.chat-user {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 82%;
+  margin-left: auto;
+  padding: var(--space-8) var(--space-12);
+  border-left: none;
+  border-radius: var(--radius-panel);
+  /* A tint, as the raised ground is the page's own under a light theme. */
+  background: var(--base-hover);
+  color: var(--base-strong);
+
+  &.selected {
+    background: var(--base-selected);
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+/* The work between messages, one muted line each: a tool call, a folded event, a worked row, a notice. */
+html.v3 .chat-entry:is(.chat-tool, .chat-event, .chat-notice, .chat-live-line),
+html.v3 .chat-step-tool {
+  color: var(--base-muted);
+  font: var(--weight-normal) var(--type-row)/var(--type-row-line) var(--ui-font);
+}
+
+html.v3 .chat-entry:is(.chat-tool, .chat-event) > summary {
+  font: inherit;
+
+  &:hover {
+    color: var(--base-text);
+  }
+
+  /* The arrow that says the line opens: `expand` in icons.ts, here as the markup is the old look's. */
+  &::after {
+    content: '';
+    flex: none;
+    width: 14px;
+    height: var(--type-row-line);
+    background: currentcolor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") no-repeat center / 14px;
+  }
+}
+
+html.v3 .chat-entry:is(.chat-tool, .chat-event)[open] > summary::after {
+  rotate: 90deg;
+}
+
+/* A block, not a flex row, so its bare text ends in an ellipsis; the arrow stands in the padding. */
+html.v3 .chat-entry.chat-event > summary {
+  position: relative;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  padding-right: 22px;
+  list-style: none;
+
+  &::after {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+}
+
+html.v3 .chat-entry:is(.chat-worked, .chat-work-end) > summary::first-letter {
+  text-transform: uppercase;
+}
+
+html.v3 .chat-entry.chat-work-end[open] > summary::after {
+  rotate: -90deg;
+}
+
+/* A link in the words is the accent; one in a tool call's line is the line's own colour until pointed at.
+   The sheets are named as they hang off the body, outside .chat. */
+html.v3 :is(.chat, .chat-agent-dialog, .chat-btw-answer) a:not(:hover) {
+  text-decoration: none;
+}
+
+html.v3 .chat-entry :is(.chat-tool-summary, .chat-step-tool) a {
+  color: inherit;
+
+  &:hover {
+    color: var(--brightBlue);
+  }
+}
+
+/* Done is the common case and says nothing; running and failed keep their colour. */
+html.v3 .chat-tool-state:not(.running, .failed) {
+  color: var(--base-muted);
+}
+
+html.v3 .chat-entry.chat-job {
+  padding: var(--space-6) var(--space-12);
+  border-left-color: var(--base-line);
+  border-radius: var(--radius-card);
+}
+
+/* An unfolded turn's work hangs off a line under its worked row, with no ground of its own. */
+html.v3 :where(.chat-summary) :is(.chat-work, .chat-work-end) {
+  background: none;
+}
+
+html.v3 :is(.chat-queued, .chat-working) {
+  padding: var(--space-4) var(--space-12);
+  font: var(--weight-normal) var(--type-row)/var(--type-row-line) var(--ui-font);
+}
+
+/* The message box: the text and the foot under it are its two halves, on one ground with one line round
+   both. The markup keeps them two elements, as a short pane drops one or the other (chat.css). */
+html.v3 .chat {
+  .chat-prompt,
+  .chat-foot {
+    border: 1px solid var(--base-ring);
+    background: var(--base-raised);
+  }
+
+  .chat-prompt {
+    margin: var(--space-8) 0 0;
+    padding: var(--space-12) 14px var(--space-4);
+    border-bottom: none;
+    border-radius: var(--radius-composer) var(--radius-composer) 0 0;
+    color: var(--base-strong);
+    font: var(--weight-normal) var(--type-reading)/var(--type-reading-line) var(--ui-font);
+  }
+
+  .chat-prompt::placeholder {
+    color: var(--base-muted);
+  }
+
+  .chat-foot {
+    align-items: center;
+    padding: var(--space-4) 7px 7px 14px;
+    border-top: none;
+    border-radius: 0 0 var(--radius-composer) var(--radius-composer);
+    font: var(--weight-normal) var(--type-small)/var(--type-small-line) var(--ui-font);
+  }
+
+  .chat-prompt:focus,
+  .chat-prompt:focus + .chat-foot {
+    border-color: color-mix(in srgb, var(--blue) 60%, transparent);
+  }
+
+  &.dropping :is(.chat-prompt, .chat-foot) {
+    border-color: var(--blue);
+    background: var(--base-raised-hover);
+  }
+
+  .chat-foot-side:first-child {
+    flex-grow: 1;
+  }
+}
+
+/* A short pane that drops one half (chat.css) closes the other's edge. */
+@container (max-height: 240px) {
+  html.v3 .chat > .chat-log { padding: 0; }
+  html.v3 .chat > .chat-ask { margin: 0; }
+
+  html.v3 .chat > .chat-ask:not([hidden]) ~ .chat-foot {
+    padding-top: 7px;
+    border-top: 1px solid var(--base-ring);
+    border-radius: var(--radius-composer);
+
+    .chat-send { display: none; }
+  }
+}
+
+/* The working line, one line of it at its least: the reason an agent did not start has several, and in a
+   short pane they scroll rather than push the foot out. */
+html.v3 .chat > .chat-working {
+  box-sizing: border-box;
+  align-items: safe center;
+  min-height: 26px;
+  overflow-y: auto;
+}
+
+/* The task key picks a row, so the strip is drawn with room for one or not at all. */
+html.v3 .chat > .chat-tasks {
+  /* Its header and one row. */
+  min-height: 67px;
+}
+
+@container (max-height: 250px) {
+  html.v3 .chat > .chat-tasks { display: none; }
+}
+
+/* The same with a question, the command list, an image or a comment on a diff under it. */
+@container (max-height: 360px) {
+  html.v3 .chat > .chat-tasks:has(~ :is(.chat-ask:not([hidden]), .chat-menu:not([hidden]), .chat-attached:not(:empty), .comment-chips:not([hidden]))) { display: none; }
+}
+
+/* Under this what is left of the queue is a line of border and padding. */
+@container (max-height: 165px) {
+  html.v3 .chat > .chat-queued { display: none; }
+}
+
+/* Where chat.css's 118px stands in this look: its box (73), its foot (40) and the working line (26) need
+   139. */
+@container (max-height: 138px) {
+  html.v3 .chat > .chat-foot { display: none; }
+
+  html.v3 .chat .chat-prompt {
+    margin: 0;
+    border-bottom: 1px solid var(--base-ring);
+    border-radius: var(--radius-composer);
+  }
+}
+
+/* What the foot says, in words: the setting names start with a capital, and the context is its figure and
+   its name with no bar. Its colour comes once it is filling up. */
+html.v3 .chat-foot {
+  .chat-foot-side > *::first-letter {
+    text-transform: uppercase;
+  }
+
+  .chat-foot-model {
+    color: var(--base-strong);
+    font-weight: var(--weight-medium);
+  }
+
+  .chat-foot-model::before,
+  .chat-meter-bar {
+    display: none;
+  }
+
+  :is(.chat-foot-model, .chat-foot-mode, .chat-foot-effort, .chat-foot-workers, .chat-foot-context):hover {
+    color: var(--base-strong);
+    text-decoration: none;
+  }
+
+  .chat-foot-workers {
+    text-decoration: none;
+  }
+
+  .chat-meter {
+    gap: var(--space-4);
+  }
+
+  .chat-meter-label {
+    order: 1;
+    color: inherit;
+  }
+
+  [data-tone='green'] .chat-meter-value {
+    color: inherit;
+  }
+}
+
+/* The task strip */
+html.v3 .chat-tasks {
+  /* Lets a short pane squeeze the strip before the foot is cut; its rows scroll. */
+  overflow: hidden;
+  margin: var(--space-8) 0 0;
+  font: var(--weight-normal) var(--type-row)/var(--type-row-line) var(--ui-font);
+
+  &:focus-within {
+    border-color: var(--blue);
+  }
+
+  .chat-tasks-head {
+    padding: var(--space-8) var(--space-12) var(--space-4);
+    border-bottom: none;
+    font-size: var(--type-small);
+  }
+
+  .chat-tasks-rows {
+    padding: 0 var(--space-4) var(--space-4);
+  }
+
+  .chat-task-name {
+    color: var(--base-strong);
+  }
+}
+
+/* The question: its words, then its rows, on the pane's own ground. */
+html.v3 .chat-ask {
+  margin: var(--space-8) 0 0;
+  padding: var(--space-12) 0 0;
+  border: none;
+  border-top: 1px solid var(--base-line);
+  border-radius: 0;
+  background: none;
+  font: var(--weight-normal) var(--type-row)/var(--type-row-line) var(--ui-font);
+
+  .chat-ask-title {
+    padding: 0 var(--space-12);
+    font: var(--weight-normal) var(--type-reading)/var(--type-reading-line) var(--ui-font);
+  }
+
+  > p {
+    margin: 0;
+    padding: 0 var(--space-12) var(--space-8);
+  }
+
+  .chat-ask-row {
+    padding: var(--space-6) var(--space-12);
+  }
+
+  .chat-ask-row b {
+    color: var(--base-strong);
+    font-weight: var(--weight-normal);
+  }
+
+  /* Enter answers only while the question has the keyboard, so it says when it has. */
+  &:focus-within .chat-ask-row.selected {
+    outline: 1.5px solid var(--blue);
+    outline-offset: -1.5px;
+  }
+}
+
+/* The commands and the files over the box, drawn as a base menu. The line round it is a border: the screen
+   clips a shadow at its sides. */
+html.v3 .chat-menu {
+  margin: var(--space-8) 0 0;
+  padding: var(--space-4);
+  border-color: var(--base-ring);
+  border-radius: var(--radius-popup);
+  background: var(--base-overlay);
+  font: var(--weight-normal) var(--type-row)/var(--type-row-line) var(--ui-font);
+
+  .chat-menu-row {
+    flex: none;
+    padding: 0 var(--space-8);
+  }
+
+  .chat-menu-row b {
+    color: var(--base-strong);
+    font-weight: var(--weight-medium);
+  }
+}

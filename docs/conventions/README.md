@@ -62,13 +62,13 @@ Where the theme's foreground cannot reach it on a fill, as Solarized Dark's cann
 step past the foreground and the fill stays. A moved screen's own CSS sits under
 `html.v3`, the class the setting puts on the page. In `src/renderer/app/dialogs-v3.css` every search
 list takes the look's surface by itself, whatever opened it, and any other dialog by its name;
-inside any but the card window and the settings screen, today's colour names mean the look's
-colours, so its rules in `dialogs.css` need no copy. Those two have rules of their own, in
-`src/renderer/board/card-window-v3.css` and `src/renderer/settings/settings-v3.css`.
-Moved so far: the card window, the settings screen, the filter, the search lists, the question and
-the box to type in, the help, What's new, updates and the worktree list. Outside a dialog, the
-which-key panel, and the two notices in the title row and the status bar, whose colour is a dot
-beside plain words.
+inside any of them but the card window, the settings screen and the sheets to read, today's colour
+names mean the look's colours, so its rules in `dialogs.css` need no copy. The card window and the
+settings screen have rules of their own, in `src/renderer/board/card-window-v3.css` and
+`src/renderer/settings/settings-v3.css`. Moved so far: the card window, the settings screen, the
+filter, the search lists, the question and the box to type in, the help, What's new, updates, the
+worktree list, and the Claude screen with its sheets. Outside a dialog, the which-key panel, and the
+two notices in the title row and the status bar, whose colour is a dot beside plain words.
 
 To see every part live, turn on the v3 look on the settings screen and press Enter on the row under
 it (`parts-demo.ts`). It is drawn in the theme that is on.

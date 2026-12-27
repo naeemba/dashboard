@@ -5,7 +5,8 @@
 
 html.v3 :is(
   .overlay-dialog:has(:where(.search-list)), .card-window, .filter-dialog, .prompt-dialog, .confirm-dialog, .help-dialog,
-  .settings-dialog, .whats-new-dialog, .updates-dialog, .worktrees-dialog
+  .settings-dialog, .whats-new-dialog, .updates-dialog, .worktrees-dialog, .chat-btw-dialog,
+  .chat-agent-dialog, .diff-viewer-dialog, .queues-log-viewer-dialog
 ) {
   border: none;
   border-radius: var(--radius-panel);
@@ -31,8 +32,9 @@ html.v3 :is(
   }
 
   /* The small ones, raised over the page: what is in them is shared, a list, a box or a question. Their
-     rules in dialogs.css take the look's colours through today's names, set here. */
-  &:where(:not(.card-window, .settings-dialog)) {
+     rules in dialogs.css take the look's colours through today's names, set here. The
+     sheets to read keep a page's ground (chat-dialogs-v3.css). */
+  &:where(:not(.card-window, .settings-dialog, .chat-agent-dialog, .diff-viewer-dialog, .queues-log-viewer-dialog)) {
     --text-strong: var(--base-strong);
     --text: var(--base-text);
     --muted: var(--base-muted);
