@@ -9,8 +9,8 @@ import { action } from '../action';
 // settings-store.ts) still rewrites the file's own lines outside it.
 
 export type SettingsWritePorts = {
-  // The file, written privately and without this build's defaults (settings-store.ts). A refusal is a
-  // link chain it will not write through (linkWriteTarget).
+  // The file, written privately and without this build's defaults (settings-store.ts). A refusal is
+  // writeSettings's: a link chain it will not write through, or a file that does not read.
   writeFile(settings: Settings): Refused | undefined;
   pickShell(settings: Settings): string;
   // Main's live copy, which every reader asks.

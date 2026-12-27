@@ -6,9 +6,9 @@ import { SETTINGS_SCHEMA, SETTINGS_SCHEMA_FILE } from './settings-schema';
 import { storedSettings } from './settings-store';
 
 // settings.json as a launch finds it. One that is there and does not read stops the launch
-// (settings-decision-5): read as empty, the launch's own save of the host token replaced the whole of it,
-// and the rule that holds main to the sandbox went with it. No file is a new user. Answers what it read, so
-// the launch never reads again a file that an editor may be halfway through saving by then.
+// (settings-decision-5): read as empty, the launch's save of the host token would write over it. No
+// file is a new user. Answers what it read, so the launch never reads again a file that an editor may be
+// halfway through saving by then.
 export function settingsAtLaunch(file: string, isMac: boolean, stop: (title: string, detail: string) => never): Settings {
   // Before the check, so whoever corrects the file has the schema of the app that refused it.
   try {

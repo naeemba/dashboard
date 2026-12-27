@@ -166,7 +166,7 @@ export function startCore(ports: CorePorts) {
   const appWarning = (message: string) => logStore.log({ level: 'warn', kind: 'app', message });
   // Something the person has to know: in the log, and on the bar once there is one.
   const tellPerson = (message: string) => { appWarning(message); hold(message); };
-  // Before the records, the first file a launch writes (new-user.ts).
+  // Before the records, one of the files it looks for (new-user.ts).
   const isNew = isNewUser({ userData, home, platform: process.platform, environment: process.env });
   // Stops the launch when it cannot open them (records-decision-3), and reads 2.x's files in before
   // anything below reads the state they held.

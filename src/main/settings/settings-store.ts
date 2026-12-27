@@ -44,7 +44,7 @@ function serialize(value: unknown): string {
 
 // The one way settings.json is written, by the app and the `budget` command alike. Whole or not at
 // all: each reads the file while the other writes it, and a save cut off by a crash or a full disk would
-// otherwise leave a file the next launch reads as the defaults, host token and all. Readable by this
+// otherwise leave a file that stops the next launch. Readable by this
 // account only: the file holds the host's token and the one this screen joins with, and either is
 // enough to type into a shell; the mode is set before the rename, so it also tightens a file an older
 // build left readable by every account on the machine. Through the link chain, as linkWriteTarget

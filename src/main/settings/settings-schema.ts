@@ -101,7 +101,7 @@ const settings: Record<keyof Settings, Schema> = {
       ...ACTIONS.map(({ name: action, description }) => [action, { description }]),
       ...Object.entries(RENAMED_ACTIONS).map(([now, before]) => [before, { description: `The old name of ${now}.` }]),
     ])),
-    // Said once for all of them: beside each, it was half of the file.
+    // Said once for all of them, as beside each it would double the file.
     allOf: [{ type: 'object', additionalProperties: { type: ['string', 'null'], pattern: KEY } }],
   },
   weatherPlace: name('The place the manager\'s weather is for.'),
