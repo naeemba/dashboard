@@ -280,9 +280,19 @@ html.v3 .chat > .chat-working {
   overflow-y: auto;
 }
 
-/* Under this a turn and a queued message leave the task strip no room for a row the task key picked. */
-@container (max-height: 210px) {
+/* The task key picks a row, so the strip is drawn with room for one or not at all. */
+html.v3 .chat > .chat-tasks {
+  /* Its header and one row. */
+  min-height: 67px;
+}
+
+@container (max-height: 250px) {
   html.v3 .chat > .chat-tasks { display: none; }
+}
+
+/* The same with a question, the command list or an image open under it. */
+@container (max-height: 360px) {
+  html.v3 .chat > .chat-tasks:has(~ :is(.chat-ask:not([hidden]), .chat-menu:not([hidden]), .chat-attached:not(:empty))) { display: none; }
 }
 
 /* Under this what is left of the queue is a line of border and padding. */
