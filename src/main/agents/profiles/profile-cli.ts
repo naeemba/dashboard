@@ -1,6 +1,5 @@
 import type { Refused } from '../../../shared/app/bridge';
 import { isRecord } from '../../../shared/app/is-record';
-import { failureText } from '../../../shared/errors/failure';
 import { wholePath } from '../../app/whole-path';
 import { readFlagMap } from '../../command/flags';
 import { listedFolder, projectsListed } from '../../projects/projects-file';
@@ -57,8 +56,8 @@ export function personChoices({ text, filePath }: { text: string | null; filePat
   let stored: unknown;
   try {
     stored = JSON.parse(text ?? '{}');
-  } catch (error: unknown) {
-    return unread(jsonMistake(text ?? '') ?? failureText(error));
+  } catch {
+    return unread(jsonMistake(text ?? '') ?? 'it is not JSON');
   }
   if (!isRecord(stored)) return unread('it does not hold an object');
   const person = readChoices('settings.json', { profiles: stored.profiles, rules: stored.rules });

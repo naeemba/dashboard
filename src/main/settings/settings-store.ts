@@ -140,8 +140,8 @@ export function storedSettings(file: string): Record<string, unknown> | null {
   let stored: unknown;
   try {
     stored = JSON.parse(text);
-  } catch (error: unknown) {
-    throw new ExpectedFailure(`${file} does not read, ${jsonMistake(text) ?? failureText(error)}; fix it, then try again`);
+  } catch {
+    throw new ExpectedFailure(`${file} does not read, ${jsonMistake(text)}; fix it, then try again`);
   }
   if (!isRecord(stored)) throw new ExpectedFailure(`${file} does not hold an object; fix it, then try again`);
   return stored;

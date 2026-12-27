@@ -1,6 +1,7 @@
 // The first mistake in a text JSON.parse refuses, with the line to correct, or null for one it reads.
 // Not JSON.parse's own message: for `14,` before a closing } it names the line of the }, and for a list
-// that ends in a comma it names no place at all.
+// that ends in a comma it names no place at all. It also quotes the text, and this never does, but for the
+// name a value belongs to: settings.json holds the host's token, and the mistake goes to the log.
 export function jsonMistake(text: string): string | null {
   if (text.trim() === '') return 'line 1: the file is empty; {} is one with no settings';
   try {
@@ -21,8 +22,6 @@ class Mistake extends Error {
 const NUMBER_OR_WORD = /^(-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?|true|false|null)$/;
 // Everything up to the next space or mark, for a word or a number nobody can read.
 const WORD = /[^\s,:{}[\]"]+/y;
-// The end of an entry: its text whole, its closing mark, or its word or number.
-const LAST = /("(?:[^"\\]|\\.)*"|[}\]]|[^\s:"{}[\]]+)$/;
 const NOT_SPACE = /[^ \t\r\n]|$/g;
 
 class Reader {
@@ -34,7 +33,7 @@ class Reader {
 
   whole(): void {
     this.value('at the start');
-    if (this.next() !== '') this.fail(`more after the end: ${this.shown()}`);
+    if (this.next() !== '') this.fail('more after the end');
   }
 
   private fail(what: string, at = this.at): never {
@@ -60,28 +59,30 @@ class Reader {
   private value(where: string): void {
     const mark = this.next();
     if (mark === '{') this.group('}', () => this.entry());
-    else if (mark === '[') this.group(']', () => this.value('in the list'));
+    else if (mark === '[') this.group(']', () => { this.value('in the list'); return 'a value in the list'; });
     else if (mark === '"') this.string();
     else if (/^[,:}\]]?$/.test(mark)) this.fail(`no value ${where}`, this.end);
     else {
       const word = this.shown();
-      if (!NUMBER_OR_WORD.test(word)) this.fail(/^[-+.\d]/.test(word) ? `${word} is not a number JSON takes` : `${word} is not in double quotes`);
+      if (!NUMBER_OR_WORD.test(word)) this.fail(/^[-+.\d]/.test(word) ? 'a number JSON does not take' : 'a text with no double quotes');
       this.at += word.length;
     }
     this.end = this.at;
   }
 
-  private entry(): void {
+  // What the value is called in a mistake after it.
+  private entry(): string {
     const mark = this.next();
-    if (mark !== '"') this.fail(mark === ':' ? 'no name before the colon' : `${this.shown()} is not in double quotes`);
+    if (mark !== '"') this.fail(mark === ':' ? 'no name before the colon' : 'a name with no double quotes');
     const name = this.string();
     this.end = this.at;
-    if (this.next() !== ':') this.fail(`no colon after ${name}`, this.end);
+    if (this.next() !== ':') this.fail('a name with no colon after it', this.end);
     this.at += 1;
     this.value(`after ${name}`);
+    return `the value of ${name}`;
   }
 
-  private group(close: '}' | ']', item: () => void): void {
+  private group(close: '}' | ']', item: () => string): void {
     const open = this.at;
     const opened = `the ${this.text[open]} of line ${lineAt(this.text, open)}`;
     const closes = (mark: string): boolean => {
@@ -97,13 +98,10 @@ class Reader {
         break;
       }
       if (mark === ',') this.fail('one comma too many');
-      const start = this.at;
-      item();
+      const what = item();
       const after = this.next();
       if (closes(after)) break;
-      if (after !== ',') {
-        this.fail(`no comma after ${LAST.exec(this.text.slice(start, this.end))?.[0]}`, this.end);
-      }
+      if (after !== ',') this.fail(`no comma after ${what}`, this.end);
       comma = this.at;
       this.at += 1;
     }

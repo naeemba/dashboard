@@ -1,6 +1,5 @@
 import { isRecord } from '../../shared/app/is-record';
 import { proxyLine, readProxy } from '../../shared/browser/proxy';
-import { failureText } from '../../shared/errors/failure';
 import { isRefused } from '../actions/action';
 import { jsonMistake } from '../settings/json-mistake';
 
@@ -34,8 +33,8 @@ export function shownProxy(text: string | null, file: string): string {
   let stored: unknown;
   try {
     stored = JSON.parse(text ?? '{}');
-  } catch (error: unknown) {
-    return `${file} does not read, ${jsonMistake(text ?? '') ?? failureText(error)}: a running app keeps the proxy it had, and no launch starts until it is fixed`;
+  } catch {
+    return `${file} does not read, ${jsonMistake(text ?? '')}: a running app keeps the proxy it had, and no launch starts until it is fixed`;
   }
   const block = isRecord(stored) && isRecord(stored.browser) ? stored.browser.proxy : undefined;
   if (block === undefined || block === null) return `${proxyLine(null)}: no browser.proxy in ${file}`;

@@ -50,6 +50,9 @@ save writes over such a file while the app runs either.**
   with every pane cleared, so a stop after it would lose the pane each running worker is in.
 - **The line is the app's own finding** (`json-mistake.ts`), not `JSON.parse`'s: for a comma before
   a closing `}` that names the line after, and for some mistakes no line at all.
+- **It names a setting, never its value**, and nothing falls back to `JSON.parse`'s message, which
+  quotes the file: a comma missing after `host.token` would put the token in the box, in the log and
+  in the terminal of an agent that runs `dashboard workers`.
 
 ## settings-decision-6: The schema is a file beside settings.json, written at launch
 
