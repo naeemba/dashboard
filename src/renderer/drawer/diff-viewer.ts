@@ -408,10 +408,13 @@ export function diffOverlay(
     },
     place() {
       const sight = scroller.getBoundingClientRect().top;
-      if (body.getBoundingClientRect().top >= sight) return null;
-      const first = rows.findIndex((row, index) => row.kind === 'line' && (items[index]?.getBoundingClientRect().bottom ?? sight) > sight);
-      const reading = first === -1 ? null : readingAt(rows, first);
-      return reading && { reading, into: sight - (items[first]?.getBoundingClientRect().top ?? sight) };
+      const place = body.getBoundingClientRect();
+      if (place.top >= sight || place.bottom <= sight) return null;
+      const next = rows.findIndex((row, index) => row.kind === 'line' && (items[index]?.getBoundingClientRect().bottom ?? sight) > sight);
+      // On a comment under the last line there is no next one, and it is kept by the line above.
+      const line = next !== -1 ? next : rows.findLastIndex((row, index) => row.kind === 'line' && items[index] !== undefined);
+      const reading = line === -1 ? null : readingAt(rows, line);
+      return reading && { reading, into: sight - (items[line]?.getBoundingClientRect().top ?? sight) };
     },
     returnTo({ reading, into }) {
       const row = rowRead(rows, reading);

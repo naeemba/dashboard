@@ -530,6 +530,8 @@ that takes the whole window, every pane with it.
   a row where a wrapped one is several times that. Kept by pixels, a diff read again as the worker
   changed it went from line 443 to 577 under the reader. `rowRead` in `diff-rows.ts` says which row
   stands for the old one.
+  A comment under the last line is kept by the line above it. A picture has no lines, so it is kept
+  by pixels, once it is loaded and drawn: before that the same pixels are in the next file.
 
 Watch for: a row's element is there only while its stretch is drawn. Ask `itemAt`, which draws it. A
 stretch with a comment's box open, or with text selected in it, is never emptied.

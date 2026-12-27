@@ -42,6 +42,14 @@ type Section = {
 // with no line there.
 export type StackPlace = { name: string; into: number; at: DiffPlace | null };
 
+// Loaded before it is drawn: until then it is 0 high, and a place kept in it would be in the file after it.
+async function loadedImage(source: string): Promise<HTMLImageElement> {
+  const image = new Image();
+  image.src = source;
+  await image.decode().catch(() => undefined);
+  return image;
+}
+
 export function createDiffStack(ports: DiffStackPorts) {
   const { scroller } = ports;
   // The folder the diffs are of, and its changed files in the list's order.
@@ -165,14 +173,14 @@ export function createDiffStack(ports: DiffStackPorts) {
       // The same answer drew nothing, and the keys stay on the very row they were on.
       if (!isFirst && isHeld && section.viewer !== before) section.viewer?.keysInSight(line);
     };
-    const say = (message: string, image: string | null = null): void => {
-      const drawn = `${message}\n${image ?? ''}`;
+    const say = (message: string, image: HTMLImageElement | null = null): void => {
+      const drawn = `${message}\n${image?.src ?? ''}`;
       if (section.drawn === drawn) return;
       section.drawn = drawn;
       section.viewer = null;
-      const shown = document.createElement(image === null ? 'p' : 'img');
+      const shown = image ?? document.createElement('p');
       shown.className = image === null ? 'drawer-empty' : 'doc-viewer-image';
-      if (shown instanceof HTMLImageElement) Object.assign(shown, { src: image, alt: name });
+      if (shown instanceof HTMLImageElement) shown.alt = name;
       else shown.textContent = message;
       section.element.style.minHeight = '';
       section.sheet.host.show('doc-viewer', shown, { head: fileTop(section), enter: () => ports.edit(name) });
@@ -181,7 +189,8 @@ export function createDiffStack(ports: DiffStackPorts) {
       if ('unshown' in reply) {
         // No lines to compare, but maybe a picture to look at.
         const file = await ports.bridge.readForViewer(`${readIn}/${name}`).catch(() => reply);
-        return settled(() => say(reply.unshown, 'image' in file ? file.image : null));
+        const image = 'image' in file ? await loadedImage(file.image) : null;
+        return settled(() => say(reply.unshown, image));
       }
       const { patch, branch: on } = reply;
       settled(() => {
@@ -222,7 +231,7 @@ export function createDiffStack(ports: DiffStackPorts) {
     // Left at its top until its lines are drawn: that far into the room kept for it can be past its end, where
     // it would never be read.
     if (place?.at) section.viewer?.returnTo(place.at);
-    else scroller.scrollTop += place?.into ?? 0;
+    else if (section.drawn !== null) scroller.scrollTop += place?.into ?? 0;
     if (target !== null && landing === null) section.viewer?.land(target);
   }
   for (const type of ['wheel', 'pointerdown', 'keydown']) scroller.addEventListener(type, () => { asked = null; }, { passive: true });
