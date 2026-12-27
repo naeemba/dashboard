@@ -36,6 +36,8 @@ export type MachineFacts = {
 // missing path is a device file, which an agent refuses to read and a killed app leaves behind. One
 // with no `made` is known to be there. `reads` is the recipe's (SettingsPath).
 export type ClosedPath = { path: string; made?: SettingsKind };
+// Settings by their names, which count in every folder below this one.
+export type SettingsBelow = { folder: string; settings: SettingsPath[] };
 
 export type NetworkRules =
   // The machine's own network: no list of hosts can be held, and every program works.
@@ -54,6 +56,9 @@ export type SandboxRules = {
   closedLinks: ClosedPath[];
   // The closed folders an agent reads settings in: a link in one can lead to what the program may write.
   settingsFolders: ClosedPath[];
+  // The project's settings by name, for the folders below its own. Null where the agent may write them all, or
+  // nothing there.
+  settingsBelow: SettingsBelow | null;
   // Settings a switch opens where no open folder holds them. A missing one is made first: it could not be
   // opened otherwise.
   opened: ClosedPath[];
@@ -253,6 +258,8 @@ export function sandboxRules(request: SandboxRequest, { home, userId, git }: Mac
   return {
     closedLinks,
     settingsFolders: closedSettings.filter((one) => one.made?.kind === 'folder'),
+    // One named with a folder is in a folder of settings that is named itself.
+    settingsBelow: switches.agentSettings || request.readOnly ? null : { folder, settings: recipe.projectSettings.filter((one) => path.basename(one.path) === one.path) },
     mayWrite: [...openFolders, ...opened.map((one) => one.path)],
     foldersToMake,
     opened,

@@ -6,7 +6,7 @@ import { namedHooksFolder, submoduleFolders } from './git-facts';
 import { changedNames, hookDifference, lineLimit, readHookFiles, stateOf, withHidden, type HookFile, type HookFiles } from './hook-files';
 import { changeLastShown, entryOf, readLastShown, type LastShown } from './last-shown';
 import { CANNOT_OPEN, isGone, isNewRepository, isSurelyPlanted, linksInGit, removeLink, submoduleState, type ListedFolders, type SubmoduleState } from './planted-in-git';
-import type { ClosedPath, GitFacts } from './sandbox-rules';
+import type { ClosedPath, GitFacts, SettingsBelow } from './sandbox-rules';
 import { watchSettingsFolders } from './settings-folders';
 import type { FilesBehind } from './settings-behind';
 import { checkLink, holdLinks, tellBehind, type Found } from './settings-links';
@@ -21,6 +21,7 @@ type CheckOptions = {
   git: Git | null;
   closed: ClosedPath[];
   settingsFolders: ClosedPath[];
+  settingsBelow: SettingsBelow | null;
   mayWrite: string[];
   hookNotice: boolean;
 };
@@ -131,7 +132,7 @@ function lookAtLinks(shown: LastShown, git: Git, places: { open: string[]; close
   })) for (const [folder, target] of unopened) known[folder] = target;
 }
 
-export async function turnCheck({ recordsFolder, git, closed, settingsFolders, mayWrite, hookNotice }: CheckOptions): Promise<TurnCheck> {
+export async function turnCheck({ recordsFolder, git, closed, settingsFolders, settingsBelow, mayWrite, hookNotice }: CheckOptions): Promise<TurnCheck> {
   if (git !== null) {
     // Hooks can be large, and nothing of a working tree seen before is noted again.
     const isNew = readLastShown(recordsFolder).workingTrees[git.top] === undefined;
@@ -141,7 +142,7 @@ export async function turnCheck({ recordsFolder, git, closed, settingsFolders, m
   // What this agent may write of the git folder, as the sandbox has it.
   const places = { open: git === null ? [] : mayWrite.filter((folder) => isInside(folder, git.shared)), closed: closed.map((one) => one.path) };
   const held = await holdLinks(recordsFolder, { closed, mayWrite, git });
-  const settings = await watchSettingsFolders({ settingsFolders, closed, mayWrite, links: held.links, top: git?.top }).catch((error: unknown) => {
+  const settings = await watchSettingsFolders({ settingsFolders, below: settingsBelow, closed, mayWrite, links: held.links, top: git?.top }).catch((error: unknown) => {
     held.release();
     throw error;
   });

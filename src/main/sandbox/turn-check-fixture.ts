@@ -5,7 +5,7 @@ import { temporaryFolder } from '../testing/temporary-folder';
 import { readGitFacts } from './git-facts';
 import { changeLastShown } from './last-shown';
 import { addWorktree, write } from './sandbox-fixture';
-import type { ClosedPath } from './sandbox-rules';
+import type { ClosedPath, SettingsBelow } from './sandbox-rules';
 import { putBackLinksLeftBehind, type Found } from './settings-links';
 import { turnCheck, type TurnCheck } from './turn-check';
 
@@ -25,13 +25,14 @@ export function place() {
   const settings = path.join(home, 'settings.json');
   symlinkSync('../../dotfiles/settings.json', settings);
 
-  const start = async (folder: string | null, { hookNotice = true, closed = [{ path: settings }] as ClosedPath[] } = {}) => {
+  const start = async (folder: string | null, { hookNotice = true, closed = [{ path: settings }] as ClosedPath[], below = null as SettingsBelow['settings'] | null } = {}) => {
     const facts = folder === null ? null : await readGitFacts(folder, { withSubmodules: false });
     const inGit = (...names: string[]): string[] => names.map((name) => path.join(project, '.git', name));
     // As sandbox-rules.ts has them for a worktree and for the main checkout.
     const gitParts = folder === worktree ? inGit('objects', 'refs', 'logs', 'reftable', 'lfs', 'worktrees/one') : folder === null ? [] : [path.join(project, '.git')];
     return turnCheck({
       recordsFolder, git: facts, hookNotice, mayWrite: [home, ...(folder === null ? [] : [folder]), ...gitParts],
+      settingsBelow: below === null ? null : { folder: folder ?? home, settings: below },
       settingsFolders: closed.filter((one) => one.made?.kind === 'folder'),
       closed: [...closed, ...(folder === project ? inGit('hooks', 'info', 'worktrees').map((each) => ({ path: each })) : [])],
     });

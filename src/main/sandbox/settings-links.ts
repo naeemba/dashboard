@@ -10,7 +10,7 @@ import { bootId } from '../workers/dead-host';
 import { standsAsCommitted, type Tree } from './committed-files';
 import { inHeldFolder, notHeldReason } from './held-folder';
 import { changedNames } from './hook-files';
-import { changeLastShown, readLastShown } from './last-shown';
+import { changeLastShown, entryOf, readLastShown } from './last-shown';
 import type { ClosedPath } from './sandbox-rules';
 import { readBehind, withHiddenBehind, type FilesBehind, type LookBehind } from './settings-behind';
 
@@ -112,9 +112,17 @@ const readNow = ({ files, order }: Behind, linkName: string): string => {
 export function tellBehind(title: string, { where, files, order }: Behind, before: FilesBehind, tell: (found: Found) => boolean): FilesBehind {
   const now = withHiddenBehind(before, files);
   const changed = new Set(changedNames(before, now));
-  if (changed.size === 0) return before;
+  // Not `before`: a folder that can be looked at again is no longer a gap for the next look.
+  if (changed.size === 0) return now;
   const inOrder = [...new Set([...order.filter((name) => changed.has(name)), ...changed])];
-  const isKept = tell({ title, description: `${where} Changed since you were last told: ${namedFiles(inOrder)}. Look at it before you start an agent outside the sandbox.` });
+  // A link can lead anywhere, so what is new to this look can be an old file in any folder the one before could not see.
+  const hadGap = Object.values(before).some((file) => file.isClosedFolder);
+  const isUnsure = (name: string): boolean => hadGap && entryOf(before, name) === undefined;
+  const told = [
+    { words: 'Changed since you were last told', names: inOrder.filter((name) => !isUnsure(name)) },
+    { words: 'New, or not looked at before', names: inOrder.filter(isUnsure) },
+  ].filter(({ names }) => names.length > 0).map(({ words, names }) => `${words}: ${namedFiles(names)}.`);
+  const isKept = tell({ title, description: `${where} ${told.join(' ')} Look at it before you start an agent outside the sandbox.` });
   return isKept ? now : before;
 }
 
