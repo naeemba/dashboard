@@ -45,8 +45,9 @@ export function showMain(page: Page): void {
   if (mainIsShown(page)) page.chat?.shown();
 }
 
-// Main out of sight with the view over its room, which then has the keyboard, or back beside it. Coming on screen starts its agent, which on
-// a page behind the one in front is left to the arrival there (page-landing.ts).
+// Main out of sight with the view over its room, which then has the keyboard, or back beside it. Coming on
+// screen starts its agent, which on a page behind the one in front is left to the arrival there
+// (page-landing.ts).
 export function setMainCollapsed(page: Page, isCollapsed: boolean): void {
   if (page.isMainCollapsed === isCollapsed) return;
   page.isMainCollapsed = isCollapsed;
@@ -142,8 +143,8 @@ export function screenOf(page: Page, keys: Settings['keys']): KeyScreen {
 // A worker folded to its name, or opened again. The workers left open share the room, so every pane
 // is measured again. A folded pane takes no keyboard: if the page named it, by key or by its button,
 // the keyboard goes to main, or with main collapsed to another open worker, main coming back when that was
-// the last. Asked of page.focused rather than document.activeElement, which the
-// browser may already have blurred, and which is the body after a click on the status bar.
+// the last. Asked of page.focused rather than document.activeElement, which the browser may already have
+// blurred, and which is the body after a click on the status bar.
 export function toggleFold(page: Page, index: number): void {
   const pane = page.panes.find((each) => each.index === index);
   if (!pane || !isWorker(index)) return;
