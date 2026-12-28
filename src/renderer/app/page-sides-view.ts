@@ -16,6 +16,11 @@ export function addSides(page: Page, main: HTMLElement, views: readonly HTMLElem
   page.element.insertBefore(frame, page.element.querySelector(':scope > .view'));
   page.sides = { frame, main };
   showSides(page);
+  // A press on the empty space between the cards or under them is in no pane, so the keyboard stays where it
+  // is: dropped to the body, the letters typed next would be lost with the status bar still naming a pane.
+  frame.addEventListener('mousedown', (event) => {
+    if ([frame, page.views.terminals, page.workers].some((space) => space === event.target)) event.preventDefault();
+  });
 
   let startSplit = page.layout.split;
   onDrag(line, () => {

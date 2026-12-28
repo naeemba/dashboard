@@ -154,6 +154,8 @@ Folders: `src/shared/keys/`, `src/renderer/keys/`.
   key moves to the previous terminal.
 - Given a project on its board with the keyboard in main, when you press Ctrl+B, then the keyboard
   moves to the board, and Ctrl+Shift+Space brings it back to main.
+- Given a project's terminals with the keyboard in main, when you click the empty space under the
+  workers and type, then the letters still go to main.
 - Given a project on its notes with the keyboard in main, when you click the margin round the text
   and type, then the letters go into the notes.
 - Given a project on nvim with the keyboard in nvim, when you press Ctrl+N, then nvim completes a

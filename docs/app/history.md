@@ -80,3 +80,5 @@ One line per merged change: date and why.
 - 2026-12-28 — Main stays on the left beside every view of a project, and a key moves the keyboard
   between the two (app-decision-4): opening the board or a file took main away, with the message
   half typed in it
+- 2026-12-29 — A click on the empty space under the workers leaves the keyboard where it is: it took
+  the caret out of main's box while the status bar still named main
