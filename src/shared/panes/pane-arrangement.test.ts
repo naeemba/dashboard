@@ -1,21 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  arrange, clampSplit, drawnWeights, edgeStuck, evenLayout, keepOpen, keptOrder, moveTo, openBelow, parseLayout, resizeLayout, resizePair,
-  resizePartner, splitAt, stepOrder, weightOf, withWeights,
+  arrange, drawnWeights, edgeStuck, evenLayout, keepOpen, keptOrder, moveTo, openBelow, parseLayout, resizeLayout, resizePair,
+  resizePartner, stepOrder, weightOf, withWeights,
 } from './pane-arrangement';
 import type { PaneLayout } from './pane-arrangement';
-
-describe('splitAt', () => {
-  it('reads the pointer as a share of the view, kept off either edge', () => {
-    expect(splitAt(400, 100, 1000)).toBe(0.3);
-    expect(splitAt(100, 100, 1000)).toBe(0.2);
-    expect(splitAt(1100, 100, 1000)).toBe(0.8);
-  });
-
-  it('answers the even split for a view not drawn yet', () => {
-    expect(splitAt(10, 0, 0)).toBe(0.5);
-  });
-});
 
 describe('arrange', () => {
   it('keeps the saved order and puts the rest at the bottom by number', () => {
@@ -216,13 +204,9 @@ describe('parseLayout', () => {
   });
 });
 
-describe('weightOf and clampSplit', () => {
+describe('weightOf', () => {
   it('reads a missing weight as the even share', () => {
     expect(weightOf({ ...evenLayout(), weights: [null, 2] }, 1)).toBe(2);
     expect(weightOf({ ...evenLayout(), weights: [null, 2] }, 4)).toBe(1);
-  });
-
-  it('keeps a split off the edges', () => {
-    expect(clampSplit(0.05)).toBe(0.2);
   });
 });

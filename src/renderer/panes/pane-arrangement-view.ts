@@ -1,7 +1,8 @@
 import { createDropMarker } from '../app/drop-marker';
 import {
-  arrange, drawnScale, drawnWeights, edgeStuck, keptOrder, moveTo, openBelow, resizeLayout, splitAt, stepOrder,
+  arrange, drawnScale, drawnWeights, edgeStuck, keptOrder, moveTo, openBelow, resizeLayout, stepOrder,
 } from '../../shared/panes/pane-arrangement';
+import { splitAt } from '../../shared/panes/page-sides';
 import { cancelledEdgeDrag, edgeDragWeights, startEdgeDrag, type EdgeDrag } from './edge-drag';
 import type { Page } from '../app/page';
 import { icon } from '../app/icons';
