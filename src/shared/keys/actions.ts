@@ -47,6 +47,7 @@ export type Action =
 | { kind: 'needs-you-next' }
   | { kind: 'mode-set'; mode: Mode }
   | { kind: 'side-switch' }
+  | { kind: 'main-collapse' }
   // A key heard and swallowed (lookup.ts's isIdle).
   | { kind: 'idle' }
   | { kind: 'terminal-focus'; index: number }
@@ -393,6 +394,11 @@ export const ACTIONS: readonly ActionEntry[] = [
   {
     name: 'mode-other-side', description: 'Between main and the view beside it', group: 'modes', scope: 'global',
     action: { kind: 'side-switch' }, mac: 'Ctrl+Shift+Space', other: 'Ctrl+Shift+Space',
+  },
+  // Shift, as Ctrl+\ alone is the shell's quit signal.
+  {
+    name: 'mode-collapse-main', description: 'Collapse main, or bring it back', group: 'modes', scope: 'global',
+    action: { kind: 'main-collapse' }, mac: 'Ctrl+Shift+\\', other: 'Ctrl+Shift+\\',
   },
   // The first is main and the rest count down the worker list, so 2 is the top worker whatever its
   // number; pane-layout.ts says why a position rather than a pane number. Past the eighth worker,

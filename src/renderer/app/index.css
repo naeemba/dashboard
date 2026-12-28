@@ -171,6 +171,17 @@ body *:not(.xterm, .xterm *) {
   border-color: var(--focus-color);
 }
 
+/* A collapsed main keeps its column and its size, out of sight, so it comes back scrolled where it was; the
+   view lies over all three. Both name the row, or the workers' view would be placed in a second one under
+   the hidden main; and the end line, for the views out of the flow. */
+.sides.main-collapsed > :is(.main-chat, .view) {
+  grid-row: 1 / 2;
+}
+
+.sides.main-collapsed > .view {
+  grid-column: 1 / 4;
+}
+
 .pane-split {
   grid-column: 2;
   cursor: col-resize;

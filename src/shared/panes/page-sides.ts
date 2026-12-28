@@ -33,6 +33,12 @@ export function standsBesideMain(mode: Mode, isProject: boolean): boolean {
   return isProject || mode === 'terminals';
 }
 
+// Whether the view can have the page to itself. The workers' side with none open has nothing to look at and
+// nothing to take the keyboard.
+export function canStandAlone(mode: Mode, hasOpenWorker: boolean): boolean {
+  return mode !== 'terminals' || hasOpenWorker;
+}
+
 // `focused` is the pane, main or a worker, that last had the keyboard, and `side` the side of the page that
 // did. The two part on a view with no panes: on the board after a worker, `focused` is still that worker.
 export type PageKeyboard = { focused: number; side: Side };

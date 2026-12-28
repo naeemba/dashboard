@@ -68,6 +68,20 @@
   cursor: pointer;
 }
 
+/* Main's, over the tools: its state dot sits on the icon's corner, ringed off from it (main-button.ts). */
+.drawer-main {
+  position: relative;
+  margin-bottom: 4px;
+}
+
+.drawer-main > .session-dot {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  margin: 0;
+  box-shadow: 0 0 0 2px var(--surface-raised);
+}
+
 /* At the foot of the rail, away from the tools. */
 .drawer-settings {
   margin-top: auto;

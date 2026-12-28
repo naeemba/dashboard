@@ -38,8 +38,8 @@ function isPaneIndex(value: unknown): value is number {
 function toSessionPage(stored: unknown): SavedPage | null {
   // Destructuring anything that is not an object gives undefined fields, which the path check below
   // already rejects, so the only shape worth guarding against here is the one that would throw.
-  const { path, mode, focused, side, names, layout, claude, files } = (stored ?? {}) as
-    { path?: unknown; mode?: unknown; focused?: unknown; side?: unknown; names?: unknown; layout?: unknown; claude?: unknown; files?: unknown };
+  const { path, mode, focused, side, isMainCollapsed, names, layout, claude, files } = (stored ?? {}) as
+    { path?: unknown; mode?: unknown; focused?: unknown; side?: unknown; isMainCollapsed?: unknown; names?: unknown; layout?: unknown; claude?: unknown; files?: unknown };
   if (!isFilledText(path)) return null;
   return {
     path,
@@ -47,6 +47,8 @@ function toSessionPage(stored: unknown): SavedPage | null {
     focused: isPaneIndex(focused) ? focused : 0,
     // A layout from before main stood beside every view: the keyboard was in the view, which had the page.
     side: side === 'main' ? 'main' : 'view',
+    // Not said by an older version, where main was always on screen.
+    isMainCollapsed: isMainCollapsed === true,
     // Whether a stored name is worth showing — blank, all spaces — is paneName's to answer, at the one
     // place all three kinds of name arrive. This keeps whatever is text and drops what is not, because
     // anything else in an entry would be drawn on the pane exactly as it is. Its length is not forced to

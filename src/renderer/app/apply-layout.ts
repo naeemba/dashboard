@@ -1,7 +1,9 @@
 import type { Session } from '../../shared/app/bridge';
 import { keepOpen } from '../../shared/panes/pane-arrangement';
+import { MAIN_INDEX } from '../../shared/panes/terminals';
 import { drawArrangement } from '../panes/pane-arrangement-view';
 import { fitPanes } from '../panes/pane';
+import { canCollapseMain, setMainCollapsed } from './page-keyboard';
 import { setTypedName, showMode, typedNames, type Page } from './page';
 
 // Out of renderer.ts, which is at its 600-line ceiling: what the saved layout is written from, and the
@@ -25,6 +27,7 @@ export function sessionOf(projectPages: readonly Page[], active: Page): Session 
       mode: page.mode,
       focused: page.focused,
       side: page.side,
+      isMainCollapsed: page.isMainCollapsed,
       // The terminals, which are every pane a name can be typed into; see namePane.
       names: typedNames(page),
       layout: page.layout,
@@ -43,7 +46,8 @@ export function applyLayout(pages: readonly Page[], session: Session): void {
     if (!page || page.project.missing) continue;
     showMode(page, entry.mode);
     if (entry.files) page.files?.restore(entry.files);
-    page.focused = entry.focused;
+    // Main's when its worker did not come back: letters typed to a pane that is not there are lost.
+    page.focused = page.panes.some((pane) => pane.index === entry.focused) ? entry.focused : MAIN_INDEX;
     page.side = entry.side;
     page.lastWorker = entry.focused;
     // Only the names you typed come back. A title dies with the program that set it, so a restored
@@ -53,6 +57,8 @@ export function applyLayout(pages: readonly Page[], session: Session): void {
     // shell gone with a reboot, would hand its height to the next pane given its number.
     page.layout = keepOpen(entry.layout, page.panes.map((pane) => pane.index));
     drawArrangement(page);
+    // Not where no worker came back: main is all there is to show.
+    if (entry.isMainCollapsed && canCollapseMain(page)) setMainCollapsed(page, true);
     fitPanes(page.panes);
   }
 }

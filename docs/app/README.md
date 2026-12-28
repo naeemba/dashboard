@@ -18,7 +18,24 @@ shrink keys move it, down to a fifth for either side. Each project keeps its vie
 for all six views, and the side that had the keyboard, on a change of project and after a restart.
 The keys that move between the sides are in [keys](../keys/README.md#modes). Main's agent starts the
 first time main is on screen, in any view. Zoomed, main or a worker fills the page until you choose
-a view, move to the other side or zoom out.
+a view, move to the other side, collapse main or zoom out.
+
+Main collapses, and the view has the full width, by Ctrl+Shift+\ or main's button at the top of the
+[rail](../drawer/README.md). It is one state for the project, whatever the view, kept as its width
+is. Collapsed, main goes on: its turn runs, a queued message is sent, and the button's dot says how
+it stands. A question it asks raises the notice, the sound and the notification, as from any pane
+out of sight. Going to main by any way brings it back, beside the view that is there. A project that
+opens with main collapsed starts its agent once it is brought back, unless something else needs it
+sooner: a worker of its own that came back, or a message that waits for it.
+
+The terminals never stand with nothing on them (app-decision-5):
+
+- Given the terminals with main collapsed, when the last open worker closes or folds, then main
+  comes back.
+- Given the terminals with main and no open worker, when you collapse main, then it stays and the
+  status bar says why.
+- Given the board with main collapsed, when the last worker closes, then main stays collapsed until
+  you go to the terminals.
 
 ### Log
 

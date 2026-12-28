@@ -25,7 +25,7 @@ import { createInkView, type InkView } from '../notes/ink-view';
 import { createNotesView, type NotesView } from '../notes/notes-view';
 import type { Pane, ScreenKind } from '../panes/pane';
 import { fitPanes, focusPane, paneScreen, paneScrollbackLines } from '../panes/pane';
-import { endZoom, enterPane, focusTerminals, leaveMainForView, openIndices, toggleFold, viewLostKeyboard } from './page-keyboard';
+import { endZoom, enterPane, focusTerminals, landCollapsedOnWorker, leaveMainForView, openIndices, toggleFold, viewLostKeyboard } from './page-keyboard';
 import { dismissViewerFromFrame } from './overlay';
 import { erasedLine, printWidths } from '../panes/print-widths';
 import { linksTouching } from '../panes/wrapped-links';
@@ -39,6 +39,7 @@ import { bindingName, terminalTheme, type Settings } from '../../shared/settings
 import { droppedPathsText } from '../../shared/panes/shell';
 import { EDITOR_INDEX, MAIN_INDEX, PANEL_INDEX, isWorker, paneFromId, paneLabel, paneName, terminalId } from '../../shared/panes/terminals';
 import { changesButton, drawHeaderDot, headerButton, paneHeader, setHeaderLabel } from '../panes/pane-header';
+import type { PaneReading } from '../panes/pane-state';
 import { paneLimits } from '../panes/pane-limits';
 import { allWorkers, followRoster } from '../chat/chat-workers-view';
 import { needSaying } from './needs-notice';
@@ -75,6 +76,8 @@ export type PageOptions = {
   // Whether the manager's list is the screen in front, which is the one screen a repeat bell has
   // something new to say to. waiting.ts holds why.
   managerInFront(): boolean;
+  // A state dot may have changed: a turn, the usage limit, a bell.
+  onDots(): void;
   // A ship leaves a new worktree behind, and the badges are drawn from the list of them.
   worktrees(): readonly WorktreeEntry[];
   // A file path clicked in one of the page's panes, which the renderer opens in the page's nvim or VS Code.
@@ -162,6 +165,8 @@ export type Page = {
   focused: number;
   // Which side of the page has the keyboard, or had it last (page-sides.ts); written by enterPane and takeSide.
   side: Side;
+  // Main out of sight, on every view of the project alike; written by setMainCollapsed.
+  isMainCollapsed: boolean;
   // The worker the keyboard was last in, which going to the workers' side goes back to.
   lastWorker: number;
   // Where the line between main and the view sits, the workers' order and heights, which the session keeps.
@@ -219,6 +224,11 @@ function relabel(pane: Pane): void {
   setHeaderLabel(headerOf(pane), frameLabel(pane.index, pane.id, paneName(pane)));
 }
 
+// What main's state dot is drawn from, in its header and on the rail.
+export const mainReading = (slot: number): PaneReading => (
+  { turn: chatsBySlot.get(slot)?.turn(), worker: undefined, isLimited: paneLimits.of(terminalId(slot, MAIN_INDEX)) !== undefined, isRinging: false }
+);
+
 // A pane's or main's usage limit changed, or was read again.
 function relabelLimited(id: string): void {
   const pane = panesById.get(id);
@@ -274,6 +284,7 @@ export function showMode(page: Page, asked: Mode): void {
   const mode = shownView(asked, page.project.path);
   if (page.mode !== mode) endZoom(page);
   page.mode = mode;
+  landCollapsedOnWorker(page);
   showSides(page);
   page.strip?.render(mode);
 }
@@ -351,7 +362,8 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
   function drawDots(): void {
     const statuses = new Map(allWorkers(options.bridge).map((worker) => [worker.id, worker.status]));
     for (const [id, pane] of panesById) drawHeaderDot(headerOf(pane), { turn: pane.screen?.turn(), worker: statuses.get(id), isLimited: paneLimits.of(id) !== undefined, isRinging: isRinging(pane.bell) });
-    for (const [slot, header] of mainNamesBySlot) drawHeaderDot(header, { turn: chatsBySlot.get(slot)?.turn(), worker: undefined, isLimited: paneLimits.of(terminalId(slot, MAIN_INDEX)) !== undefined, isRinging: false });
+    for (const [slot, header] of mainNamesBySlot) drawHeaderDot(header, mainReading(slot));
+    options.onDots();
   }
   followRoster(options.bridge, drawDots);
   options.bridge.onChat((slot, event) => chatsBySlot.get(slot)?.receive(event));
@@ -670,6 +682,7 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
     // A worker closed at the bottom leaves the one above it last, whose edge goes.
     drawArrangement(page);
     for (const index of open) if (!page.panes.some((pane) => pane.index === index)) addPane(page, index);
+    landCollapsedOnWorker(page);
     if (!page.panes.some((pane) => pane.index === page.focused)) {
       if (page.mode === 'terminals') enterPane(page, MAIN_INDEX);
       else page.focused = MAIN_INDEX;
@@ -685,7 +698,7 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
     const id = terminalId(slot, MAIN_INDEX);
     if (before === null || (before.pushed !== undefined) === (screenPanes.get(id) === 'agent')) return;
     const hadFocus = before.element.contains(document.activeElement);
-    const isShown = before.element.checkVisibility();
+    const isShown = before.element.checkVisibility({ visibilityProperty: true });
     const chat = chatFor(page, slot, id);
     page.chat = chat;
     before.element.replaceWith(chat.element);
@@ -703,7 +716,7 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
       files: makeView('files', 'terminals'),
     };
     const page: Page = {
-      project, element, views, mode: 'terminals', sides: null, panes: [], focused: MAIN_INDEX, side: 'main', lastWorker: MAIN_INDEX, layout: evenLayout(), workers: null, slot, editor: null,
+      project, element, views, mode: 'terminals', sides: null, panes: [], focused: MAIN_INDEX, side: 'main', isMainCollapsed: false, lastWorker: MAIN_INDEX, layout: evenLayout(), workers: null, slot, editor: null,
       editorStarted: false, panel: null, board: null, notes: null, ink: null, inkShowing: false, manager: null, strip: null, markets: null, log: null, queues: null, feedback: null, pages: null, more: null, chat: null, browser: null, files: null,
     };
     // Deliberate insurance against one race: the picker only offers folders that exist, so the sole way here

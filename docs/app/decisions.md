@@ -72,3 +72,22 @@ What follows from it:
   while main has the keyboard was the other way, and the status bar, the board's reload and the
   browser's placement would each have needed telling the truth separately.
 - The manager has the same frame, holding only its terminals; its other views stay outside it.
+
+## app-decision-5: Going to main is what brings it back
+
+A collapsed main never has the keyboard. The one step every way to main goes through, `enterPane` in
+`page-keyboard.ts`, opens it, so a key, a notification, a jump and the rail's button need no word
+about it, and one added later brings main back too. A check at each door was the other way, and the
+first door to miss it would leave the keyboard in a box nobody sees.
+
+What follows from it:
+
+- On the terminals with main collapsed the keyboard is always in an open worker. With none, there is
+  nothing to look at and nowhere to type, so main comes back, and collapsing it there is refused.
+- That holds on the terminals alone. A worker closing while you are on the board leaves main
+  collapsed: the board still fills the page, and main opening over it would move what you are
+  reading.
+- Collapsed, main keeps its column and its size, hidden as a view is (app-decision-4), and the view
+  lies over its room. A column drawn to nothing would lay its conversation out again at no width.
+- The class that gives the view that room is its own, not main being hidden. The manager's main is
+  hidden behind its other sections, where its workers must keep their size to be measured.

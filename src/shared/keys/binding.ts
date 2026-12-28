@@ -18,7 +18,7 @@ export type Keystroke = { code: string; ctrl: boolean; meta: boolean; alt: boole
 // as themselves; everything else needs a name because `Slash` is not what anyone would type.
 export const NAMED_KEYS: Record<string, string> = {
   '[': 'BracketLeft', ']': 'BracketRight', ',': 'Comma', '.': 'Period', '/': 'Slash',
-  ';': 'Semicolon', "'": 'Quote', '-': 'Minus', '=': 'Equal', '`': 'Backquote',
+  ';': 'Semicolon', "'": 'Quote', '-': 'Minus', '=': 'Equal', '`': 'Backquote', '\\': 'Backslash',
   LEFT: 'ArrowLeft', RIGHT: 'ArrowRight', UP: 'ArrowUp', DOWN: 'ArrowDown',
   TAB: 'Tab', ENTER: 'Enter', ESCAPE: 'Escape', BACKSPACE: 'Backspace', SPACE: 'Space',
 };

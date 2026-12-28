@@ -26,7 +26,9 @@ Main stays on the left of every view of a project
 Pressed in main for the view already beside it, it moves the keyboard there; pressed inside that
 view, it goes to what is in it (keys-rule-1). Ctrl+Shift+Space moves the keyboard between main and
 the view, and on the terminals back to the worker you were last in, or the top open one when that
-one is folded or closed; with every worker folded it stays in main. Beside a view other than the
+one is folded or closed; with every worker folded it stays in main. Ctrl+Shift+\ collapses main and
+moves its keyboard to the view, or brings it back with the keyboard in it; from the view with main
+collapsed, Ctrl+Shift+Space brings it back too. Beside a view other than the
 terminals, main has all its own keys, the move-right key goes to the view, and the zoom, grow,
 shrink and file-letter keys work; a key for the workers does nothing there, and types nothing
 (`isIdle` in `src/shared/keys/lookup.ts`). Alt+1 goes to main from the workers only: in the other
@@ -154,6 +156,11 @@ Folders: `src/shared/keys/`, `src/renderer/keys/`.
   key moves to the previous terminal.
 - Given a project on its board with the keyboard in main, when you press Ctrl+B, then the keyboard
   moves to the board, and Ctrl+Shift+Space brings it back to main.
+- Given a project on its board with the keyboard in main, when you press Ctrl+Shift+\, then main
+  goes, the board has the full width and the keyboard; again, and main is back with the keyboard in
+  it.
+- Given a project's terminals with the keyboard in main, when you click the empty space under the
+  workers and type, then the letters still go to main.
 - Given a project on its notes with the keyboard in main, when you click the margin round the text
   and type, then the letters go into the notes.
 - Given a project on nvim with the keyboard in nvim, when you press Ctrl+N, then nvim completes a

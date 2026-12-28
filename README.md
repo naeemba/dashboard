@@ -314,6 +314,7 @@ Mod is Cmd on macOS, Ctrl on Linux and Windows.
 | Browser mode | Ctrl+Shift+B |
 | Files mode | Ctrl+Shift+O |
 | Between main and the view beside it | Ctrl+Shift+Space |
+| Collapse main, or bring it back | Ctrl+Shift+\ |
 | Open the project list | Ctrl+S |
 | Find a project file by name | Ctrl+P |
 | Settings | Ctrl+, |
@@ -417,8 +418,10 @@ Each project remembers its own mode, so Ctrl+2 lands on project 2 in whatever vi
 terminals, nvim, board, notes, browser or files. Main stays on the left of all six, with its place
 in the conversation and what you were typing; drag the line beside it, or press Alt+= and Alt+- in
 it, and the width is the project's in every view. Ctrl+Shift+Space moves the keyboard between main
-and the view, and a view's key pressed in main goes into that view. The project keys work from all
-six.
+and the view, and a view's key pressed in main goes into that view. Ctrl+Shift+\, or main's button
+at the top of the icon strip on the left, collapses main so the view has the full width. Main goes
+on working, its dot on the button says how it stands, and going to it brings it back. The project
+keys work from all six.
 
 Inside a view, the key naming it is passed through to whatever is running there, so Ctrl+N
 still completes a word inside nvim and Ctrl+T still transposes characters in a shell. You leave a
