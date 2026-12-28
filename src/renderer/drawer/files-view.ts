@@ -1,10 +1,10 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { baseName } from '../../shared/app/base-name';
 import { failureText } from '../../shared/errors/failure';
-import { closeTab, codePlace, nameInProject, NO_FILE_TABS, openTab, reopenTab, scrolledTab, stepTab, type FileTab, type FileTabs } from '../../shared/drawer/file-tabs';
+import { closeTab, nameInProject, NO_FILE_TABS, openTab, reopenTab, scrolledTab, stepTab, type FileTab, type FileTabs } from '../../shared/drawer/file-tabs';
 import type { FilesCommand } from '../../shared/keys/files-actions';
 import { icon } from '../app/icons';
-import type { OpenCode } from './file-doors';
+import type { FileDoors } from './file-doors';
 import { showFile } from './open-in-viewer';
 import { sheetHost, type SheetHost } from './sheet-host';
 
@@ -31,7 +31,7 @@ type FilesPorts = {
   // The viewer's Edit row: the file in nvim or VS Code, and whether either is there to open it in.
   edit(path: string): void;
   hasEditor(): Promise<boolean>;
-  openCode: OpenCode;
+  openFileInCode: FileDoors['openFileInCode'];
   onError(message: string): void;
   // A tab opened, closed, walked to or scrolled: the status bar and the saved layout follow.
   onChanged(): void;
@@ -131,11 +131,6 @@ export function createFilesView(ports: FilesPorts): FilesView {
     sheet.scrollTop = shown.scroll;
   }
 
-  function openCode(): void {
-    const { root, name } = codePlace(ports.projectPath, front()?.path);
-    ports.openCode(root, name, null);
-  }
-
   function focus(): void {
     const shown = front();
     (shown === undefined ? element : sheets.get(shown.path) ?? element).focus();
@@ -166,7 +161,7 @@ export function createFilesView(ports: FilesPorts): FilesView {
     run(command) {
       if (command === 'tab-next' || command === 'tab-previous') return change(stepTab(tabs, command === 'tab-next' ? 1 : -1));
       if (command === 'tab-close') return change(closeTab(tabs));
-      if (command === 'open-code') return openCode();
+      if (command === 'open-code') return ports.openFileInCode(ports.projectPath, front()?.path);
       change(reopenTab(tabs));
     },
     focus() {

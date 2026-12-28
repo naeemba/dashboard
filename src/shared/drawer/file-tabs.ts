@@ -1,5 +1,3 @@
-import { baseName } from '../app/base-name';
-
 // A project's Files view: the files open in it as tabs, which one is in front, and where each was
 // scrolled to, kept in the saved layout so a restart comes back on the same place (drawer-decision-10).
 // `scroll` is the sheet's scrollTop in pixels. `active` is -1 only with no tab open. `closed` is the
@@ -47,16 +45,6 @@ export function stepTab(state: FileTabs, by: 1 | -1): FileTabs {
 export function nameInProject(project: string, path: string): string {
   const isInside = path.startsWith(project) && /^[\\/]/.test(path.slice(project.length));
   return isInside ? path.slice(project.length + 1) : path;
-}
-
-// What VS Code opens for the file in front: it in the project's window, or in its own folder's for one from
-// anywhere else; the project alone with no file open.
-export function codePlace(project: string, path: string | undefined): { root: string; name: string | null } {
-  if (path === undefined) return { root: project, name: null };
-  const name = nameInProject(project, path);
-  if (name !== path) return { root: project, name };
-  const file = baseName(path);
-  return { root: path.slice(0, -file.length - 1), name: file };
 }
 
 export function scrolledTab(state: FileTabs, index: number, scroll: number): FileTabs {

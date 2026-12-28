@@ -9,7 +9,7 @@ import { addPaneChips } from '../drawer/comment-chip-strip';
 import { paneChips } from '../drawer/comment-chips';
 import { createAgentView } from '../agents/agent-view';
 import { createChatView, type ChatView, type ChatViewOptions } from '../chat/chat-view';
-import type { OpenCode } from '../drawer/file-doors';
+import type { FileDoors } from '../drawer/file-doors';
 import { createFilesView, type FilesView } from '../drawer/files-view';
 import type { LogView } from '../manager/log-view';
 import type { QueuesView } from '../manager/queues-view';
@@ -81,7 +81,7 @@ export type PageOptions = {
   showEditor(page: Page): void;
   // A file link on a Claude screen of the page: in a tab of its Files view, or over the manager's page.
   viewFile(page: Page, file: string, line?: number): void;
-  openCode: OpenCode;
+  openFileInCode: FileDoors['openFileInCode'];
   hasEditor: CodeDoor['hasEditor'];
   // A worker's changes button: its branch's diffs beside it (diff-panel.ts).
   toggleChanges(page: Page, index: number): void;
@@ -846,7 +846,7 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
       projectPath: project.path,
       edit: (path) => options.openFile(page, MAIN_INDEX, { path, start: 0, end: 0 }),
       hasEditor: () => options.hasEditor(page.project.path),
-      openCode: options.openCode,
+      openFileInCode: options.openFileInCode,
       onError: (message) => options.onError(`files:${slot}`, message),
       onChanged: options.onChanged,
     });

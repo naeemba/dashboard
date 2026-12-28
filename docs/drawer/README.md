@@ -241,7 +241,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given VS Code's `code` command on this machine, when you press Alt+V, then it opens the
   highlighted file, a comment's at its line, and Enter on `Open in VS Code` the folder.
   Without `code`, on Windows, or in a window on another machine, the row is not there. In the
-  Files view Alt+V opens the file in front. On a Claude screen it is the summary view's key.
+  Files view Alt+V opens the file in front, in the window of the checkout or worktree that holds
+  it. On a Claude screen it is the summary view's key.
 - Given the Files view, when you press Ctrl+Tab or Ctrl+Shift+Tab, Ctrl+W
   (Cmd+W), or Ctrl+Shift+T (Cmd+Shift+T), then the next or previous tab comes
   forward, the tab in front closes, or the last one closed opens again where it

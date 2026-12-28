@@ -148,7 +148,7 @@ const pages: Page[] = [];
 let activeIndex = 0;
 // Whether files open in VS Code, asked by every door that opens one.
 const codeDoor = createCodeDoor(bridge, () => isOn(settings, 'filesInCode'), statusVoices('editor'));
-const { viewFile, showFile, openCode, openQuickOpen } = createFileDoors({
+const { viewFile, showFile, openCode, openFileInCode, openQuickOpen } = createFileDoors({
   bridge, code: codeDoor, inFront: (page) => pages[activeIndex] === page, showFiles: () => setMode('files'), showPage: () => showPage(activeIndex),
   report: (message) => showError('file', message),
 });
@@ -474,7 +474,7 @@ const builder = createPageBuilder({
   worktrees: () => worktrees,
   openFile: (page, index, link) => openFileLink(page, index, link),
   showEditor: (page) => showEditor(page),
-  viewFile, openCode, hasEditor: codeDoor.hasEditor, toggleChanges: (page, index) => diffPanel.toggleBeside(page, index),
+  viewFile, openFileInCode, hasEditor: codeDoor.hasEditor, toggleChanges: (page, index) => diffPanel.toggleBeside(page, index),
   closePane: (page, index) => closePane(page, index, panePorts), sendComments: drawer.sendComments,
   goToPane: (id) => goToPaneId(id),
   panelElement: panel.element,

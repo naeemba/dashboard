@@ -31,6 +31,9 @@ export type FileDoors = {
   // page, as every page's is with Files turned off.
   showFile(page: Page, path: string, line?: number): void;
   openCode: OpenCode;
+  // The Files view's Alt+V: the file in front in VS Code, whatever Settings says, or the project's folder when no
+  // file is open or it is gone.
+  openFileInCode(project: string, path: string | undefined): void;
   // Ctrl+P: a project's files in the quick-open box, the ones git sees so node_modules never floods it,
   // and Enter opens one as viewFile does. The keyboard goes back to the page first.
   openQuickOpen(page: Page): void;
@@ -50,13 +53,18 @@ export function createFileDoors(ports: FileDoorPorts): FileDoors {
     if (!ports.code.wants(page.project.path)) return show();
     void ports.code.open(page.project.path, path, line).then((isOpened) => { if (!isOpened) show(); });
   }
+  const codeFailed = (error: unknown): void => ports.report(`Could not open VS Code: ${failureText(error)}`);
+  const openCode: OpenCode = (root, name, line) => {
+    ports.bridge.openCode(root, name, line).then((reply) => { if (reply !== null) ports.report(reply.refused); }, codeFailed);
+  };
   return {
-    viewFile, showFile,
-    openCode(root, name, line) {
-      ports.bridge.openCode(root, name, line).then(
-        (reply) => { if (reply !== null) ports.report(reply.refused); },
-        (error: unknown) => ports.report(`Could not open VS Code: ${failureText(error)}`),
-      );
+    viewFile, showFile, openCode,
+    openFileInCode(project, path) {
+      if (path === undefined) return openCode(project, null, null);
+      ports.bridge.openFileInCode(project, path, null).then((reply) => {
+        if (reply === 'missing') return openCode(project, null, null);
+        if (reply !== 'opened') ports.report(reply.refused);
+      }, codeFailed);
     },
     openQuickOpen(page) {
       if (!isProjectPage(page)) return;
