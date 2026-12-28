@@ -92,7 +92,7 @@ export function takeSide(page: Page, side: Side): boolean {
 }
 
 // With main collapsed only a worker can have the keyboard on the terminals, and with none open main comes back.
-// Asked on the way in: the page may name main, or a worker that did not come back after a restart.
+// Asked on the way in: the page may name main, or a worker that has just closed.
 export function landCollapsedOnWorker(page: Page): void {
   if (page.isMainCollapsed && page.mode === 'terminals' && !focusedPane(page)) takeSide(page, 'view');
 }

@@ -46,3 +46,11 @@ describe('a collapsed main', () => {
     expect(page.isMainCollapsed).toBe(false);
   });
 });
+
+describe('the keyboard after a restart', () => {
+  it('is in main when the worker that had it did not come back', () => {
+    const page = fakePage([1]);
+    applyLayout([page], { pages: [{ ...collapsed, focused: 2, isMainCollapsed: false }], activeIndex: 0 });
+    expect(page.focused).toBe(MAIN_INDEX);
+  });
+});
