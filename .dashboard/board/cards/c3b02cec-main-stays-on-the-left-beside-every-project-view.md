@@ -1,16 +1,17 @@
 ---
 id: c3b02cec-4a29-41a6-9bc3-cf619d115393
 title: Main stays on the left beside every project view
-column: Doing
+column: Review
 order: 0
 priority: high
 milestone: v3/main on the left
 parent: null
 branch: main-stays-on-the-left-beside-every-project
+pullRequest: 829
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-28T18:49:13.877Z
-updatedAt: 2026-12-28T19:45:02.205Z
+updatedAt: 2026-12-28T20:14:31.042Z
 ---
 
 Open the board, a file, notes, nvim or the browser and main stays on the left, with the view on the right. A key moves the keyboard between the two sides.
@@ -57,3 +58,7 @@ docs/app/main-on-the-left-spec.md, approved 2026-12-28.
 <!-- comment 2026-12-28T19:16:38.326Z -->
 
 From the first card (#828): renderer.ts and page-sync.ts still start main's session on Terminals only. Until they use standsBesideMain from page-sides.ts, a project opened on its board shows main without starting it (requirement 23).
+
+<!-- comment 2026-12-28T20:14:30.901Z -->
+
+Pull request #829 opened: Main stays on the left beside every view of a project https://github.com/naeemba/dashboard/pull/829
