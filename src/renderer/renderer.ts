@@ -26,7 +26,7 @@ import { createWelcome } from './welcome/show-welcome';
 import { openWhatsNew, whatsNewAtLaunch } from './app/whats-new-view';
 import { openUpdates, watchUpdates } from './app/update-view';
 import { preloadFont } from './app/font-preload';
-import { createAddPaneButton, createModeSwitch, createTabStrip, showsAddPane } from './app/chrome-bars';
+import { createModeSwitch, createNewPaneControl, createTabStrip, newPaneControl } from './app/chrome-bars';
 import { createDrawer } from './drawer/drawer-view';
 import { createMainButton } from './drawer/main-button';
 import { createDiffPanel } from './drawer/diff-panel';
@@ -146,7 +146,7 @@ statusElement.append(modeSwitch.element, statusError.element, usageBar.element, 
 // The job queue every Claude screen's job cards draw from (chat-job-view.ts).
 followJobs(bridge, (message) => showError('jobs', message), redrawJobCards);
 
-const addPaneButton = createAddPaneButton((kind) => addPane(pages[activeIndex], kind));
+const newPane = createNewPaneControl({ page: () => pages[activeIndex], pick: addPane, closed: () => showPage(activeIndex) });
 const needsNotice = createNeedsNotice({ soundOn: () => settings.notices.sound, goTo: goToPaneId, redraw: () => renderStatus(true) });
 const pagesElement = document.getElementById('pages') as HTMLElement;
 const pages: Page[] = [];
@@ -173,7 +173,7 @@ const drawer = createDrawer({
   closed: () => showPage(activeIndex),
   resumed: (page, index, open) => { if (open) applyProjects(open); if (pages[activeIndex] === page) { setMode('terminals'); focusTerminal(index); } },
 });
-document.getElementById('title')?.append(drawer.button, tabStrip.element, needsNotice.element, addPaneButton.element);
+document.getElementById('title')?.append(drawer.button, tabStrip.element, needsNotice.element, newPane.element);
 // A worker's changes, right of the terminals.
 const diffPanel = createDiffPanel({
   bridge, page: () => pages[activeIndex], viewFile, openCode, showTerminals: () => showView('terminals'), resized: fitAllPages,
@@ -293,7 +293,7 @@ function renderStatus(rowsOnly = false): void {
   tabStrip.render(pages.map((entry, index) => pageTab(entry, index === activeIndex)));
   needsNotice.render(projectPages().flatMap(pageNeeds));
   modeSwitch.render(page.mode, page.manager === null && !page.project.missing, page.project.path);
-  addPaneButton.render(showsAddPane(page.mode, page.workers !== null));
+  newPane.render(newPaneControl(page.mode, page.workers !== null, !isProjectPage(page)));
   drawer.render();
   mainButton.render(page);
   diffPanel.render();
@@ -435,7 +435,7 @@ const builder = createPageBuilder({
   panelElement: panel.element,
 });
 
-// The new-pane keys and their button in the title row: a shell, a Claude screen or an agent. Main opens it and
+// The new-pane keys and their twins in the title row: a shell, a Claude screen or an agent. Main opens it and
 // answers with the list that has it on, the way an open does, so the pane is on this page before it is
 // given the keyboard.
 function addPane(page: Page, kind: NewPane): void {

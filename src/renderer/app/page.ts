@@ -731,6 +731,8 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
       return page;
     }
     fillTerminals(page, views.terminals, open);
+    // Shown by the stylesheet while the worker list is empty. The manager's terminals have no + button to name.
+    views.terminals.append(part('p', 'no-workers', 'No worker is open. The + button at the top right opens one: a terminal, Claude or an agent.'));
     addMain(page, Object.values(views));
     const editorId = terminalId(slot, EDITOR_INDEX);
     page.editor = buildPane(views.nvim, editorId, page, EDITOR_INDEX);

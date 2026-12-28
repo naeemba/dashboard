@@ -23,8 +23,8 @@ export const MODE_NAMES: Record<Mode, string> = {
 export const BLURB_WORD_LIMIT = 60;
 
 export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = {
-  terminals: 'Main, your chosen agent, left; worker panes named for their task down the right, screens '
-    + 'or terminals; New buttons open yours. Drag gaps to resize, grips to move. A header\'s dot: yellow '
+  terminals: 'Main, your chosen agent, left; right, workers named for their task, screens '
+    + 'or terminals; + (New on the manager) opens yours. Drag gaps to resize, grips to move. A header\'s dot: yellow '
     + 'working, red waiting on you, green ready; red chimes, the jump key goes there. Panes outlive '
     + 'restarts. Ctrl+C interrupts; off a mac copy and paste have keys.',
   nvim: 'One nvim filling the window, started the first time you press the nvim key here, not at '

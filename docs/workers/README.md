@@ -771,8 +771,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   the session back up, counted working while the turn goes on, any question it
   asked meanwhile is shown, and a turn that ended while the app was away reports
   done to main then (workers-decision-6).
-- Given a project's terminals view, when you press the New Claude key or click
-  New Claude in the title row, then a new worker pane opens as a Claude screen
+- Given a project's terminals view, when you press the New Claude key or choose
+  New Claude under the + button, then a new worker pane opens as a Claude screen
   in the project's folder, empty, starting no session until you send the first
   prompt, and the keyboard goes to its box (workers-decision-7).
 - Given a Claude screen opened by hand, when its turn ends, then its pane goes
