@@ -415,13 +415,14 @@ setting.
 ## Modes
 
 Each project remembers its own mode, so Ctrl+2 lands on project 2 in whatever view you left it in:
-terminals, nvim, board, notes, browser or files. Main stays on the left of all six, with its place
-in the conversation and what you were typing; drag the line beside it, or press Alt+= and Alt+- in
-it, and the width is the project's in every view. Ctrl+Shift+Space moves the keyboard between main
-and the view, and a view's key pressed in main goes into that view. Ctrl+Shift+\, or main's button
-at the top of the icon strip on the left, collapses main so the view has the full width. Main goes
-on working, its dot on the button says how it stands, and going to it brings it back. The project
-keys work from all six.
+terminals, nvim, board, notes, browser or files. The six are icons at the right end of the title
+row, each with its name and key on hover. Main stays on the left of all six, with its place in the
+conversation and what you were typing; drag the line beside it, or press Alt+= and Alt+- in it, and
+the width is the project's in every view. Ctrl+Shift+Space moves the keyboard between main and the
+view, and a view's key pressed in main goes into that view. Ctrl+Shift+\, or main's button at the
+top of the icon strip on the left, collapses main so the view has the full width. Main goes on
+working, its dot on the button says how it stands, and going to it brings it back. The project keys
+work from all six.
 
 Inside a view, the key naming it is passed through to whatever is running there, so Ctrl+N
 still completes a word inside nvim and Ctrl+T still transposes characters in a shell. You leave a
