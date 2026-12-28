@@ -1,10 +1,11 @@
 import type { Side } from '../../shared/panes/page-sides';
 import { EDITOR_INDEX, startsWhenShown, terminalId } from '../../shared/panes/terminals';
+import { fitPanes } from '../panes/pane';
 import { showNotesPage, type Page } from './page';
 import { mainHasKeyboard, mainIsShown, takeSide } from './page-keyboard';
 
 // Arriving on a page's view, and the keyboard going back to it: what is started, what is read again and
-// what takes the keyboard. Out of renderer.ts, which was at its 600-line ceiling.
+// what takes the keyboard.
 export type PageLandingPorts = {
   // Going anywhere puts the terminal panel away: left up, it would cover what you asked for. The changes
   // panel no longer takes the keyboard back either.
@@ -58,12 +59,20 @@ export function createPageLanding(ports: PageLandingPorts): PageLanding {
     if (page.mode === 'nvim' && page.editor) {
       // Started the first time you ask for it, through the same path a dead pane restarts by. Quit
       // nvim and the pane says so and waits for Enter, exactly like a shell that has exited.
-      if (entering) startEditor(page);
+      if (entering) {
+        // Out of sight it was last measured at another width: before the saved split was drawn, or beside
+        // the changes panel, which takes no room from this view.
+        fitPanes([page.editor]);
+        startEditor(page);
+      }
       if (!inMain) page.editor.terminal.focus();
     }
     if (page.mode === 'notes') landOnNotes(page, entering, !inMain);
     if (page.mode === 'browser' && !inMain) page.browser?.focus();
-    if (page.mode === 'files' && !inMain) page.files?.focus();
+    if (page.mode === 'files' && page.files) {
+      if (entering) page.files.draw();
+      if (!inMain) page.files.focus();
+    }
     if (page.mode === 'board' && page.board) {
       // Before the read, not after: the view you came from is already hidden, so until the board has the
       // keyboard a key pressed straight after Ctrl+B would land nowhere. The notes the same, below.
