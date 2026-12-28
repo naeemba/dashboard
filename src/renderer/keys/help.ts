@@ -44,7 +44,7 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
     + 'its pane; revoke takes it back.',
   files: 'A project\'s files open read only, one tab each, from Explorer, quick open or a file link on the '
     + 'Claude screen. Markdown, images and PDFs are rendered. Tabs and scroll survive a '
-    + 'restart. Enter on the Edit row opens nvim. A changed file\'s diff is not here: it opens beside the terminals.',
+    + 'restart. Enter on the Edit row opens nvim or VS Code. A changed file\'s diff is not here: it opens beside the terminals.',
   diff: 'A worker\'s branch against its base, beside the terminals: its files listed, their diffs under them. '
     + 'It follows the focused worker. Click a file to jump to it, a line\'s + to comment, a comment to edit it. '
     + 'Each comment is a chip on its agent\'s message box, or main\'s. Split view is remembered. Drag its left edge.',

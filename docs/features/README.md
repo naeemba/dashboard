@@ -148,8 +148,9 @@ path, so one answer reaches every door.
 - Given the row off and one project's `features: { browser: true }`, then only that project has it.
 - Given the Manager row off, then its strip names only its terminal and its browser, its foot line
   is gone, and the Markets row says `Off while Manager is.`
-- Given nvim off, when a path printed in a terminal is opened, then the files view shows it and no
-  nvim starts; with Files off too, it opens over the page.
+- Given nvim off, when a path printed in a terminal is opened, then VS Code opens it and no nvim
+  starts; without its `code` command the files view shows it, or with Files off too, it opens over
+  the page.
 - Given jobs off, when an agent runs `pnpm test`, then the guard lets it run.
 - Given remote-host off, then nothing listens on `host.port`; on again, it does, with no restart.
 - Given a `projects.yaml` that stops reading halfway through an edit, then each project keeps the

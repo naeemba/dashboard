@@ -197,7 +197,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given the file list, when you click a file or press Enter on it, then the panel scrolls to its
   diff and the keyboard is in it. The arrows walk the lines and go on into the next file, N and P
   walk the changes, F opens the whole file, O or Alt+V VS Code at the line, Enter on the file's row
-  nvim, Tab goes between the list and the diff, and Escape back to the pane.
+  nvim or VS Code (nvim-decision-3), Tab goes between the list and the diff, and Escape back to the
+  pane.
 - Given a diff, when you press T, or Enter on the layout's row, then old and new are side by side,
   a changed line beside the one it replaced; again, one column. The next launch opens on the same.
 - Given the panel, when you drag its left edge or press Alt+= or Alt+-, then it is wider or
