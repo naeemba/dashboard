@@ -7,10 +7,10 @@ import { MAIN_INDEX } from './terminals';
 // drawn in, and how much of the list's height each one takes. Only the workers move. Every answer here is
 // numbers in and numbers out — the view measures and draws, this decides.
 
-// `split` is main's share of the width the two sides share. `order` is the workers' numbers top to bottom; a number
-// is which pane it is, never where it sits (pane-layout.ts), so the order is kept beside it rather than
-// by renumbering. `weights` is each worker's share of the list by its number, like a session's `names`:
-// null, or a number past the end, is the even share.
+// `split` is main's share of the width the two sides share. `order` is the workers' numbers top to
+// bottom; a number is which pane it is, never where it sits (pane-layout.ts), so the order is kept beside
+// it rather than by renumbering. `weights` is each worker's share of the list by its number, like a
+// session's `names`: null, or a number past the end, is the even share.
 export type PaneLayout = { split: number; order: number[]; weights: (number | null)[] };
 
 export const EVEN_WEIGHT = 1;

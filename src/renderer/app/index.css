@@ -171,8 +171,9 @@ body *:not(.xterm, .xterm *) {
 }
 
 /* The worker list: three to a screen, one or two workers share the height between them, and a fourth
-   starts the scroll. It is not positioned either, for the zoomed worker. Each worker's height is its --weight of an even share, which the gutter under it
-   trades with the worker below; its place in the list is its flex order. */
+   starts the scroll. It is not positioned either, for the zoomed worker. Each worker's height is its
+   --weight of an even share, which the gutter under it trades with the worker below; its place in the
+   list is its flex order. */
 .workers {
   display: flex;
   flex-direction: column;
