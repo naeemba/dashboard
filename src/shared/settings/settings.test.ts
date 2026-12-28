@@ -31,6 +31,11 @@ describe('parseSettings', () => {
     expect(parseSettings({ errors: { notify: false } }, false).errors).toEqual({ notify: false });
     expect(parseSettings({ errors: { notify: 'no' } }, false).errors).toEqual({ notify: true });
   });
+  it('opens files in nvim unless the file names VS Code', () => {
+    expect(parseSettings({}, false).editor).toEqual({ code: false });
+    expect(parseSettings({ editor: { code: true } }, false).editor).toEqual({ code: true });
+  });
+
   it('lists ignored and dot files in the Explorer unless the file turns either off', () => {
     expect(parseSettings({}, false).explorer).toEqual({ showIgnored: true, showHidden: true });
     expect(parseSettings({ explorer: { showIgnored: false, showHidden: 'no' } }, false).explorer).toEqual({ showIgnored: false, showHidden: true });

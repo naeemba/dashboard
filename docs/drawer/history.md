@@ -63,3 +63,5 @@
   with S unseen, with no word of the person's own beside them (drawer-decision-16)
 - 2026-12-26 — Explorer's button and its keys go with the Files feature, and a file link then opens
   over the page
+- 2026-12-27 — Explorer, quick open and an Edit row open a file in VS Code when Settings says so,
+  and the Edit row no longer names nvim (nvim-decision-3)

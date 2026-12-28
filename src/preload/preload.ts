@@ -45,6 +45,7 @@ const bridge: DashboardBridge = {
   commentAgent: (slot, root, focused) => ipcRenderer.invoke('changes:agent', slot, root, focused),
   sendComments: (slot, root, text, focused) => ipcRenderer.invoke('changes:comment', slot, root, text, focused),
   hasCode: () => ipcRenderer.invoke('code:check'),
+  openFileInCode: (project, file, line) => ipcRenderer.invoke('code:file', project, file, line),
   openCode: (root, name, line) => ipcRenderer.invoke('code:open', root, name, line),
   readForViewer: (file) => ipcRenderer.invoke('files:read', file),
   listSessions: (projectPath, count, memory) => ipcRenderer.invoke('sessions:list', projectPath, count, memory),

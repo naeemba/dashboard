@@ -85,9 +85,9 @@ What an off feature does beyond its rows, and what stays:
 | board | `$DASHBOARD_BOARD` is refused as `dashboard board` is, its `guard` hook aside. No review starts, since it reads its card by that command. The cards stay on disk |
 | workers | `pane.start` and a held start are refused, a shipped card's and a review's included. A start already queued waits, open panes go on, and a finished card's worktree is removed once workers is on again; off for one project alone, it is still removed |
 | browser | Its tabs close ([browser](../browser/README.md#turned-off)) |
-| files | Explorer leaves the drawer's rail; a file link opens over the page |
+| files | Explorer leaves the drawer's rail; a file link opens over the page, or in VS Code when Settings says so |
 | notes | The notes stay on disk |
-| editor | A path printed in a pane opens in the files view, or over the page with files off too; a file opened in the files view has no Edit row, and a tab already open keeps its own until its file is opened again. An nvim already running goes on, unseen |
+| editor | Files open in VS Code, from every door (nvim-decision-3). Without its `code` command they open in the files view, or over the page with files off too, with no Edit row; a tab already open keeps its own until its file is opened again. An nvim already running goes on, unseen |
 | manager | Its tab keeps its terminals and its browser. Markets goes with it |
 | jobs | The guard lets a heavy run go in the pane, and still refuses one that leaves the pane's memory scope; one killed at the pane's cap is still told so. A job already queued may wait until jobs is on again |
 | usage | The counts go and no budget holds a start, nor is its cap drawn on the overview. The plan's meters on the status bar go too |
@@ -148,8 +148,9 @@ path, so one answer reaches every door.
 - Given the row off and one project's `features: { browser: true }`, then only that project has it.
 - Given the Manager row off, then its strip names only its terminal and its browser, its foot line
   is gone, and the Markets row says `Off while Manager is.`
-- Given nvim off, when a path printed in a terminal is opened, then the files view shows it and no
-  nvim starts; with Files off too, it opens over the page.
+- Given nvim off, when a path printed in a terminal is opened, then VS Code opens it and no nvim
+  starts; without its `code` command the files view shows it, or with Files off too, it opens over
+  the page.
 - Given jobs off, when an agent runs `pnpm test`, then the guard lets it run.
 - Given remote-host off, then nothing listens on `host.port`; on again, it does, with no restart.
 - Given a `projects.yaml` that stops reading halfway through an edit, then each project keeps the

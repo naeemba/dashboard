@@ -37,7 +37,7 @@ export function showFileHints(page: Page, open: OpenFileLink): string {
 }
 
 // The file links of the Claude screen with the keyboard, labelled the same way, nearest the bottom
-// first: a letter clicks its link, which opens the file in the viewer (chat-screen-click.ts).
+// first: a letter clicks its link.
 function showChatFileHints(chat: ChatView): string {
   const log = chat.element.querySelector('.chat-log');
   if (!log) return '';

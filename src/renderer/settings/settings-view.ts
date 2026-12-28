@@ -16,7 +16,7 @@ import { bindKey, BUDGET_LIMITS, DEFAULT_FONT, holdersOfBinding, resetAll, type 
 import { classicLook } from './settings-classic';
 import { newLook } from './settings-v3';
 import type { DrawnRow, SettingsLook } from './settings-look';
-import { canReset, editedSettings, resetRow, settingKey, toggled, type EditableRow, type SettingsRow } from './settings-rows';
+import { canReset, EDITOR_NAMES, editedSettings, resetRow, settingKey, toggled, type EditableRow, type EditorName, type SettingsRow } from './settings-rows';
 import {
   keysLine, keyStep, onRow, openSection, putAway, rowsShown, searched, sectionAt, sectionsShown, stepRow, stepSection, titlesShown, type Place, type Zone,
 } from './settings-place';
@@ -368,6 +368,18 @@ export function openSettings(
       if (limit !== undefined) commit({ ...settings, budget: { ...settings.budget, limit } });
     }
 
+    async function pickEditor(on: EditorName): Promise<void> {
+      const editorName = await chosenFrom<EditorName>({
+        name: 'editor-picker',
+        placeholder: 'Find an editor',
+        rows: (query) => markedRows([...EDITOR_NAMES], on, (each) => each, query),
+        empty: 'No editor by that name',
+        glyph: () => 'settings',
+        opensOn: on,
+      });
+      if (editorName !== undefined) commit({ ...settings, editor: { ...settings.editor, code: editorName === 'VS Code' } });
+    }
+
     const readNewChats = async (): Promise<EverydayRead> => (newChats = await profiles.readEveryday());
     const newChatsFailed = (error: unknown): void => say(`The agents could not be listed: ${failureText(error)}`);
 
@@ -399,6 +411,7 @@ export function openSettings(
       if (row.kind === 'reset-section' || row.kind === 'reset-all') return void resetMany(row);
       // On or off, so Enter turns it over rather than opening a box.
       if (row.kind === 'toggle') return commit(toggled(settings, row.name));
+      if (row.kind === 'editor') return row.fixed === undefined ? void pickEditor(row.value) : say(row.fixed);
       if (row.kind === 'host-token') {
         void navigator.clipboard.writeText(row.value);
         return say('Token copied');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closeTab, codePlace, nameInProject, NO_FILE_TABS, openTab, parseFileTabs, reopenTab, scrolledTab, stepTab, type FileTabs } from './file-tabs';
+import { closeTab, nameInProject, NO_FILE_TABS, openTab, parseFileTabs, reopenTab, scrolledTab, stepTab, type FileTabs } from './file-tabs';
 
 const tab = (path: string, scroll = 0): { path: string; scroll: number } => ({ path, scroll });
 const three: FileTabs = { tabs: [tab('/a'), tab('/b'), tab('/c')], active: 1, closed: [] };
@@ -72,14 +72,6 @@ describe('stepTab', () => {
 describe('scrolledTab', () => {
   it('hands back the same state when the scroll has not changed', () => {
     expect(scrolledTab(three, 1, 0)).toBe(three);
-  });
-});
-
-describe('codePlace', () => {
-  it('is the file in the project\'s window, or in its own folder\'s from outside it', () => {
-    expect(codePlace('/w/api', undefined)).toEqual({ root: '/w/api', name: null });
-    expect(codePlace('/w/api', '/w/api/src/a.ts')).toEqual({ root: '/w/api', name: 'src/a.ts' });
-    expect(codePlace('/w/api', '/w/api.fix/src/a.ts')).toEqual({ root: '/w/api.fix/src', name: 'a.ts' });
   });
 });
 

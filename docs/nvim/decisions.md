@@ -37,3 +37,20 @@ Answered, the sentence reaches the status bar as written, and `sayHandover`
 (`src/renderer/nvim/handover.ts`) says it as an error rather than a notice.
 Only the hand-over answers this way; any other handler still throws its
 failures.
+
+## nvim-decision-3: Files open in nvim or VS Code, one setting for every door
+
+Benyamin, 2026-12-26: "every where we want to open files it should be optional to use vs code here
+we have of nvim". **One row, `editor.code`, off as shipped**, and one place asks it, `code-door.ts`:
+a path in a pane, an Edit row and the changes panel's file row come through `fileLinkOpener`, and
+Explorer, quick open and a Claude screen's file link through `viewFile`.
+
+- **The Files view gives way too.** Those last three open the read-only viewer, not nvim, but they
+  are how most files are opened: left out, the setting would send a file to VS Code only from the
+  second click. Tabs already open stay, and a changed file still opens on its diff.
+- **nvim turned off counts as VS Code chosen**, as it is the one editor left. Without `code` the
+  file is shown in the Files view, and nothing is said: nobody asked for VS Code.
+- **A VS Code that cannot be opened is not a dead click.** The file opens as it would without the
+  setting. Main says why (`codeRefusal`), since only it knows the screen and the PATH.
+- **Ctrl+G and the scrollback key stay nvim's.** The prompt is read back from nvim, and the
+  scrollback is the pane's text, not a file of the project.

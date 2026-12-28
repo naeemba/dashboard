@@ -18,8 +18,8 @@ the width is kept across a restart (drawer-decision-12). A project's file opens 
 Files view, read only (drawer-decision-10): markdown rendered, YAML and JSON highlighted with every
 object and array foldable, any other text highlighted with its lines numbered, an image as itself, a
 PDF in Chromium's own viewer. Quick open (Ctrl+P, docs/keys) and a Claude screen's file link open
-one there too. The manager's page has no Files view, and its files open in the same viewer over the
-page.
+one there too, unless Settings opens files in VS Code (nvim-decision-3). The manager's page has no
+Files view, and its files open in the same viewer over the page.
 
 ## The changes panel
 
@@ -197,7 +197,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given the file list, when you click a file or press Enter on it, then the panel scrolls to its
   diff and the keyboard is in it. The arrows walk the lines and go on into the next file, N and P
   walk the changes, F opens the whole file, O or Alt+V VS Code at the line, Enter on the file's row
-  nvim, Tab goes between the list and the diff, and Escape back to the pane.
+  nvim or VS Code (nvim-decision-3), Tab goes between the list and the diff, and Escape back to the
+  pane.
 - Given a diff, when you press T, or Enter on the layout's row, then old and new are side by side,
   a changed line beside the one it replaced; again, one column. The next launch opens on the same.
 - Given the panel, when you drag its left edge or press Alt+= or Alt+-, then it is wider or
@@ -241,7 +242,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given VS Code's `code` command on this machine, when you press Alt+V, then it opens the
   highlighted file, a comment's at its line, and Enter on `Open in VS Code` the folder.
   Without `code`, on Windows, or in a window on another machine, the row is not there. In the
-  Files view Alt+V opens the file in front. On a Claude screen it is the summary view's key.
+  Files view Alt+V opens the file in front, in the window of the checkout or worktree that holds
+  it. On a Claude screen it is the summary view's key.
 - Given the Files view, when you press Ctrl+Tab or Ctrl+Shift+Tab, Ctrl+W
   (Cmd+W), or Ctrl+Shift+T (Cmd+Shift+T), then the next or previous tab comes
   forward, the tab in front closes, or the last one closed opens again where it
@@ -252,6 +254,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given a tab whose file can no longer be read (renamed, or gone with a branch
   switch), when it is shown, then its sheet says why under the Edit row, and the
   tab stays until you close it.
+- Given files open in VS Code (Settings), when you open one from Explorer, quick open or a Claude
+  screen's link, then it opens there and not in a tab. A changed file still opens on its diff.
 - Given the Files view with no tab open, then it says how a file gets there.
 - Given a markdown file row, when you press Enter or click it, then the file is
   shown rendered as markdown: tables, highlighted code, and the images the file
@@ -281,8 +285,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   and Escape gives the keyboard back to the tab (`viewerKey`).
 - Given a binary file, one over 2 MB, or a pipe, socket or device, when you
   press Enter, then the viewer shows one line saying it cannot be shown and
-  why; its Edit row still opens it in nvim, except a pipe, socket or device,
-  which Edit refuses: only a regular file reaches nvim (`firstFile`).
+  why; its Edit row still opens it in the editor, except a pipe, socket or device,
+  which Edit refuses: only a regular file reaches an editor (`firstFile`).
 - Given a YAML or JSON file row, when you press Enter, then it is shown
   highlighted: keys, strings, numbers, booleans, null and YAML comments each in
   their colour; JSON pretty-printed with a two-space indent and unnumbered, YAML
@@ -304,8 +308,9 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given a markdown file's tab, when you press the arrows or the Page keys, then
   the file scrolls; Escape closes nothing there.
 - Given a file's tab, when you press Enter or click its Edit row at the top, then
-  the file opens in the project's nvim. With nvim turned off a tab read
-  from then on has no such row, and a diff's row in the changes panel opens the file in Files. A tab
+  the file opens in the project's nvim, or in VS Code when Settings says so or nvim is turned off
+  (nvim-decision-3). With neither, a tab read from then on has no such row, and a diff's row in the
+  changes panel opens the file in Files. A tab
   already open keeps what it was drawn with, the row or none, until its file is opened again.
 - Given the viewer over the manager's page, when you press Escape or click the
   dark margin, then the viewer goes and the keyboard is back in the drawer's

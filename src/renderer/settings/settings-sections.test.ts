@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SWITCHED_FEATURES } from '../../shared/features/feature-switches';
 import { ACTIONS } from '../../shared/keys/actions';
 import { bindKey, defaultSettings, parseSettings, type Settings } from '../../shared/settings/settings';
+import { off } from '../../shared/testing/features-off';
 import { editedSettings, settingKey, type SettingsRow } from './settings-rows';
 import { changedFrom, resetSection, rowsOf, SECTION_TITLES, settingsSections, shippedValues } from './settings-sections';
+
+vi.mock('../../shared/features/is-feature-on', () => import('../../shared/testing/features-off'));
 
 const rowsListed = (from: Settings, platform: string): SettingsRow[] => rowsOf(settingsSections(from, platform));
 const settings = defaultSettings(true);
@@ -43,6 +46,16 @@ describe('settingsSections', () => {
     expect(kinds).toContain('weather-place');
     expect(kinds).toContain('reset-section');
     expect(kinds).toContain('reset-all');
+  });
+
+  it('names the editor files open in, VS Code alone with nvim turned off', () => {
+    const editor = (from: Settings) => rowsListed(from, 'linux').find((row) => settingKey(row) === 'editor.code');
+    expect(editor(settings)).toMatchObject({ value: 'nvim' });
+    expect(editor(settings)).not.toHaveProperty('fixed');
+    expect(editor(parseSettings({ editor: { code: true } }, true))).toMatchObject({ value: 'VS Code' });
+    off.add('editor');
+    expect(editor(settings)).toMatchObject({ value: 'VS Code', fixed: expect.stringContaining('nvim is turned off') });
+    off.clear();
   });
 
   it('names the theme the colours are, Custom once a colour is its own', () => {

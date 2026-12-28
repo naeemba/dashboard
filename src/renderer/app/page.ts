@@ -9,12 +9,13 @@ import { addPaneChips } from '../drawer/comment-chip-strip';
 import { paneChips } from '../drawer/comment-chips';
 import { createAgentView } from '../agents/agent-view';
 import { createChatView, type ChatView, type ChatViewOptions } from '../chat/chat-view';
-import type { OpenCode } from '../drawer/file-doors';
+import type { FileDoors } from '../drawer/file-doors';
 import { createFilesView, type FilesView } from '../drawer/files-view';
 import type { LogView } from '../manager/log-view';
 import type { QueuesView } from '../manager/queues-view';
 import type { FeedbackView } from '../manager/feedback-view';
 import type { PagesView } from '../manager/pages-view';
+import type { CodeDoor } from '../nvim/code-door';
 import { fileLinksIn, webLinksIn } from '../nvim/file-links';
 import type { ManagerView } from '../manager/manager-view';
 import type { MoreView } from '../manager/more-view';
@@ -74,13 +75,14 @@ export type PageOptions = {
   managerInFront(): boolean;
   // A ship leaves a new worktree behind, and the badges are drawn from the list of them.
   worktrees(): readonly WorktreeEntry[];
-  // A file path clicked in one of the page's panes, which the renderer opens in the page's nvim.
+  // A file path clicked in one of the page's panes, which the renderer opens in the page's nvim or VS Code.
   openFile(page: Page, index: number, link: FileLink): void;
   // The page's nvim put in front, started if it is not running, when it is the page you are on.
   showEditor(page: Page): void;
-  // A file link on a Claude screen of the page: in a tab of its Files view, or over the manager's page.
+  // A file link on a Claude screen of the page, opened where Settings has files open.
   viewFile(page: Page, file: string, line?: number): void;
-  openCode: OpenCode;
+  openFileInCode: FileDoors['openFileInCode'];
+  hasEditor: CodeDoor['hasEditor'];
   // A worker's changes button: its branch's diffs beside it (diff-panel.ts).
   toggleChanges(page: Page, index: number): void;
   // The comments on the branch checked out in the folder, sent to its agent, from a worker's strip of them.
@@ -505,7 +507,7 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
     terminal.parser.registerCsiHandler({ final: 'J' }, erasing('J'));
     terminal.loadAddon(fit);
     // A link underlines under the pointer: a URL opens in the real browser, where main decides what is
-    // safe to hand the operating system, and a file path in this project's nvim. file-links.ts decides
+    // safe to hand the operating system, and a file path where Settings has files open. file-links.ts decides
     // what reads as either, wrapped-links.ts which rows one spans. xterm counts columns and rows from 1,
     // and the end column is the last cell.
     const linksOn = <T extends LinkSpan>(row: number, find: (text: string) => T[], open: (link: T, text: string) => void): ILink[] => (
@@ -843,7 +845,8 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
       bridge: options.bridge,
       projectPath: project.path,
       edit: (path) => options.openFile(page, MAIN_INDEX, { path, start: 0, end: 0 }),
-      openCode: options.openCode,
+      hasEditor: () => options.hasEditor(page.project.path),
+      openFileInCode: options.openFileInCode,
       onError: (message) => options.onError(`files:${slot}`, message),
       onChanged: options.onChanged,
     });

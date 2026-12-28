@@ -1,7 +1,7 @@
 import { ACTIONS, actionByName, type ActionGroup } from '../../shared/keys/actions';
 import { FEATURES, type Feature } from '../../shared/features/feature-list';
 import { SWITCHED_FEATURES, type SwitchedFeature } from '../../shared/features/feature-switches';
-import { isActionOn, isSettingOn } from '../../shared/features/features';
+import { isActionOn, isSettingOn, isViewOn } from '../../shared/features/features';
 import { defaultSettings, isOn, type BudgetLimit, type Settings, type ToggleName } from '../../shared/settings/settings';
 import { shippedTheme, themeLabel } from '../../shared/settings/theme-choice';
 import { canReset, resetRow, settingKey, shownValue, type SettingsRow } from './settings-rows';
@@ -60,6 +60,16 @@ function needsNote({ features }: Settings, name: SwitchedFeature): string {
   const lacks = SWITCHED_FEATURES.filter((each) => needsOf(name).includes(each) && !features[each]);
   const takes = SWITCHED_FEATURES.filter((each) => needsOf(each).includes(name));
   return `${lacks.length > 0 ? ` Off while ${labels(lacks)} is.` : ''}${takes.length > 0 ? ` ${labels(takes)} goes with it.` : ''}`;
+}
+
+// One project with nvim off does not fix the row: the setting is for all of them.
+function editorRow(settings: Settings): SettingsRow {
+  const hasNvim = isViewOn('nvim', null);
+  return {
+    kind: 'editor', label: 'Open files in', value: hasNvim && !isOn(settings, 'filesInCode') ? 'nvim' : 'VS Code',
+    about: 'nvim, with Files to read one, or VS Code for both: from Explorer, quick open, an Edit row or a path in a pane.',
+    ...(!hasNvim && { fixed: 'nvim is turned off under Features, so VS Code is the only editor.' }),
+  };
 }
 
 // `platform` is the app's: an agent's caps are a systemd scope's, so off Linux the Agents group says
@@ -142,7 +152,7 @@ function groupsOf(settings: Settings, platform: string, newChat: string): Record
         toggle('showIgnored', 'Ignored files', 'List the files git ignores, dimmed.'),
         toggle('showHidden', 'Dot files', 'List files whose name starts with a dot, slanted.'),
       ],
-    }],
+    }, { title: 'Opening files', rows: [editorRow(settings)] }],
     Budget: [{
       title: 'Budget',
       rows: [

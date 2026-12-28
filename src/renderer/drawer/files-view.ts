@@ -1,12 +1,10 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { baseName } from '../../shared/app/base-name';
-import { isViewOn } from '../../shared/features/features';
 import { failureText } from '../../shared/errors/failure';
-import { closeTab, codePlace, nameInProject, NO_FILE_TABS, openTab, reopenTab, scrolledTab, stepTab, type FileTab, type FileTabs } from '../../shared/drawer/file-tabs';
-import type { ViewerReply } from '../../shared/drawer/drawer';
+import { closeTab, nameInProject, NO_FILE_TABS, openTab, reopenTab, scrolledTab, stepTab, type FileTab, type FileTabs } from '../../shared/drawer/file-tabs';
 import type { FilesCommand } from '../../shared/keys/files-actions';
 import { icon } from '../app/icons';
-import type { OpenCode } from './file-doors';
+import type { FileDoors } from './file-doors';
 import { showFile } from './open-in-viewer';
 import { sheetHost, type SheetHost } from './sheet-host';
 
@@ -30,9 +28,10 @@ export type FilesView = {
 type FilesPorts = {
   bridge: Pick<DashboardBridge, 'readForViewer' | 'openExternal'>;
   projectPath: string;
-  // The viewer's Edit row: the file in the project's nvim.
+  // The viewer's Edit row: the file in nvim or VS Code, and whether either is there to open it in.
   edit(path: string): void;
-  openCode: OpenCode;
+  hasEditor(): Promise<boolean>;
+  openFileInCode: FileDoors['openFileInCode'];
   onError(message: string): void;
   // A tab opened, closed, walked to or scrolled: the status bar and the saved layout follow.
   onChanged(): void;
@@ -46,7 +45,7 @@ export function createFilesView(ports: FilesPorts): FilesView {
   strip.className = 'browser-tabs';
   const empty = document.createElement('p');
   empty.className = 'files-empty';
-  empty.textContent = 'No file open. A file opened from Explorer, quick open or a link on the Claude screen opens here, in a tab.';
+  empty.textContent = 'No file open. A file opened from Explorer, quick open or a link on the Claude screen opens here, in a tab, unless Settings opens files in VS Code.';
   element.append(strip, empty);
 
   let tabs: FileTabs = NO_FILE_TABS;
@@ -83,20 +82,18 @@ export function createFilesView(ports: FilesPorts): FilesView {
   function read(path: string, sheet: HTMLElement, line?: number): void {
     const ticket = (reads.get(sheet) ?? 0) + 1;
     reads.set(sheet, ticket);
-    // With nvim off there is no Edit row.
-    const edit = isViewOn('nvim', ports.projectPath) ? (): void => ports.edit(path) : null;
-    const show = (reply: ViewerReply): void => showFile(baseName(path), path, reply, edit, (url) => ports.bridge.openExternal(url), line, hosts.get(sheet)?.host);
-    ports.bridge.readForViewer(path).then((reply) => {
+    // Said in the sheet too: a tab restored onto a file that has gone would otherwise stay blank.
+    const reading = ports.bridge.readForViewer(path).then((reply) => ({ reply, failure: null }), (error: unknown) => {
+      const failure = `Could not read ${shownName(path)}: ${failureText(error)}`;
+      return { reply: { unshown: failure }, failure };
+    });
+    void Promise.all([reading, ports.hasEditor()]).then(([{ reply, failure }, hasEditor]) => {
       if (reads.get(sheet) !== ticket || !sheet.isConnected) return;
-      show(reply);
+      const edit = hasEditor ? (): void => ports.edit(path) : null;
+      showFile(baseName(path), path, reply, edit, (url) => ports.bridge.openExternal(url), line, hosts.get(sheet)?.host);
+      if (failure !== null) return ports.onError(failure);
       // With a line the viewer has scrolled to it, which the sheet's scrollend keeps.
       if (line === undefined) sheet.scrollTop = tabs.tabs.find((each) => each.path === path)?.scroll ?? 0;
-    }, (error: unknown) => {
-      if (reads.get(sheet) !== ticket || !sheet.isConnected) return;
-      // Said in the sheet too: a tab restored onto a file that has gone would otherwise stay blank.
-      const message = `Could not read ${shownName(path)}: ${failureText(error)}`;
-      show({ unshown: message });
-      ports.onError(message);
     });
   }
 
@@ -134,11 +131,6 @@ export function createFilesView(ports: FilesPorts): FilesView {
     sheet.scrollTop = shown.scroll;
   }
 
-  function openCode(): void {
-    const { root, name } = codePlace(ports.projectPath, front()?.path);
-    ports.openCode(root, name, null);
-  }
-
   function focus(): void {
     const shown = front();
     (shown === undefined ? element : sheets.get(shown.path) ?? element).focus();
@@ -169,7 +161,7 @@ export function createFilesView(ports: FilesPorts): FilesView {
     run(command) {
       if (command === 'tab-next' || command === 'tab-previous') return change(stepTab(tabs, command === 'tab-next' ? 1 : -1));
       if (command === 'tab-close') return change(closeTab(tabs));
-      if (command === 'open-code') return openCode();
+      if (command === 'open-code') return ports.openFileInCode(ports.projectPath, front()?.path);
       change(reopenTab(tabs));
     },
     focus() {

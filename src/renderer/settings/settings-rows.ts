@@ -86,6 +86,9 @@ export function editedSettings(settings: Settings, row: EditableRow, typed: stri
   }
 }
 
+export const EDITOR_NAMES = ['nvim', 'VS Code'] as const;
+export type EditorName = typeof EDITOR_NAMES[number];
+
 // One line of the settings screen that can be selected and changed. `about` is the sentence under its
 // name; a key and a colour need none.
 export type SettingsRow = { label: string; about?: string } & (
@@ -102,6 +105,8 @@ export type SettingsRow = { label: string; about?: string } & (
   // The weekly cap and the daily pace: a percentage, or empty for what `empty` names.
   | { kind: 'budget-percentage'; field: 'weeklyCap' | 'dailyShare'; noun: string; empty: string; value: string }
   | { kind: 'toggle'; name: ToggleName; value: 'on' | 'off' }
+  // `fixed` is why there is no other editor to pick, said on Enter in place of the list.
+  | { kind: 'editor'; value: EditorName; fixed?: string }
   // workers.cap or workers.totalCap: a whole number, or empty for no cap.
   | { kind: 'worker-cap'; field: WorkerCapField; value: string }
   // One of the job queue's gate figures (job-settings.ts).
@@ -133,6 +138,7 @@ export function settingKey(row: SettingsRow): string | null {
     case 'budget-limit': return 'budget.limit';
     case 'budget-percentage': return `budget.${row.field}`;
     case 'toggle': return TOGGLES[row.name].join('.');
+    case 'editor': return TOGGLES.filesInCode.join('.');
     case 'worker-cap': return `workers.${row.field}`;
     case 'job-setting': return `jobs.${row.field}`;
     case 'agent-cap': return `agents.${row.field}`;
@@ -168,6 +174,7 @@ export function controlOf(row: SettingsRow): RowControl {
     case 'theme':
     case 'font-name':
     case 'budget-limit':
+    case 'editor':
     case 'new-chat': return 'list';
     case 'key': return 'key';
     case 'color':

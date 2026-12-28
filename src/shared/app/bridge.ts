@@ -112,6 +112,9 @@ export type BoardPeek = Pick<BoardShown, 'board' | 'pullRequests'>;
 // is answered rather than thrown (nvim-decision-2).
 export type Handover = { ok: true } | Refused | { failed: string };
 
+// What opening a file in VS Code came to; `missing` is a file that is gone, or is a pipe, a socket or a device.
+export type CodeReply = 'opened' | 'missing' | Refused;
+
 // What `chat-export:write` answers: where the file went, or why it was not written.
 export type ExportWrite = { path: string } | { refused: string };
 
@@ -226,9 +229,10 @@ export type DashboardBridge = WelcomeBridge & {
   // bytes going past, not the screen they built. The pane's own index travels too: each pane gets its
   // own file, so two of them can be read side by side. Answers a Handover: opened, refused or failed.
   openScrollback(slot: number, index: number, text: string): Promise<Handover>;
-  // A path a pane printed, opened in the project's nvim. Main finds the file; file-open.ts holds how. With
-  // nvim turned off it answers where the file is, for the window to show.
-  openFile(slot: number, index: number, link: FileLink, inEditor: boolean): Promise<Handover | { view: string }>;
+  // A path a pane printed, opened in the project's nvim. Main finds the file; file-open.ts holds how. Not
+  // `inEditor`, it answers where the file or folder is, for the window to open in VS Code or show;
+  // `notFile` is there for a folder, what to say of it when VS Code does not take it.
+  openFile(slot: number, index: number, link: FileLink, inEditor: boolean): Promise<Handover | { view: string; notFile?: string }>;
   // The drawer: the Explorer's rows, the files git sees for quick open and the Explorer's filter, any
   // file read for the viewer, the newest `count` of the Claude conversations the app started for it, a
   // rename, and a resume into a new worker pane. `open` is the folders the tree has open, each read as
@@ -249,6 +253,8 @@ export type DashboardBridge = WelcomeBridge & {
   // Whether this screen can open VS Code, and a folder opened in it, at a file's line when one is named.
   hasCode(): Promise<boolean>;
   openCode(root: string, name: string | null, line: number | null): Promise<Refused | null>;
+  // A file or folder opened there from any door, in the window of the checkout or worktree that holds it.
+  openFileInCode(project: string, file: string, line: number | null): Promise<CodeReply>;
   // The Sessions list's newest `count`, or with `memory` the ones removed into Memory.
   listSessions(projectPath: string, count: number, memory: boolean): Promise<SessionList>;
   renameSession(id: string, label: string): Promise<DrawerReply>;

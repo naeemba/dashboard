@@ -103,14 +103,15 @@ a list of the project's files that narrows as you type, ranked as quick open ran
 and Tab or Enter puts the one picked in the box. A PDF mentioned that way shows as a [PDF File] tile
 with its name, and so does one Claude reads, once its Read call is unfolded; a click or the image
 key opens it in the built-in PDF viewer, Escape puts it away, and one missing or over 5 MB says so
-on the tile. A file link to a PDF opens it in its Files tab, in the same viewer under the same limit
-(docs/drawer). Up and Down on the box's top or bottom row, as it draws them, so a long prompt that
-wraps still walks row by row, bring back the prompts sent before, the stash key empties the box and
-Up brings the draft back first (the last 10 stashed), and the history key searches every prompt sent
-in the project's 20 most recent conversations, the terminal's too, and puts the one picked in the
-box. After a turn Claude may suggest what you will ask next: it shows grey in the empty box, Tab
-puts it there to edit or send, and typing anything else replaces it. The editor key opens what is in
-the box in the project's nvim; save it there and come back, and the box holds what you saved.
+on the tile. A file link to a PDF opens it in its Files tab, in the same viewer under the same
+limit, or in VS Code when Settings says so (docs/drawer). Up and Down on the box's top or bottom
+row, as it draws them, so a long prompt that wraps still walks row by row, bring back the prompts
+sent before, the stash key empties the box and Up brings the draft back first (the last 10 stashed),
+and the history key searches every prompt sent in the project's 20 most recent conversations, the
+terminal's too, and puts the one picked in the box. After a turn Claude may suggest what you will
+ask next: it shows grey in the empty box, Tab puts it there to edit or send, and typing anything
+else replaces it. The editor key opens what is in the box in the project's nvim; save it there and
+come back, and the box holds what you saved.
 
 A slash opens the list of commands, the same ones claude has in a pane: its own,
 your skills and the project's. The arrows walk it, Tab fills the box with the
@@ -203,10 +204,10 @@ own folder, a worker's worktree on its screen, and a finished worker's report in
 in that worker's worktree first. A path naming no file stays plain text; a `.env` links like any
 file (drawer-decision-8); one named before its file was written links on a later mention, and a
 call's own path links once the call is drawn with its result, so a Write's new file does. A click,
-Alt+G on its entry, or Alt+O's letters open the file in the drawer's viewer, read only. A path
-naming a line (`main.ts:42`) opens on it, centred and lit a moment, in a text file; rendered
-markdown and pretty-printed JSON open at the top. A file outside every folder the screen knows
-(`/tmp/cg-index.log`) opens too.
+Alt+G on its entry, or Alt+O's letters open the file in the drawer's viewer, read only,
+or in VS Code when Settings says so (nvim-decision-3). A path naming a line (`main.ts:42`) opens on
+it, centred and lit a moment, in a text file; rendered markdown and pretty-printed JSON open at the
+top. A file outside every folder the screen knows (`/tmp/cg-index.log`) opens too.
 
 When a worker this session dispatched finishes its turn, the app tells Claude so
 in the conversation, queued behind whatever it is doing; one paused on its own
@@ -511,8 +512,8 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   lands on whatever holds that number now.
 - Given a message names `docs/jobs/decisions.md` and the project has that file,
   when it is drawn, then the path is a link, and a click, Alt+G on its entry or
-  the letter Alt+O puts over it opens the file in the drawer's viewer; a path
-  naming no file, or a `.env` file, stays plain text.
+  the letter Alt+O puts over it opens the file in the drawer's viewer, or in
+  VS Code when Settings says so; a path naming no file, or a `.env` file, stays plain text.
 - Given a worker's finished report in main's thread names a file its worktree
   added, when it is drawn, then the path links to the worktree's copy.
 - Given Claude has answered, when you point at the context meter or open its popup, then it

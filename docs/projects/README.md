@@ -175,7 +175,8 @@ arrows walk the rows,
 Right opens a folder and Left closes it, and Enter on a folder does either.
 Enter on a file shows it full screen: markdown rendered, other text highlighted
 with its lines numbered, an image as itself; the arrows scroll it, Enter on its
-Edit row opens it in the project's nvim, Escape goes back to the drawer. Escape
+Edit row opens it in the project's nvim, Escape goes back to the drawer. With VS Code chosen in
+Settings, both open it there (nvim-decision-3). Escape
 or the key again closes the drawer, and closed it takes no room at all; open, it
 stays open on every tab and lists the page in front. On the manager's page the
 button is there too and Explorer lists the files under ~/.dashboard and

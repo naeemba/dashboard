@@ -34,11 +34,16 @@ export function registerPaneOpeners(table: Channels, main: {
   ));
   table.handle('prompt:read', (_screen, slot: number) => readPrompt(slot));
   // A path a pane printed, looked for where that pane's shell is standing now; file-open.ts says why.
-  // `inEditor` is whether the window that asked has nvim on, and started it: with it off the window shows
-  // the file itself. A window on another host has switches of its own, so main's are not asked.
+  // `inEditor` is whether the window that asked wants it in nvim, and started it: else it is told where the
+  // file or folder is, to open in VS Code or show itself. A window on another host has switches and
+  // settings of its own, so main's are not asked.
   table.handle('file:open', async (_screen, slot: number, index: number, link: FileLink, inEditor: boolean) => {
-    const file = await findPaneFile(link.path, main.paneFolders(slot, index), main.home);
-    if (file === undefined) return { refused: noSuchFile(link.path) };
+    const folders = main.paneFolders(slot, index);
+    const file = await findPaneFile(link.path, folders, main.home);
+    if (file === undefined) {
+      const folder = inEditor ? undefined : await findPaneFile(link.path, folders, main.home, 'folder');
+      return folder === undefined ? { refused: noSuchFile(link.path) } : { view: folder, notFile: noSuchFile(link.path) };
+    }
     if (!inEditor) return { view: file };
     return openFileInEditor(editorOf(slot), file, link.line, link.column);
   });

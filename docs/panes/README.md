@@ -172,16 +172,15 @@ nothing in the pane it came from.
 A file path a pane prints — src/main.ts, or src/main.ts:42 with a line, :42:7
 with a column too — underlines under the pointer, and clicking it opens that
 file in this project's nvim at that line, in the window you were editing in
-rather than a new tab. The file key does the same from the keyboard: it puts a
-letter over every path on the pane's screen, the newest output getting a first,
-and typing a letter opens that path; Escape, or any other key without a
-modifier, puts the letters away. A relative path is looked for in the folder the
-pane's shell is in now, then the folder the pane started in, then the project,
-and a path that names no file there stays on this screen and says so in the
-status bar. A path or web address cut onto a second row, by the terminal or by
-an agent indenting the rest, is read whole from either row as long as the cut
-falls after its first slash; one that only reaches the edge the pane had when it
-was printed can take the first word of an indented row under it.
+rather than a new tab, or in VS Code when Settings says so (nvim-decision-3). The file key does the
+same from the keyboard: it puts a letter over every path on the pane's screen, the newest output
+getting a first, and typing a letter opens that path; Escape, or any other key without a modifier,
+puts the letters away. A relative path is looked for in the folder the pane's shell is in now, then
+the folder the pane started in, then the project, and a path that names no file there stays on this
+screen and says so in the status bar. A path or web address cut onto a second row, by the terminal
+or by an agent indenting the rest, is read whole from either row as long as the cut falls after its
+first slash; one that only reaches the edge the pane had when it was printed can take the first word
+of an indented row under it.
 
 On Linux each pane's shell runs in a systemd scope of its own, an agent's under
 agents.slice with a memory cap and every other under panes.slice, so one

@@ -119,6 +119,7 @@ const settings: Record<keyof Settings, Schema> = {
   errors: group('Errors on the status bar.', { notify: yesOrNo('A desktop notification while the window is not in front.') }),
   notices: group('A pane, a worker or main that needs you.', { sound: yesOrNo('A short sound.') }),
   explorer: group('The drawer\'s Explorer.', { showIgnored: yesOrNo('List what git ignores.'), showHidden: yesOrNo('List dot files.') }),
+  editor: group('What files open in.', { code: yesOrNo('VS Code, not nvim and the Files view.') }),
   budget: group('What `dashboard budget` holds the 7-day usage to.', {
     limit: oneOf(BUDGET_LIMITS, 'The weekly cap, the daily pace or no limit.'),
     weeklyCap: percentage('The cap, in percent of the week.'),

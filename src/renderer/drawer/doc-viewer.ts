@@ -12,9 +12,9 @@ export const OVERLAY: ViewerHost = { closes: true, show: viewerOverlay };
 // A doc read as markdown, full screen on the sheet the Claude screen opens an image on, drawn by the
 // Claude screen's own renderer so tables, code and images read the way they do there. Its one row,
 // Edit, leads it and is always the highlighted one: Enter or a click on it puts the viewer away and
-// opens the file in the project's nvim. The arrows and Page keys scroll the doc, Escape puts it away.
+// opens the file in the project's nvim or VS Code. The arrows and Page keys scroll the doc, Escape puts it away.
 // A link opens in the browser, the way one on the Claude screen does. With no `edit` (a file
-// over the page, or a Files tab with nvim off) there is no row, and over the page Enter closes it as
+// over the page, or a Files tab with no editor to open it in) there is no row, and over the page Enter closes it as
 // Escape does. `closed` hears it put away.
 export function docOverlay(
   name: string, text: string, images: Record<string, string>, edit: (() => void) | null, openLink: (url: string) => void,
@@ -46,14 +46,14 @@ export function sheetOverlay(name: string, body: HTMLElement, edit: (() => void)
   row.addEventListener('click', editing);
 }
 
-// The row at the top of a viewer that opens the doc in nvim, with the viewer's keys beside it. Kept in
+// The row at the top of a viewer that opens the doc in nvim or VS Code, with the viewer's keys beside it. Kept in
 // sight while the doc scrolls under it.
 export function editRow(name: string, keysLine: string): HTMLElement {
   const row = document.createElement('div');
   row.className = 'drawer-row highlighted doc-viewer-edit';
   const label = document.createElement('span');
   label.className = 'drawer-name';
-  label.textContent = `Edit ${name} in nvim`;
+  label.textContent = `Edit ${name}`;
   const keys = document.createElement('span');
   keys.className = 'drawer-detail';
   keys.textContent = keysLine;

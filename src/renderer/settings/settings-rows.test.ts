@@ -195,6 +195,11 @@ describe('resetRow', () => {
     expect(resetRow(settings, rowAt(settings, 'review.autoMerge'), true)).toBe(settings);
   });
 
+  it('puts the editor files open in back to nvim', () => {
+    const code = toggled(settings, 'filesInCode');
+    expect(resetRow(code, rowAt(code, 'editor.code'), true).editor).toEqual({ code: false });
+  });
+
   it('puts a key back on its own platform\'s default', () => {
     const changed = bindKey(settings, 'help', 'F9');
     expect(resetRow(changed, rowAt(changed, 'keys.help'), true).keys).toEqual(settings.keys);
@@ -223,7 +228,7 @@ describe('controlOf', () => {
 
   it('draws what Enter does: turns over, lists, takes a key or a value, copies, opens or resets', () => {
     expect(controls('toggle')).toEqual(['switch']);
-    expect(['theme', 'font-name', 'budget-limit', 'new-chat'].flatMap(controls)).toEqual(['list', 'list', 'list', 'list']);
+    expect(['theme', 'font-name', 'budget-limit', 'editor', 'new-chat'].flatMap(controls)).toEqual(['list', 'list', 'list', 'list', 'list']);
     expect(controls('key')).toEqual(['key']);
     expect(['color', 'font-size', 'shell', 'worker-cap'].flatMap(controls)).toEqual(['value', 'value', 'value', 'value']);
     expect(controls('host-token')).toEqual(['copy']);
