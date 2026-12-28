@@ -11,7 +11,7 @@ export type ScreenClicks = {
 // What a click on a conversation does, the main log's and an agent's alike: an image opens full size
 // over the app, a PDF's tile the PDF, a pane link lands on its pane, and any other link opens in the
 // browser, where main decides what is safe to hand the system, never in this window. A job card's log
-// link opens the log over the app, as the queues screen does. A file link opens the file in the viewer.
+// link opens the log over the app, as the queues screen does. A file link opens the file.
 export function screenClick(event: MouseEvent, clicks: ScreenClicks): void {
   if (event.target instanceof HTMLImageElement) {
     event.preventDefault();

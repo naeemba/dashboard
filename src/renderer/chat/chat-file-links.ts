@@ -5,7 +5,7 @@ import type { FileLink } from '../../shared/panes/links';
 import { fileLookup, type FindFiles, type Known } from './chat-file-lookup';
 import type { DrawnEntry } from './chat-entries';
 
-// File paths in the Claude screen's messages made links that open the file in the viewer. What counts
+// File paths in the Claude screen's messages made links that open the file. What counts
 // as a path is file-links.ts's, the terminal panes' own rule; whether it names a file is main's
 // (chat-file-find.ts), and a path that names none stays plain text.
 export const FILE_LINK = 'chat-file-link';
