@@ -152,7 +152,6 @@ export function iconOnlyButton(className: string, glyph: IconName, text: string,
   return button;
 }
 
-// The words a button's tooltip carries when a key does the same: the key too, unless it has none.
 export function titleWithKey(text: string, key: string | null): string {
   return key === null ? text : `${text} (${key})`;
 }

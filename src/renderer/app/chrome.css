@@ -109,7 +109,6 @@
   height: 22px;
 }
 
-/* The row's icon buttons, the + and the views. */
 .new-pane-menu,
 .mode-option {
   display: grid;
@@ -136,7 +135,7 @@
   border-radius: 0 var(--radius) var(--radius) 0;
 }
 
-/* The views of the project in front, at the right end of the title row and out of its drag region. */
+/* The views of the project in front. */
 .mode-switch {
   display: flex;
   flex: none;
@@ -224,8 +223,7 @@
   color: var(--muted);
 }
 
-/* The newest pane that needs you, in the title row before what opens a new pane and the views.
-   A line, cut short when the row is tight. */
+/* The newest pane that needs you: a line, cut short when the row is tight. */
 .needs-notice {
   flex: 0 1 auto;
   min-width: 0;

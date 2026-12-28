@@ -125,8 +125,6 @@ publishAppearance(settings);
 // Only macOS overlays traffic lights on the title row, so only there does the title indent for them.
 document.documentElement.classList.toggle('mac', isMac);
 const statusElement = document.getElementById('status') as HTMLElement;
-// The open projects are tabs along the title row, with the views of the one in front at its right end; the
-// foot bar names the focused pane.
 const tabStrip = createTabStrip((index) => showPage(index), (from, to) => moveProject(to, from));
 const modeSwitch = createModeSwitch((mode) => setMode(mode), (mode) => settings.keys[`mode-${mode}`] ?? null);
 const statusTerminal = document.createElement('span');
