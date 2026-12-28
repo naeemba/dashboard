@@ -1,5 +1,7 @@
+import type { Side } from '../../shared/panes/page-sides';
 import { EDITOR_INDEX, startsWhenShown, terminalId } from '../../shared/panes/terminals';
 import { showNotesPage, type Page } from './page';
+import { mainHasKeyboard, mainIsShown, takeSide } from './page-keyboard';
 
 // Arriving on a page's view, and the keyboard going back to it: what is started, what is read again and
 // what takes the keyboard. Out of renderer.ts, which was at its 600-line ceiling.
@@ -16,6 +18,7 @@ export type PageLandingPorts = {
 
 export type PageLanding = {
   focusMode(page: Page, entering: boolean): void;
+  focusSide(page: Page, side: Side): void;
   startEditor(page: Page): void;
   toggleNotesPage(page: Page): void;
 };
@@ -40,53 +43,67 @@ export function createPageLanding(ports: PageLandingPorts): PageLanding {
   // on every refocus would throw away its undo step each time, since board.open() resets it.
   function focusMode(page: Page, entering: boolean): void {
     if (entering) ports.putAway();
+    // Main's session starts the first time its Claude screen is shown, as nvim does below. Not while
+    // a restore lands on each page in turn: only the page it ends on is shown.
+    if (entering && mainIsShown(page) && !ports.isRestoring()) page.chat?.shown();
+    // The view is on screen beside main too, so arriving starts and reads it whoever has the keyboard.
+    const inMain = mainHasKeyboard(page);
     if (page.mode === 'manager') page.views.manager?.focus();
     if (page.mode === 'log' && page.log) {
       if (entering) void page.log.open();
       else page.log.focus();
     }
     if (page.mode === 'queues' || page.mode === 'feedback' || page.mode === 'pages' || page.mode === 'more') page[page.mode]?.focus(entering);
-    if (page.mode === 'terminals') {
-      // Main's session starts the first time its Claude screen is shown, as nvim does below. Not while
-      // a restore lands on each page in turn: only the page it ends on is shown.
-      if (entering && !ports.isRestoring()) page.chat?.shown();
-      return ports.focusTerminal(page.focused);
-    }
+    if (page.mode === 'terminals') return ports.focusTerminal(page.focused);
     if (page.mode === 'nvim' && page.editor) {
       // Started the first time you ask for it, through the same path a dead pane restarts by. Quit
       // nvim and the pane says so and waits for Enter, exactly like a shell that has exited.
       if (entering) startEditor(page);
-      page.editor.terminal.focus();
+      if (!inMain) page.editor.terminal.focus();
     }
-    if (page.mode === 'notes') focusNotes(page, entering);
-    if (page.mode === 'browser') page.browser?.focus();
-    if (page.mode === 'files') page.files?.focus();
+    if (page.mode === 'notes') landOnNotes(page, entering, !inMain);
+    if (page.mode === 'browser' && !inMain) page.browser?.focus();
+    if (page.mode === 'files' && !inMain) page.files?.focus();
     if (page.mode === 'board' && page.board) {
+      // Before the read, not after: the view you came from is already hidden, so until the board has the
+      // keyboard a key pressed straight after Ctrl+B would land nowhere. The notes the same, below.
+      if (!inMain) page.board.element.focus();
       // open() never rejects — a failed read reports itself through onError and still renders — so no
       // report() wrapper is needed here.
       if (entering) void page.board.open();
-      else page.board.element.focus();
     }
+    if (inMain) page.chat?.focus();
     ports.renderStatus();
+  }
+
+  // The keyboard to one side of the page as it stands, by its key or by the key of the view already there.
+  // No arrival, or the board would lose its undo step. An nvim that was quit starts again, as it does when
+  // its key brings you from another view.
+  function focusSide(page: Page, side: Side): void {
+    if (!mainIsShown(page)) return;
+    ports.putAway();
+    takeSide(page, side);
+    if (side === 'view' && page.mode === 'nvim') startEditor(page);
+    focusMode(page, false);
   }
 
   // The page of the notes that is showing, whichever of the two that is. Re-read on arrival, like the board:
   // the file may have been edited in a pane, or by the agent working in a project's worktree, since you were
-  // last here. open() takes the keyboard itself.
-  function focusNotes(page: Page, entering: boolean): void {
+  // last here.
+  function landOnNotes(page: Page, entering: boolean, takesKeyboard: boolean): void {
     const showing = page.inkShowing ? page.ink : page.notes;
     if (!showing) return;
+    if (takesKeyboard) showing.element.focus();
     if (entering) void showing.open();
-    else showing.element.focus();
   }
 
   // The notes' toggle key: the other page, read as if you had just arrived at it, since that is what it is.
   function toggleNotesPage(page: Page): void {
     if (page.mode !== 'notes' || !page.ink) return;
     showNotesPage(page, !page.inkShowing);
-    focusNotes(page, true);
+    landOnNotes(page, true, true);
     ports.renderStatus();
   }
 
-  return { focusMode, startEditor, toggleNotesPage };
+  return { focusMode, focusSide, startEditor, toggleNotesPage };
 }

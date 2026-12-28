@@ -5,11 +5,13 @@ this is what breaking it looked like.
 
 ## keys-rule-1: Mode keys pass through
 
-The four mode keys switch modes, except when they name the mode you are already
-in. There they are ignored and the pane gets the keystroke. Ctrl+N is nvim's
+The mode keys switch modes, except when they name the mode you are already in
+and the keyboard is in it. There they are ignored and the pane gets the keystroke. Ctrl+N is nvim's
 autocomplete and Ctrl+T is the shell's transpose; take them and Ctrl+N mid-word
 throws you out to the terminal grid instead of completing the word. You leave a
-mode by naming a different one.
+mode by naming a different one. From a project's main, beside the view, the same
+key moves the keyboard into the view instead (`passesThrough` in `lookup.ts`): main's box has no use
+for it, and the view would be a key away with nothing saying which.
 
 Inside an overlay the key goes nowhere — a dialog has focus, so no pane can
 receive it. Every sheet `openOverlay` builds holds that focus, and gives it

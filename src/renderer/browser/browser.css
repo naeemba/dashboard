@@ -4,7 +4,7 @@
    hidden view keeps this grid under `.view[hidden]`'s visibility. */
 .view.view-browser {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
 }
 
 .browser {

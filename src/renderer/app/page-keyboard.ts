@@ -2,12 +2,13 @@ import { focusedBox } from '../chat/chat-line-editing';
 import type { ChatView } from '../chat/chat-view';
 import type { KeyScreen } from '../../shared/keys/lookup';
 import { isProjectPage } from '../../shared/manager/manager';
-import { sideWithKeyboard } from '../../shared/panes/page-sides';
+import { sideWithKeyboard, standsBesideMain, workerToLandOn, type Side } from '../../shared/panes/page-sides';
 import { MAIN_INDEX, isWorker } from '../../shared/panes/terminals';
 import type { Settings } from '../../shared/settings/settings';
 import { fitPanes, focusPane, type Pane } from '../panes/pane';
 import { drawArrangement } from '../panes/pane-arrangement-view';
 import type { Page } from './page';
+import { showSides } from './page-sides-view';
 
 // Where the keyboard is on a page, and what moves it between main and the workers. Out of page.ts, which
 // builds the page and was at its 600-line ceiling.
@@ -25,24 +26,56 @@ export function typedPane(page: Page): Pane | undefined {
 
 const panelHasKeyboard = (page: Page): boolean => page.panel?.element.contains(document.activeElement) ?? false;
 
-export function mainHasKeyboard(page: Page): boolean {
-  return sideWithKeyboard(page.mode, page.focused, page.chat !== null) === 'main';
+// Whether main is on screen when this page is.
+export const mainIsShown = (page: Page): boolean => page.chat !== null && standsBesideMain(page.mode, isProjectPage(page));
+
+export function keyboardSide(page: Page): Side {
+  return sideWithKeyboard({ mode: page.mode, isProject: isProjectPage(page), hasMain: page.chat !== null }, page);
 }
 
-// The screen the terminals view's keyboard is on: main's, or a worker's run as one.
+export const mainHasKeyboard = (page: Page): boolean => keyboardSide(page) === 'main';
+
+// The page told where its keyboard is now: main, or a worker by its number. Says whether that is news. The
+// keyboard itself is focusTerminals' to move, or has moved already.
+export function enterPane(page: Page, index: number): boolean {
+  const before = keyboardSide(page);
+  const side: Side = index === MAIN_INDEX ? 'main' : 'view';
+  const moved = page.focused !== index || page.side !== side;
+  page.focused = index;
+  page.side = side;
+  if (isWorker(index)) page.lastWorker = index;
+  if (keyboardSide(page) !== before) endZoom(page);
+  return moved;
+}
+
+// The same for a side of the page. The workers' side is the worker last in, and with none open the
+// keyboard stays main's.
+export function takeSide(page: Page, side: Side): boolean {
+  if (side === 'main') return enterPane(page, MAIN_INDEX);
+  if (page.mode === 'terminals') return enterPane(page, workerToLandOn(page.panes.map((pane) => pane.index), page.lastWorker));
+  if (page.side === side) return false;
+  page.side = side;
+  endZoom(page);
+  return true;
+}
+
+// The screen the page's keyboard is on: main's, or a worker's run as one.
 export function focusedChat(page: Page): ChatView | undefined {
-  return mainHasKeyboard(page) ? page.chat ?? undefined : focusedPane(page)?.screen;
+  if (mainHasKeyboard(page)) return page.chat ?? undefined;
+  return page.mode === 'terminals' ? focusedPane(page)?.screen : undefined;
 }
 
 // What a key pressed on the page is looked up by. A Claude screen's keys are heard while it holds the
-// terminals view's keyboard, and its box keeps the caret keys while it is typed in (keys-rule-3).
+// page's keyboard, and its box keeps the caret keys while it is typed in (keys-rule-3).
 export function screenOf(page: Page, keys: Settings['keys']): KeyScreen {
   // The diff panel stands beside the terminals and leaves `focused` on the pane it was opened from.
   const diff = document.activeElement?.closest<HTMLElement>('.diff-panel') ?? undefined;
-  const chat = page.mode === 'terminals' && diff === undefined ? focusedChat(page) : undefined;
+  const chat = diff === undefined ? focusedChat(page) : undefined;
+  const panelFocused = panelHasKeyboard(page);
   return {
     keys, mode: page.mode, onManagerPage: !isProjectPage(page), project: page.project.path,
-    chatFocused: chat !== undefined, agentLacks: chat?.lacks?.() ?? null, inkShowing: page.inkShowing, panelFocused: panelHasKeyboard(page), diffFocused: diff !== undefined,
+    chatFocused: chat !== undefined, mainFocused: mainHasKeyboard(page) && !panelFocused && diff === undefined,
+    agentLacks: chat?.lacks?.() ?? null, inkShowing: page.inkShowing, panelFocused, diffFocused: diff !== undefined,
     boxTyping: focusedBox(diff ?? chat?.element) !== null,
   };
 }
@@ -83,8 +116,8 @@ export function openIndices(page: Page): number[] {
   return [...(page.chat ? [MAIN_INDEX] : []), ...page.panes.map((pane) => pane.index)];
 }
 
-// Zooming is one class on the frame of the page's sides; which pane is the CSS's to answer from what has the
-// keyboard. Nothing is remembered across a restart — the panes come back as the grid they are.
+// Zooming is one class on the frame of the page's sides, and one more when it is main that grew; which
+// worker is the CSS's to answer from what has the keyboard. Nothing is remembered across a restart — the panes come back as the grid they are.
 // The fit is unconditional here, unlike the one in `buildPane`'s focus handler: on the way out of
 // zoom the class is already gone, and the pane that shrank still has to be told.
 export function toggleZoom(page: Page): void {
@@ -94,7 +127,19 @@ export function toggleZoom(page: Page): void {
   // handler runs is already measuring the size the pane is going to keep. The other half is left alone
   // on purpose: such a click still drops the zoom off the screen until you press something, because the
   // zoomed pane is read from focus rather than remembered.
-  page.sides?.frame.classList.toggle('zoom');
+  const frame = page.sides?.frame;
+  const isZoomed = frame?.classList.toggle('zoom') === true;
+  frame?.classList.toggle('main-zoomed', isZoomed && mainHasKeyboard(page));
+  showSides(page);
   focusTerminals(page);
+  fitPanes(page.panes);
+}
+
+// Choosing a view or moving to the other side puts a zoomed pane back: it covers what you asked for.
+export function endZoom(page: Page): void {
+  const frame = page.sides?.frame;
+  if (!frame?.classList.contains('zoom')) return;
+  frame.classList.remove('zoom', 'main-zoomed');
+  showSides(page);
   fitPanes(page.panes);
 }

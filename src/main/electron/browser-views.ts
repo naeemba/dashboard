@@ -184,7 +184,10 @@ export function browserViews(main: BrowserViewsCore & { window(): BrowserWindow 
     contents.on('focus', () => {
       const taken = keyboardTaken({ onScreen: id === shown(), asked: id === asked, loadStarting: loading.has(id), windowFocused: main.window()?.isFocused() ?? false });
       if (id === asked) asked = null;
-      if (taken === 'kept') typing = id;
+      if (taken === 'kept') {
+        typing = id;
+        main.window()?.webContents.send('browser:keyboard');
+      }
       else if (taken === 'given back') setImmediate(giveKeyboardBack);
       else owed = true;
     });

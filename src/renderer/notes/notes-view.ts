@@ -18,6 +18,7 @@ export type NotesView = {
   // whether it was the flush just now or one that failed ten minutes ago, is kept instead of being
   // replaced by the older page. Never rejects — a read or a write that fails reports itself through
   // onError — so the caller has nothing to catch.
+  // The keyboard is the caller's to move, before this.
   open(): Promise<void>;
   // Another screen wrote a page of notes. Read again the way open() does, but only when the page is
   // this box's own, and without the keyboard: you did not ask to come here.
@@ -67,9 +68,6 @@ export function createNotesView(options: NotesOptions): NotesView {
   return {
     element,
     open(): Promise<void> {
-      // Focus before the read, the way the board takes it: the view you came from is already hidden,
-      // so until the box has the keyboard a character typed straight after the mode key lands nowhere.
-      element.focus();
       return page.read();
     },
     reload: (projectPath) => (projectPath === options.projectPath ? page.read() : Promise.resolve()),

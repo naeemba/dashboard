@@ -113,6 +113,7 @@ export type BoardOptions = {
 
 export type BoardView = {
   element: HTMLElement;
+  // Arrived at: read again. The keyboard is the caller's to move, before this.
   open(): Promise<void>;
   // The next open() puts the selection on this card once its read lands. How the manager's queue lands
   // you on a card in Review.
@@ -778,14 +779,7 @@ export function createBoardView(options: BoardOptions): BoardView {
   const view: BoardView = {
     element,
     redraw: render,
-    // Focus is taken before the read, not after: the terminals view is already hidden by the time
-    // open() runs, so focus is sitting on the body and a keystroke typed straight after Ctrl+B would
-    // land nowhere.
     async open(): Promise<void> {
-      // preventScroll, because on the manager's board several of these share one scroller and each of
-      // them taking the keyboard would drag it to a different project. A project's own board fills its
-      // page and has nothing to be scrolled into view, so it costs that screen nothing.
-      element.focus({ preventScroll: true });
       marked.clear();
       await readAgain(true);
       const found = aim.spend(state.board);

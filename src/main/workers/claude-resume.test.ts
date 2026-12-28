@@ -35,8 +35,8 @@ describe('withClaude', () => {
   const layout = {
     activeIndex: 1,
     pages: [
-      { path: '/work/api', mode: 'terminals' as const, focused: 0, names: [], layout: evenLayout() },
-      { path: '/work/web', mode: 'board' as const, focused: 2, names: ['dev'], layout: evenLayout() },
+      { path: '/work/api', mode: 'terminals' as const, focused: 0, side: 'view' as const, names: [], layout: evenLayout() },
+      { path: '/work/web', mode: 'board' as const, focused: 2, side: 'view' as const, names: ['dev'], layout: evenLayout() },
     ],
   };
   const slots: Record<string, number> = { '/work/api': 0, '/work/web': 2 };

@@ -54,14 +54,21 @@ Main was built inside the terminals view, so it went away with it. It is a card 
 `page-sides-view.ts` puts main, the line and every view in one frame, `.sides`, and a switch of view
 hides or shows main where it stands. It is never moved to another parent, since a moved element
 loses its scroll position and the keyboard. `page-sides.ts` has the rules: which views main stands
-beside (the terminals alone, until the rest of [the spec](main-on-the-left-spec.md) is built), where
-the line may sit, and which side has the keyboard. The saved layout is unchanged, `split` with it.
+beside (every view of a project, and the manager's terminals; [the spec](main-on-the-left-spec.md)),
+where the line may sit, and which side has the keyboard.
 
 What follows from it:
 
 - Hidden, main keeps its size by visibility, as a view does, never `display: none`: its conversation
   would come back scrolled to the top.
-- The changes panel's room is padding on the frame, not a narrower frame. The panel stays open while
-  you are on the board, which would otherwise lose that width beside a panel nobody sees.
-- The zoom is a class on the frame, so main or a worker can cover both sides.
+- The changes panel's room is padding on the frame, and only while the terminals are shown. The
+  panel stays open while you are on the board, which would otherwise lose that width beside a panel
+  nobody sees.
+- The zoom is a class on the frame, so main or a worker can cover both sides. A view beside a zoomed
+  main is hidden, not covered: the browser's web page is drawn over all HTML and would lie on main.
+- Which side has the keyboard is `side` on the page, saved with the layout, beside `focused`, the
+  pane last in. `focused` alone could not say it: on the board after a worker it is still that
+  worker, and main's process reads it to know which pane you are in. Calling the view "terminals"
+  while main has the keyboard was the other way, and the status bar, the board's reload and the
+  browser's placement would each have needed telling the truth separately.
 - The manager has the same frame, holding only its terminals; its other views stay outside it.

@@ -9,6 +9,17 @@ project and wires every other feature into it.
 What each screen does, in full. The help dialog keeps only a short
 blurb for it; this is where the rest lives.
 
+### Main and the view
+
+A project's page has two sides: main on the left, and on the right the view you chose, its workers,
+nvim, board, notes, browser or files. A change of view leaves main as it is, its place in the
+conversation and a half-typed message with it. The line between the two drags, and main's grow and
+shrink keys move it, down to a fifth for either side. Each project keeps its view, its width, one
+for all six views, and the side that had the keyboard, on a change of project and after a restart.
+The keys that move between the sides are in [keys](../keys/README.md#modes). Main's agent starts the
+first time main is on screen, in any view. Zoomed, main or a worker fills the page until you choose
+a view, move to the other side or zoom out.
+
 ### Log
 
 What the app did and what went wrong, newest first: errors, panes and agents

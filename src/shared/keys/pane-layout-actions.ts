@@ -9,7 +9,7 @@ export const PANE_LAYOUT_ACTIONS: ActionEntry[] = [
   {
     name: 'terminal-zoom', description: 'Zoom the pane to fill the page, and back',
     group: 'terminals', scope: 'terminals',
-    action: { kind: 'terminal-zoom' }, mac: 'Alt+F', other: 'Alt+F',
+    action: { kind: 'terminal-zoom' }, mac: 'Alt+F', other: 'Alt+F', besideViews: true,
   },
   // The twins of the mouse's layout gestures (pane-arrangement-view.ts). Alt+= and Alt+- grow and
   // shrink the pane you are in: main's column wider or narrower, a worker taller or shorter against the
@@ -19,11 +19,11 @@ export const PANE_LAYOUT_ACTIONS: ActionEntry[] = [
   // those Esc sequences, as with Alt+Z.
   {
     name: 'terminal-grow', description: 'Grow this pane: main wider, a worker taller', group: 'terminals',
-    scope: 'terminals', action: { kind: 'terminal-resize', step: 1 }, mac: 'Alt+=', other: 'Alt+=', shiftToo: true,
+    scope: 'terminals', action: { kind: 'terminal-resize', step: 1 }, mac: 'Alt+=', other: 'Alt+=', shiftToo: true, besideViews: true,
   },
   {
     name: 'terminal-shrink', description: 'Shrink this pane: main narrower, a worker shorter', group: 'terminals',
-    scope: 'terminals', action: { kind: 'terminal-resize', step: -1 }, mac: 'Alt+-', other: 'Alt+-',
+    scope: 'terminals', action: { kind: 'terminal-resize', step: -1 }, mac: 'Alt+-', other: 'Alt+-', besideViews: true,
   },
   {
     name: 'terminal-reorder-up', description: 'Move this worker pane up the list', group: 'terminals',

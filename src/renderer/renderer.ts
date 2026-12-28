@@ -73,7 +73,9 @@ import { createNotesWiring } from './notes/notes-wiring';
 import {
   createPageBuilder, fitPage, showMode, type Page, remeasureCells,
 } from './app/page';
-import { focusTerminals, focusedChat, focusedPane, typedPane, openIndices, screenOf } from './app/page-keyboard';
+import {
+  enterPane, focusTerminals, focusedChat, focusedPane, keyboardSide, mainHasKeyboard, openIndices, screenOf, takeSide, typedPane,
+} from './app/page-keyboard';
 import { createPageLanding } from './app/page-landing';
 import { neighborPane, paneAtPosition, stepPane } from '../shared/panes/pane-layout';
 import { closePane, runLayoutAction, runPaneAction, type PanePorts } from './panes/pane-actions';
@@ -88,7 +90,7 @@ import { actionByName } from '../shared/keys/actions';
 import { reportBoardWrites } from './board/board-writes';
 import { createJumps } from './panes/jumps';
 import { createTerminalPanel } from './panes/terminal-panel';
-import { returnsToWebPage } from './keys/web-page-keys';
+import { returnsToWebPage, type Screen } from './keys/web-page-keys';
 import { namePane } from './panes/name-pane';
 import { editFocusedBox } from './chat/chat-line-editing';
 import { allWorkers } from './chat/chat-workers-view';
@@ -172,13 +174,13 @@ const drawer = createDrawer({
 document.getElementById('title')?.append(drawer.button, tabStrip.element, needsNotice.element, addPaneButton.element);
 // A worker's changes, right of the terminals.
 const diffPanel = createDiffPanel({
-  bridge, page: () => pages[activeIndex], viewFile, openCode, showTerminals: () => setMode('terminals'), resized: fitAllPages,
+  bridge, page: () => pages[activeIndex], viewFile, openCode, showTerminals: () => showView('terminals'), resized: fitAllPages,
   focusPage: () => focusMode(pages[activeIndex], false), focusPane: focusTerminal, sendComments: drawer.sendComments, putOnAgent: drawer.putOnAgent,
   edit: (page, path) => openFileLink(page, MAIN_INDEX, { path, start: 0, end: 0 }), ...statusVoices('changes'),
 });
 pagesElement.append(drawer.element, diffPanel.element);
 const panel = createTerminalPanel({ page: () => pages[activeIndex], start: bridge.restart, focusPage: () => focusMode(pages[activeIndex], false) });
-const { focusMode, startEditor, toggleNotesPage } = createPageLanding({
+const { focusMode, focusSide, startEditor, toggleNotesPage } = createPageLanding({
   putAway() { panel.hide(); diffPanel.letGo(); }, isRestoring: () => sessionKeeper.isRestoring(), restart: bridge.restart, focusTerminal, renderStatus,
 });
 // Where Ctrl+O goes back to. Held as a slot, the one thing about a page that never changes:
@@ -234,6 +236,7 @@ function applyWorktrees(list: WorktreeList): void {
 function statusPage(page: Page): StatusPage {
   return {
     mode: page.mode,
+    mainFocused: mainHasKeyboard(page),
     focused: page.focused,
     // Main counted, so the bar names it on a project with no workers yet, as it does beside them.
     paneCount: openIndices(page).length,
@@ -336,18 +339,28 @@ function applyAppearance(): void {
 // counted to that is not open, or one that closed while you were away.
 function focusTerminal(index: number | undefined): void {
   const page = pages[activeIndex];
-  if (index !== undefined && openIndices(page).includes(index)) page.focused = index;
+  if (index !== undefined && openIndices(page).includes(index)) enterPane(page, index);
   focusTerminals(page);
   renderStatus();
 }
 
+// A view's key, or its name clicked: the view on screen, and the keyboard in it. The manager's strip and
+// keys go back to whichever of its panes had it.
 function setMode(mode: Mode): void {
+  const page = pages[activeIndex];
+  if (isProjectPage(page) && page.mode === mode) return focusSide(page, 'view');
+  showView(mode, isProjectPage(page));
+}
+
+// The view on screen, the keyboard staying on the side that has it unless `entersView`.
+function showView(mode: Mode, entersView = false): void {
   const page = pages[activeIndex];
   // A page only switches to a view it has. A dead project has none, and the manager has only the
   // views it was built with, so the keys for a view that was never built do nothing rather than
   // leaving the status bar naming a view that is not on screen.
   if (!page.views[mode]) return;
   showMode(page, mode);
+  if (entersView) takeSide(page, 'view');
   focusMode(page, true);
   whichKey.refresh();
 }
@@ -420,7 +433,7 @@ const builder = createPageBuilder({
 // given the keyboard.
 function addPane(page: Page, kind: NewPane): void {
   void openWorker(page.slot, kind).then((index) => {
-    if (index !== null && pages[activeIndex] === page) focusTerminal(index);
+    if (index !== null && pages[activeIndex] === page && page.mode === 'terminals') focusTerminal(index);
   }, (error: unknown) => showError('pane', `No new pane: ${failureText(error)}`));
 }
 
@@ -603,11 +616,16 @@ function apply(action: Action): void {
       if (action.index < pages.length) showPage(action.index);
       return;
     case 'project-move': return moveProject(action.index);
+    case 'idle': return;
     case 'mode-set': return setMode(action.mode);
+    // From the terminal panel or the changes too, which are neither side: to main.
+    case 'side-switch': return focusSide(page, screenOf(page, settings.keys).mainFocused ? 'view' : 'main');
     case 'terminal-focus': return focusTerminal(paneAtPosition(openIndices(page), action.index));
     case 'terminal-next': return focusTerminal(stepPane(openIndices(page), page.focused, 1));
     case 'terminal-previous': return focusTerminal(stepPane(openIndices(page), page.focused, -1));
     case 'terminal-move': {
+      // From main, the one way lookup.ts's isIdle leaves.
+      if (page.mode !== 'terminals') return focusSide(page, 'view');
       const to = neighborPane(openIndices(page), page.focused, action.direction);
       if (action.direction === 'right' && to === page.focused && diffPanel.enter()) return;
       // Only the manager has a strip to step along.
@@ -682,10 +700,22 @@ function pressKey(input: KeyInput): Action | null {
 bridge.onBrowserKey((input) => {
   // The keyboard was the web page's: what this window last had it in is not where it goes back to.
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-  const { slot, mode } = pages[activeIndex];
+  frameTookKeyboard();
+  const before = screenNow();
   const action = pressKey(input);
-  if (action && returnsToWebPage(action, { slot, mode }, pages[activeIndex], sheetOpen())) pages[activeIndex].browser?.focus();
+  if (action && returnsToWebPage(action, before, screenNow(), sheetOpen())) pages[activeIndex].browser?.focus();
 });
+const screenNow = (): Screen => ({ slot: pages[activeIndex].slot, mode: pages[activeIndex].mode, side: keyboardSide(pages[activeIndex]) });
+// The keyboard in a frame of its own, a web page or a PDF, which this page hears nothing of. Main's box
+// lets go of it, or main would stay drawn as the one being typed in.
+function frameTookKeyboard(): void {
+  const page = pages[activeIndex];
+  if (page.sides?.main.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+  if (takeSide(page, 'view')) renderStatus();
+}
+bridge.onBrowserKeyboard(() => { if (pages[activeIndex].mode === 'browser') frameTookKeyboard(); });
+// Once the frame clicked into is the active element, which it is not yet as the window is left for it.
+window.addEventListener('blur', () => window.setTimeout(() => { if (tabFrameHasKeyboard()) frameTookKeyboard(); }));
 // A Files tab key pressed in a PDF's frame, which keeps its keys from this page (app-window.ts).
 bridge.onViewerKey((input) => { if (tabFrameHasKeyboard()) pressKey(input); });
 

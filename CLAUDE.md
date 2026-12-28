@@ -56,11 +56,12 @@ Rules a test, lint or CI step holds are not repeated here (workflow-decision-8).
   is a row the arrow keys walk, not a button. A click on a row moves the
   selection there, then does what Enter does there. A mouse gesture on one of
   the manager's boards makes that board active first. (conventions-rule-1)
-- **Mode keys pass through.** The key naming the mode you are already in goes
-  to the pane. A new project view is a row in `PROJECT_MODES`, a row in
-  `ACTIONS`, a view in `page.ts`, a branch in `focusMode` and `modeLabel`, and
-  a name and blurb in `src/renderer/keys/help.ts`. An action's name starts
-  with its scope: it is a key in the user's settings file. (keys-rule-1)
+- **Mode keys pass through.** The key naming the mode you are already in goes to
+  the pane, and from main beside that view moves the keyboard into it. A new
+  project view is a row in `PROJECT_MODES`, a row in `ACTIONS`, a view in
+  `page.ts`, a branch in `focusMode` and `modeLabel`, and a name and blurb in
+  `src/renderer/keys/help.ts`. An action's name starts with its scope: it is a
+  key in the user's settings file. (keys-rule-1)
 - **A refusal is explained where it is decided.** Export the predicate from the
   file that enforces the refusal; the file that prints the message calls it.
   Never a second copy of the condition, in code or in a comment.

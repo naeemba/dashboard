@@ -19,6 +19,7 @@ import type { PullRequestShown } from '../board/pull-request-status';
 import type { MarketName, MarketsSnapshot } from '../markets/markets';
 import type { PaneName } from '../panes/close-refusal';
 import type { PaneLayout } from '../panes/pane-arrangement';
+import type { Side } from '../panes/page-sides';
 import type { FileTabs } from '../drawer/file-tabs';
 import type { PageFile } from '../pages/page-files';
 import type { LogDraft, LogEntry, LogRead } from './log-entry';
@@ -76,7 +77,7 @@ export type WorktreeEntry = {
 // `layout` is where the line between main and the view sits, the workers' order and their heights
 // (pane-arrangement.ts); session.ts reads a file from before it was kept as the even layout.
 // `files` is the Files view's tabs (file-tabs.ts); a file from before the view has none.
-export type SessionPage = { path: string; mode: Mode; focused: number; names: (string | null)[]; layout: PaneLayout; files?: FileTabs };
+export type SessionPage = { path: string; mode: Mode; focused: number; side: Side; names: (string | null)[]; layout: PaneLayout; files?: FileTabs };
 export type Session = { pages: SessionPage[]; activeIndex: number };
 
 // Running is a worker back at work after either: a prompt submitted or a tool run.
@@ -504,6 +505,9 @@ export type DashboardBridge = WelcomeBridge & {
   onBrowserChange(listener: (projectPath: string, state: BrowserState) => void): void;
   // A key pressed inside a web page that the window's lookup acts on, which only main hears (browser-keys.ts).
   onBrowserKey(listener: (input: KeyInput) => void): void;
+  // The web page on screen took the keyboard, by a click in it or because the window asked: nothing in the
+  // window's own page hears of either.
+  onBrowserKeyboard(listener: () => void): void;
 };
 
 export type ChatContent = (

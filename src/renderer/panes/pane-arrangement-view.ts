@@ -25,10 +25,11 @@ function openOrder(page: Page): number[] {
   return page.panes.map((each) => each.index);
 }
 
-// A layout changed by a drag or a key, drawn, the terminals fitted to it, and saved.
+// A layout changed by a drag or a key, drawn, the terminals and nvim fitted to it, and saved.
 export function commitLayout(page: Page, changed: () => void): void {
   drawArrangement(page);
   fitPanes(page.panes);
+  page.editor?.fit.fit();
   changed();
 }
 

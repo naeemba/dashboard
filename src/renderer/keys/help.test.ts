@@ -31,6 +31,14 @@ describe('helpSections', () => {
     expect(titles('pages')[0]).toBe('Pages');
   });
 
+  it('puts main first, with only the terminals keys it answers, while it has the keyboard beside another view', () => {
+    const [main, view] = helpSections(keyScreen(mac, { mode: 'board', mainFocused: true, chatFocused: true }), true);
+    expect([main.title, view.title]).toEqual(['Claude', 'Board']);
+    const listed = main.shortcuts.map((shortcut) => shortcut.action);
+    expect(listed).toContain('Move to the pane right');
+    expect(listed).not.toContain('Move to the pane down');
+  });
+
   it('gives every section a blurb, because a key list teaches the gesture and not the thing', () => {
     for (const mode of SCREENS) {
       for (const section of helpSections(keyScreen(mac, { mode }), true)) {

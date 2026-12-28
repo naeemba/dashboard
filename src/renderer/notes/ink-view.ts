@@ -20,6 +20,7 @@ export type InkView = {
   element: HTMLElement;
   // Arriving: the strokes not yet written go to disk first, then the file is read back, on the same
   // terms as the text box's open(). Never rejects — a failure reports itself through onError.
+  // The keyboard is the caller's to move, before this.
   open(): Promise<void>;
   // Another screen wrote this page. Read again the way open() does, but only when the page is this
   // view's own, and without taking the keyboard.
@@ -271,9 +272,6 @@ export function createInkView(options: InkOptions): InkView {
   return {
     element,
     open(): Promise<void> {
-      // Focus before the read, the way the text box takes it: the page you came from is hidden already,
-      // and until this has the keyboard the next key lands nowhere.
-      element.focus();
       // The strip again too: a key may have been rebound while the page was away.
       showStrip();
       layout();

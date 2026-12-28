@@ -25,7 +25,7 @@ import { createInkView, type InkView } from '../notes/ink-view';
 import { createNotesView, type NotesView } from '../notes/notes-view';
 import type { Pane, ScreenKind } from '../panes/pane';
 import { fitPanes, focusPane, paneScreen, paneScrollbackLines } from '../panes/pane';
-import { focusTerminals, openIndices, toggleFold } from './page-keyboard';
+import { endZoom, enterPane, focusTerminals, openIndices, takeSide, toggleFold } from './page-keyboard';
 import { dismissViewerFromFrame } from './overlay';
 import { erasedLine, printWidths } from '../panes/print-widths';
 import { linksTouching } from '../panes/wrapped-links';
@@ -45,6 +45,7 @@ import { needSaying } from './needs-notice';
 import { bellAfterAnswer, isRinging, looksBusy, markAfterReport, markRings, marksWaiting, raisesNotification, redrawsForBell } from '../../shared/panes/waiting';
 import type { FileLink, LinkSpan } from '../../shared/panes/links';
 import { screenKey, sessionKey } from '../../shared/workers/screen-key';
+import type { Side } from '../../shared/panes/page-sides';
 import { evenLayout, keepOpen, type PaneLayout } from '../../shared/panes/pane-arrangement';
 import { addWorkerHandles, drawArrangement } from '../panes/pane-arrangement-view';
 
@@ -157,6 +158,10 @@ export type Page = {
   // in this list.
   panes: Pane[];
   focused: number;
+  // Which side of the page has the keyboard, or had it last (page-sides.ts); written by enterPane and takeSide.
+  side: Side;
+  // The worker the keyboard was last in, which going to the workers' side goes back to.
+  lastWorker: number;
   // Where the line between main and the workers sits, their order and heights, which the session keeps.
   layout: PaneLayout;
   // The scrolling list on the right that the workers are drawn in. Null on a page with no terminals.
@@ -265,8 +270,8 @@ export function typedNames(page: Page): (string | null)[] {
 // the top of the renderer's setMode.
 export function showMode(page: Page, asked: Mode): void {
   const mode = shownView(asked, page.project.path);
+  if (page.mode !== mode) endZoom(page);
   page.mode = mode;
-  for (const [name, view] of Object.entries(page.views)) if (view) view.hidden = name !== mode;
   showSides(page);
   page.strip?.render(mode);
 }
@@ -627,9 +632,7 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
 
   // The keyboard landing on main or a worker: the page remembers where, and the status bar follows.
   function arrived(page: Page, index: number): void {
-    if (page.focused === index) return;
-    page.focused = index;
-    options.onChanged();
+    if (enterPane(page, index)) options.onChanged();
   }
 
   // One worker onto the page, in the list where the layout places it. Main is a screen built with the page.
@@ -665,7 +668,10 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
     // A worker closed at the bottom leaves the one above it last, whose edge goes.
     drawArrangement(page);
     for (const index of open) if (!page.panes.some((pane) => pane.index === index)) addPane(page, index);
-    if (!page.panes.some((pane) => pane.index === page.focused)) page.focused = MAIN_INDEX;
+    if (!page.panes.some((pane) => pane.index === page.focused)) {
+      if (page.mode === 'terminals') enterPane(page, MAIN_INDEX);
+      else page.focused = MAIN_INDEX;
+    }
     if (lostFocus) focusTerminals(page);
     fitPanes(page.panes);
   }
@@ -695,7 +701,7 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
       files: makeView('files', 'terminals'),
     };
     const page: Page = {
-      project, element, views, mode: 'terminals', sides: null, panes: [], focused: MAIN_INDEX, layout: evenLayout(), workers: null, slot, editor: null,
+      project, element, views, mode: 'terminals', sides: null, panes: [], focused: MAIN_INDEX, side: 'main', lastWorker: MAIN_INDEX, layout: evenLayout(), workers: null, slot, editor: null,
       editorStarted: false, panel: null, board: null, notes: null, ink: null, inkShowing: false, manager: null, strip: null, markets: null, log: null, queues: null, feedback: null, pages: null, more: null, chat: null, browser: null, files: null,
     };
     // Deliberate insurance against one race: the picker only offers folders that exist, so the sole way here
@@ -791,6 +797,13 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
     mainNamesBySlot.set(slot, name);
     const main = part('div', 'main-chat', name, chat.element);
     main.addEventListener('focusin', () => arrived(page, MAIN_INDEX));
+    // The workers' side is entered by a worker, not by the gap between two. A press counts too: one on what
+    // takes no keyboard, the margin round the notes, leaves main's box and is where the keys go next.
+    const inView = (): void => { if (page.mode !== 'terminals' && takeSide(page, 'view')) options.onChanged(); };
+    for (const view of views) {
+      view.addEventListener('focusin', inView);
+      view.addEventListener('pointerdown', inView, true);
+    }
     addSides(page, main, views, options.onChanged);
     drawArrangement(page);
     drawDots();

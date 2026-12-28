@@ -11,11 +11,11 @@ links, bells, a name and whether it is busy.
 What each screen does, in full. The help dialog keeps only a short
 blurb for it; this is where the rest lives.
 
-The project's main session on the left, full height, and its worker panes in a
-list down the right. The manager has the same screen, first along its strip and
-reached with the terminals key: its main is main-manager, working with its
-workers in ~/.dashboard, where projects.yaml describes every project, and the
-board key or a click on the strip leaves it.
+The project's main session on the left, full height, beside every view
+([app](../app/README.md#main-and-the-view)), and its worker panes in a list down the right. The
+manager has the same screen, first along its strip and reached with the terminals key: its main is
+main-manager, working with its workers in ~/.dashboard, where projects.yaml describes every project,
+and the board key or a click on the strip leaves it.
 
 Main is Claude Code, or [the agent you chose](../agents/README.md#main-its-workers-and-the-manager),
 drawn as a page rather than a terminal (its keys are in Ctrl+H), started the first time you show it,
@@ -67,8 +67,8 @@ is the interrupt, off a mac copy and paste have keys of their own, listed in
 Ctrl+H; a mac copies and pastes with Cmd as anywhere.
 
 The panes are laid out by mouse or by key, and the layout comes back after a
-restart (panes-decision-4). Drag the gap between main and the worker list to
-make main wider or narrower, or press the grow and shrink keys (Alt+= and Alt+-;
+restart (panes-decision-4). Drag the gap between main and the view beside it, the worker list or any
+other, to make main wider or narrower, or press the grow and shrink keys (Alt+= and Alt+-;
 Alt and `+` grows too) in main. Drag the gap under a worker, the one between it and the
 worker below, to trade height with that worker, or press the same keys in the worker: a worker grows
 against the next open one below, or the one above at the bottom of the list. A gap with no open

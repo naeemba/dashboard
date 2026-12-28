@@ -4,6 +4,7 @@ import { managerLabel, modeLabel, terminalStatus, type StatusPage } from './stat
 function page(overrides: Partial<StatusPage>): StatusPage {
   return {
     mode: 'terminals',
+    mainFocused: false,
     focused: 0,
     paneCount: 5,
     boardLabel: '',
@@ -72,6 +73,10 @@ describe('modeLabel', () => {
   // pane label and names a terminal you are not looking at.
   it('names notes on the notes screen, rather than a pane behind it', () => {
     expect(modeLabel(page({ mode: 'notes' }))).toBe('notes');
+  });
+
+  it('names main, with its tokens, while main has the keyboard beside another view', () => {
+    expect(modeLabel(page({ mode: 'board', boardLabel: 'Todo', mainFocused: true, focusedTokens: 9_200_000 }))).toBe('main · 9.2M');
   });
 
   it('is empty when a project has no panes', () => {
