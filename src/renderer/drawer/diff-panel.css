@@ -2,7 +2,7 @@
    --diff-panel-width, is set on the root by resize-edge.ts, held to a share of the page there and here. Main
    and the terminals end where it starts, so the panes are narrower and a zoomed one fills what is left: a
    worker and its changes, side by side. */
-#pages.diff-open .page:not(.page-manager, .no-changes) > .sides {
+#pages.diff-open .page:not(.page-manager, .no-changes) > .sides:has(> .view-terminals:not([hidden])) {
   --changes-room: var(--diff-panel-width);
 }
 

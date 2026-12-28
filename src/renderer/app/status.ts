@@ -15,6 +15,8 @@ import type { Mode } from '../../shared/keys/modes';
 // test.
 export type StatusPage = {
   mode: Mode;
+  // Main has the keyboard: the bar names it, whichever view is beside it.
+  mainFocused: boolean;
   focused: number;
   paneCount: number;
   boardLabel: string;
@@ -61,6 +63,7 @@ export function managerLabel(
 }
 
 export function modeLabel(page: StatusPage): string {
+  if (page.mainFocused) return focusedLabel(page);
   if (page.mode === 'manager') {
     return managerLabel(page.hasProjects, page.managerStatusLabel, page.pickerBinding, page.pickerDescription);
   }
@@ -75,7 +78,10 @@ export function modeLabel(page: StatusPage): string {
   // Every other screen but the terminals has nothing for this end of the bar to follow, so it is named
   // and nothing more, rather than falling through to a pane you are not looking at.
   if (page.mode !== 'terminals') return page.mode;
-  if (page.paneCount === 0) return '';
+  return page.paneCount === 0 ? '' : focusedLabel(page);
+}
+
+function focusedLabel(page: StatusPage): string {
   const label = paneLabel(page.focused, branchOfPane(page.worktrees, page.focusedDirectory), page.focusedName);
   // Added rather than folded into paneLabel: that is the one spelling of what a pane is called, and a
   // running total is not part of a name. The manager's rows and the bell's notification both print

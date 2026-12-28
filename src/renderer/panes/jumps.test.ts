@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { createJumps } from './jumps';
 import type { Need } from '../../shared/manager/needs-you';
 import type { Page } from '../app/page';
-import { PANEL_INDEX } from '../../shared/panes/terminals';
+import { MANAGER_SLOT } from '../../shared/manager/manager';
+import { EDITOR_INDEX, MAIN_INDEX, PANEL_INDEX } from '../../shared/panes/terminals';
 
 // page.ts builds terminals, which need a browser; the jumps only need it to switch a page's view.
 vi.mock('../app/page', () => ({
@@ -13,12 +14,12 @@ vi.mock('../app/page', () => ({
 
 function fakePage(slot: number, path: string) {
   const aimAt = vi.fn();
-  const page = { slot, project: { path }, mode: 'terminals', focused: 0, board: { aimAt } } as unknown as Page;
+  const page = { slot, project: { path }, mode: 'terminals', focused: 0, side: 'main', chat: {}, board: { aimAt } } as unknown as Page;
   return { page, aimAt };
 }
 
-function setup() {
-  const api = fakePage(1, '/api');
+function setup(slot = 1) {
+  const api = fakePage(slot, '/api');
   const web = fakePage(2, '/web');
   const shown: number[] = [];
   const opened: string[] = [];
@@ -34,12 +35,34 @@ const need = (target: Need['target'], projectPath = '/web', slot = 2): Need => (
   kind: target.kind === 'card' ? 'review' : 'asking', slot, project: 'web', projectPath, subject: 'x', since: 0, target,
 });
 
+describe('goToPane', () => {
+  it('lands in a project\'s main beside the view left there', () => {
+    const { web, jumps } = setup();
+    Object.assign(web.page, { mode: 'board', focused: 3, side: 'view' });
+    jumps.goToPane(2, MAIN_INDEX);
+    expect(web.page).toMatchObject({ mode: 'board', focused: MAIN_INDEX, side: 'main' });
+  });
+
+  it('lands in the manager\'s main on its terminals, the one view it stands beside', () => {
+    const { api, jumps } = setup(MANAGER_SLOT);
+    api.page.mode = 'log';
+    jumps.goToPane(MANAGER_SLOT, MAIN_INDEX);
+    expect(api.page.mode).toBe('terminals');
+  });
+
+  it('lands in nvim, not in main beside it', () => {
+    const { web, jumps } = setup();
+    jumps.goToPane(2, EDITOR_INDEX);
+    expect(web.page).toMatchObject({ mode: 'nvim', side: 'view' });
+  });
+});
+
 describe('jumpToNeed', () => {
   it('lands on the card on its project\'s board for a card item', () => {
     const { web, shown, jumps } = setup();
     expect(jumps.jumpToNeed(need({ kind: 'card', cardId: 'a' }))).toBe('');
     expect(web.aimAt).toHaveBeenCalledWith('a');
-    expect(web.page.mode).toBe('board');
+    expect(web.page).toMatchObject({ mode: 'board', side: 'view' });
     expect(shown).toEqual([1]);
   });
 

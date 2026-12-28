@@ -46,3 +46,5 @@ One line per merged change: date and why.
   (keys-decision-9)
 - 2026-12-26 — Ctrl+Shift+I opens the welcome screen again, I for introduction: H, beside help, is
   the pen's in the notes
+- 2026-12-28 — Ctrl+Shift+Space moves between main and the view beside it, and a view's key pressed
+  in main goes into the view: both are on screen now, so the keyboard needs a way across

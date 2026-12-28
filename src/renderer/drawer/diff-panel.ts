@@ -10,6 +10,7 @@ import { iconOnlyButton } from '../app/icons';
 import type { Page } from '../app/page';
 import { addResizeEdge } from '../app/resize-edge';
 import { isModified } from '../keys/shortcuts';
+import { fitPanes } from '../panes/pane';
 import type { HandoverVoices } from '../nvim/handover';
 import { diffLayout } from './diff-layout';
 import {
@@ -338,7 +339,10 @@ export function createDiffPanel(ports: DiffPanelPorts): DiffPanel {
       if (isOpen) ports.resized();
     }
     const shows = isOpen && !isOff && isProjectPage(page) && !page.project.missing && page.mode === 'terminals';
+    const isBack = shows && dock.hidden;
     dock.hidden = !shows;
+    // Back from a view that has the panel's room: a drag of the line there measured the workers with it.
+    if (isBack) fitPanes(page.panes);
     if (!shows) {
       if (shownFor !== null) branch.close();
       shownFor = null;

@@ -1,4 +1,5 @@
-import { focusedPane, setTypedName, type Page } from '../app/page';
+import { setTypedName, type Page } from '../app/page';
+import { focusedPane } from '../app/page-keyboard';
 import { promptOverlay } from '../app/overlay';
 import { paneName } from '../../shared/panes/terminals';
 

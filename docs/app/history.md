@@ -77,3 +77,6 @@ One line per merged change: date and why.
 - 2026-12-28 — Main is a card of the page, beside the views, with the line between the two
   (app-decision-4): inside the terminals view it could never stand beside the board or a file.
   Nothing on screen changed
+- 2026-12-28 — Main stays on the left beside every view of a project, and a key moves the keyboard
+  between the two (app-decision-4): opening the board or a file took main away, with the message
+  half typed in it

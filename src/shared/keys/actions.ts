@@ -46,6 +46,9 @@ export type Action =
   | { kind: 'window-zoom'; direction: ZoomDirection }
 | { kind: 'needs-you-next' }
   | { kind: 'mode-set'; mode: Mode }
+  | { kind: 'side-switch' }
+  // A key heard and swallowed (lookup.ts's isIdle).
+  | { kind: 'idle' }
   | { kind: 'terminal-focus'; index: number }
   | { kind: 'terminal-next' }
   | { kind: 'terminal-previous' }
@@ -210,6 +213,9 @@ export type ActionEntry = {
   // Heard with Shift held as well, when no row has that keystroke: Cmd+= is also Cmd+Plus, the same
   // key with Shift on a US keyboard. Only for a row whose Shift spelling means the same thing.
   shiftToo?: true;
+  // A terminals key that works in main with no workers beside it: the line, the zoom, the letters on its
+  // file links, the move to the view. The others do nothing there (lookup.ts's isIdle).
+  besideViews?: true;
 };
 
 const DIRECTIONS: Direction[] = ['left', 'down', 'up', 'right'];
@@ -382,6 +388,12 @@ export const ACTIONS: readonly ActionEntry[] = [
     name: 'mode-files', description: 'Files mode', group: 'modes', scope: 'global',
     action: { kind: 'mode-set', mode: 'files' }, mac: 'Ctrl+Shift+O', other: 'Ctrl+Shift+O',
   },
+  // Space, the widest key, for the move made most. It costs the pane nothing: xterm sends Ctrl+Space as a
+  // null byte, and with Shift the same one, which nothing asks for by that name.
+  {
+    name: 'mode-other-side', description: 'Between main and the view beside it', group: 'modes', scope: 'global',
+    action: { kind: 'side-switch' }, mac: 'Ctrl+Shift+Space', other: 'Ctrl+Shift+Space',
+  },
   // The first is main and the rest count down the worker list, so 2 is the top worker whatever its
   // number; pane-layout.ts says why a position rather than a pane number. Past the eighth worker,
   // Alt+J/K walks the list.
@@ -437,6 +449,7 @@ export const ACTIONS: readonly ActionEntry[] = [
     group: 'terminals', scope: 'terminals',
     action: { kind: 'terminal-move', direction },
     mac: `Alt+${VIM_KEYS[direction]}`, other: `Alt+${VIM_KEYS[direction]}`,
+    ...(direction === 'right' ? { besideViews: true } : {}),
   })),
   // Ghostty sends Ctrl+U for Cmd+Backspace, so zsh kills the whole line. xterm.js sends a plain
   // backspace, which eats one character. Elsewhere Ctrl+U already reaches the shell on its own, so
@@ -479,7 +492,7 @@ export const ACTIONS: readonly ActionEntry[] = [
   {
     name: 'terminal-file-hints', description: 'Open a file path on the pane, or a file link on a Claude screen, where Settings has files open',
     group: 'terminals', scope: 'terminals',
-    action: { kind: 'terminal-file-hints' }, mac: 'Alt+O', other: 'Alt+O',
+    action: { kind: 'terminal-file-hints' }, mac: 'Alt+O', other: 'Alt+O', besideViews: true,
   },
   ...BOARD_ACTIONS,
   // The manager's board is its own board and every open project's stacked, and these say which of them the rest of

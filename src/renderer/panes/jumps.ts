@@ -1,6 +1,9 @@
+import { standsBesideMain } from '../../shared/panes/page-sides';
 import type { NeedLanding } from '../../shared/manager/needs-you';
 import { showMode, type Page } from '../app/page';
-import { PANEL_INDEX, modeOfPane } from '../../shared/panes/terminals';
+import { enterPane, takeSide } from '../app/page-keyboard';
+import { isProjectPage } from '../../shared/manager/manager';
+import { MAIN_INDEX, PANEL_INDEX, modeOfPane } from '../../shared/panes/terminals';
 import type { WorktreeEntry } from '../../shared/app/bridge';
 
 // The ways to be sent somewhere you are not: a notification click, Enter on a row in the manager or
@@ -33,9 +36,11 @@ export function createJumps(ports: JumpPorts): Jumps {
     if (position === -1) return;
     const page = pages[position];
     const mode = modeOfPane(index);
-    showMode(page, mode);
+    // Where main is on screen already, the view beside it stays.
+    if (index !== MAIN_INDEX || !standsBesideMain(page.mode, isProjectPage(page))) showMode(page, mode);
     // Neither the editor, a whole view, nor the panel, over all of them, has a place in `focused`.
-    if (mode === 'terminals' && index !== PANEL_INDEX) page.focused = index;
+    if (mode !== 'terminals') takeSide(page, 'view');
+    else if (index !== PANEL_INDEX) enterPane(page, index);
     ports.showPage(position, true);
     if (index === PANEL_INDEX) ports.showPanel();
   }
@@ -61,6 +66,7 @@ export function createJumps(ports: JumpPorts): Jumps {
     if (!page?.board) return 'That project is not open';
     page.board.aimAt(cardId);
     showMode(page, 'board');
+    takeSide(page, 'view');
     ports.showPage(position, true);
     return '';
   }

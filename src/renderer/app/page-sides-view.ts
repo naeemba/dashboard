@@ -1,3 +1,4 @@
+import { isProjectPage } from '../../shared/manager/manager';
 import { splitAt, standsBesideMain } from '../../shared/panes/page-sides';
 import { commitLayout, drawArrangement } from '../panes/pane-arrangement-view';
 import type { Page } from './page';
@@ -33,7 +34,12 @@ export function addSides(page: Page, main: HTMLElement, views: readonly HTMLElem
   });
 }
 
-// Main on screen with the views it stands beside; the line goes with it (index.css).
+// The one view the page is on, and main with the views it stands beside; the line goes with it (index.css).
+// A zoomed main puts the view beside it out of sight rather than under it: the browser's web page is drawn
+// over all HTML. The workers stay where they are, under main, and keep their size.
 export function showSides(page: Page): void {
-  if (page.sides) page.sides.main.hidden = !standsBesideMain(page.mode);
+  const { sides, mode } = page;
+  const isCovered = mode !== 'terminals' && (sides?.frame.classList.contains('main-zoomed') ?? false);
+  for (const [name, view] of Object.entries(page.views)) if (view) view.hidden = name !== mode || isCovered;
+  if (sides) sides.main.hidden = !standsBesideMain(mode, isProjectPage(page));
 }

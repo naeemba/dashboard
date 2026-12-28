@@ -70,6 +70,12 @@ describe('whichKeyRows', () => {
     expect(rowFor(scrollback, ctrl, mac, 'board')).toBeUndefined();
   });
 
+  it('leaves out the worker keys while main has the keyboard beside another view', () => {
+    const offered = whichKeyRows(alt, keyScreen(mac, { mode: 'board', mainFocused: true, chatFocused: true }), true).map((row) => row.action);
+    expect(offered).toContain('Move to the pane right');
+    expect(offered).not.toContain('Move to the pane down');
+  });
+
   it('says so on the key naming the mode you are already on', () => {
     expect(rowFor(PASSED_THROUGH, ctrl, mac, 'terminals')?.keys).toBe('T');
     expect(rowFor(PASSED_THROUGH, ctrl, mac, 'board')?.keys).toBe('B');

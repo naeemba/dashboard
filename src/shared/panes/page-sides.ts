@@ -1,5 +1,5 @@
 import type { Mode } from '../keys/modes';
-import { MAIN_INDEX } from './terminals';
+import { MAIN_INDEX, isWorker } from './terminals';
 
 // The two sides of a page: main on the left, the view on the right. Where the line between them may sit,
 // which views main stands beside, and which side has the keyboard. The page draws them
@@ -28,11 +28,25 @@ export function stepSplit(split: number, step: 1 | -1): number {
   return clampSplit(split + step * SPLIT_STEP);
 }
 
-export function standsBesideMain(mode: Mode): boolean {
-  return mode === 'terminals';
+// Every view of a project, and the manager's terminals: its other sections have the page to themselves.
+export function standsBesideMain(mode: Mode, isProject: boolean): boolean {
+  return isProject || mode === 'terminals';
 }
 
-// `focused` is the pane the page last had the keyboard in, which it keeps while a view without main is up.
-export function sideWithKeyboard(mode: Mode, focused: number, hasMain: boolean): Side {
-  return hasMain && standsBesideMain(mode) && focused === MAIN_INDEX ? 'main' : 'view';
+// `focused` is the pane, main or a worker, that last had the keyboard, and `side` the side of the page that
+// did. The two part on a view with no panes: on the board after a worker, `focused` is still that worker.
+export type PageKeyboard = { focused: number; side: Side };
+
+export function sideWithKeyboard(
+  { mode, isProject, hasMain }: { mode: Mode; isProject: boolean; hasMain: boolean }, { focused, side }: PageKeyboard,
+): Side {
+  if (!hasMain || !standsBesideMain(mode, isProject)) return 'view';
+  if (mode !== 'terminals') return side;
+  return focused === MAIN_INDEX ? 'main' : 'view';
+}
+
+// The worker the keyboard goes to on the workers' side: the one it was last in, else the top one, and main
+// when there is none. `open` is the open workers top to bottom.
+export function workerToLandOn(open: readonly number[], lastWorker: number): number {
+  return open.includes(lastWorker) ? lastWorker : open.find(isWorker) ?? MAIN_INDEX;
 }

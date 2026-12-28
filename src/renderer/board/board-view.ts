@@ -44,7 +44,7 @@ import {
   type Showing,
 } from './board-filter';
 import { sortedReorderRefusal } from './board-sort';
-import { bringIntoView } from './bring-into-view';
+import { showSelection } from './bring-into-view';
 import { createCardDragging } from './card-dragging';
 import { createCardAim } from './card-aim';
 import { createBoardSaves } from './board-saves';
@@ -113,6 +113,7 @@ export type BoardOptions = {
 
 export type BoardView = {
   element: HTMLElement;
+  // Arrived at: read again. The keyboard is the caller's to move, before this.
   open(): Promise<void>;
   // The next open() puts the selection on this card once its read lands. How the manager's queue lands
   // you on a card in Review.
@@ -282,6 +283,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     if (fresh) editing = null;
     const wasEditing = editingCardId();
     const carried = editing === null ? null : takeEdit(editorInput());
+    const { column } = state.selection;
     state = next;
     if (readWorked) saves.read(next.board);
     // The box only goes back on the card it was opened on. A write that drops that card leaves the
@@ -292,7 +294,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       sayInWindowToo(message, options.onError);
       if (!readWorked) lineHolds = 'failed read';
     }
-    render();
+    render(fresh || state.selection.column !== column);
     // The card you were typing into is not on the new board, so there is no box to put the text back
     // in. Leaving `editing` set here would take every key on this screen for good.
     if (carried && !putEditBack(editorInput(), carried)) {
@@ -539,7 +541,9 @@ export function createBoardView(options: BoardOptions): BoardView {
     });
   }
 
-  function render(): void {
+  // `follows` is false for a draw nobody here asked for, a write by an agent say: the columns then stay where
+  // you scrolled them.
+  function render(follows = true): void {
     inFlight = new Map(options.worktrees()
       .filter((entry) => entry.projectPath === options.projectPath)
       .map((entry) => [entry.cardId, entry]));
@@ -580,8 +584,10 @@ export function createBoardView(options: BoardOptions): BoardView {
       return section;
     }));
     const right = toolbar.element(filter, showing.sort, visible.flat().length, allCards(state.board).length);
+    const scrolled = element.querySelector('.board-columns')?.scrollLeft ?? 0;
     element.replaceChildren(milestones.element(state.board, shown, asked, right), columns);
-    bringIntoView(...element.querySelectorAll(SELECTED_CARD));
+    columns.scrollLeft = scrolled;
+    showSelection(element, state.selection.column, SELECTED_CARD, follows);
     options.onChanged();
   }
 
@@ -594,7 +600,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     if (!item || !movesHighlightOnly(visible, drawn, state.selection)) return render();
     element.querySelector(SELECTED_CARD)?.classList.remove('selected');
     item.classList.add('selected');
-    bringIntoView(item);
+    showSelection(element, state.selection.column, SELECTED_CARD);
     options.onChanged();
   }
 
@@ -775,15 +781,8 @@ export function createBoardView(options: BoardOptions): BoardView {
 
   const view: BoardView = {
     element,
-    redraw: render,
-    // Focus is taken before the read, not after: the terminals view is already hidden by the time
-    // open() runs, so focus is sitting on the body and a keystroke typed straight after Ctrl+B would
-    // land nowhere.
+    redraw: () => render(false),
     async open(): Promise<void> {
-      // preventScroll, because on the manager's board several of these share one scroller and each of
-      // them taking the keyboard would drag it to a different project. A project's own board fills its
-      // page and has nothing to be scrolled into view, so it costs that screen nothing.
-      element.focus({ preventScroll: true });
       marked.clear();
       await readAgain(true);
       const found = aim.spend(state.board);

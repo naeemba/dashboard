@@ -5,7 +5,7 @@ import { isSection } from '../../shared/manager/manager-sections';
 import { type Mode } from '../../shared/keys/modes';
 import { openOverlay } from '../app/overlay';
 import { shortcutRows, type Shortcut } from './shortcut-rows';
-import { isLacked, isModified, type KeyScreen } from './shortcuts';
+import { isIdle, isLacked, isModified, type KeyScreen } from './shortcuts';
 
 // The blurb says what the screen is; the shortcuts say how to work it. A key list on its own teaches
 // someone the gestures and not the thing they are gestures for.
@@ -67,9 +67,10 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
   more: 'The manager\'s other screens, a row each: the overview of what needs you, every board, the '
     + 'queues, the feedback and the log. The arrows walk them and the open key opens one; the key for the '
     + 'tab to the left comes back here from it.',
-  modes: 'A project remembers the view you left it on. Its views are named along '
-    + 'the foot of its page, and a click on a name goes there. On the manager a view\'s '
-    + 'key lands on its own, where it has one, and moving left or right past its last pane goes to the next tab.',
+  modes: 'Main stays on the left of a project; its view, named along the foot, is on the right. A view\'s key '
+    + 'or name puts the keyboard there, another key moves between the two. Drag the line, or grow main. '
+    + 'On the manager a view\'s key lands on its own, and moving past its last pane goes to '
+    + 'the next tab.',
   projects: 'First the manager, then projects, dragged to reorder. '
     + 'Shells outlive a quit or crash. The close '
     + 'key takes a project away unless something runs. Terminal panel: a project\'s shell over any view; '
@@ -139,7 +140,7 @@ export const DIFF_SHORTCUTS: Shortcut[] = [
 // empty and their keys are printed from UNBOUND_SHORTCUTS instead.
 function groupShortcuts(group: ActionGroup | Mode, screen: KeyScreen, isMac: boolean, lacked = false): Shortcut[] {
   return shortcutRows({
-    wants: (entry) => entry.group === group && isLacked(entry, screen) === lacked,
+    wants: (entry) => entry.group === group && isLacked(entry, screen) === lacked && !isIdle(entry, screen),
     label: (entry) => screen.keys[entry.name] ?? null,
     screen,
     isMac,
@@ -162,7 +163,8 @@ function screenShortcuts(screen: KeyScreen, isMac: boolean): Shortcut[] {
 }
 
 // The screen you are on comes first: it is what you pressed the help key to ask about. The keys that
-// answer from everywhere follow, since they are the ones you already half know.
+// answer from everywhere follow, since they are the ones you already half know. With the keyboard in main
+// beside another view that screen is main, and the view, whose keys are not heard then, comes after it.
 export function helpSections(screen: KeyScreen, isMac: boolean): Section[] {
   const { mode } = screen;
   const first: Section = {
@@ -170,21 +172,28 @@ export function helpSections(screen: KeyScreen, isMac: boolean): Section[] {
     blurb: BLURBS[mode],
     shortcuts: screenShortcuts(screen, isMac),
   };
-  // Main on a terminals view, a project's or the manager's, is the Claude screen, whose keys answer
-  // while it has the keyboard.
-  const claude: Section = { title: 'Claude', blurb: BLURBS.claude, shortcuts: groupShortcuts('claude', screen, isMac) };
+  const isBesideView = screen.mainFocused && mode !== 'terminals';
+  // Main and a worker are Claude screens, whose keys answer while one has the keyboard. The terminals keys
+  // main answers are listed with the terminals, or here when another view is beside it.
+  const claude: Section = {
+    title: 'Claude', blurb: BLURBS.claude,
+    shortcuts: [
+      ...groupShortcuts('claude', screen, isMac),
+      ...(isBesideView ? groupShortcuts('terminals', screen, isMac) : []),
+    ],
+  };
   // An agent of the runner's has the same screen without what the agent does not offer, which is listed
   // apart: its keys do nothing here.
   const agent: Section[] = [
     { ...claude, title: 'Agent', blurb: BLURBS.agent },
     { title: 'This agent does not offer', blurb: BLURBS.lacking, shortcuts: groupShortcuts('claude', screen, isMac, true) },
   ];
-  const main: Section[] = mode !== 'terminals' ? [] : screen.agentLacks === null ? [claude] : agent;
+  const main: Section[] = mode !== 'terminals' && !isBesideView ? [] : screen.agentLacks === null ? [claude] : agent;
   const changes: Section[] = mode !== 'terminals' || screen.onManagerPage ? [] : [
     { title: 'Changes', blurb: BLURBS.diff, shortcuts: [...groupShortcuts('diff', screen, isMac), ...DIFF_SHORTCUTS] },
   ];
   const rest: readonly ('modes' | 'projects' | 'app')[] = ['modes', 'projects', 'app'];
-  return [first, ...changes, ...main, ...rest.map((group) => ({
+  return [...(isBesideView ? [...main, first] : [first, ...changes, ...main]), ...rest.map((group) => ({
     title: { modes: 'Modes', projects: 'Projects', app: 'Dashboard' }[group],
     blurb: BLURBS[group],
     shortcuts: groupShortcuts(group, screen, isMac),

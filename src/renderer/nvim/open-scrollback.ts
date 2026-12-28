@@ -1,6 +1,7 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { failureText } from '../../shared/errors/failure';
-import { focusedPane, type Page } from '../app/page';
+import type { Page } from '../app/page';
+import { focusedPane } from '../app/page-keyboard';
 import { paneScrollback } from '../panes/pane';
 import { sayHandover, type HandoverVoices } from './handover';
 

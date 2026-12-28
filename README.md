@@ -1,9 +1,10 @@
 # dashboard
 
 Keyboard-first terminal dashboard for running Claude Code across several projects. Each project is a
-page: its main Claude session on the left, the workers that session dispatches on the right, and a
-kanban board, a notes page, an nvim and a web browser one key away. The first tab, the manager, is
-every project at once. [docs/](docs/README.md) has a folder per feature with the detail.
+page: its main Claude session on the left, always, and on the right the workers that session
+dispatches, or a kanban board, a notes page, an nvim, a web browser or a file, each one key away.
+The first tab, the manager, is every project at once. [docs/](docs/README.md) has a folder per
+feature with the detail.
 
 ![The terminals view: acme-shop's main session on the left, three workers on the
 right](docs/screenshots/terminals.png)
@@ -312,6 +313,7 @@ Mod is Cmd on macOS, Ctrl on Linux and Windows.
 | Notes mode | Ctrl+Shift+N |
 | Browser mode | Ctrl+Shift+B |
 | Files mode | Ctrl+Shift+O |
+| Between main and the view beside it | Ctrl+Shift+Space |
 | Open the project list | Ctrl+S |
 | Find a project file by name | Ctrl+P |
 | Settings | Ctrl+, |
@@ -412,10 +414,13 @@ setting.
 ## Modes
 
 Each project remembers its own mode, so Ctrl+2 lands on project 2 in whatever view you left it in:
-terminals, nvim, board, notes or browser. The project keys work from all five; Mod+1..5 and
-Option+HJKL only mean something when the terminals are on screen.
+terminals, nvim, board, notes, browser or files. Main stays on the left of all six, with its place
+in the conversation and what you were typing; drag the line beside it, or press Alt+= and Alt+- in
+it, and the width is the project's in every view. Ctrl+Shift+Space moves the keyboard between main
+and the view, and a view's key pressed in main goes into that view. The project keys work from all
+six.
 
-The key naming the mode you are already in is passed through to whatever is running there, so Ctrl+N
+Inside a view, the key naming it is passed through to whatever is running there, so Ctrl+N
 still completes a word inside nvim and Ctrl+T still transposes characters in a shell. You leave a
 mode by naming a different one. Nvim starts the first time you press Ctrl+N for that project, not at
 launch.

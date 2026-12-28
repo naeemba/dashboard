@@ -4,7 +4,6 @@ import { FitAddon } from '@xterm/addon-fit';
 import { createBoardView, type BoardView } from '../board/board-view';
 import { createBrowserView, listenForBrowsers, type BrowserView } from '../browser/browser-view';
 import type { DashboardBridge, PaneMark, Project, WorktreeEntry } from '../../shared/app/bridge';
-import { focusedBox } from '../chat/chat-line-editing';
 import { addPaneChips } from '../drawer/comment-chip-strip';
 import { paneChips } from '../drawer/comment-chips';
 import { createAgentView } from '../agents/agent-view';
@@ -19,7 +18,6 @@ import type { CodeDoor } from '../nvim/code-door';
 import { fileLinksIn, webLinksIn } from '../nvim/file-links';
 import type { ManagerView } from '../manager/manager-view';
 import type { MoreView } from '../manager/more-view';
-import type { KeyScreen } from '../../shared/keys/lookup';
 import { shownView } from '../../shared/features/features';
 import { isProjectPage } from '../../shared/manager/manager';
 import type { Mode, ProjectMode } from '../../shared/keys/modes';
@@ -27,6 +25,7 @@ import { createInkView, type InkView } from '../notes/ink-view';
 import { createNotesView, type NotesView } from '../notes/notes-view';
 import type { Pane, ScreenKind } from '../panes/pane';
 import { fitPanes, focusPane, paneScreen, paneScrollbackLines } from '../panes/pane';
+import { endZoom, enterPane, focusTerminals, leaveMainForView, openIndices, toggleFold, viewLostKeyboard } from './page-keyboard';
 import { dismissViewerFromFrame } from './overlay';
 import { erasedLine, printWidths } from '../panes/print-widths';
 import { linksTouching } from '../panes/wrapped-links';
@@ -46,8 +45,8 @@ import { needSaying } from './needs-notice';
 import { bellAfterAnswer, isRinging, looksBusy, markAfterReport, markRings, marksWaiting, raisesNotification, redrawsForBell } from '../../shared/panes/waiting';
 import type { FileLink, LinkSpan } from '../../shared/panes/links';
 import { screenKey, sessionKey } from '../../shared/workers/screen-key';
+import type { Side } from '../../shared/panes/page-sides';
 import { evenLayout, keepOpen, type PaneLayout } from '../../shared/panes/pane-arrangement';
-import { sideWithKeyboard } from '../../shared/panes/page-sides';
 import { addWorkerHandles, drawArrangement } from '../panes/pane-arrangement-view';
 
 // A page and the panes on it: what one is, how one is built, and how its panes are measured. Split out
@@ -96,6 +95,8 @@ export type PageOptions = {
   panelElement: HTMLElement;
   // Lands on a pane by its id, on whichever page it is: a pane link on the Claude screen.
   goToPane(id: string): void;
+  // The keyboard back to what the page is on, with nothing started or read again.
+  returnKeyboard(page: Page): void;
 };
 
 // Every pane in the window by its terminal id, filled as pages are built. The bytes from a pty, an
@@ -159,7 +160,11 @@ export type Page = {
   // in this list.
   panes: Pane[];
   focused: number;
-  // Where the line between main and the workers sits, their order and heights, which the session keeps.
+  // Which side of the page has the keyboard, or had it last (page-sides.ts); written by enterPane and takeSide.
+  side: Side;
+  // The worker the keyboard was last in, which going to the workers' side goes back to.
+  lastWorker: number;
+  // Where the line between main and the view sits, the workers' order and heights, which the session keeps.
   layout: PaneLayout;
   // The scrolling list on the right that the workers are drawn in. Null on a page with no terminals.
   workers: HTMLElement | null;
@@ -202,61 +207,6 @@ export type Page = {
   // The files open read only in tabs. A project's alone: the manager's files open over its page.
   files: FilesView | null;
 };
-
-// The pane with the keyboard, or the one that last had it. Undefined on a page with no terminals, and
-// while main has it: main is a screen, not a pane.
-export function focusedPane(page: Page): Pane | undefined {
-  return page.panes.find((pane) => pane.index === page.focused);
-}
-
-// The shell being typed in: the terminal panel's while it has the keyboard, else the page's own.
-export function typedPane(page: Page): Pane | undefined {
-  return panelHasKeyboard(page) ? page.panel ?? undefined : focusedPane(page);
-}
-
-const panelHasKeyboard = (page: Page): boolean => page.panel?.element.contains(document.activeElement) ?? false;
-
-export function mainHasKeyboard(page: Page): boolean {
-  return sideWithKeyboard(page.mode, page.focused, page.chat !== null) === 'main';
-}
-
-// The screen the terminals view's keyboard is on: main's, or a worker's run as one.
-export function focusedChat(page: Page): ChatView | undefined {
-  return mainHasKeyboard(page) ? page.chat ?? undefined : focusedPane(page)?.screen;
-}
-
-// What a key pressed on the page is looked up by. A Claude screen's keys are heard while it holds the
-// terminals view's keyboard, and its box keeps the caret keys while it is typed in (keys-rule-3).
-export function screenOf(page: Page, keys: Settings['keys']): KeyScreen {
-  // The diff panel stands beside the terminals and leaves `focused` on the pane it was opened from.
-  const diff = document.activeElement?.closest<HTMLElement>('.diff-panel') ?? undefined;
-  const chat = page.mode === 'terminals' && diff === undefined ? focusedChat(page) : undefined;
-  return {
-    keys, mode: page.mode, onManagerPage: !isProjectPage(page), project: page.project.path,
-    chatFocused: chat !== undefined, agentLacks: chat?.lacks?.() ?? null, inkShowing: page.inkShowing, panelFocused: panelHasKeyboard(page), diffFocused: diff !== undefined,
-    boxTyping: focusedBox(diff ?? chat?.element) !== null,
-  };
-}
-
-// A worker folded to its name, or opened again. The workers left open share the room, so every pane
-// is measured again. A folded pane takes no keyboard: if the page named it, by key or by its button,
-// the keyboard goes to main. Asked of page.focused rather than document.activeElement, which the
-// browser may already have blurred, and which is the body after a click on the status bar.
-export function toggleFold(page: Page, index: number): void {
-  const pane = page.panes.find((each) => each.index === index);
-  if (!pane || !isWorker(index)) return;
-  pane.folded = !pane.folded;
-  pane.element.classList.toggle('folded', pane.folded);
-  // The workers left open share its room, and an edge with no open worker below it goes dead.
-  drawArrangement(page);
-  fitPanes(page.panes);
-  // Main is focused without setting page.focused first: its focusin is what records the arrival and
-  // redraws the status bar, and it skips both when the page already names main.
-  if (pane.folded && page.focused === index) {
-    if (page.chat) page.chat.focus();
-    else page.focused = MAIN_INDEX;
-  }
-}
 
 // What a header says: the pane's label, then the usage limit it waits out, if it does.
 const frameLabel = (index: number, id: string, name?: string): string => paneLabel(index, paneLimits.of(id), name);
@@ -307,22 +257,6 @@ export function restartPane(pane: Pane): void {
   pane.printWidths.reset();
 }
 
-// The keyboard back on whichever of main and the workers last had it. A folded worker is opened on the
-// way in: its terminal is hidden, and a hidden textarea cannot take the keyboard, so focusing it alone
-// would leave the keys going wherever they went before while the status bar names this pane.
-export function focusTerminals(page: Page): void {
-  const pane = focusedPane(page);
-  if (pane?.folded) toggleFold(page, pane.index);
-  if (mainHasKeyboard(page)) page.chat?.focus();
-  else focusPane(pane);
-}
-
-// The numbers of the terminals view's places in drawn order, main first, which is what pane-layout.ts
-// moves the keyboard by.
-export function openIndices(page: Page): number[] {
-  return [...(page.chat ? [MAIN_INDEX] : []), ...page.panes.map((pane) => pane.index)];
-}
-
 // The names typed on the terminals, by pane number, which is what session.ts keeps: `null` for a pane
 // nobody named and for a number no pane holds.
 export function typedNames(page: Page): (string | null)[] {
@@ -338,8 +272,8 @@ export function typedNames(page: Page): (string | null)[] {
 // the top of the renderer's setMode.
 export function showMode(page: Page, asked: Mode): void {
   const mode = shownView(asked, page.project.path);
+  if (page.mode !== mode) endZoom(page);
   page.mode = mode;
-  for (const [name, view] of Object.entries(page.views)) if (view) view.hidden = name !== mode;
   showSides(page);
   page.strip?.render(mode);
 }
@@ -389,22 +323,6 @@ export function fitPage(page: Page): void {
   fitPanes(page.panes);
   page.editor?.fit.fit();
   page.panel?.fit.fit();
-}
-
-// Zooming is one class on the frame of the page's sides; which pane is the CSS's to answer from what has the
-// keyboard. Nothing is remembered across a restart — the panes come back as the grid they are.
-// The fit is unconditional here, unlike the one in `buildPane`'s focus handler: on the way out of
-// zoom the class is already gone, and the pane that shrank still has to be told.
-export function toggleZoom(page: Page): void {
-  // The CSS grows whichever pane holds the keyboard, so the key has to make sure one does. A click on
-  // the status bar or on a pane's border leaves the keyboard on the body, and the class would then have
-  // nothing to grow and the key would look broken. The class moves first so that the fit the focus
-  // handler runs is already measuring the size the pane is going to keep. The other half is left alone
-  // on purpose: such a click still drops the zoom off the screen until you press something, because the
-  // zoomed pane is read from focus rather than remembered.
-  page.sides?.frame.classList.toggle('zoom');
-  focusTerminals(page);
-  fitPanes(page.panes);
 }
 
 // One view of a page, hidden unless it is the mode the page shows.
@@ -716,9 +634,7 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
 
   // The keyboard landing on main or a worker: the page remembers where, and the status bar follows.
   function arrived(page: Page, index: number): void {
-    if (page.focused === index) return;
-    page.focused = index;
-    options.onChanged();
+    if (enterPane(page, index)) options.onChanged();
   }
 
   // One worker onto the page, in the list where the layout places it. Main is a screen built with the page.
@@ -754,7 +670,10 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
     // A worker closed at the bottom leaves the one above it last, whose edge goes.
     drawArrangement(page);
     for (const index of open) if (!page.panes.some((pane) => pane.index === index)) addPane(page, index);
-    if (!page.panes.some((pane) => pane.index === page.focused)) page.focused = MAIN_INDEX;
+    if (!page.panes.some((pane) => pane.index === page.focused)) {
+      if (page.mode === 'terminals') enterPane(page, MAIN_INDEX);
+      else page.focused = MAIN_INDEX;
+    }
     if (lostFocus) focusTerminals(page);
     fitPanes(page.panes);
   }
@@ -784,7 +703,7 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
       files: makeView('files', 'terminals'),
     };
     const page: Page = {
-      project, element, views, mode: 'terminals', sides: null, panes: [], focused: MAIN_INDEX, layout: evenLayout(), workers: null, slot, editor: null,
+      project, element, views, mode: 'terminals', sides: null, panes: [], focused: MAIN_INDEX, side: 'main', lastWorker: MAIN_INDEX, layout: evenLayout(), workers: null, slot, editor: null,
       editorStarted: false, panel: null, board: null, notes: null, ink: null, inkShowing: false, manager: null, strip: null, markets: null, log: null, queues: null, feedback: null, pages: null, more: null, chat: null, browser: null, files: null,
     };
     // Deliberate insurance against one race: the picker only offers folders that exist, so the sole way here
@@ -880,6 +799,15 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
     mainNamesBySlot.set(slot, name);
     const main = part('div', 'main-chat', name, chat.element);
     main.addEventListener('focusin', () => arrived(page, MAIN_INDEX));
+    // The workers' side is entered by a worker, not by the gap between two. A press counts too: one on what
+    // takes no keyboard, the margin round the notes, leaves main's box and is where the keys go next.
+    const enterView = (): void => { if (page.mode !== 'terminals' && leaveMainForView(page)) options.onChanged(); };
+    for (const view of views) {
+      view.addEventListener('focusin', enterView);
+      view.addEventListener('pointerdown', enterView, true);
+      // After the press, not on it: the browser takes the keyboard off the box as the mouse goes down.
+      view.addEventListener('click', () => { if (viewLostKeyboard(page)) options.returnKeyboard(page); });
+    }
     addSides(page, main, views, options.onChanged);
     drawArrangement(page);
     drawDots();

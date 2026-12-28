@@ -43,7 +43,7 @@ import { isRemoteHost, showPicker as runPicker, typedHostFolder } from './remote
 import { openWorktrees, type WorktreeDialog } from './ship/worktree-view';
 import { TITLE_BAR_HEIGHT } from '../shared/app/theme';
 import {
-  EDITOR_INDEX, MAIN_INDEX, paneFromId, paneName, startsWhenShown, terminalId,
+  MAIN_INDEX, paneFromId, paneName, terminalId,
 } from '../shared/panes/terminals';
 import { terminalStatus, type StatusPage } from './app/status';
 import { createUsageBar } from './usage/usage-bar';
@@ -71,8 +71,12 @@ import { createPaneOutputWiring } from './panes/pane-output-wiring';
 import { createBoardWiring } from './board/board-wiring';
 import { createNotesWiring } from './notes/notes-wiring';
 import {
-  createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, typedPane, openIndices, screenOf, showMode, showNotesPage, type Page, remeasureCells,
+  createPageBuilder, fitPage, showMode, type Page, remeasureCells,
 } from './app/page';
+import {
+  enterPane, focusTerminals, focusedChat, focusedPane, keyboardSide, leaveMainForView, mainHasKeyboard, openIndices, screenOf, takeSide, typedPane,
+} from './app/page-keyboard';
+import { createPageLanding } from './app/page-landing';
 import { neighborPane, paneAtPosition, stepPane } from '../shared/panes/pane-layout';
 import { closePane, runLayoutAction, runPaneAction, type PanePorts } from './panes/pane-actions';
 import { applyLayout, sessionOf } from './app/apply-layout';
@@ -86,7 +90,7 @@ import { actionByName } from '../shared/keys/actions';
 import { reportBoardWrites } from './board/board-writes';
 import { createJumps } from './panes/jumps';
 import { createTerminalPanel } from './panes/terminal-panel';
-import { returnsToWebPage } from './keys/web-page-keys';
+import { returnsToWebPage, type Screen } from './keys/web-page-keys';
 import { namePane } from './panes/name-pane';
 import { editFocusedBox } from './chat/chat-line-editing';
 import { allWorkers } from './chat/chat-workers-view';
@@ -170,12 +174,15 @@ const drawer = createDrawer({
 document.getElementById('title')?.append(drawer.button, tabStrip.element, needsNotice.element, addPaneButton.element);
 // A worker's changes, right of the terminals.
 const diffPanel = createDiffPanel({
-  bridge, page: () => pages[activeIndex], viewFile, openCode, showTerminals: () => setMode('terminals'), resized: fitAllPages,
+  bridge, page: () => pages[activeIndex], viewFile, openCode, showTerminals: () => showView('terminals'), resized: fitAllPages,
   focusPage: () => focusMode(pages[activeIndex], false), focusPane: focusTerminal, sendComments: drawer.sendComments, putOnAgent: drawer.putOnAgent,
   edit: (page, path) => openFileLink(page, MAIN_INDEX, { path, start: 0, end: 0 }), ...statusVoices('changes'),
 });
 pagesElement.append(drawer.element, diffPanel.element);
 const panel = createTerminalPanel({ page: () => pages[activeIndex], start: bridge.restart, focusPage: () => focusMode(pages[activeIndex], false) });
+const { focusMode, focusSide, startEditor, toggleNotesPage } = createPageLanding({
+  putAway() { panel.hide(); diffPanel.letGo(); }, isRestoring: () => sessionKeeper.isRestoring(), restart: bridge.restart, focusTerminal, renderStatus,
+});
 // Where Ctrl+O goes back to. Held as a slot, the one thing about a page that never changes:
 // Ctrl+Shift+digit moves its position, and reopening a project rebuilds the page object itself.
 let previousSlot: number | null = null;
@@ -229,6 +236,7 @@ function applyWorktrees(list: WorktreeList): void {
 function statusPage(page: Page): StatusPage {
   return {
     mode: page.mode,
+    mainFocused: mainHasKeyboard(page),
     focused: page.focused,
     // Main counted, so the bar names it on a project with no workers yet, as it does beside them.
     paneCount: openIndices(page).length,
@@ -331,18 +339,28 @@ function applyAppearance(): void {
 // counted to that is not open, or one that closed while you were away.
 function focusTerminal(index: number | undefined): void {
   const page = pages[activeIndex];
-  if (index !== undefined && openIndices(page).includes(index)) page.focused = index;
+  if (index !== undefined && openIndices(page).includes(index)) enterPane(page, index);
   focusTerminals(page);
   renderStatus();
 }
 
+// A view's key, or its name clicked: the view on screen, and the keyboard in it. The manager's strip and
+// keys go back to whichever of its panes had it.
 function setMode(mode: Mode): void {
+  const page = pages[activeIndex];
+  if (isProjectPage(page) && page.mode === mode) return focusSide(page, 'view');
+  showView(mode, isProjectPage(page));
+}
+
+// The view on screen, the keyboard staying on the side that has it unless `entersView`.
+function showView(mode: Mode, entersView = false): void {
   const page = pages[activeIndex];
   // A page only switches to a view it has. A dead project has none, and the manager has only the
   // views it was built with, so the keys for a view that was never built do nothing rather than
   // leaving the status bar naming a view that is not on screen.
   if (!page.views[mode]) return;
   showMode(page, mode);
+  if (entersView) takeSide(page, 'view');
   focusMode(page, true);
   whichKey.refresh();
 }
@@ -351,75 +369,6 @@ function setMode(mode: Mode): void {
 function moveSection(page: Page, direction: 'previous' | 'next'): void {
   const mode = page.pages?.sectionMove(page.mode, direction);
   return mode ? setMode(mode) : focusMode(page, false);
-}
-
-// nvim, running by the time this returns — started if it has never run, started again if it was quit.
-// The question and the answer together on purpose: with the condition left to the callers, the second
-// one wrote its own and got a different one, and the third would have copied whichever it read first.
-// What that looks like: quit nvim, press the scrollback key, and it waits fifteen seconds for a socket
-// nothing is going to create before telling you nvim did not start.
-function startEditor(page: Page): void {
-  if (!page.editor) return;
-  if (!startsWhenShown({ started: page.editorStarted, exited: page.editor.exited })) return;
-  page.editorStarted = true;
-  // The pane is cleared when main says the new nvim has started (page.ts's restartPane).
-  bridge.restart(terminalId(page.slot, EDITOR_INDEX));
-}
-
-// `entering` is true for a genuine arrival at the page's current mode — switching modes, or switching to
-// a different page — and false for merely reclaiming the keyboard, such as the picker closing on the
-// page you never left. Only a genuine arrival may start nvim or re-read the board: re-opening the board
-// on every refocus would throw away its undo step each time, since board.open() resets it.
-function focusMode(page: Page, entering: boolean): void {
-  // Going anywhere puts the terminal panel away: left up, it would cover what you asked for.
-  if (entering) panel.hide();
-  if (entering) diffPanel.letGo();
-  if (page.mode === 'manager') page.views.manager?.focus();
-  if (page.mode === 'log' && page.log) {
-    if (entering) void page.log.open();
-    else page.log.focus();
-  }
-  if (page.mode === 'queues' || page.mode === 'feedback' || page.mode === 'pages' || page.mode === 'more') page[page.mode]?.focus(entering);
-  if (page.mode === 'terminals') {
-    // Main's session starts the first time its Claude screen is shown, as nvim does below. Not while
-    // a restore lands on each page in turn: only the page it ends on is shown.
-    if (entering && !sessionKeeper.isRestoring()) page.chat?.shown();
-    return focusTerminal(page.focused);
-  }
-  if (page.mode === 'nvim' && page.editor) {
-    // Started the first time you ask for it, through the same path a dead pane restarts by. Quit
-    // nvim and the pane says so and waits for Enter, exactly like a shell that has exited.
-    if (entering) startEditor(page);
-    page.editor.terminal.focus();
-  }
-  if (page.mode === 'notes') focusNotes(page, entering);
-  if (page.mode === 'browser') page.browser?.focus();
-  if (page.mode === 'files') page.files?.focus();
-  if (page.mode === 'board' && page.board) {
-    // open() never rejects — a failed read reports itself through onError and still renders — so no
-    // report() wrapper is needed here.
-    if (entering) void page.board.open();
-    else page.board.element.focus();
-  }
-  renderStatus();
-}
-
-// The page of the notes that is showing, whichever of the two that is. Re-read on arrival, like the board:
-// the file may have been edited in a pane, or by the agent working in a project's worktree, since you were
-// last here. open() takes the keyboard itself.
-function focusNotes(page: Page, entering: boolean): void {
-  const showing = page.inkShowing ? page.ink : page.notes;
-  if (!showing) return;
-  if (entering) void showing.open();
-  else showing.element.focus();
-}
-
-// The notes' toggle key: the other page, read as if you had just arrived at it, since that is what it is.
-function toggleNotesPage(page: Page): void {
-  if (page.mode !== 'notes' || !page.ink) return;
-  showNotesPage(page, !page.inkShowing);
-  focusNotes(page, true);
-  renderStatus();
 }
 
 function positionOfSlot(slot: number | null): number {
@@ -475,7 +424,7 @@ const builder = createPageBuilder({
   showEditor: (page) => showEditor(page),
   viewFile, openFileInCode, hasEditor: codeDoor.hasEditor, toggleChanges: (page, index) => diffPanel.toggleBeside(page, index),
   closePane: (page, index) => closePane(page, index, panePorts), sendComments: drawer.sendComments,
-  goToPane: (id) => goToPaneId(id),
+  goToPane: (id) => goToPaneId(id), returnKeyboard: (page) => focusMode(page, false),
   panelElement: panel.element,
 });
 
@@ -484,7 +433,7 @@ const builder = createPageBuilder({
 // given the keyboard.
 function addPane(page: Page, kind: NewPane): void {
   void openWorker(page.slot, kind).then((index) => {
-    if (index !== null && pages[activeIndex] === page) focusTerminal(index);
+    if (index !== null && pages[activeIndex] === page && page.mode === 'terminals') focusTerminal(index);
   }, (error: unknown) => showError('pane', `No new pane: ${failureText(error)}`));
 }
 
@@ -667,11 +616,16 @@ function apply(action: Action): void {
       if (action.index < pages.length) showPage(action.index);
       return;
     case 'project-move': return moveProject(action.index);
+    case 'idle': return;
     case 'mode-set': return setMode(action.mode);
+    // From the terminal panel or the changes too, which are neither side: to main.
+    case 'side-switch': return focusSide(page, screenOf(page, settings.keys).mainFocused ? 'view' : 'main');
     case 'terminal-focus': return focusTerminal(paneAtPosition(openIndices(page), action.index));
     case 'terminal-next': return focusTerminal(stepPane(openIndices(page), page.focused, 1));
     case 'terminal-previous': return focusTerminal(stepPane(openIndices(page), page.focused, -1));
     case 'terminal-move': {
+      // From main, the one way lookup.ts's isIdle leaves.
+      if (page.mode !== 'terminals') return focusSide(page, 'view');
       const to = neighborPane(openIndices(page), page.focused, action.direction);
       if (action.direction === 'right' && to === page.focused && diffPanel.enter()) return;
       // Only the manager has a strip to step along.
@@ -746,10 +700,19 @@ function pressKey(input: KeyInput): Action | null {
 bridge.onBrowserKey((input) => {
   // The keyboard was the web page's: what this window last had it in is not where it goes back to.
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-  const { slot, mode } = pages[activeIndex];
+  frameTookKeyboard();
+  const before = screenNow();
   const action = pressKey(input);
-  if (action && returnsToWebPage(action, { slot, mode }, pages[activeIndex], sheetOpen())) pages[activeIndex].browser?.focus();
+  if (action && returnsToWebPage(action, before, screenNow(), sheetOpen())) pages[activeIndex].browser?.focus();
 });
+const screenNow = (): Screen => ({ slot: pages[activeIndex].slot, mode: pages[activeIndex].mode, side: keyboardSide(pages[activeIndex]) });
+// The keyboard in a frame of its own, a web page or a PDF, which this page hears nothing of.
+function frameTookKeyboard(): void {
+  if (leaveMainForView(pages[activeIndex])) renderStatus();
+}
+bridge.onBrowserKeyboard(() => { if (pages[activeIndex].mode === 'browser') frameTookKeyboard(); });
+// Once the frame clicked into is the active element, which it is not yet as the window is left for it.
+window.addEventListener('blur', () => window.setTimeout(() => { if (tabFrameHasKeyboard()) frameTookKeyboard(); }));
 // A Files tab key pressed in a PDF's frame, which keeps its keys from this page (app-window.ts).
 bridge.onViewerKey((input) => { if (tabFrameHasKeyboard()) pressKey(input); });
 

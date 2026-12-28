@@ -86,8 +86,8 @@ body *:not(.xterm, .xterm *) {
 /* One project is on screen at a time, and within it one view. Both stack in the same place. A view
    rule that sets its own `position` wins over this one and swaps the box the page's size for one as
    tall as its contents: the page scrolls and paints over the status bar. The view is already
-   positioned, so anything inside it anchors to it as it is. The terminals are the one exception: a cell of
-   the frame's grid, below. */
+   positioned, so anything inside it anchors to it as it is. A project's views stack in the frame's right
+   column instead of the page, and its terminals are a cell of that grid, below. */
 .page, .view {
   display: block;
   position: absolute;
@@ -122,7 +122,7 @@ body *:not(.xterm, .xterm *) {
 
 /* The two sides of a page (page-sides-view.ts): main on the left, full height, and the view on the right.
    Each placed by column rather than auto-placed, so a zoomed pane leaving the flow below moves nothing
-   else. A view that takes no column covers the frame, main's side included.
+   else.
    Each column keeps its share whatever is in it. A bare 1fr is minmax(auto, 1fr): it never shrinks below the
    min-content width of an item that leaves min-width at auto, which the worker column does. A worker
    zoomed to the whole page keeps its full-width terminal until the next fit, so on the way out of zoom
@@ -131,8 +131,8 @@ body *:not(.xterm, .xterm *) {
    Main's share is --main-share, half until the line between the two is dragged or the grow and shrink
    keys move it; the line is the --pane-line column between them.
    Both that line and the one under each worker are the gutter between two cards, --frame-gap wide.
-   --changes-room is what the changes panel takes of the right (diff-panel.css). Padding, which the views
-   that cover the frame do not see. */
+   --changes-room is what the changes panel takes of the right, from main and the workers both, while the
+   terminals are the view (diff-panel.css). */
 .page > .sides {
   --pane-line: var(--frame-gap);
   position: absolute;
@@ -154,6 +154,21 @@ body *:not(.xterm, .xterm *) {
   grid-column: 3;
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+/* The other views, in the same column: a card as main is beside them. Out of the flow in a cell of the grid,
+   which is then what they fill, so none of them can push the line. The row and the end line are named, as an
+   out-of-flow box runs to the frame's edge past any it leaves out. */
+.sides > .view:not(.view-terminals) {
+  grid-area: 1 / 3 / 2 / 4;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.sides > .view:not(.view-terminals):focus-within {
+  border-color: var(--focus-color);
 }
 
 .pane-split {
@@ -583,12 +598,6 @@ body *:not(.xterm, .xterm *) {
   padding: var(--pane-padding);
 }
 
-/* The editor fills the window unframed, the status bar under it already saying it is nvim. */
-.view-nvim > .pane:focus-within {
-  outline: var(--focus-outline);
-  outline-offset: -1px;
-}
-
 /* Each worker and main a card: a border, a header band with its state dot, name and buttons
    (pane-header.ts), and --frame-edge of room round the terminal or the screen. The room is content-box
    padding, which the fit addon leaves out. A screen's own log starts under the band with its own.
@@ -669,11 +678,12 @@ body *:not(.xterm, .xterm *) {
 
 /* Zoom: the frame is marked, and the pane holding the keyboard covers the whole of it, the worker list
    included. Written against :focus-within rather than a class on one pane, so the zoom follows the
-   keyboard and you can never be typing into a pane hidden under another one. Main and the list keep
-   their columns underneath, so zooming main resizes one shell; zooming a worker lets the others in the
-   list share its share. */
+   keyboard and you can never be typing into a pane hidden under another one. Main is marked by a class of
+   its own (toggleZoom): the view beside it is put out of sight, so main must not shrink back while a dialog
+   has the keyboard. Main and the list keep their columns underneath, so zooming main resizes no shell;
+   zooming a worker lets the others in the list share its share. */
 .sides.zoom .workers > .pane:focus-within,
-.sides.zoom .main-chat:focus-within {
+.sides.main-zoomed > .main-chat {
   position: absolute;
   /* Main's column would make the changes panel's share one of a box the padding narrows. */
   grid-column: auto;
@@ -683,7 +693,7 @@ body *:not(.xterm, .xterm *) {
 }
 
 /* Out of its column, main would lose the gutter to its left. */
-.sides.zoom .main-chat:focus-within {
+.sides.main-zoomed > .main-chat {
   left: var(--frame-gap);
 }
 

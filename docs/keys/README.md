@@ -21,18 +21,27 @@ its browser, the person's pages and More, which lists its other screens
 ([manager](../manager/README.md)). The terminals, browser and board keys land on the
 manager's own; the nvim, notes and files keys do nothing there.
 
+Main stays on the left of every view of a project
+([app](../app/README.md#main-and-the-view)). A view's key shows it and puts the keyboard in it.
+Pressed in main for the view already beside it, it moves the keyboard there; pressed inside that
+view, it goes to what is in it (keys-rule-1). Ctrl+Shift+Space moves the keyboard between main and
+the view, and on the terminals back to the worker you were last in, or the top open one when that
+one is folded or closed; with every worker folded it stays in main. Beside a view other than the
+terminals, main has all its own keys, the move-right key goes to the view, and the zoom, grow,
+shrink and file-letter keys work; a key for the workers does nothing there, and types nothing
+(`isIdle` in `src/shared/keys/lookup.ts`). Alt+1 goes to main from the workers only: in the other
+views it is the view's own.
+
 ### The Claude screen beside the panes
 
 Main and every worker are Claude screens, and a Claude screen's keys are heard
-on the terminals view while it has the keyboard. None ships on a terminals key,
-so every pane key works from one: the selection walks the conversation on
-Alt+Up and Alt+Down, so Alt+H/J/K/L move between panes; fast mode is
-Alt+Shift+F, so Alt+F zooms the pane; unfold is Alt+Shift+O, so Alt+O puts the
-file letters up; and a new conversation is Alt+Shift+N, so Alt+N names the
-pane. Where a rebind makes the two share a key, the screen answers it
-(`chatShadow` in `src/shared/keys/lookup.ts`), the which-key strip leaves the
-hidden terminals row out, and the settings screen warns. A binding written in
-the settings file keeps its key.
+on the terminals view, and main's beside any view, while it has the keyboard. None ships on a
+terminals key, so every pane key works from one: the selection walks the conversation on Alt+Up and
+Alt+Down, so Alt+H/J/K/L move between panes; fast mode is Alt+Shift+F, so Alt+F zooms the pane;
+unfold is Alt+Shift+O, so Alt+O puts the file letters up; and a new conversation is Alt+Shift+N, so
+Alt+N names the pane. Where a rebind makes the two share a key, the screen answers it (`chatShadow`
+in `src/shared/keys/lookup.ts`), the which-key strip leaves the hidden terminals row out, and the
+settings screen warns. A binding written in the settings file keeps its key.
 
 The box is a text box, so while it is being typed in it keeps every key one
 moves its caret, selects or deletes with: an arrow, Home, End, Page Up or Down,
@@ -143,6 +152,13 @@ Folders: `src/shared/keys/`, `src/renderer/keys/`.
 - Given main's Claude screen has the keyboard, when you press Cmd+Left on a mac or Ctrl+Left
   elsewhere, then the box's caret moves to the line's start or a word back; from a shell the same
   key moves to the previous terminal.
+- Given a project on its board with the keyboard in main, when you press Ctrl+B, then the keyboard
+  moves to the board, and Ctrl+Shift+Space brings it back to main.
+- Given a project on its notes with the keyboard in main, when you click the margin round the text
+  and type, then the letters go into the notes.
+- Given a project on nvim with the keyboard in nvim, when you press Ctrl+N, then nvim completes a
+  word.
+- Given main's keyboard beside the board, when you press Alt+2, then nothing happens.
 - Given you rebind a mode key, when you press the new key in that mode, then it passes through to
   the pane.
 - Given the window at 100%, when you press Cmd+= twice and restart, then the app opens at 125%;

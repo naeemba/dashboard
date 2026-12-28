@@ -553,7 +553,14 @@
   grid-row: 1 / -1;
   align-self: center;
   justify-self: center;
+  padding: 0 24px;
   color: var(--muted);
+}
+
+/* The line beside main moves this view's edge while it is hidden, and a long file's every line would wrap
+   again on each frame of the drag. */
+.view.view-files[hidden] {
+  content-visibility: hidden;
 }
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */

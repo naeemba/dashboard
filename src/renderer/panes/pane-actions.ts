@@ -1,6 +1,7 @@
 import { failureText } from '../../shared/errors/failure';
 import { confirmOverlay } from '../app/overlay';
-import { focusTerminals, toggleFold, toggleZoom, typedPane, type Page } from '../app/page';
+import type { Page } from '../app/page';
+import { focusTerminals, toggleFold, toggleZoom, typedPane } from '../app/page-keyboard';
 import { closeQuestion, paneLabel, paneName } from '../../shared/panes/terminals';
 import { reorderFocused, resizeFocused } from './pane-arrangement-view';
 import type { Action } from '../../shared/keys/actions';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MODES } from '../keys/modes';
-import { clampSplit, sideWithKeyboard, splitAt, standsBesideMain, stepSplit } from './page-sides';
+import { clampSplit, sideWithKeyboard, splitAt, standsBesideMain, stepSplit, workerToLandOn } from './page-sides';
 
 describe('the line between main and the view', () => {
   it('reads the pointer as a share of the room, kept off either edge', () => {
@@ -28,17 +28,34 @@ describe('the line between main and the view', () => {
 });
 
 describe('the sides of a page', () => {
-  it('has main beside the terminals only', () => {
-    expect(MODES.filter(standsBesideMain)).toEqual(['terminals']);
+  it('has main beside every view of a project, and beside the terminals only on the manager', () => {
+    expect(MODES.filter((mode) => standsBesideMain(mode, true))).toEqual(MODES);
+    expect(MODES.filter((mode) => standsBesideMain(mode, false))).toEqual(['terminals']);
   });
 
-  it('gives main the keyboard on the terminals, when it was the last to have it', () => {
-    expect(sideWithKeyboard('terminals', 0, true)).toBe('main');
-    expect(sideWithKeyboard('terminals', 2, true)).toBe('view');
+  it('gives the keyboard on the terminals to the pane last in, main or a worker', () => {
+    const terminals = { mode: 'terminals', isProject: true, hasMain: true } as const;
+    expect(sideWithKeyboard(terminals, { focused: 0, side: 'view' })).toBe('main');
+    expect(sideWithKeyboard(terminals, { focused: 2, side: 'main' })).toBe('view');
+  });
+
+  it('gives it on any other view of a project to the side last in, whichever pane was', () => {
+    const board = { mode: 'board', isProject: true, hasMain: true } as const;
+    expect(sideWithKeyboard(board, { focused: 2, side: 'main' })).toBe('main');
+    expect(sideWithKeyboard(board, { focused: 0, side: 'view' })).toBe('view');
   });
 
   it('gives it to the view where main is not shown, or the page has none', () => {
-    expect(sideWithKeyboard('board', 0, true)).toBe('view');
-    expect(sideWithKeyboard('terminals', 0, false)).toBe('view');
+    const inMain = { focused: 0, side: 'main' } as const;
+    expect(sideWithKeyboard({ mode: 'board', isProject: false, hasMain: true }, inMain)).toBe('view');
+    expect(sideWithKeyboard({ mode: 'terminals', isProject: true, hasMain: false }, inMain)).toBe('view');
+  });
+});
+
+describe('workerToLandOn', () => {
+  it('is the worker last in, the top one once that has closed, and main with none open', () => {
+    expect(workerToLandOn([4, 2, 3], 2)).toBe(2);
+    expect(workerToLandOn([4, 3], 2)).toBe(4);
+    expect(workerToLandOn([], 2)).toBe(0);
   });
 });

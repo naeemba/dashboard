@@ -24,6 +24,7 @@ export function sessionOf(projectPages: readonly Page[], active: Page): Session 
       path: page.project.path,
       mode: page.mode,
       focused: page.focused,
+      side: page.side,
       // The terminals, which are every pane a name can be typed into; see namePane.
       names: typedNames(page),
       layout: page.layout,
@@ -43,6 +44,8 @@ export function applyLayout(pages: readonly Page[], session: Session): void {
     showMode(page, entry.mode);
     if (entry.files) page.files?.restore(entry.files);
     page.focused = entry.focused;
+    page.side = entry.side;
+    page.lastWorker = entry.focused;
     // Only the names you typed come back. A title dies with the program that set it, so a restored
     // pane says nothing until whatever starts in it speaks up.
     for (const pane of page.panes) setTypedName(pane, entry.names[pane.index] ?? pane.typedName);

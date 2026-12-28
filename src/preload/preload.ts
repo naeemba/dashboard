@@ -176,6 +176,7 @@ const bridge: DashboardBridge = {
   readBrowser: (projectPath) => ipcRenderer.invoke('browser:read', projectPath),
   onBrowserChange: (listener) => ipcRenderer.on('browser:change', (_event, projectPath, state) => listener(projectPath, state)),
   onBrowserKey: (listener) => ipcRenderer.on('browser:key', (_event, input) => listener(input)),
+  onBrowserKeyboard: (listener) => ipcRenderer.on('browser:keyboard', () => listener()),
 };
 
 contextBridge.exposeInMainWorld('dashboard', bridge);

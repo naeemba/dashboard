@@ -1,6 +1,7 @@
 import { hintLabels } from './file-links';
 import { visibleLinks, type OpenFileLink } from './file-link-open';
-import { focusedChat, focusedPane, type Page } from '../app/page';
+import type { Page } from '../app/page';
+import { focusedChat, focusedPane } from '../app/page-keyboard';
 import { caselessKey, isModified } from '../keys/shortcuts';
 import type { ChatView } from '../chat/chat-view';
 import { FILE_LINK } from '../chat/chat-file-links';

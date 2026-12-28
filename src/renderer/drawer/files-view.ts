@@ -18,7 +18,9 @@ export type FilesView = {
   // `line` scrolls there and marks it.
   open(path: string, line?: number): void;
   run(command: FilesCommand): void;
-  // The keyboard to the tab in front, back where it was scrolled to.
+  // The tabs and the one in front drawn, back where it was scrolled to: a restore leaves that to the arrival.
+  draw(): void;
+  // The keyboard to the tab in front.
   focus(): void;
   state(): FileTabs;
   restore(state: FileTabs): void;
@@ -164,10 +166,8 @@ export function createFilesView(ports: FilesPorts): FilesView {
       if (command === 'open-code') return ports.openFileInCode(ports.projectPath, front()?.path);
       change(reopenTab(tabs));
     },
-    focus() {
-      draw();
-      focus();
-    },
+    draw,
+    focus,
     state: () => tabs,
     restore: apply,
     statusLabel() {

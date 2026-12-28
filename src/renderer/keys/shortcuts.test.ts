@@ -489,6 +489,42 @@ describe('the Claude screen in the terminals view', () => {
   });
 });
 
+describe('main with the keyboard beside another view', () => {
+  const inMain = (mode: Mode, onManagerPage = false) => keyScreen(mac, { mode, onManagerPage, mainFocused: true, chatFocused: true });
+  const alt = (code: string) => key({ code, altKey: true });
+
+  it('hears the Claude screen\'s keys and none of the view\'s, so a D typed to main deletes no card', () => {
+    expect(mapShortcut(alt('KeyV'), inMain('board'))).toEqual({ kind: 'chat', command: 'summary' });
+    expect(mapShortcut(key({ code: 'KeyD' }), inMain('board'))).toBeNull();
+  });
+
+  it('goes to the view on the key naming it, which only the manager\'s main passes through', () => {
+    expect(mapShortcut(key({ code: 'KeyB', ctrlKey: true }), inMain('board'))).toEqual({ kind: 'mode-set', mode: 'board' });
+    expect(mapShortcut(key({ code: 'KeyT', ctrlKey: true }), inMain('terminals'))).toEqual({ kind: 'mode-set', mode: 'terminals' });
+    expect(mapShortcut(key({ code: 'KeyT', ctrlKey: true }), inMain('terminals', true))).toBeNull();
+  });
+
+  it('resizes, zooms, puts the file letters up and moves right to the view', () => {
+    expect(mapShortcut(alt('Equal'), inMain('board'))).toEqual({ kind: 'terminal-resize', step: 1 });
+    expect(mapShortcut(alt('KeyF'), inMain('board'))).toEqual({ kind: 'terminal-zoom' });
+    expect(mapShortcut(alt('KeyO'), inMain('board'))).toEqual({ kind: 'terminal-file-hints' });
+    expect(mapShortcut(alt('KeyL'), inMain('board'))).toEqual({ kind: 'terminal-move', direction: 'right' });
+  });
+
+  // Swallowed rather than left to the box, where Option+J on a mac types a character.
+  it('swallows the keys that need a worker, which act again beside the workers', () => {
+    expect(mapShortcut(alt('KeyJ'), inMain('board'))).toEqual({ kind: 'idle' });
+    expect(mapShortcut(alt('KeyZ'), inMain('board'))).toEqual({ kind: 'idle' });
+    expect(mapShortcut(alt('KeyJ'), inMain('terminals'))).toEqual({ kind: 'terminal-move', direction: 'down' });
+  });
+
+  it('switches sides on Ctrl+Shift+Space from either one', () => {
+    const space = key({ code: 'Space', ctrlKey: true, shiftKey: true });
+    expect(mapShortcut(space, inMain('board'))).toEqual({ kind: 'side-switch' });
+    expect(mapShortcut(space, keyScreen(mac, { mode: 'board' }))).toEqual({ kind: 'side-switch' });
+  });
+});
+
 describe('pressesWalkedToButton', () => {
   it('leaves a bare Enter or Space to a button Tab walked to', () => {
     expect(pressesWalkedToButton(key({ key: 'Enter' }), true)).toBe(true);

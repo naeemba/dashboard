@@ -10,7 +10,7 @@ describe('parseSession', () => {
   it('keeps a saved layout as it was written', () => {
     expect(parseSession({ pages: [{ ...page, files }], activeIndex: 0 }))
       .toEqual({
-        pages: [{ path: '/Users/sharp/work/api', mode: 'board', focused: 3, names: [], layout: evenLayout(), files, claude: [] }],
+        pages: [{ path: '/Users/sharp/work/api', mode: 'board', focused: 3, side: 'view', names: [], layout: evenLayout(), files, claude: [] }],
         activeIndex: 0,
         manager: [],
       });
@@ -32,7 +32,7 @@ describe('parseSession', () => {
   it('drops a page with no usable path and keeps the others', () => {
     const stored = { pages: [{ mode: 'nvim' }, page, { path: '' }], activeIndex: 1 };
     expect(parseSession(stored).pages)
-      .toEqual([{ path: page.path, mode: 'board', focused: 3, names: [], layout: evenLayout(), files: NO_FILE_TABS, claude: [] }]);
+      .toEqual([{ path: page.path, mode: 'board', focused: 3, side: 'view', names: [], layout: evenLayout(), files: NO_FILE_TABS, claude: [] }]);
   });
 
   // Restoring a view that does not exist would leave the page showing nothing at all.
@@ -48,6 +48,11 @@ describe('parseSession', () => {
     expect(parseSession({ pages: [{ ...page, focused: 5 }] }).pages[0].focused).toBe(5);
     expect(parseSession({ pages: [{ ...page, focused: -1 }] }).pages[0].focused).toBe(0);
     expect(parseSession({ pages: [{ ...page, focused: 1.5 }] }).pages[0].focused).toBe(0);
+  });
+
+  it('gives the keyboard back to main where it was left there, and to the view for a side it does not know', () => {
+    expect(parseSession({ pages: [{ ...page, side: 'main' }] }).pages[0].side).toBe('main');
+    expect(parseSession({ pages: [{ ...page, side: 'left' }] }).pages[0].side).toBe('view');
   });
 
   it('opens on the first page when the saved one is not there', () => {

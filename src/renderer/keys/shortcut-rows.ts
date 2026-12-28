@@ -21,7 +21,7 @@ export type RowSource = {
   // Null is an action with no row: the help dialog will not print a key you cannot press, and the
   // strip will not print one the modifiers you are holding cannot reach.
   label(entry: ActionEntry): string | null;
-  screen: Pick<KeyScreen, 'mode' | 'keys' | 'project'>;
+  screen: Pick<KeyScreen, 'mode' | 'mainFocused' | 'onManagerPage' | 'keys' | 'project'>;
   isMac: boolean;
 };
 
@@ -65,7 +65,7 @@ export function shortcutRows(source: RowSource): Shortcut[] {
     if (keys === null) continue;
     // The key naming the mode you are already on is listed too — it is passed through to whatever runs
     // there, and that is worth saying rather than leaving it a mystery.
-    rows.push({ keys, action: passesThrough(entry, source.screen.mode) ? PASSED_THROUGH : entry.description });
+    rows.push({ keys, action: passesThrough(entry, source.screen) ? PASSED_THROUGH : entry.description });
   }
   return rows;
 }
