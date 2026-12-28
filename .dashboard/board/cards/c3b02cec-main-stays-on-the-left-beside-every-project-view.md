@@ -11,7 +11,7 @@ pullRequest: 829
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-28T18:49:13.877Z
-updatedAt: 2026-12-28T20:14:31.042Z
+updatedAt: 2026-12-28T20:36:03.210Z
 ---
 
 Open the board, a file, notes, nvim or the browser and main stays on the left, with the view on the right. A key moves the keyboard between the two sides.
@@ -62,3 +62,7 @@ From the first card (#828): renderer.ts and page-sync.ts still start main's sess
 <!-- comment 2026-12-28T20:14:30.901Z -->
 
 Pull request #829 opened: Main stays on the left beside every view of a project https://github.com/naeemba/dashboard/pull/829
+
+<!-- comment 2026-12-28T20:36:03.209Z -->
+
+Review loop on #829 converged after 2 rounds: 8 findings fixed, none rejected, none open. CI passed on the head commit 8c5ac9e57. Ready to merge. One detail to know: going to the workers now passes over a folded worker, and stays in main when all are folded.
