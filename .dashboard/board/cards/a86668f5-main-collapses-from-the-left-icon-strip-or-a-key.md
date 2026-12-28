@@ -1,13 +1,16 @@
 ---
 id: a86668f5-d16e-482b-95e2-b5a3ac98de15
 title: Main collapses, from the left icon strip or a key
-column: Backlog
-order: 109
+column: Doing
+order: 0
 priority: high
 milestone: v3/main on the left
 parent: null
+branch: main-collapses-from-the-left-icon-strip-or
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-28T18:49:26.047Z
-updatedAt: 2026-12-28T21:36:49.503Z
+updatedAt: 2026-12-28T21:37:22.258Z
 ---
 
 One key, or a button for main at the top of the rail, collapses main so the view has the full width, and brings it back. The button carries main's state dot, so you see main working or waiting on you while it is hidden.
