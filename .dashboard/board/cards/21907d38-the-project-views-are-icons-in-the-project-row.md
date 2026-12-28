@@ -1,13 +1,16 @@
 ---
 id: 21907d38-4980-46c2-841c-70313cbc3a96
 title: The project views are icons in the project row
-column: Backlog
-order: 111
+column: Doing
+order: 0
 priority: high
 milestone: v3/main on the left
 parent: null
+branch: the-project-views-are-icons-in-the-project
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-28T18:49:48.786Z
-updatedAt: 2026-12-28T23:26:34.876Z
+updatedAt: 2026-12-28T23:26:54.498Z
 ---
 
 The six view buttons at the foot of the window become six icons at the right end of the project row, with the name and key on hover.
