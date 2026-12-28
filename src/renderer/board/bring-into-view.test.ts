@@ -44,3 +44,28 @@ it('brings in the column of an empty selection, and the card with its column', (
   showSelection(board([element('card')]), 0, '.selected');
   expect(scrolled).toEqual(['Doing', 'Todo', 'card']);
 });
+
+it('leaves the columns where they were when told not to scroll sideways', () => {
+  let laidOut = (): void => undefined;
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) { laidOut = callback; }
+    observe = vi.fn();
+    disconnect = vi.fn();
+  });
+  const scrolled: string[] = [];
+  const columns = { scrollLeft: 40 };
+  const card = { scrollIntoView: () => { scrolled.push('card'); columns.scrollLeft = 300; } };
+  const column = { scrollIntoView: () => { scrolled.push('column'); } };
+  const board = {
+    querySelector: (selector: string) => (selector === '.board-columns' ? columns : card),
+    querySelectorAll: (selector: string) => (selector === '.board-column' ? [column] : [card]),
+  } as unknown as Element;
+
+  showSelection(board, 0, '.selected', false);
+  expect(scrolled).toEqual(['card']);
+  expect(columns.scrollLeft).toBe(40);
+
+  laidOut();
+  expect(scrolled).toEqual(['card', 'card']);
+  expect(columns.scrollLeft).toBe(40);
+});

@@ -283,6 +283,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     if (fresh) editing = null;
     const wasEditing = editingCardId();
     const carried = editing === null ? null : takeEdit(editorInput());
+    const { column } = state.selection;
     state = next;
     if (readWorked) saves.read(next.board);
     // The box only goes back on the card it was opened on. A write that drops that card leaves the
@@ -293,7 +294,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       sayInWindowToo(message, options.onError);
       if (!readWorked) lineHolds = 'failed read';
     }
-    render();
+    render(fresh || state.selection.column !== column);
     // The card you were typing into is not on the new board, so there is no box to put the text back
     // in. Leaving `editing` set here would take every key on this screen for good.
     if (carried && !putEditBack(editorInput(), carried)) {
@@ -540,7 +541,9 @@ export function createBoardView(options: BoardOptions): BoardView {
     });
   }
 
-  function render(): void {
+  // `follows` is false for a draw nobody here asked for, a write by an agent say: the columns then stay where
+  // you scrolled them.
+  function render(follows = true): void {
     inFlight = new Map(options.worktrees()
       .filter((entry) => entry.projectPath === options.projectPath)
       .map((entry) => [entry.cardId, entry]));
@@ -584,7 +587,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     const scrolled = element.querySelector('.board-columns')?.scrollLeft ?? 0;
     element.replaceChildren(milestones.element(state.board, shown, asked, right), columns);
     columns.scrollLeft = scrolled;
-    showSelection(element, state.selection.column, SELECTED_CARD);
+    showSelection(element, state.selection.column, SELECTED_CARD, follows);
     options.onChanged();
   }
 
@@ -778,7 +781,7 @@ export function createBoardView(options: BoardOptions): BoardView {
 
   const view: BoardView = {
     element,
-    redraw: render,
+    redraw: () => render(false),
     async open(): Promise<void> {
       marked.clear();
       await readAgain(true);
