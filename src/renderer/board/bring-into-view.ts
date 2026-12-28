@@ -14,3 +14,9 @@ export function bringIntoView(...elements: readonly Element[]): void {
   });
   laidOut.observe(last);
 }
+
+// The column as well as the card: the columns scroll sideways, and an empty one has no card to bring it in.
+export function showSelection(board: Element, column: number, selectedCard: string): void {
+  const lane = board.querySelectorAll('.board-column')[column];
+  bringIntoView(...(lane ? [lane] : []), ...board.querySelectorAll(selectedCard));
+}

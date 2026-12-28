@@ -44,7 +44,7 @@ import {
   type Showing,
 } from './board-filter';
 import { sortedReorderRefusal } from './board-sort';
-import { bringIntoView } from './bring-into-view';
+import { showSelection } from './bring-into-view';
 import { createCardDragging } from './card-dragging';
 import { createCardAim } from './card-aim';
 import { createBoardSaves } from './board-saves';
@@ -580,8 +580,10 @@ export function createBoardView(options: BoardOptions): BoardView {
       return section;
     }));
     const right = toolbar.element(filter, showing.sort, visible.flat().length, allCards(state.board).length);
+    const scrolled = element.querySelector('.board-columns')?.scrollLeft ?? 0;
     element.replaceChildren(milestones.element(state.board, shown, asked, right), columns);
-    bringIntoView(...element.querySelectorAll(SELECTED_CARD));
+    columns.scrollLeft = scrolled;
+    showSelection(element, state.selection.column, SELECTED_CARD);
     options.onChanged();
   }
 
@@ -594,7 +596,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     if (!item || !movesHighlightOnly(visible, drawn, state.selection)) return render();
     element.querySelector(SELECTED_CARD)?.classList.remove('selected');
     item.classList.add('selected');
-    bringIntoView(item);
+    showSelection(element, state.selection.column, SELECTED_CARD);
     options.onChanged();
   }
 
