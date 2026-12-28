@@ -8,7 +8,6 @@ import { onDrag } from './pointer-drag';
 // views, of which one shows. page-sides.ts decides; this draws, and hears the drag.
 export type PageSides = { frame: HTMLElement; main: HTMLElement };
 
-// Main's card onto the page, with the line and the views beside it.
 export function addSides(page: Page, main: HTMLElement, views: readonly HTMLElement[], changed: () => void): void {
   const line = part('div', 'pane-split');
   const frame = part('div', 'sides', main, line, ...views);

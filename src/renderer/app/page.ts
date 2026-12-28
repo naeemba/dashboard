@@ -152,7 +152,7 @@ export type Page = {
   // built.
   views: Partial<Record<Mode, HTMLElement>>;
   mode: Mode;
-  // Main's card and the line beside it, and the frame they share with the views. Null on a page with no main.
+  // Main's card, and the frame it shares with the views. Null on a page with no main.
   sides: PageSides | null;
   // The open workers in the order they are drawn, by number. Main is a screen, `chat`, not one
   // of these. `focused` is the number of the one with the keyboard, MAIN_INDEX for main, never a place
