@@ -53,7 +53,8 @@ Homebrew is on its PATH (`-l`, none on Linux or for PowerShell: panes-decision-2
 New Claude opens a Claude screen there instead, in the project's folder, empty
 until you type its first prompt: your own Claude, not main's worker
 (workers-decision-7). New Agent opens an agent of the runner's there
-([agents](../agents/README.md#the-screen)). The keyboard stays where it
+([agents](../agents/README.md#the-screen)). The + button's
+list has the keyboard while it is open; a key, or one of the manager's buttons, leaves it where it
 was until the new pane opens and takes it. A project's terminals with no worker say so, and name
 the + button. The close key, or the cross in a worker's header, closes it, asking first if
 something still runs in it; the fold key, or the arrow beside the cross, folds it to its header so
@@ -288,7 +289,7 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
 - Given a project's terminals with no worker, when you look right of main, then a line says so and
   names the + button; a worker opened, folded or not, takes the line's place.
 - Given the + button's list open, when you press Escape, then it closes, nothing opens, and the
-  keyboard is back where it was.
+  keyboard is back on the page, or in the panel that had it.
 - Given a worker you are not looking at, when it asks, then the title row names
   it with one short sound, Ctrl+Shift+J or a click lands on it, and a second
   ring while it is still marked plays nothing.
