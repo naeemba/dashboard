@@ -682,6 +682,11 @@ body *:not(.xterm, .xterm *) {
   background: var(--background);
 }
 
+/* Out of its column, main would lose the gutter to its left. */
+.sides.zoom .main-chat:focus-within {
+  left: var(--frame-gap);
+}
+
 .pane .xterm {
   height: 100%;
 }
