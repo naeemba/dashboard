@@ -33,6 +33,7 @@ import { linksTouching } from '../panes/wrapped-links';
 import { writeFlow } from '../panes/write-flow';
 import { pauseSelectionRedraws } from '../panes/paused-selection';
 import { addSides, showSides, type PageSides } from './page-sides-view';
+import { part } from '../parts/part';
 import type { SectionStrip } from '../manager/section-strip';
 import type { MarketsView } from '../markets/markets-view';
 import { bindingName, terminalTheme, type Settings } from '../../shared/settings/settings';
@@ -383,7 +384,7 @@ export function restylePanes(settings: Settings): void {
 // Every pty of one page: its terminals, the editor and the terminal panel's shell. What a page needs the moment it reaches the
 // screen, because until it is measured no pane has told main how big it is, and main spawns the page's
 // shells at whatever it was last told. Separate from fitPanes because the zoom key wants only the
-// terminals — the editor is on a view of its own and never carries the zoom class.
+// terminals: it resizes no editor.
 export function fitPage(page: Page): void {
   fitPanes(page.panes);
   page.editor?.fit.fit();
@@ -408,8 +409,7 @@ export function toggleZoom(page: Page): void {
 
 // One view of a page, hidden unless it is the mode the page shows.
 export function makeView(mode: Mode, shown: Mode): HTMLElement {
-  const view = document.createElement('div');
-  view.className = `view view-${mode}`;
+  const view = part('div', `view view-${mode}`);
   view.hidden = mode !== shown;
   return view;
 }
@@ -450,15 +450,13 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
   listenForBrowsers(options.bridge);
   // `parent` is where the box goes: the nvim view for the editor, the worker list for a worker.
   function buildPane(parent: HTMLElement, id: string, page: Page, index: number, onFocus?: () => void): Pane {
-    const container = document.createElement('div');
-    container.className = 'pane';
+    const container = part('div', 'pane');
     parent.append(container);
     // A worker's buttons at the end of its header: the twins of the fold and close keys, and the grip
     // the worker is dragged to another place by (pane-arrangement-view.ts).
     let controls: HTMLElement | undefined;
     if (isWorker(index)) {
-      controls = document.createElement('div');
-      controls.className = 'pane-controls';
+      controls = part('div', 'pane-controls');
       const fold = headerButton('collapse', 'Fold', () => toggleFold(page, index));
       // Named, so a folded bar turns its chevron and nothing else.
       fold.classList.add('pane-fold');
@@ -779,8 +777,7 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
   }
 
   function buildPage(project: Project, slot: number, open: readonly number[]): Page {
-    const element = document.createElement('section');
-    element.className = 'page';
+    const element = part('section', 'page');
     const views: Record<ProjectMode, HTMLElement> = {
       terminals: makeView('terminals', 'terminals'), nvim: makeView('nvim', 'terminals'),
       board: makeView('board', 'terminals'), notes: makeView('notes', 'terminals'), browser: makeView('browser', 'terminals'),
@@ -801,7 +798,8 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
       page.views = {};
       return page;
     }
-    fillTerminals(page, views.terminals, Object.values(views), open);
+    fillTerminals(page, views.terminals, open);
+    addMain(page, Object.values(views));
     const editorId = terminalId(slot, EDITOR_INDEX);
     page.editor = buildPane(views.nvim, editorId, page, EDITOR_INDEX);
     panesById.set(editorId, page.editor);
@@ -856,30 +854,33 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
     return page;
   }
 
-  // Main on the left, full height, `views` to its right; in the terminals one, the workers in a list that
-  // scrolls once there are more than fit. The button that opens another one is in the title row, so it
-  // costs the list no row.
-  // Main is the page's Claude session, its history read now so it is there the first time you look.
-  function fillTerminals(page: Page, terminals: HTMLElement, views: readonly HTMLElement[], open: readonly number[]): void {
-    const { slot } = page;
-    page.workers = document.createElement('div');
-    page.workers.className = 'workers';
-    terminals.append(page.workers);
+  // The workers, in a list that scrolls once there are more than fit, and the terminal panel's shell. The
+  // button that opens another worker is in the title row, so it costs the list no row.
+  function fillTerminals(page: Page, view: HTMLElement, open: readonly number[]): void {
+    page.workers = part('div', 'workers');
+    view.append(page.workers);
     for (const index of open) addPane(page, index);
     // Built with the page as the editor is, so what a kept shell printed has somewhere to land; started
     // the first time it is shown.
-    const panelId = terminalId(slot, PANEL_INDEX);
+    const panelId = terminalId(page.slot, PANEL_INDEX);
     page.panel = buildPane(options.panelElement, panelId, page, PANEL_INDEX);
     // Hidden until the panel shows it: a page built behind the one in front shares its element, and would
     // cover the shell being typed in.
     page.panel.element.hidden = true;
     panesById.set(panelId, page.panel);
+  }
+
+  // Main on the left, full height, with `views` to its right: a card with a header like the panes'. Main is
+  // the page's Claude session, its history read now so it is there the first time you look.
+  function addMain(page: Page, views: readonly HTMLElement[]): void {
+    const { slot } = page;
     const chat = chatFor(page, slot, terminalId(slot, MAIN_INDEX));
     page.chat = chat;
-    // A card with a header like the panes beside it.
     const name = paneHeader(frameLabel(MAIN_INDEX, terminalId(slot, MAIN_INDEX)), undefined, () => page.chat?.focus());
     mainNamesBySlot.set(slot, name);
-    addSides(page, [name, chat.element], views, options.onChanged).main.addEventListener('focusin', () => arrived(page, MAIN_INDEX));
+    const main = part('div', 'main-chat', name, chat.element);
+    main.addEventListener('focusin', () => arrived(page, MAIN_INDEX));
+    addSides(page, main, views, options.onChanged);
     drawArrangement(page);
     drawDots();
     chat.open();
@@ -899,7 +900,8 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
     }
     const view = makeView('terminals', page.mode);
     page.views.terminals = view;
-    fillTerminals(page, view, [view], []);
+    fillTerminals(page, view, []);
+    addMain(page, [view]);
     if (hadFocus) focusTerminals(page);
   }
 

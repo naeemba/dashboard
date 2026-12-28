@@ -112,6 +112,14 @@ body *:not(.xterm, .xterm *) {
   translate: -100vw 0;
 }
 
+/* Read by the frame alone. Inherited, each move of a drag would restyle every hidden view inside it, a long
+   file open in Files too. */
+@property --main-share {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0.5;
+}
+
 /* The two sides of a page (page-sides-view.ts): main on the left, full height, and the view on the right.
    Each placed by column rather than auto-placed, so a zoomed pane leaving the flow below moves nothing
    else. A view that takes no column covers the frame, main's side included: main stands beside the
@@ -131,7 +139,7 @@ body *:not(.xterm, .xterm *) {
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: minmax(0, calc((100% - var(--pane-line)) * var(--main-share, 0.5))) var(--pane-line) minmax(0, 1fr);
+  grid-template-columns: minmax(0, calc((100% - var(--pane-line)) * var(--main-share))) var(--pane-line) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   padding: var(--frame-gap);
   padding-right: calc(var(--changes-room, 0px) + var(--frame-gap));
@@ -154,6 +162,10 @@ body *:not(.xterm, .xterm *) {
   grid-column: 2;
   grid-row: 1;
   cursor: col-resize;
+}
+
+.main-chat[hidden] + .pane-split {
+  display: none;
 }
 
 .pane-split:hover,

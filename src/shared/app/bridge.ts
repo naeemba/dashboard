@@ -73,7 +73,7 @@ export type WorktreeEntry = {
 // that have one: with the panes that do not left out, a name lands on the wrong pane the moment a
 // middle pane is unnamed. Only the names you typed are here — a title a program set is gone with the
 // program that set it, so a restored pane says nothing until something in it speaks up.
-// `layout` is where the terminals view's split sits, the workers' order and their heights
+// `layout` is where the line between main and the view sits, the workers' order and their heights
 // (pane-arrangement.ts); session.ts reads a file from before it was kept as the even layout.
 // `files` is the Files view's tabs (file-tabs.ts); a file from before the view has none.
 export type SessionPage = { path: string; mode: Mode; focused: number; names: (string | null)[]; layout: PaneLayout; files?: FileTabs };

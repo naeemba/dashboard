@@ -238,7 +238,7 @@ describe('every shipped default reaches its own action', () => {
         }
         // manager-page is not a mode: it is every section of the manager. Driven from its first section,
         // with the flag the renderer passes when the page you are on is the manager.
-        // claude is the main session's screen inside the terminals view, heard while it has the keyboard.
+        // claude is the main session's screen beside the terminals, heard while it has the keyboard.
         // ink is the notes' handwriting page, heard in notes mode while that page is showing.
         const mode = entry.scope === 'manager-page' ? 'manager'
           : entry.scope === 'claude' || entry.scope === 'panel' || entry.scope === 'diff' ? 'terminals' : entry.scope === 'ink' ? 'notes' : entry.scope;

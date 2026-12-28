@@ -40,8 +40,8 @@ export type KeyScreen = {
 // of its own and two — board and browser — that are modes every project also has, so the page has to say
 // whether it is the manager. The renderer knows — the manager is the page holding MANAGER_SLOT.
 //
-// `claude` is not a mode either: it is the main session's Claude screen, in the terminals view's left
-// column, and its keys are heard while it holds the keyboard there, alongside the terminals keys.
+// `claude` is not a mode either: it is the main session's Claude screen, on the left of the page
+// beside the terminals, and its keys are heard while it holds the keyboard there, alongside the terminals keys.
 //
 // `ink` is the notes screen's handwriting page: heard in notes mode while that page, and not the text box,
 // is the one showing. Which one that is belongs to the page, so the renderer says, as it does for chat.

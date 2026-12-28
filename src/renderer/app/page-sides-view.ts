@@ -1,24 +1,20 @@
 import { splitAt, standsBesideMain } from '../../shared/panes/page-sides';
 import { commitLayout, drawArrangement } from '../panes/pane-arrangement-view';
 import type { Page } from './page';
+import { part } from '../parts/part';
 import { onDrag } from './pointer-drag';
 
 // The two sides of a page drawn (app-decision-4): one frame holding main, the line between the two, and the
 // views, of which one shows. page-sides.ts decides; this draws, and hears the drag.
-export type PageSides = { frame: HTMLElement; main: HTMLElement; line: HTMLElement };
+export type PageSides = { frame: HTMLElement; main: HTMLElement };
 
-// Main's card, `card` its insides, onto the page with the line and the views beside it.
-export function addSides(page: Page, card: readonly HTMLElement[], views: readonly HTMLElement[], changed: () => void): PageSides {
-  const [frame, main, line] = ['sides', 'main-chat', 'pane-split'].map((className) => {
-    const element = document.createElement('div');
-    element.className = className;
-    return element;
-  });
-  main.append(...card);
-  frame.append(main, line, ...views);
+// Main's card onto the page, with the line and the views beside it.
+export function addSides(page: Page, main: HTMLElement, views: readonly HTMLElement[], changed: () => void): void {
+  const line = part('div', 'pane-split');
+  const frame = part('div', 'sides', main, line, ...views);
   // Only the manager has views of its own outside the frame. First, so the one showing is drawn over it.
   page.element.insertBefore(frame, page.element.querySelector(':scope > .view'));
-  page.sides = { frame, main, line };
+  page.sides = { frame, main };
   showSides(page);
 
   let startSplit = page.layout.split;
@@ -36,11 +32,9 @@ export function addSides(page: Page, card: readonly HTMLElement[], views: readon
     // Saved either way: a redraw mid-drag may have saved the half-dragged split.
     commitLayout(page, changed);
   });
-  return page.sides;
 }
 
-// Main and the line, on screen with the views main stands beside.
+// Main on screen with the views it stands beside; the line goes with it (index.css).
 export function showSides(page: Page): void {
-  if (!page.sides) return;
-  page.sides.main.hidden = page.sides.line.hidden = !standsBesideMain(page.mode);
+  if (page.sides) page.sides.main.hidden = !standsBesideMain(page.mode);
 }
