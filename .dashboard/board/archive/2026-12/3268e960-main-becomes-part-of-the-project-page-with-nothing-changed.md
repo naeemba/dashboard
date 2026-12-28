@@ -1,8 +1,8 @@
 ---
 id: 3268e960-0c0c-40c3-a634-7105dcc1936b
 title: Main becomes part of the project page, with nothing changed on screen
-column: Review
-order: 0
+column: Done
+order: 818
 priority: high
 milestone: v3/main on the left
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 828
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-28T18:49:02.573Z
-updatedAt: 2026-12-28T19:44:04.476Z
+updatedAt: 2026-12-28T19:45:31.797Z
+finishedAt: 2026-12-28T19:45:31.797Z
 ---
 
 Today main lives inside the Terminals view, so it goes away with it. Move it out once, to the project page, beside the views, and move the line between main and the workers with it. Nothing changes for the person: main still shows on Terminals only. The rules for the line and for which side has the keyboard go in one small module with a test, which later cards build on.
@@ -51,3 +52,7 @@ Review of #828 converged, ready to merge. One round: 4 findings (1 low, 3 nits),
 <!-- comment 2026-12-28T19:44:04.475Z -->
 
 Walked #828 against main's build in a test copy after the review commits. One mismatch: a zoomed main started 8px further left, caused by 035b18564. Fixed in aa7288a86; all 33 states now match, and CI passed on that commit. Ready to merge.
+
+<!-- comment 2026-12-28T19:45:31.621Z -->
+
+Pull request #828 merged: Move main out of the Terminals view, onto the project page https://github.com/naeemba/dashboard/pull/828
