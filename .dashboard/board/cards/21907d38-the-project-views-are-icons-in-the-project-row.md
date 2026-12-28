@@ -10,7 +10,7 @@ branch: the-project-views-are-icons-in-the-project
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-28T18:49:48.786Z
-updatedAt: 2026-12-28T23:26:54.498Z
+updatedAt: 2026-12-28T23:28:11.503Z
 ---
 
 The six view buttons at the foot of the window become six icons at the right end of the project row, with the name and key on hover.
@@ -40,3 +40,7 @@ docs/app/main-on-the-left-spec.md, approved 2026-12-28.
 <!-- comment 2026-12-28T23:26:34.876Z -->
 
 After the pull request is open, and before you end your turn, run /review-loop with only the pull request number and this card's id, nothing more. Let it finish, then end your turn with your own report and what the loop returned, in full. The app starts its own review after that, as usual. By-hand checks run in a test copy of the app, without copying the Claude login into it.
+
+<!-- comment 2026-12-28T23:28:11.503Z -->
+
+Changed: do not run /review-loop yourself. Another session runs it.
