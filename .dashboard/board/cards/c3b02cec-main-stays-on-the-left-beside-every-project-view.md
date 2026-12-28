@@ -11,7 +11,7 @@ pullRequest: 829
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-28T18:49:13.877Z
-updatedAt: 2026-12-28T20:36:03.210Z
+updatedAt: 2026-12-28T20:45:05.223Z
 ---
 
 Open the board, a file, notes, nvim or the browser and main stays on the left, with the view on the right. A key moves the keyboard between the two sides.
@@ -66,3 +66,7 @@ Pull request #829 opened: Main stays on the left beside every view of a project 
 <!-- comment 2026-12-28T20:36:03.209Z -->
 
 Review loop on #829 converged after 2 rounds: 8 findings fixed, none rejected, none open. CI passed on the head commit 8c5ac9e57. Ready to merge. One detail to know: going to the workers now passes over a folded worker, and stays in main when all are folded.
+
+<!-- comment 2026-12-28T20:45:05.222Z -->
+
+Hand check of #829 in a test copy, no login in it: everything asked for worked except one thing. After a click on the margin round the notes, the status said notes but typed letters went nowhere (the same at nvim's thin edge). Fixed and pushed in fb9a7d826, then every check repeated on the fixed build. pnpm check passes; CI is running on the new head.
