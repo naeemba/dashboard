@@ -19,13 +19,16 @@ describe('codeRefusal', () => {
 });
 
 posixModesOnly('codeRoot is the innermost folder holding the file, by real paths, or the file\'s own', () => {
-  const real = (file: string) => file.replace(/^\/link/, '/data/api');
+  const real = (file: string) => file.replace(/^\/link/, '/data/api').replace('/data/api/docs/guide.md', '/other/guide.md');
   const at = (file: string, folders = ['/link', '/data/api/.worktrees/fix', '/data']) => codeRoot(folders, file, real);
   expect(at('/data/api/src/a.ts')).toEqual({ root: '/link', name: 'src/a.ts' });
   expect(at('/data/api/.worktrees/fix/a.ts')).toEqual({ root: '/data/api/.worktrees/fix', name: 'a.ts' });
   // A project that is itself a worktree: the main checkout holds the file, by a shorter path.
   expect(at('/data/src/a.ts')).toEqual({ root: '/data', name: 'src/a.ts' });
   expect(at('/tmp', [])).toEqual({ root: '/', name: 'tmp' });
+  // A file that is itself a link out of the project is still the project's.
+  expect(at('/link/docs/guide.md')).toEqual({ root: '/link', name: 'docs/guide.md' });
+  expect(at('/link')).toEqual({ root: '/link', name: '' });
 });
 
 describe('codeArguments', () => {

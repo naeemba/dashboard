@@ -40,9 +40,13 @@ export function codeArguments(root: string, name: string | null, line: number | 
 // The folder VS Code opens beside a file, and the file's name in it: the innermost of the project's checkout
 // and worktrees that holds it, so a worktree's file comes up in the worktree's window, else the file's own.
 // Told by real paths, since a shell names its folder by one and a project may be a link; answered as spelt.
+// A link in the project is a file of the project wherever it leads, unless it leads to one of the folders.
 export function codeRoot(folders: readonly string[], file: string, real: (path: string) => string = realPath): { root: string; name: string } {
-  const place = real(file);
-  const [holding] = folders.map((folder) => ({ folder, real: real(folder) })).filter((each) => isInside(place, each.real))
-    .sort((one, other) => other.real.length - one.real.length);
-  return holding === undefined ? { root: path.dirname(file), name: path.basename(file) } : { root: holding.folder, name: path.relative(holding.real, place) };
+  const target = real(file);
+  const named = path.join(real(path.dirname(file)), path.basename(file));
+  const checkouts = folders.map((folder) => ({ folder, real: real(folder) }));
+  const itself = checkouts.find((each) => each.real === target);
+  if (itself !== undefined) return { root: itself.folder, name: '' };
+  const [holding] = checkouts.filter((each) => isInside(named, each.real)).sort((one, other) => other.real.length - one.real.length);
+  return holding === undefined ? { root: path.dirname(file), name: path.basename(file) } : { root: holding.folder, name: path.relative(holding.real, named) };
 }
