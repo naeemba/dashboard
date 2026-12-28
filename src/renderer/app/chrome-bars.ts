@@ -6,7 +6,7 @@ import { PROJECT_MODES, type ProjectMode } from '../../shared/keys/modes';
 import { projectPosition } from '../../shared/manager/manager';
 import { dropRow } from './drop-row';
 import { part } from '../parts/part';
-import { chooseOption } from '../parts/select';
+import { chooseOption, type SelectOption } from '../parts/select';
 import type { NeedOfYou } from '../../shared/panes/waiting';
 import type { Page } from './page';
 
@@ -160,7 +160,7 @@ export function newPaneControl(mode: string, hasWorkers: boolean, isManager: boo
 }
 
 // The new-pane keys' twins: a shell, a Claude screen, an agent of the runner's.
-const NEW_PANE_NAMES: readonly { name: string; value: NewPane }[] = [
+const NEW_PANE_NAMES: readonly SelectOption<NewPane>[] = [
   { name: 'New Terminal', value: 'terminal' }, { name: 'New Claude', value: 'claude' }, { name: 'New Agent', value: 'agent' },
 ];
 
