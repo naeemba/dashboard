@@ -41,8 +41,9 @@ right](docs/screenshots/terminals.png)
   mark, what it is and how long it has run ("job j3379: pnpm check · running 2m14s"); a click opens
   its log or task.
   A file path in a message is a link: a click, or Alt+O's letters, opens it in a tab of the
-  project's Files view, on the line it names (`main.ts:42`). Alt+Up and Alt+Down walk the
-  conversation; Alt+H/J/K/L still move between panes from it, Alt+F still zooms its pane and
+  project's Files view, or in VS Code when Settings says so, on the line it names
+  (`main.ts:42`). Alt+Up and Alt+Down walk the conversation;
+  Alt+H/J/K/L still move between panes from it, Alt+F still zooms its pane and
   Alt+N still names it. Alt+Shift+O unfolds the selected entry, Alt+Shift+N starts a new
   conversation and Alt+Shift+F turns fast mode on or off.
   Its running tasks sit in a panel over the box, a row each with what it is, how it stands and its

@@ -18,8 +18,8 @@ the width is kept across a restart (drawer-decision-12). A project's file opens 
 Files view, read only (drawer-decision-10): markdown rendered, YAML and JSON highlighted with every
 object and array foldable, any other text highlighted with its lines numbered, an image as itself, a
 PDF in Chromium's own viewer. Quick open (Ctrl+P, docs/keys) and a Claude screen's file link open
-one there too. The manager's page has no Files view, and its files open in the same viewer over the
-page.
+one there too, unless Settings opens files in VS Code (nvim-decision-3). The manager's page has no
+Files view, and its files open in the same viewer over the page.
 
 ## The changes panel
 

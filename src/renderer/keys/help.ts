@@ -43,7 +43,7 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
     + 'page too; others are the page\'s. Up from the address walks the tabs. An agent\'s tab names '
     + 'its pane; revoke takes it back.',
   files: 'A project\'s files open read only, one tab each, from Explorer, quick open or a file link on the '
-    + 'Claude screen. Markdown, images and PDFs are rendered. Tabs and scroll survive a '
+    + 'Claude screen, unless Settings picks VS Code. Markdown, images and PDFs are rendered. Tabs and scroll survive a '
     + 'restart. Enter on the Edit row opens nvim or VS Code. A changed file\'s diff is not here: it opens beside the terminals.',
   diff: 'A worker\'s branch against its base, beside the terminals: its files listed, their diffs under them. '
     + 'It follows the focused worker. Click a file to jump to it, a line\'s + to comment, a comment to edit it. '

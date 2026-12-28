@@ -45,7 +45,7 @@ export function createFilesView(ports: FilesPorts): FilesView {
   strip.className = 'browser-tabs';
   const empty = document.createElement('p');
   empty.className = 'files-empty';
-  empty.textContent = 'No file open. A file opened from Explorer, quick open or a link on the Claude screen opens here, in a tab.';
+  empty.textContent = 'No file open. A file opened from Explorer, quick open or a link on the Claude screen opens here, in a tab, unless Settings opens files in VS Code.';
   element.append(strip, empty);
 
   let tabs: FileTabs = NO_FILE_TABS;

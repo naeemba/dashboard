@@ -79,7 +79,7 @@ export type PageOptions = {
   openFile(page: Page, index: number, link: FileLink): void;
   // The page's nvim put in front, started if it is not running, when it is the page you are on.
   showEditor(page: Page): void;
-  // A file link on a Claude screen of the page: in a tab of its Files view, or over the manager's page.
+  // A file link on a Claude screen of the page, opened where Settings has files open.
   viewFile(page: Page, file: string, line?: number): void;
   openFileInCode: FileDoors['openFileInCode'];
   hasEditor: CodeDoor['hasEditor'];
@@ -507,7 +507,7 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
     terminal.parser.registerCsiHandler({ final: 'J' }, erasing('J'));
     terminal.loadAddon(fit);
     // A link underlines under the pointer: a URL opens in the real browser, where main decides what is
-    // safe to hand the operating system, and a file path in this project's nvim. file-links.ts decides
+    // safe to hand the operating system, and a file path where Settings has files open. file-links.ts decides
     // what reads as either, wrapped-links.ts which rows one spans. xterm counts columns and rows from 1,
     // and the end column is the last cell.
     const linksOn = <T extends LinkSpan>(row: number, find: (text: string) => T[], open: (link: T, text: string) => void): ILink[] => (

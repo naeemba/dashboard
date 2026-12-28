@@ -85,7 +85,7 @@ What an off feature does beyond its rows, and what stays:
 | board | `$DASHBOARD_BOARD` is refused as `dashboard board` is, its `guard` hook aside. No review starts, since it reads its card by that command. The cards stay on disk |
 | workers | `pane.start` and a held start are refused, a shipped card's and a review's included. A start already queued waits, open panes go on, and a finished card's worktree is removed once workers is on again; off for one project alone, it is still removed |
 | browser | Its tabs close ([browser](../browser/README.md#turned-off)) |
-| files | Explorer leaves the drawer's rail; a file link opens over the page |
+| files | Explorer leaves the drawer's rail; a file link opens over the page, or in VS Code when Settings says so |
 | notes | The notes stay on disk |
 | editor | Files open in VS Code, from every door (nvim-decision-3). Without its `code` command they open in the files view, or over the page with files off too, with no Edit row; a tab already open keeps its own until its file is opened again. An nvim already running goes on, unseen |
 | manager | Its tab keeps its terminals and its browser. Markets goes with it |

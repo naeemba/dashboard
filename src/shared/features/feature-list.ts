@@ -66,7 +66,7 @@ export const FEATURES = {
   },
   files: {
     optional: true, label: 'Files',
-    about: 'The files view, quick open, Explorer and the changes beside a worker. Off, a file link opens over the page.',
+    about: 'The files view, quick open, Explorer and the changes beside a worker. Off, a file link opens over the page, or in VS Code when Settings says so.',
     views: ['files'], groups: ['files', 'diff'], settings: ['explorer'],
     actions: ['quick-open', 'project-drawer-explorer', 'explorer-show-ignored', 'explorer-show-hidden',
       'explorer-place', 'explorer-changed-only', 'explorer-send-comments', 'explorer-open-code'],

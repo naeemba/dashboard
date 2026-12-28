@@ -51,7 +51,8 @@ Folders: `src/main/nvim/`, `src/renderer/nvim/`.
   notice says why, once a run.
 - Given a pane has paths on screen, when you press Alt+O, then a letter sits
   over each and one keystroke opens it. On a Claude screen the letters go over
-  its file links, which open in the drawer's viewer (docs/chat).
+  its file links, which open in the drawer's viewer (docs/chat), or in VS Code when
+  Settings says so.
 - Given a pane's shell has `cd`'d into a worktree, when you open a relative path
   it printed, then the worktree's copy opens.
 - Given the focused pane, when you press Ctrl+`, then its scrollback opens in
