@@ -200,7 +200,7 @@ default on) say whether the drawer's Explorer lists what git ignores and dot
 files. Enter turns either over, as do Explorer's own keys (docs/drawer).
 
 The Open files in row under them (`editor.code`, default off) says which editor files open in, nvim
-or VS Code. Enter turns it over. With nvim turned off for every project it reads VS Code, and Enter
+or VS Code. Enter lists the two. With nvim turned off for every project it reads VS Code, and Enter
 says why it stays so (nvim-decision-3).
 
 The Errors row (`errors.notify`, default on) says whether an error on the status
