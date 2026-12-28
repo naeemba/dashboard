@@ -207,15 +207,17 @@ type in it, from 120 pixels to four fifths of the window; the height is one for 
 
 Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
 
-- Layout: `pane-arrangement.ts` (the split, the order and the heights, and
-  their parse out of the saved layout), `pane-arrangement-view.ts` (the drag
+- Layout: `pane-arrangement.ts` (the order and the heights, and the parse of the
+  saved layout), `pane-arrangement-view.ts` (the workers' drag
   handles, the keys and the drawing, by CSS variables and flex `order`),
-  `src/shared/keys/pane-layout-actions.ts` (the layout keys' rows) and
+  `page-sides.ts` (the split between main and the view, and which side has the keyboard;
+  app-decision-4), `src/renderer/app/page-sides-view.ts` (main's card and the line, drawn and
+  dragged), `src/shared/keys/pane-layout-actions.ts` (the layout keys' rows) and
   `src/renderer/app/apply-layout.ts` (the layout put back at a restore).
-  `src/renderer/panes/edge-drag.ts` decides what a drag of a worker's edge writes and when it
-  stops holding. `src/renderer/app/pointer-drag.ts` holds a handle while it is dragged, the
-  drawer's edge too, and gives it up on Escape. The drop line is `src/renderer/app/drop-marker.ts`,
-  and `src/renderer/app/drop-row.ts` says which row a pointer names, for both lists.
+  `src/renderer/panes/edge-drag.ts` decides what a drag of a worker's edge writes and when it stops
+  holding. `src/renderer/app/pointer-drag.ts` holds a handle while it is dragged, the drawer's edge
+  too, and gives it up on Escape. The drop line is `src/renderer/app/drop-marker.ts`, and
+  `src/renderer/app/drop-row.ts` says which row a pointer names, for both lists.
 - The terminal panel: `terminal-panel.ts` (shown, hidden, its height and the keyboard),
   `panel-keyboard.ts` (who has the keyboard after), `terminal-panel.css`, its keys in
   `src/shared/keys/panel-actions.ts`; its shell is the pane at `PANEL_INDEX`, built by `page.ts`

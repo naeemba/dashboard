@@ -123,7 +123,8 @@ its own side. In `main/`, only `main.ts` and `main/electron/` import Electron (a
 - What's new: `whats-new.ts` (in `src/shared/app/`), `whats-new-store.ts`,
   `whats-new-view.ts`
 - Font loaded before the first pane: `font-preload.ts`
-- Pages and projects: `page.ts`, `page-reconcile.ts`, `page-sync.ts`,
+- Pages and projects: `page.ts`, `page-sides-view.ts` (main beside the views,
+  app-decision-4), `page-reconcile.ts`, `page-sync.ts`,
   `projects.ts`, `picker.ts`, `close-project.ts` (asks main's project.close),
   `close-refusal.ts` (in `src/shared/panes/`), `chrome-bars.ts`, `status.ts`,
   `page-panes.ts` (a page's panes as its lists read them)

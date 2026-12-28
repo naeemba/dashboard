@@ -1,4 +1,4 @@
-/* The Claude screen, the project's main session in the terminals view's left column: a column of
+/* The Claude screen, the project's main session on the left of its page: a column of
    conversation over a prompt box, filling the column the way a worker's screen fills its pane. Read
    like a document rather than a terminal, so prose is in the app's own face. */
 .main-chat {
@@ -668,7 +668,6 @@
 }
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
-.main-chat[hidden],
 .chat-working[hidden],
 .chat-menu[hidden],
 .chat-queued[hidden],
