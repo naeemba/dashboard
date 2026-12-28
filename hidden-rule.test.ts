@@ -7,11 +7,11 @@ import { sourceFiles } from './src/main/testing/source-files';
 // screen. Only a bare class is held to it (`.chat`, not `.chat-log img` or `.page.missing`): a
 // selector with more in it styles something the class does not own.
 //
-// The classes that sit on a `.view` or a `.page`, which `.view[hidden], .page[hidden]` in index.css
+// Main's card, and the classes that sit on a `.view` or a `.page`, which index.css
 // hides with visibility so its panes keep their size; a `display: none` for one of them would make
 // its terminals measure zero. A new view's class is a row here, or the test asks for its rule; the last
 // test fails on a row that sets no display or has a [hidden] rule after all.
-const HIDDEN_BY_VISIBILITY = new Set(['.view-terminals', '.view-nvim', '.view-notes', '.view-manager']);
+const HIDDEN_BY_VISIBILITY = new Set(['.view-terminals', '.view-nvim', '.view-notes', '.view-manager', '.main-chat']);
 const BARE_CLASS = /^\.[\w-]+$/;
 const RULE = /([^{}]+)\{([^{}]*)\}/g;
 const SHOWS = /display\s*:\s*(?!none\b)[\w-]+/;

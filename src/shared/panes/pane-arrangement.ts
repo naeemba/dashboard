@@ -1,25 +1,21 @@
 import { clampIndex } from '../app/clamp-index';
+import { EVEN_SPLIT, clampSplit, stepSplit } from './page-sides';
 import { MAIN_INDEX } from './terminals';
 
-// How a project's terminals view is laid out, which the mouse and the keys both change and a restart
-// puts back: where the line between main and the worker list sits, the order the workers are drawn in,
-// and how much of the list's height each one takes. Main is always the left column; only the workers
-// move. Every answer here is numbers in and numbers out — the view measures and draws, this decides.
+// How a project's panes are laid out, which the mouse and the keys both change and a restart puts back:
+// where the line between main and the view sits (page-sides.ts has its rules), the order the workers are
+// drawn in, and how much of the list's height each one takes. Only the workers move. Every answer here is
+// numbers in and numbers out — the view measures and draws, this decides.
 
-// `split` is main's share of the view's width. `order` is the workers' numbers top to bottom; a number
-// is which pane it is, never where it sits (pane-layout.ts), so the order is kept beside it rather than
-// by renumbering. `weights` is each worker's share of the list by its number, like a session's `names`:
-// null, or a number past the end, is the even share.
+// `split` is main's share of the width the two sides share. `order` is the workers' numbers top to
+// bottom; a number is which pane it is, never where it sits (pane-layout.ts), so the order is kept beside
+// it rather than by renumbering. `weights` is each worker's share of the list by its number, like a
+// session's `names`: null, or a number past the end, is the even share.
 export type PaneLayout = { split: number; order: number[]; weights: (number | null)[] };
 
-export const EVEN_SPLIT = 0.5;
-// Main never narrower than a fifth of the view, nor the list: a column dragged to nothing is one you
-// cannot find again to drag back.
-const MIN_SPLIT = 0.2;
-const MAX_SPLIT = 0.8;
-const SPLIT_STEP = 0.05;
 export const EVEN_WEIGHT = 1;
-// Half an even share, a card's header, its padding and a whole message box: the same reason as MIN_SPLIT.
+// Half an even share, a card's header, its padding and a whole message box: a pane dragged to nothing is one you
+// cannot find again to drag back.
 // The resize keys and the drag hold it both drawn and stored, so an unfold cannot leave a worker under it; a close can
 // (keepOpen), and parseLayout keeps that.
 const MIN_WEIGHT = 0.5;
@@ -30,15 +26,6 @@ const WEIGHT_STEP = 0.25;
 
 export function evenLayout(): PaneLayout {
   return { split: EVEN_SPLIT, order: [], weights: [] };
-}
-
-export function clampSplit(split: number): number {
-  return Math.min(MAX_SPLIT, Math.max(MIN_SPLIT, split));
-}
-
-// The split a pointer at `pointerX` names, in a view `width` wide starting at `left`.
-export function splitAt(pointerX: number, left: number, width: number): number {
-  return width > 0 ? clampSplit((pointerX - left) / width) : EVEN_SPLIT;
 }
 
 export function weightOf(layout: PaneLayout, index: number): number {
@@ -159,7 +146,7 @@ export function resizePair(grown: number, partner: number, delta: number, floor 
 // The grow and shrink keys on the pane you are in: main's column wider or narrower, or a worker taller
 // or shorter against its resizePartner. Undefined when a worker has nobody to trade with.
 export function resizeLayout(layout: PaneLayout, order: readonly number[], folded: (index: number) => boolean, focused: number, step: 1 | -1): PaneLayout | undefined {
-  if (focused === MAIN_INDEX) return { ...layout, split: clampSplit(layout.split + step * SPLIT_STEP) };
+  if (focused === MAIN_INDEX) return { ...layout, split: stepSplit(layout.split, step) };
   const partner = resizePartner(order, folded, focused);
   if (partner === undefined) return undefined;
   const scale = drawnScale(layout, order, folded);

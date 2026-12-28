@@ -47,3 +47,21 @@ dialog's own rules style only what is inside its body. Four widths cover a quest
 page to read and a thing shown on its own; a fifth is a new row here, never a width in a
 dialog's own rules. The body, not the frame, is what holds the keyboard, so the arrows and Page
 keys scroll it. An image is shown centred in the full frame rather than in a box its own size.
+
+## app-decision-4: Main belongs to the page, beside its views
+
+Main was built inside the terminals view, so it went away with it. It is a card of the page now:
+`page-sides-view.ts` puts main, the line and every view in one frame, `.sides`, and a switch of view
+hides or shows main where it stands. It is never moved to another parent, since a moved element
+loses its scroll position and the keyboard. `page-sides.ts` has the rules: which views main stands
+beside (the terminals alone, until the rest of [the spec](main-on-the-left-spec.md) is built), where
+the line may sit, and which side has the keyboard. The saved layout is unchanged, `split` with it.
+
+What follows from it:
+
+- Hidden, main keeps its size by visibility, as a view does, never `display: none`: its conversation
+  would come back scrolled to the top.
+- The changes panel's room is padding on the frame, not a narrower frame. The panel stays open while
+  you are on the board, which would otherwise lose that width beside a panel nobody sees.
+- The zoom is a class on the frame, so main or a worker can cover both sides.
+- The manager has the same frame, holding only its terminals; its other views stay outside it.

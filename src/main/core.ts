@@ -410,7 +410,7 @@ export function startCore(ports: CorePorts) {
   function spawnProject(project: Project, projectIndex: number): void {
     if (project.missing) return;
     const first = mainResume(claudeSessions.takeResume(project.path, MAIN_INDEX, terminalId(projectIndex, MAIN_INDEX)), project.path, realPath);
-    // Main is the Claude screen in the terminals view's left column, run through the Agent SDK, not a pane, or
+    // Main is the Claude screen on the left of the project's page, run through the Agent SDK, not a pane, or
     // an agent of the runner's when the rules name one (page-mains.ts).
     // It starts when first shown, unless a worker it dispatched comes back, here or on another page (chat-start.ts).
     tellBuildChange(projectIndex, project.path, mains.open(projectIndex, first.session));

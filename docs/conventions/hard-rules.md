@@ -58,8 +58,8 @@ a `.name[hidden]` whose class sets no `display` there, so a deleted class does n
 rule behind. It cannot see which elements are ever hidden, so every such class gets one,
 grouped at the foot of its stylesheet, where it wins source order over a
 `.parent .thing { display: flex }` written above it. The view classes that hold panes
-(`.view-terminals`, `.view-nvim`, `.view-notes`, `.view-manager`) are exempt, in
-`HIDDEN_BY_VISIBILITY`: `.view[hidden], .page[hidden]` hide them with visibility, and a
+(`.view-terminals`, `.view-nvim`, `.view-notes`, `.view-manager`) and `.main-chat` are exempt, in
+`HIDDEN_BY_VISIBILITY`: `index.css` hides them with visibility, and a
 `display: none` would make their panes measure zero. A row that stops setting `display` or gains a
 `[hidden]` rule fails the test, and a missing rule on a `.view-` or `.page-` class points at that
 list. Vitest has no DOM here, so the test reads the CSS rather than an element.

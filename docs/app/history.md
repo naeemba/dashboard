@@ -74,3 +74,6 @@ One line per merged change: date and why.
   (app-rule-3)
 - 2026-12-25 — With agents at work in the runner, the quit asks whether they finish their turns or
   stop (`quit-question.ts`)
+- 2026-12-28 — Main is a card of the page, beside the views, with the line between the two
+  (app-decision-4): inside the terminals view it could never stand beside the board or a file.
+  Nothing on screen changed

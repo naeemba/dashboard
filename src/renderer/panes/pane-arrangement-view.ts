@@ -1,6 +1,6 @@
 import { createDropMarker } from '../app/drop-marker';
 import {
-  arrange, drawnScale, drawnWeights, edgeStuck, keptOrder, moveTo, openBelow, resizeLayout, splitAt, stepOrder,
+  arrange, drawnScale, drawnWeights, edgeStuck, keptOrder, moveTo, openBelow, resizeLayout, stepOrder,
 } from '../../shared/panes/pane-arrangement';
 import { cancelledEdgeDrag, edgeDragWeights, startEdgeDrag, type EdgeDrag } from './edge-drag';
 import type { Page } from '../app/page';
@@ -8,10 +8,10 @@ import { icon } from '../app/icons';
 import { fitPanes, focusPane, type Pane } from './pane';
 import { onDrag } from '../app/pointer-drag';
 
-// The terminals view's layout drawn, and the mouse and keys that change it: the line between main and
-// the workers, a grip that drags a worker to another place in the list, and an edge under each worker
-// that trades height with the open one below. Every number is pane-arrangement.ts's; this measures and
-// draws.
+// The panes' layout drawn, and the mouse and keys that change it: a grip that drags a worker to another
+// place in the list, and an edge under each worker that trades height with the open one below. The line
+// between main and the workers is dragged in page-sides-view.ts. Every number is pane-arrangement.ts's;
+// this measures and draws.
 //
 // A worker's place is the flex `order` of its box, not where the box sits among its siblings: moving a
 // box in the DOM takes the keyboard out of it and reloads anything framed inside it.
@@ -26,7 +26,7 @@ function openOrder(page: Page): number[] {
 }
 
 // A layout changed by a drag or a key, drawn, the terminals fitted to it, and saved.
-function commitLayout(page: Page, changed: () => void): void {
+export function commitLayout(page: Page, changed: () => void): void {
   drawArrangement(page);
   fitPanes(page.panes);
   changed();
@@ -36,7 +36,7 @@ function commitLayout(page: Page, changed: () => void): void {
 // sorted to match, which is what the focus keys walk. A number the layout places that is not open now
 // keeps its place in the order, so a pane rebuilt as a Claude screen comes back where it was.
 export function drawArrangement(page: Page): void {
-  page.views.terminals?.style.setProperty('--main-share', String(page.layout.split));
+  page.sides?.frame.style.setProperty('--main-share', String(page.layout.split));
   const drawn = arrange(openOrder(page), page.layout.order);
   page.layout.order = keptOrder(page.layout.order, drawn);
   page.panes.sort((first, second) => drawn.indexOf(first.index) - drawn.indexOf(second.index));
@@ -50,26 +50,6 @@ export function drawArrangement(page: Page): void {
     if (!edge) return;
     edge.hidden = at === page.panes.length - 1;
     edge.classList.toggle('stuck', edgeStuck(drawn, folded, pane.index));
-  });
-}
-
-// The line between main and the worker list.
-export function addSplit(page: Page, view: HTMLElement, changed: () => void): void {
-  const split = document.createElement('div');
-  split.className = 'pane-split';
-  view.append(split);
-  let startSplit = page.layout.split;
-  onDrag(split, () => {
-    startSplit = page.layout.split;
-    return true;
-  }, (event) => {
-    const box = view.getBoundingClientRect();
-    page.layout.split = splitAt(event.clientX, box.left, box.width);
-    drawArrangement(page);
-  }, (commit) => {
-    if (!commit) page.layout.split = startSplit;
-    // Saved either way: a redraw mid-drag may have saved the half-dragged split.
-    commitLayout(page, changed);
   });
 }
 

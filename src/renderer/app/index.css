@@ -34,6 +34,7 @@ html.see-through {
 }
 
 html.see-through body,
+html.see-through .sides,
 html.see-through .view {
   background: transparent;
 }
@@ -85,59 +86,83 @@ body *:not(.xterm, .xterm *) {
 /* One project is on screen at a time, and within it one view. Both stack in the same place. A view
    rule that sets its own `position` wins over this one and swaps the box the page's size for one as
    tall as its contents: the page scrolls and paints over the status bar. The view is already
-   positioned, so anything inside it anchors to it as it is. */
+   positioned, so anything inside it anchors to it as it is. The terminals are the one exception: a cell of
+   the frame's grid, below. */
 .page, .view {
   display: block;
   position: absolute;
   inset: 0;
 }
 
-.view {
+.sides, .view {
   background: var(--surface-sunken);
 }
 
 /* Visibility, not display: what is hidden keeps its size, so the fit addon can still measure the panes
    inside it. The board is the exception: it holds no pane and drops out of layout (board-decision-18).
-   `display: block` above is what makes this work — left to view-terminals' and view-nvim's own grid
-   and flex rules, a view that ever dropped its layout declaration would fall back to
+   `display: block` above, and main's own grid in chat.css, is what makes this work — left to view-terminals' and
+   view-nvim's own grid and flex rules, a view that ever dropped its layout declaration would fall back to
    the browser's own `display: none` for [hidden] the moment it was hidden, and its panes would measure
    zero. A pane measured at zero comes back as an 80x24 terminal in a full-width window.
    The translate moves it out of the window at the same size: xterm pauses a terminal only once it
    leaves the viewport, and an invisible element still intersects it (paused-selection.ts has the
    rest). Off to the left, so the window never grows a scrollbar for it. */
-.page[hidden], .view[hidden] {
+.page[hidden], .view[hidden], .sides > .main-chat[hidden] {
   visibility: hidden;
   translate: -100vw 0;
 }
 
-/* The main session on the left, full height, and the workers in a list down the right. Each placed by
-   column rather than auto-placed, so a zoomed pane leaving the flow below moves nothing else.
+/* Read by the frame alone. Inherited, each move of a drag would restyle every hidden view inside it, a long
+   file open in Files too. */
+@property --main-share {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0.5;
+}
+
+/* The two sides of a page (page-sides-view.ts): main on the left, full height, and the view on the right.
+   Each placed by column rather than auto-placed, so a zoomed pane leaving the flow below moves nothing
+   else. A view that takes no column covers the frame, main's side included.
    Each column keeps its share whatever is in it. A bare 1fr is minmax(auto, 1fr): it never shrinks below the
    min-content width of an item that leaves min-width at auto, which the worker column does. A worker
-   zoomed to the whole view keeps its full-width terminal until the next fit, so on the way out of zoom
+   zoomed to the whole page keeps its full-width terminal until the next fit, so on the way out of zoom
    its column would hold that width, squeeze the main pane (min-width: 0) to a sliver, and the fit would
    then measure both at those sizes and keep them.
    Main's share is --main-share, half until the line between the two is dragged or the grow and shrink
-   keys move it (pane-arrangement-view.ts); the line is the --pane-line column between them.
-   Both that line and the one under each worker are the gutter between two cards, --frame-gap wide. */
-.view-terminals {
+   keys move it; the line is the --pane-line column between them.
+   Both that line and the one under each worker are the gutter between two cards, --frame-gap wide.
+   --changes-room is what the changes panel takes of the right (diff-panel.css). Padding, which the views
+   that cover the frame do not see. */
+.page > .sides {
   --pane-line: var(--frame-gap);
+  position: absolute;
+  inset: 0;
   display: grid;
-  grid-template-columns: minmax(0, calc((100% - var(--pane-line)) * var(--main-share, 0.5))) var(--pane-line) minmax(0, 1fr);
+  grid-template-columns: minmax(0, calc((100% - var(--pane-line)) * var(--main-share))) var(--pane-line) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   padding: var(--frame-gap);
+  padding-right: calc(var(--changes-room, 0px) + var(--frame-gap));
 }
 
 .main-chat {
   grid-column: 1;
 }
 
-/* The row is named too: the line comes after the list in the page, and auto-placement never goes back a
-   column within a row, so by its column alone it lands in a second row, no pixels tall. */
+/* Not positioned, so a zoomed worker escapes it to cover the whole frame. */
+.view-terminals {
+  position: static;
+  grid-column: 3;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
 .pane-split {
   grid-column: 2;
-  grid-row: 1;
   cursor: col-resize;
+}
+
+.main-chat[hidden] + .pane-split {
+  display: none;
 }
 
 .pane-split:hover,
@@ -145,12 +170,11 @@ body *:not(.xterm, .xterm *) {
   background: var(--line);
 }
 
-/* The right column, the worker list: three to a screen, one or two workers share the height between
-   them, and a fourth starts the scroll. It is not positioned, so a zoomed worker escapes it to cover
-   the whole view. Each worker's height is its --weight of an even share, which the gutter under it
-   trades with the worker below; its place in the list is its flex order. */
+/* The worker list: three to a screen, one or two workers share the height between them, and a fourth
+   starts the scroll. It is not positioned either, for the zoomed worker. Each worker's height is its
+   --weight of an even share, which the gutter under it trades with the worker below; its place in the
+   list is its flex order. */
 .workers {
-  grid-column: 3;
   display: flex;
   flex-direction: column;
   gap: var(--frame-gap);
@@ -179,9 +203,9 @@ body *:not(.xterm, .xterm *) {
   cursor: row-resize;
 }
 
-.view-terminals.zoom .pane-resize,
-.view-terminals.zoom .pane-split,
-.view-terminals.zoom .pane-grip {
+.sides.zoom .pane-resize,
+.sides.zoom .pane-split,
+.sides.zoom .pane-grip {
   display: none;
 }
 
@@ -430,6 +454,7 @@ body *:not(.xterm, .xterm *) {
 /* Only the manager page has a strip and a foot line (markets.css), so only there do the views start
    below the one and end above the other. A project's page keeps the plain `.page, .view { inset: 0 }`
    above — one view filling the whole page. */
+.page-manager > .sides,
 .page-manager .view {
   top: var(--section-strip-height);
   bottom: var(--page-bottom-inset);
@@ -638,21 +663,28 @@ body *:not(.xterm, .xterm *) {
 /* The others dim a little, their bands and dots not, and only while one of them has the keyboard: a
    dialog over the page takes it from all of them, and nothing should move under one. One waiting on
    you stays bright. */
-.view-terminals:focus-within :is(.workers > .pane, .main-chat):not(:focus-within, [data-state="asking"]) > :is(.chat, .xterm) {
+.sides:focus-within :is(.workers > .pane, .main-chat):not(:focus-within, [data-state="asking"]) > :is(.chat, .xterm) {
   opacity: 0.9;
 }
 
-/* Zoom: the view is marked, and the pane holding the keyboard covers the whole of it, the worker list
+/* Zoom: the frame is marked, and the pane holding the keyboard covers the whole of it, the worker list
    included. Written against :focus-within rather than a class on one pane, so the zoom follows the
    keyboard and you can never be typing into a pane hidden under another one. Main and the list keep
    their columns underneath, so zooming main resizes one shell; zooming a worker lets the others in the
    list share its share. */
-.view-terminals.zoom .pane:focus-within,
-.view-terminals.zoom .main-chat:focus-within {
+.sides.zoom .workers > .pane:focus-within,
+.sides.zoom .main-chat:focus-within {
   position: absolute;
-  inset: 0;
+  /* Main's column would make the changes panel's share one of a box the padding narrows. */
+  grid-column: auto;
+  inset: 0 var(--changes-room, 0px) 0 0;
   z-index: 1;
   background: var(--background);
+}
+
+/* Out of its column, main would lose the gutter to its left. */
+.sides.zoom .main-chat:focus-within {
+  left: var(--frame-gap);
 }
 
 .pane .xterm {
