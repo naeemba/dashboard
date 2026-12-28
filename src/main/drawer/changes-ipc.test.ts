@@ -1,9 +1,11 @@
-import { writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { LOCAL_SCREEN } from '../../shared/remote-host/screens';
 import type { ChannelHandler, Channels } from '../app/channels';
 import { realPath } from '../app/real-path';
+import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import type { PullRequest } from '../board/pull-request-column';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixModesOnly } from '../testing/windows-skips';
@@ -78,6 +80,37 @@ describe('registerChanges', () => {
     shell.path = '';
     expect(ran.map(([program, given]) => [program, given])).toEqual([
       ['code', [folder, '--goto', `${file}:3`]], ['code', [folder, '--goto', file]], ['code', [folder]],
+    ]);
+  });
+});
+
+describe('code:file in a repository with a worktree', () => {
+  useGitTestEnvironment();
+
+  posixModesOnly('opens a file in the window of the worktree or main checkout holding it, whichever is the project, and no pipe', async () => {
+    const checkout = realPath(temporaryFolder('dashboard-changes-ipc-'));
+    const worktree = path.join(realPath(temporaryFolder('dashboard-changes-ipc-')), 'fix');
+    git(checkout, 'init', '-q');
+    git(checkout, 'commit', '-q', '--allow-empty', '-m', 'first');
+    git(checkout, 'worktree', 'add', '-q', '-b', 'fix', worktree);
+    for (const root of [checkout, worktree]) {
+      mkdirSync(path.join(root, 'src'));
+      writeFileSync(path.join(root, 'src/a.ts'), '');
+    }
+    const pipe = path.join(checkout, 'pipe');
+    execFileSync('mkfifo', [pipe]);
+    shell.path = temporaryFolder('dashboard-changes-ipc-');
+    writeFileSync(path.join(shell.path, 'code'), '#!/bin/sh\n', { mode: 0o755 });
+    ran.length = 0;
+    const ask = channels();
+    expect(await ask('code:file', checkout, pipe, null)).toBe('missing');
+    expect(ran).toEqual([]);
+    expect(await ask('code:file', checkout, path.join(worktree, 'src/a.ts'), null)).toBe('opened');
+    expect(await ask('code:file', worktree, path.join(checkout, 'src/a.ts'), null)).toBe('opened');
+    shell.path = '';
+    expect(ran.splice(0).map(([program, given]) => [program, given])).toEqual([
+      ['code', [worktree, '--goto', path.join(worktree, 'src/a.ts')]],
+      ['code', [checkout, '--goto', path.join(checkout, 'src/a.ts')]],
     ]);
   });
 });

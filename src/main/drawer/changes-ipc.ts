@@ -57,8 +57,8 @@ export function registerChanges(table: Channels, main: ChangesMain): void {
   }, comment.name);
 
   table.handle('code:check', async (screen) => codeRefusal(screen, await loginShellSearchPath()) === null);
-  // A file any door opens, put in the window of the checkout or worktree holding it. One that is gone is
-  // answered, for the door to say so its own way. The manager's page has no project folder.
+  // A file any door opens, put in the window of the checkout or worktree holding it. One that is gone, or
+  // is no regular file, is answered, for the door to say so its own way. The manager's page has no project folder.
   table.handle('code:file', async (screen, project: string, file: string, line: number | null): Promise<CodeReply> => {
     const refusal = codeRefusal(screen, await loginShellSearchPath());
     if (refusal !== null) return refusal;

@@ -25,16 +25,19 @@ export function codeRefusal(screen: string, searchPath: string, platform: string
   return programOnPath(searchPath, 'code') === undefined ? NO_CODE : null;
 }
 
-export const isFolder = (file: string): boolean | undefined => statSync(file, { throwIfNoEntry: false })?.isDirectory();
+// Undefined for a path that is gone, or is a pipe, a socket or a device: no editor opens one.
+export function isFolder(file: string): boolean | undefined {
+  const found = statSync(file, { throwIfNoEntry: false });
+  return found?.isDirectory() || found?.isFile() ? found.isDirectory() : undefined;
+}
 
 // The folder in a window of its own, or brought forward when it has one, with the file at its line when
 // one is named and still there: a deleted file would open as a new, empty one. A folder named is opened itself.
-// `folder` is undefined for a path that is gone.
-export function codeArguments(root: string, name: string | null, line: number | null, folder: (file: string) => boolean | undefined = isFolder): string[] {
+export function codeArguments(root: string, name: string | null, line: number | null, folderCheck = isFolder): string[] {
   const file = name === null ? null : path.join(root, name);
-  const kind = file === null ? undefined : folder(file);
-  if (file === null || kind === undefined) return [root];
-  return kind ? [file] : [root, '--goto', line === null ? file : `${file}:${line}`];
+  const isNamedFolder = file === null ? undefined : folderCheck(file);
+  if (file === null || isNamedFolder === undefined) return [root];
+  return isNamedFolder ? [file] : [root, '--goto', line === null ? file : `${file}:${line}`];
 }
 
 // The folder VS Code opens beside a file, and the file's name in it: the innermost of the project's checkout
