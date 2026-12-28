@@ -87,23 +87,44 @@
   white-space: nowrap;
 }
 
-/* The two new-pane keys' twin, [New Terminal | New Claude], at the right end of the title row and out
-   of its drag region. flex beats the browser's own [hidden]; the foot of this file puts that back. */
-.add-pane {
-  display: flex;
+/* What opens a new pane, at the right end of the title row and out of its drag region: a project's + button,
+   or the manager's [New Terminal | New Claude | New Agent]. */
+.new-pane {
   flex: none;
   margin: 0 8px 0 auto;
-  height: 22px;
   -webkit-app-region: no-drag;
+}
+
+.new-pane button {
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.new-pane button:is(:hover, [aria-expanded="true"]) {
+  background: var(--hover);
+  color: var(--text-strong);
+}
+
+.add-pane {
+  display: flex;
+  height: 22px;
+}
+
+.new-pane-menu {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
 }
 
 .add-pane button {
   padding: 0 12px;
   border: 1px dashed var(--line);
-  background: none;
-  color: var(--muted);
   font: inherit;
-  cursor: pointer;
 }
 
 .add-pane button:first-child {
@@ -113,11 +134,6 @@
 .add-pane button:last-child {
   border-left: none;
   border-radius: 0 var(--radius) var(--radius) 0;
-}
-
-.add-pane button:hover {
-  background: var(--hover);
-  color: var(--text-strong);
 }
 
 /* A project's views, along the left of the status bar. inline-flex beats the browser's own [hidden],
@@ -218,7 +234,7 @@
   color: var(--muted);
 }
 
-/* The newest pane that needs you, at the right end of the title row before the new-pane pair, which
+/* The newest pane that needs you, at the right end of the title row before what opens a new pane, which
    it pushes along rather than sharing the free space with. A line, cut short when the row is tight. */
 .needs-notice {
   flex: 0 1 auto;
@@ -245,7 +261,7 @@
   background: color-mix(in srgb, var(--green) 15%, transparent);
 }
 
-.needs-notice:not([hidden]) + .add-pane {
+.needs-notice:not([hidden]) + .new-pane {
   margin-left: 8px;
 }
 
@@ -279,6 +295,7 @@ html.v3 .needs-notice.finished::before {
 }
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
+.new-pane-menu[hidden],
 .add-pane[hidden],
 .mode-switch[hidden],
 .projects[hidden],

@@ -16,7 +16,7 @@ right](docs/screenshots/terminals.png)
   repositories you changed last, how much freedom agents get, how many work at once, and the look.
   Enter goes through them. First steps in the settings, or Ctrl+Shift+I, opens them again.
   [Welcome](docs/welcome/README.md)
-- **Any agent in a pane.** New Agent in the title row, or Ctrl+Shift+Y, opens an agent that speaks
+- **Any agent in a pane.** New Agent under the + button, or Ctrl+Shift+Y, opens an agent that speaks
   [ACP](https://agentclientprotocol.com) in a worker pane, on the same screen with the same keys. It
   has the models, efforts and images the agent offers, and the help lists what it does not. It goes
   on while the app is closed and comes back with its conversation. It needs the agent's ACP program;

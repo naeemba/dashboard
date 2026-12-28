@@ -96,3 +96,6 @@ One line per merged change: date and why.
 - 2026-12-26 — An agent started in a new pane no longer reads as ended: the end of the plain shell
   it replaced, on its way as the agent was spawned, was taken for the agent's, so main was told a
   worker still at work was killed by SIGHUP
+- 2026-12-29 — New Terminal, New Claude and New Agent are one + button on a project's terminals,
+  which say so and name it while no worker is open: the title row's right end is to hold the view
+  icons

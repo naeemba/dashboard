@@ -208,6 +208,25 @@ body *:not(.xterm, .xterm *) {
   overflow-y: auto;
 }
 
+.workers:empty {
+  display: none;
+}
+
+/* In the empty list's place. A press goes through to the view, which leaves the keyboard where it is. */
+.no-workers {
+  place-self: center;
+  max-width: 40ch;
+  margin: 0;
+  padding: var(--frame-gap);
+  color: var(--muted);
+  text-align: center;
+  pointer-events: none;
+}
+
+.workers:not(:empty) + .no-workers {
+  display: none;
+}
+
 /* Content-box: the fit addon reads the box's computed height as the terminal's, so a border-box one
    would be fitted a row too tall. The basis takes the padding and the border off instead, and the two
    gutters off the list, so three even workers fill it exactly. Nothing is clipped at the card's edge,
