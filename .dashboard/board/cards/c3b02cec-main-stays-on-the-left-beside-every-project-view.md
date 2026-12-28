@@ -1,13 +1,16 @@
 ---
 id: c3b02cec-4a29-41a6-9bc3-cf619d115393
 title: Main stays on the left beside every project view
-column: Backlog
-order: 108
+column: Doing
+order: 0
 priority: high
 milestone: v3/main on the left
 parent: null
+branch: main-stays-on-the-left-beside-every-project
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-28T18:49:13.877Z
-updatedAt: 2026-12-28T19:16:38.327Z
+updatedAt: 2026-12-28T19:45:02.205Z
 ---
 
 Open the board, a file, notes, nvim or the browser and main stays on the left, with the view on the right. A key moves the keyboard between the two sides.
