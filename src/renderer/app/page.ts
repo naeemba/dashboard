@@ -25,7 +25,7 @@ import { createInkView, type InkView } from '../notes/ink-view';
 import { createNotesView, type NotesView } from '../notes/notes-view';
 import type { Pane, ScreenKind } from '../panes/pane';
 import { fitPanes, focusPane, paneScreen, paneScrollbackLines } from '../panes/pane';
-import { endZoom, enterPane, focusTerminals, openIndices, takeSide, toggleFold } from './page-keyboard';
+import { endZoom, enterPane, focusTerminals, leaveMainForView, openIndices, toggleFold } from './page-keyboard';
 import { dismissViewerFromFrame } from './overlay';
 import { erasedLine, printWidths } from '../panes/print-widths';
 import { linksTouching } from '../panes/wrapped-links';
@@ -162,7 +162,7 @@ export type Page = {
   side: Side;
   // The worker the keyboard was last in, which going to the workers' side goes back to.
   lastWorker: number;
-  // Where the line between main and the workers sits, their order and heights, which the session keeps.
+  // Where the line between main and the view sits, the workers' order and heights, which the session keeps.
   layout: PaneLayout;
   // The scrolling list on the right that the workers are drawn in. Null on a page with no terminals.
   workers: HTMLElement | null;
@@ -799,10 +799,10 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
     main.addEventListener('focusin', () => arrived(page, MAIN_INDEX));
     // The workers' side is entered by a worker, not by the gap between two. A press counts too: one on what
     // takes no keyboard, the margin round the notes, leaves main's box and is where the keys go next.
-    const inView = (): void => { if (page.mode !== 'terminals' && takeSide(page, 'view')) options.onChanged(); };
+    const enterView = (): void => { if (page.mode !== 'terminals' && leaveMainForView(page)) options.onChanged(); };
     for (const view of views) {
-      view.addEventListener('focusin', inView);
-      view.addEventListener('pointerdown', inView, true);
+      view.addEventListener('focusin', enterView);
+      view.addEventListener('pointerdown', enterView, true);
     }
     addSides(page, main, views, options.onChanged);
     drawArrangement(page);

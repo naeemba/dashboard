@@ -61,6 +61,14 @@ export function takeSide(page: Page, side: Side): boolean {
   return true;
 }
 
+// The view's side taken by a press or by a frame of its own, neither of which is sure to take the keyboard
+// out of main's box: left there, the letters typed next would still go to main.
+export function leaveMainForView(page: Page): boolean {
+  const typedIn = document.activeElement;
+  if (typedIn instanceof HTMLElement && page.sides?.main.contains(typedIn)) typedIn.blur();
+  return takeSide(page, 'view');
+}
+
 // The screen the page's keyboard is on: main's, or a worker's run as one.
 export function focusedChat(page: Page): ChatView | undefined {
   if (mainHasKeyboard(page)) return page.chat ?? undefined;

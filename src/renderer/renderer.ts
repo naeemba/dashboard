@@ -74,7 +74,7 @@ import {
   createPageBuilder, fitPage, showMode, type Page, remeasureCells,
 } from './app/page';
 import {
-  enterPane, focusTerminals, focusedChat, focusedPane, keyboardSide, mainHasKeyboard, openIndices, screenOf, takeSide, typedPane,
+  enterPane, focusTerminals, focusedChat, focusedPane, keyboardSide, leaveMainForView, mainHasKeyboard, openIndices, screenOf, takeSide, typedPane,
 } from './app/page-keyboard';
 import { createPageLanding } from './app/page-landing';
 import { neighborPane, paneAtPosition, stepPane } from '../shared/panes/pane-layout';
@@ -706,12 +706,9 @@ bridge.onBrowserKey((input) => {
   if (action && returnsToWebPage(action, before, screenNow(), sheetOpen())) pages[activeIndex].browser?.focus();
 });
 const screenNow = (): Screen => ({ slot: pages[activeIndex].slot, mode: pages[activeIndex].mode, side: keyboardSide(pages[activeIndex]) });
-// The keyboard in a frame of its own, a web page or a PDF, which this page hears nothing of. Main's box
-// lets go of it, or main would stay drawn as the one being typed in.
+// The keyboard in a frame of its own, a web page or a PDF, which this page hears nothing of.
 function frameTookKeyboard(): void {
-  const page = pages[activeIndex];
-  if (page.sides?.main.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
-  if (takeSide(page, 'view')) renderStatus();
+  if (leaveMainForView(pages[activeIndex])) renderStatus();
 }
 bridge.onBrowserKeyboard(() => { if (pages[activeIndex].mode === 'browser') frameTookKeyboard(); });
 // Once the frame clicked into is the active element, which it is not yet as the window is left for it.

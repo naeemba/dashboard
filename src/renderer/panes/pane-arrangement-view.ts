@@ -10,7 +10,7 @@ import { onDrag } from '../app/pointer-drag';
 
 // The panes' layout drawn, and the mouse and keys that change it: a grip that drags a worker to another
 // place in the list, and an edge under each worker that trades height with the open one below. The line
-// between main and the workers is dragged in page-sides-view.ts. Every number is pane-arrangement.ts's;
+// between main and the view is dragged in page-sides-view.ts. Every number is pane-arrangement.ts's;
 // this measures and draws.
 //
 // A worker's place is the flex `order` of its box, not where the box sits among its siblings: moving a
