@@ -153,13 +153,14 @@ export function createModeSwitch(onPick: (mode: ProjectMode) => void): {
 
 // What opens a new pane from the title row. It acts on the project in front, so it is there only while that
 // project's workers are: on the terminals, and never for a project whose folder has gone, which has no
-// worker list. A project has the + menu, the manager the three buttons side by side.
+// worker list. The manager keeps its three buttons: its page stays as it was
+// (docs/app/main-on-the-left-spec.md, 27).
 export function newPaneControl(mode: string, hasWorkers: boolean, isManager: boolean): 'menu' | 'buttons' | null {
   if (mode !== 'terminals' || !hasWorkers) return null;
   return isManager ? 'buttons' : 'menu';
 }
 
-// The new-pane keys' twins: a shell, a Claude screen, an agent of the runner's.
+// The new-pane keys' twins.
 const NEW_PANE_NAMES: readonly SelectOption<NewPane>[] = [
   { name: 'New Terminal', value: 'terminal' }, { name: 'New Claude', value: 'claude' }, { name: 'New Agent', value: 'agent' },
 ];
