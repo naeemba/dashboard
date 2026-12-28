@@ -1,13 +1,16 @@
 ---
 id: 3268e960-0c0c-40c3-a634-7105dcc1936b
 title: Main becomes part of the project page, with nothing changed on screen
-column: Backlog
-order: 107
+column: Doing
+order: 0
 priority: high
 milestone: v3/main on the left
 parent: null
+branch: main-becomes-part-of-the-project-page-with
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-28T18:49:02.573Z
-updatedAt: 2026-12-28T18:49:02.573Z
+updatedAt: 2026-12-28T18:51:21.073Z
 ---
 
 Today main lives inside the Terminals view, so it goes away with it. Move it out once, to the project page, beside the views, and move the line between main and the workers with it. Nothing changes for the person: main still shows on Terminals only. The rules for the line and for which side has the keyboard go in one small module with a test, which later cards build on.
