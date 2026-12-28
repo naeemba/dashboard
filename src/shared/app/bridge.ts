@@ -110,9 +110,10 @@ export type BoardPeek = Pick<BoardShown, 'board' | 'pullRequests'>;
 // What a hand-over answers: the file is in front of you; or it was turned down, which the status bar
 // says as a notice (the manager has no nvim); or something broke, which it says as an error. A failure
 // is answered rather than thrown (nvim-decision-2).
-// What opening a file in VS Code came to; `missing` is a file that is gone.
-export type CodeReply = 'opened' | 'missing' | Refused;
 export type Handover = { ok: true } | Refused | { failed: string };
+
+// What opening a file in VS Code came to; `missing` is a file that is gone, or is a pipe, a socket or a device.
+export type CodeReply = 'opened' | 'missing' | Refused;
 
 // What `chat-export:write` answers: where the file went, or why it was not written.
 export type ExportWrite = { path: string } | { refused: string };
@@ -251,9 +252,9 @@ export type DashboardBridge = WelcomeBridge & {
   sendComments(slot: number, root: string, text: string, focused: string): Promise<CommentAgent | Refused>;
   // Whether this screen can open VS Code, and a folder opened in it, at a file's line when one is named.
   hasCode(): Promise<boolean>;
+  openCode(root: string, name: string | null, line: number | null): Promise<Refused | null>;
   // A file or folder opened there from any door, in the window of the checkout or worktree that holds it.
   openFileInCode(project: string, file: string, line: number | null): Promise<CodeReply>;
-  openCode(root: string, name: string | null, line: number | null): Promise<Refused | null>;
   // The Sessions list's newest `count`, or with `memory` the ones removed into Memory.
   listSessions(projectPath: string, count: number, memory: boolean): Promise<SessionList>;
   renameSession(id: string, label: string): Promise<DrawerReply>;

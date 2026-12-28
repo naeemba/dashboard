@@ -146,7 +146,6 @@ const needsNotice = createNeedsNotice({ soundOn: () => settings.notices.sound, g
 const pagesElement = document.getElementById('pages') as HTMLElement;
 const pages: Page[] = [];
 let activeIndex = 0;
-// Whether files open in VS Code, asked by every door that opens one.
 const codeDoor = createCodeDoor(bridge, () => isOn(settings, 'filesInCode'), statusVoices('editor'));
 const { viewFile, showFile, openCode, openFileInCode, openQuickOpen } = createFileDoors({
   bridge, code: codeDoor, inFront: (page) => pages[activeIndex] === page, showFiles: () => setMode('files'), showPage: () => showPage(activeIndex),

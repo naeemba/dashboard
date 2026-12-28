@@ -62,7 +62,7 @@ function needsNote({ features }: Settings, name: SwitchedFeature): string {
   return `${lacks.length > 0 ? ` Off while ${labels(lacks)} is.` : ''}${takes.length > 0 ? ` ${labels(takes)} goes with it.` : ''}`;
 }
 
-// The editor files open in. With nvim off in every project VS Code is the only one.
+// One project with nvim off does not fix the row: the setting is for all of them.
 function editorRow(settings: Settings): SettingsRow {
   const hasNvim = isViewOn('nvim', null);
   return {
