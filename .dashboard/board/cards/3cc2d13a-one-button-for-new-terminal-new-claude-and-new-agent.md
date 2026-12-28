@@ -1,16 +1,17 @@
 ---
 id: 3cc2d13a-f210-4f29-b2e3-4a92ce6e45de
 title: One + button for New Terminal, New Claude and New Agent
-column: Doing
+column: Review
 order: 0
 priority: high
 milestone: v3/main on the left
 parent: null
 branch: one-button-for-new-terminal-new-claude-and
+pullRequest: 832
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-28T18:49:37.859Z
-updatedAt: 2026-12-28T22:55:25.700Z
+updatedAt: 2026-12-28T23:07:32.581Z
 ---
 
 The three buttons at the right end of the project row become one + button that opens a list of the three. Terminals with no worker says so and points to it.
@@ -40,3 +41,7 @@ Nothing.
 <!-- comment 2026-12-28T22:55:13.144Z -->
 
 Since #831, Terminals with no open worker refuses to collapse main, so main is always beside the empty side this card's text goes on. After the review loop, the hand checks are repeated on the final commit in a test copy of the app, without copying the Claude login into it.
+
+<!-- comment 2026-12-28T23:07:32.454Z -->
+
+Pull request #832 opened: Fold the new-pane buttons into one + menu on a project https://github.com/naeemba/dashboard/pull/832
