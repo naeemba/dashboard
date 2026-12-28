@@ -1,0 +1,52 @@
+---
+id: c3b02cec-4a29-41a6-9bc3-cf619d115393
+title: Main stays on the left beside every project view
+column: Backlog
+order: 108
+priority: high
+milestone: v3/main on the left
+parent: null
+createdAt: 2026-12-28T18:49:13.877Z
+updatedAt: 2026-12-28T18:49:13.877Z
+---
+
+Open the board, a file, notes, nvim or the browser and main stays on the left, with the view on the right. A key moves the keyboard between the two sides.
+
+Words: main is the project's main session. The view is what the right side shows: Terminals (the workers), nvim, Board, Notes, Browser or Files. The rail is the strip of icons down the left edge of every page. Numbers are the spec's.
+
+## Done when
+
+- 1. On a project page main is on the left and the view on the right, whichever view is chosen. Terminals shows the workers alone on its side.
+- 2. Switching views changes only the right side. Main keeps its scroll position and a half-typed message, and does not move.
+- 3. The line between main and the view drags in every view. There is one width for the project, the same in all six. Neither side goes under a fifth of the room the two share.
+- 4. The grow and shrink keys, pressed in main, move that line in every view.
+- 5, without the collapse. The web page in the Browser view follows its side when the line moves. It never covers main.
+- 14, the status text. It describes the side that has the keyboard.
+- 16. A view's key shows that view and puts the keyboard in it. Pressed in main for the view already on the right, it moves the keyboard there.
+- 17. A view's key pressed inside that same view still goes to what is in it: Ctrl+N in nvim completes a word.
+- 18, without the collapse. One new key, Ctrl+Shift+Space, moves the keyboard between main and the view. On Terminals it returns to the worker you were last in.
+- 19. With the keyboard in main, the message box and the conversation have all their keys, whichever view is beside it. The move-right keys go to the view. The keys that act on workers do so on Terminals only, and do nothing beside another view.
+- 20. The new key is in the help dialog and can be changed in settings.
+- 21, without the collapse. Each project keeps its view, its width and which side had the keyboard, when you switch project and after a restart.
+- 23, the first half. Main's agent starts the first time main is on screen, in any view.
+- 25, without the collapse. Zooming a pane still fills the page with it, main or a worker. Choosing a view or moving to the other side ends the zoom.
+- Alt+1 goes to main from the workers only, as today. In the other views it stays the view's own.
+- 26. The changes panel still opens to the right of the workers, on Terminals only, and takes its room from both main and the workers, as today.
+- 27. The manager page looks and works as it does today, its section strip and buttons too.
+- The keyboard, the drag and the web page's edges are checked by hand in a test copy of the app, never the running one.
+- The pull request has pictures of the board, Files and the browser beside main.
+
+## Not included
+
+- Collapsing main.
+- The view icons in the project row: the buttons at the foot stay for now.
+- Anything special for a narrow window: both sides get narrower.
+- The new look.
+
+## Spec
+
+docs/app/main-on-the-left-spec.md, approved 2026-12-28.
+
+## After
+
+3268e960-0c0c-40c3-a634-7105dcc1936b (Main becomes part of the project page)
