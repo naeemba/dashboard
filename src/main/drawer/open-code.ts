@@ -40,11 +40,6 @@ export function codeArguments(root: string, name: string | null, line: number | 
   return isNamedFolder ? [file] : [root, '--goto', line === null ? file : `${file}:${line}`];
 }
 
-function innermost(checkouts: readonly { folder: string; real: string }[], file: string): { root: string; name: string } | undefined {
-  const [holding] = checkouts.filter((each) => isInside(file, each.real)).sort((one, other) => other.real.length - one.real.length);
-  return holding && { root: holding.folder, name: path.relative(holding.real, file) };
-}
-
 // The folder VS Code opens beside a file, and the file's name in it: the innermost of the project's checkout
 // and worktrees that holds it, so a worktree's file comes up in the worktree's window, else the file's own.
 // Told by real paths, since a shell names its folder by one and a project may be a link; answered as spelt.
@@ -55,7 +50,13 @@ export function codeRoot(folders: readonly string[], file: string, real: (path: 
   const checkouts = folders.map((folder) => ({ folder, real: real(folder) }));
   const itself = checkouts.find((each) => each.real === target);
   if (itself !== undefined) return { root: itself.folder, name: '' };
-  const spelt = checkouts.map(({ folder }) => ({ folder, real: folder }));
+  const [holding] = checkouts.filter((each) => isInside(named, each.real)).sort((one, other) => other.real.length - one.real.length);
+  if (holding !== undefined) return { root: holding.folder, name: path.relative(holding.real, named) };
   // As spelt only once no folder really holds it: a link on the way that leads into a worktree is the worktree's.
-  return innermost(checkouts, named) ?? innermost(checkouts, file) ?? innermost(spelt, file) ?? { root: path.dirname(file), name: path.basename(file) };
+  for (let folder = path.dirname(file); ; folder = path.dirname(folder)) {
+    const place = real(folder);
+    const above = checkouts.find((each) => each.real === place);
+    if (above !== undefined) return { root: above.folder, name: path.relative(folder, file) };
+    if (folder === path.dirname(folder)) return { root: path.dirname(file), name: path.basename(file) };
+  }
 }

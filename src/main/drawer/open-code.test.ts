@@ -19,7 +19,7 @@ describe('codeRefusal', () => {
 });
 
 posixModesOnly('codeRoot is the innermost folder holding the file, by real paths, or the file\'s own', () => {
-  const real = (file: string) => file.replace(/^\/link/, '/data/api').replace('/data/api/docs/guide.md', '/other/guide.md').replace('/data/api/shared', '/other/shared');
+  const real = (file: string) => file.replace(/^\/link/, '/data/api').replace('/data/api/docs/guide.md', '/other/guide.md').replace(/^\/data\/api(\/\.worktrees\/fix)?\/shared/, '/other/shared');
   const at = (file: string, folders = ['/link', '/data/api/.worktrees/fix', '/data']) => codeRoot(folders, file, real);
   expect(at('/data/api/src/a.ts')).toEqual({ root: '/link', name: 'src/a.ts' });
   expect(at('/data/api/.worktrees/fix/a.ts')).toEqual({ root: '/data/api/.worktrees/fix', name: 'a.ts' });
@@ -32,6 +32,8 @@ posixModesOnly('codeRoot is the innermost folder holding the file, by real paths
   expect(at('/link/shared/a.ts')).toEqual({ root: '/link', name: 'shared/a.ts' });
   expect(at('/data/api/shared/a.ts', ['/link'])).toEqual({ root: '/link', name: 'shared/a.ts' });
   expect(at('/link')).toEqual({ root: '/link', name: '' });
+  // A worktree's linked-out folder is the worktree's, though the file is named through the project's link.
+  expect(at('/link/.worktrees/fix/shared/a.ts')).toEqual({ root: '/data/api/.worktrees/fix', name: 'shared/a.ts' });
 });
 
 describe('codeArguments', () => {
