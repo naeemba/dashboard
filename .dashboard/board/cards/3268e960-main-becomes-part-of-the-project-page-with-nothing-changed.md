@@ -11,7 +11,7 @@ pullRequest: 828
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-28T18:49:02.573Z
-updatedAt: 2026-12-28T19:31:10.086Z
+updatedAt: 2026-12-28T19:44:04.476Z
 ---
 
 Today main lives inside the Terminals view, so it goes away with it. Move it out once, to the project page, beside the views, and move the line between main and the workers with it. Nothing changes for the person: main still shows on Terminals only. The rules for the line and for which side has the keyboard go in one small module with a test, which later cards build on.
@@ -47,3 +47,7 @@ Pull request #828 opened: Move main out of the Terminals view, onto the project 
 <!-- comment 2026-12-28T19:31:10.085Z -->
 
 Review of #828 converged, ready to merge. One round: 4 findings (1 low, 3 nits), all fixed, final check accepted all 4 commits. The one visible fix: a zoomed main no longer runs about 6px under the changes panel at its widest (035b18564). CI passed on the head commit 79dad6d32.
+
+<!-- comment 2026-12-28T19:44:04.475Z -->
+
+Walked #828 against main's build in a test copy after the review commits. One mismatch: a zoomed main started 8px further left, caused by 035b18564. Fixed in aa7288a86; all 33 states now match, and CI passed on that commit. Ready to merge.
