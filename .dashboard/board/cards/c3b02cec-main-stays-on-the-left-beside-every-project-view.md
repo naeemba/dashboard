@@ -7,7 +7,7 @@ priority: high
 milestone: v3/main on the left
 parent: null
 createdAt: 2026-12-28T18:49:13.877Z
-updatedAt: 2026-12-28T18:49:13.877Z
+updatedAt: 2026-12-28T19:16:38.327Z
 ---
 
 Open the board, a file, notes, nvim or the browser and main stays on the left, with the view on the right. A key moves the keyboard between the two sides.
@@ -50,3 +50,7 @@ docs/app/main-on-the-left-spec.md, approved 2026-12-28.
 ## After
 
 3268e960-0c0c-40c3-a634-7105dcc1936b (Main becomes part of the project page)
+
+<!-- comment 2026-12-28T19:16:38.326Z -->
+
+From the first card (#828): renderer.ts and page-sync.ts still start main's session on Terminals only. Until they use standsBesideMain from page-sides.ts, a project opened on its board shows main without starting it (requirement 23).
