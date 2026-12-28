@@ -1,8 +1,8 @@
 ---
 id: 3e3dadd0-d4b4-43ee-a4c6-5eb321e338de
 title: Main stays on the left of every project view; the views open beside it as tabs, with main collapsible
-column: Todo
-order: 0
+column: Cancelled
+order: 49
 priority: medium
 milestone: v3
 parent: null
@@ -10,7 +10,8 @@ branch: main-stays-on-the-left-of-every-project-vie
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-21T11:41:58.801Z
-updatedAt: 2026-12-28T18:50:02.698Z
+updatedAt: 2026-12-28T18:50:11.557Z
+finishedAt: 2026-12-28T18:50:11.557Z
 ---
 
 User's design, 2026-12-21: on a project page main's Claude screen is always on the left with a collapse button; Terminals (workers), nvim, Board, Notes, Browser and Files become tabs at the right end of the project row; the chosen one shows on the right. Today each of those views except Terminals replaces the whole page (showMode in src/renderer/app/page.ts).
