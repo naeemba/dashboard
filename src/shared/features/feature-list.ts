@@ -37,7 +37,7 @@ export const FEATURES = {
     optional: false, groups: ['claude'], actions: ['needs-you-next'], commands: ['mcp', 'message', 'profile', 'agent', 'guide'],
     settings: ['main', 'agents', 'notices', 'profiles', 'rules', 'projects'], guides: ['start-task'],
   },
-  terminals: { optional: false, views: ['terminals'], groups: ['terminals'], actions: ['mode-other-side'], settings: ['shellCommand', 'font'] },
+  terminals: { optional: false, views: ['terminals'], groups: ['terminals'], actions: ['mode-other-side', 'mode-collapse-main'], settings: ['shellCommand', 'font'] },
   // The app itself is here too: its version, updates and window.
   settings: {
     optional: false, groups: ['app'], commands: ['app', '--version'],

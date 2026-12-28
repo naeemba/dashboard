@@ -77,7 +77,7 @@ export type WorktreeEntry = {
 // `layout` is where the line between main and the view sits, the workers' order and their heights
 // (pane-arrangement.ts); session.ts reads a file from before it was kept as the even layout.
 // `files` is the Files view's tabs (file-tabs.ts); a file from before the view has none.
-export type SessionPage = { path: string; mode: Mode; focused: number; side: Side; names: (string | null)[]; layout: PaneLayout; files?: FileTabs };
+export type SessionPage = { path: string; mode: Mode; focused: number; side: Side; isMainCollapsed: boolean; names: (string | null)[]; layout: PaneLayout; files?: FileTabs };
 export type Session = { pages: SessionPage[]; activeIndex: number };
 
 // Running is a worker back at work after either: a prompt submitted or a tool run.

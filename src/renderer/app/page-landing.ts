@@ -2,7 +2,7 @@ import type { Side } from '../../shared/panes/page-sides';
 import { EDITOR_INDEX, startsWhenShown, terminalId } from '../../shared/panes/terminals';
 import { fitPanes } from '../panes/pane';
 import { showNotesPage, type Page } from './page';
-import { mainHasKeyboard, mainIsShown, takeSide } from './page-keyboard';
+import { canCollapseMain, hasCollapsibleMain, hasMainBeside, isTypedInMain, mainHasKeyboard, setMainCollapsed, showMain, takeSide } from './page-keyboard';
 
 // Arriving on a page's view, and the keyboard going back to it: what is started, what is read again and
 // what takes the keyboard.
@@ -15,11 +15,13 @@ export type PageLandingPorts = {
   restart(paneId: string): void;
   focusTerminal(index: number): void;
   renderStatus(): void;
+  notice(message: string): void;
 };
 
 export type PageLanding = {
   focusMode(page: Page, entering: boolean): void;
   focusSide(page: Page, side: Side): void;
+  toggleMain(page: Page): void;
   startEditor(page: Page): void;
   toggleNotesPage(page: Page): void;
 };
@@ -46,7 +48,7 @@ export function createPageLanding(ports: PageLandingPorts): PageLanding {
     if (entering) ports.putAway();
     // Main's session starts the first time its Claude screen is shown, as nvim does below. Not while
     // a restore lands on each page in turn: only the page it ends on is shown.
-    if (entering && mainIsShown(page) && !ports.isRestoring()) page.chat?.shown();
+    if (entering && !ports.isRestoring()) showMain(page);
     // The view is on screen beside main too, so arriving starts and reads it whoever has the keyboard.
     const inMain = mainHasKeyboard(page);
     if (page.mode === 'manager') page.views.manager?.focus();
@@ -89,11 +91,24 @@ export function createPageLanding(ports: PageLandingPorts): PageLanding {
   // No arrival, or the board would lose its undo step. An nvim that was quit starts again, as it does when
   // its key brings you from another view.
   function focusSide(page: Page, side: Side): void {
-    if (!mainIsShown(page)) return;
+    if (!hasMainBeside(page)) return;
     ports.putAway();
     takeSide(page, side);
     if (side === 'view' && page.mode === 'nvim') startEditor(page);
     focusMode(page, false);
+  }
+
+  // Main's key and its button on the rail. Collapsing leaves the keyboard where it is unless main has it, in the
+  // drawer or a panel too, which then goes back to the view and not to main.
+  function toggleMain(page: Page): void {
+    if (page.isMainCollapsed) return focusSide(page, 'main');
+    if (!hasCollapsibleMain(page)) return;
+    if (!canCollapseMain(page)) return ports.notice('Main stays: no worker is open to show in its place');
+    const wasTypedInMain = mainHasKeyboard(page) && isTypedInMain(page);
+    setMainCollapsed(page, true);
+    ports.notice('');
+    if (wasTypedInMain) return focusSide(page, 'view');
+    ports.renderStatus();
   }
 
   // The page of the notes that is showing, whichever of the two that is. Re-read on arrival, like the board:
@@ -114,5 +129,5 @@ export function createPageLanding(ports: PageLandingPorts): PageLanding {
     ports.renderStatus();
   }
 
-  return { focusMode, focusSide, startEditor, toggleNotesPage };
+  return { focusMode, focusSide, toggleMain, startEditor, toggleNotesPage };
 }

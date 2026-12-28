@@ -523,6 +523,12 @@ describe('main with the keyboard beside another view', () => {
     expect(mapShortcut(space, inMain('board'))).toEqual({ kind: 'side-switch' });
     expect(mapShortcut(space, keyScreen(mac, { mode: 'board' }))).toEqual({ kind: 'side-switch' });
   });
+
+  it('collapses main on Ctrl+Shift+\\ from either side', () => {
+    const backslash = key({ code: 'Backslash', ctrlKey: true, shiftKey: true });
+    expect(mapShortcut(backslash, inMain('board'))).toEqual({ kind: 'main-collapse' });
+    expect(mapShortcut(backslash, keyScreen(mac, { mode: 'browser' }))).toEqual({ kind: 'main-collapse' });
+  });
 });
 
 describe('pressesWalkedToButton', () => {

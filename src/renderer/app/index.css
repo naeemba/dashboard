@@ -171,6 +171,12 @@ body *:not(.xterm, .xterm *) {
   border-color: var(--focus-color);
 }
 
+/* A collapsed main keeps its column and its size, out of sight, so it comes back scrolled where it was; the
+   view lies over all three. */
+.sides.main-collapsed > .view {
+  grid-column: 1 / 4;
+}
+
 .pane-split {
   grid-column: 2;
   cursor: col-resize;

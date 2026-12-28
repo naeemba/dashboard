@@ -50,11 +50,11 @@ keys, help, settings) and the browser's own (address, new tab, close, next and
 previous tab, back, forward, reload). Main takes those off the page and hands
 them to the window, which does what it would have done with the window in front.
 The browser mode key is the page's, as every mode key is in its own mode. On a project's page main
-stands beside the web page, which is placed again as the line between them moves and is hidden while
-main is zoomed; Ctrl+Shift+Space goes to main and back. An agent's click in the tab beside main
-leaves the keyboard where you are typing. On the manager's browser the keys along its strip (Alt+H,
-Alt+L, Alt+R, Alt+E) are the window's too (manager-decision-11). A key that leaves you on the same
-screen, like Ctrl+9 with three tabs open, gives the keyboard back to the page
+stands beside the web page, which is placed again as the line between them moves or main collapses,
+and is hidden while main is zoomed; Ctrl+Shift+Space goes to main and back. An agent's click in the
+tab beside main leaves the keyboard where you are typing. On the manager's browser the keys along
+its strip (Alt+H, Alt+L, Alt+R, Alt+E) are the window's too (manager-decision-11). A key that leaves
+you on the same screen, like Ctrl+9 with three tabs open, gives the keyboard back to the page
 (`src/renderer/keys/web-page-keys.ts`).
 
 The address key puts the keyboard in the address bar with the address selected.

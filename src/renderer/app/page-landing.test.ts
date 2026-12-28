@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { EDITOR_INDEX, MAIN_INDEX, terminalId } from '../../shared/panes/terminals';
 import type { Page } from './page';
@@ -15,18 +15,20 @@ function setup(state: object = {}, isRestoring = false) {
   const calls: string[] = [];
   const record = (name: string) => () => { calls.push(name); };
   const shown = vi.fn();
+  const notice = vi.fn();
   const editor = { exited: false, folded: false, fit: { fit: record('fit') }, terminal: { focus: record('focus view') } };
   const readView = { element: { focus: record('focus view') }, open: record('open') };
   const page = {
-    slot: SLOT, mode: 'board', focused: MAIN_INDEX, side: 'main', lastWorker: 0, panes: [], views: {}, sides: null,
+    slot: SLOT, mode: 'board', focused: MAIN_INDEX, side: 'main', isMainCollapsed: false, lastWorker: 0, panes: [], views: {}, sides: null,
+    element: { hidden: false },
     chat: { shown, focus: record('focus main') }, editor, editorStarted: false, board: readView, notes: readView,
     files: { draw: record('draw'), focus: record('focus view') }, ...state,
   } as unknown as Page;
   const landing = createPageLanding({
     putAway: vi.fn(), isRestoring: () => isRestoring, restart: (paneId) => calls.push(`restart ${paneId}`),
-    focusTerminal: vi.fn(), renderStatus: vi.fn(),
+    focusTerminal: vi.fn(), renderStatus: vi.fn(), notice,
   });
-  return { page, editor, calls, shown, landing };
+  return { page, editor, calls, shown, notice, landing };
 }
 
 describe('focusMode', () => {
@@ -50,6 +52,12 @@ describe('focusMode', () => {
     restoring.landing.focusMode(restoring.page, true);
     expect(restoring.shown).not.toHaveBeenCalled();
   });
+
+  it('does not start a collapsed main', () => {
+    const { page, shown, landing } = setup({ side: 'view', isMainCollapsed: true });
+    landing.focusMode(page, true);
+    expect(shown).not.toHaveBeenCalled();
+  });
 });
 
 describe('focusSide', () => {
@@ -64,5 +72,48 @@ describe('focusSide', () => {
     editor.exited = true;
     landing.focusSide(page, 'view');
     expect(calls).toEqual([RESTARTED, 'focus view']);
+  });
+});
+
+describe('toggleMain', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const body = {};
+  const typeIn = (activeElement: object) => vi.stubGlobal('document', { body, activeElement });
+
+  it('collapses main and moves its keyboard to the view, then brings both back', () => {
+    const { page, calls, landing } = setup({ editor: null });
+    typeIn(body);
+    landing.toggleMain(page);
+    expect(page).toMatchObject({ mode: 'board', side: 'view', isMainCollapsed: true });
+    landing.toggleMain(page);
+    expect(page).toMatchObject({ mode: 'board', side: 'main', isMainCollapsed: false });
+    expect(calls).toEqual(['focus view', 'focus main']);
+  });
+
+  it('leaves the keyboard in the drawer, which then goes back to the view', () => {
+    const { page, calls, landing } = setup({ editor: null });
+    typeIn({});
+    landing.toggleMain(page);
+    expect(page).toMatchObject({ side: 'view', isMainCollapsed: true });
+    expect(calls).toEqual([]);
+  });
+
+  it('keeps main, and says why, on the terminals with no worker open', () => {
+    const { page, notice, landing } = setup({ mode: 'terminals', panes: [{ index: 1, folded: true, fit: { fit: vi.fn() } }] });
+    landing.toggleMain(page);
+    expect(page.isMainCollapsed).toBe(false);
+    expect(notice).toHaveBeenCalledOnce();
+    page.panes[0]!.folded = false;
+    typeIn({});
+    landing.toggleMain(page);
+    expect(page.isMainCollapsed).toBe(true);
+    expect(notice).toHaveBeenLastCalledWith('');
+  });
+
+  it('does nothing on the manager', () => {
+    const { page, notice, landing } = setup({ slot: MANAGER_SLOT, mode: 'terminals', panes: [{ index: 1, folded: false }] });
+    landing.toggleMain(page);
+    expect(page.isMainCollapsed).toBe(false);
+    expect(notice).not.toHaveBeenCalled();
   });
 });

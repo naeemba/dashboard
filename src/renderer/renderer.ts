@@ -28,6 +28,7 @@ import { openUpdates, watchUpdates } from './app/update-view';
 import { preloadFont } from './app/font-preload';
 import { createAddPaneButton, createModeSwitch, createTabStrip, showsAddPane } from './app/chrome-bars';
 import { createDrawer } from './drawer/drawer-view';
+import { createMainButton } from './drawer/main-button';
 import { createDiffPanel } from './drawer/diff-panel';
 import { createFileDoors } from './drawer/file-doors';
 import type { KeyInput } from '../shared/keys/binding';
@@ -74,7 +75,7 @@ import {
   createPageBuilder, fitPage, showMode, type Page, remeasureCells,
 } from './app/page';
 import {
-  enterPane, focusTerminals, focusedChat, focusedPane, keyboardSide, leaveMainForView, mainHasKeyboard, openIndices, screenOf, takeSide, typedPane,
+  enterPane, focusTerminals, focusedChat, focusedPane, keyboardSide, leaveMainForView, mainHasKeyboard, openIndices, screenOf, showMain, takeSide, typedPane,
 } from './app/page-keyboard';
 import { createPageLanding } from './app/page-landing';
 import { neighborPane, paneAtPosition, stepPane } from '../shared/panes/pane-layout';
@@ -157,8 +158,9 @@ const { viewFile, showFile, openCode, openFileInCode, openQuickOpen } = createFi
 });
 // Its button leads the title row, beside the tabs; the drawer's rail is always at the pages' left, and
 // its panel pushes them further aside while open.
+const mainButton = createMainButton(() => toggleMain(pages[activeIndex]), () => settings.keys['mode-collapse-main'] ?? null);
 const drawer = createDrawer({
-  bridge,
+  bridge, mainButton: mainButton.element,
   page: () => (pages[activeIndex].project.missing ? null : pages[activeIndex]),
   binding: (name) => settings.keys[name] ?? null,
   settings: () => settings,
@@ -180,8 +182,9 @@ const diffPanel = createDiffPanel({
 });
 pagesElement.append(drawer.element, diffPanel.element);
 const panel = createTerminalPanel({ page: () => pages[activeIndex], start: bridge.restart, focusPage: () => focusMode(pages[activeIndex], false) });
-const { focusMode, focusSide, startEditor, toggleNotesPage } = createPageLanding({
+const { focusMode, focusSide, toggleMain, startEditor, toggleNotesPage } = createPageLanding({
   putAway() { panel.hide(); diffPanel.letGo(); }, isRestoring: () => sessionKeeper.isRestoring(), restart: bridge.restart, focusTerminal, renderStatus,
+  notice: (message) => showNotice('main', message),
 });
 // Where Ctrl+O goes back to. Held as a slot, the one thing about a page that never changes:
 // Ctrl+Shift+digit moves its position, and reopening a project rebuilds the page object itself.
@@ -292,6 +295,7 @@ function renderStatus(rowsOnly = false): void {
   modeSwitch.render(page.mode, page.manager === null && !page.project.missing, page.project.path);
   addPaneButton.render(showsAddPane(page.mode, page.workers !== null));
   drawer.render();
+  mainButton.render(page);
   diffPanel.render();
   usageBar.render();
   statusTerminal.textContent = terminalStatus(statusPage(page), waitingNames([...mainEntry(page), ...namedPanes(page)]));
@@ -323,7 +327,9 @@ function applySettings(loaded: LoadedSettings): void {
 // so the Claude screen put in front is told here that it is shown.
 function takeFeatures(projectFeatures?: LoadedSettings['projectFeatures']): void {
   if (!switchFeatures(settings.features, projectFeatures, pages, pages[activeIndex])) return;
-  return sheetOpen() ? pages[activeIndex].chat?.shown() : focusMode(pages[activeIndex], true);
+  const page = pages[activeIndex];
+  if (!sheetOpen()) return focusMode(page, true);
+  showMain(page);
 }
 
 function applyAppearance(): void {
@@ -418,6 +424,7 @@ const builder = createPageBuilder({
   onChanged: () => renderStatus(),
   onError: showError,
   onNotice: showNotice,
+  onDots: () => mainButton.render(pages[activeIndex]),
   managerInFront: () => pages[activeIndex].mode === 'manager',
   worktrees: () => worktrees,
   openFile: (page, index, link) => openFileLink(page, index, link),
@@ -620,6 +627,7 @@ function apply(action: Action): void {
     case 'mode-set': return setMode(action.mode);
     // From the terminal panel or the changes too, which are neither side: to main.
     case 'side-switch': return focusSide(page, screenOf(page, settings.keys).mainFocused ? 'view' : 'main');
+    case 'main-collapse': return toggleMain(page);
     case 'terminal-focus': return focusTerminal(paneAtPosition(openIndices(page), action.index));
     case 'terminal-next': return focusTerminal(stepPane(openIndices(page), page.focused, 1));
     case 'terminal-previous': return focusTerminal(stepPane(openIndices(page), page.focused, -1));

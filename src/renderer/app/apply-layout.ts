@@ -2,6 +2,7 @@ import type { Session } from '../../shared/app/bridge';
 import { keepOpen } from '../../shared/panes/pane-arrangement';
 import { drawArrangement } from '../panes/pane-arrangement-view';
 import { fitPanes } from '../panes/pane';
+import { canCollapseMain, setMainCollapsed } from './page-keyboard';
 import { setTypedName, showMode, typedNames, type Page } from './page';
 
 // Out of renderer.ts, which is at its 600-line ceiling: what the saved layout is written from, and the
@@ -25,6 +26,7 @@ export function sessionOf(projectPages: readonly Page[], active: Page): Session 
       mode: page.mode,
       focused: page.focused,
       side: page.side,
+      isMainCollapsed: page.isMainCollapsed,
       // The terminals, which are every pane a name can be typed into; see namePane.
       names: typedNames(page),
       layout: page.layout,
@@ -53,6 +55,8 @@ export function applyLayout(pages: readonly Page[], session: Session): void {
     // shell gone with a reboot, would hand its height to the next pane given its number.
     page.layout = keepOpen(entry.layout, page.panes.map((pane) => pane.index));
     drawArrangement(page);
+    // Not where no worker came back: main is all there is to show.
+    if (entry.isMainCollapsed && canCollapseMain(page)) setMainCollapsed(page, true);
     fitPanes(page.panes);
   }
 }

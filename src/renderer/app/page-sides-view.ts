@@ -40,11 +40,15 @@ export function addSides(page: Page, main: HTMLElement, views: readonly HTMLElem
 }
 
 // The one view the page is on, and main with the views it stands beside; the line goes with it (index.css).
+// A collapsed main leaves the views its room by a class of its own, not by being hidden: the manager's is
+// hidden behind its other sections, where its workers must keep their size.
 // A zoomed main puts the view beside it out of sight rather than under it: the browser's web page is drawn
 // over all HTML. The workers stay where they are, under main, and keep their size.
 export function showSides(page: Page): void {
   const { sides, mode } = page;
   const isCovered = mode !== 'terminals' && (sides?.frame.classList.contains('main-zoomed') ?? false);
   for (const [name, view] of Object.entries(page.views)) if (view) view.hidden = name !== mode || isCovered;
-  if (sides) sides.main.hidden = !standsBesideMain(mode, isProjectPage(page));
+  if (!sides) return;
+  sides.main.hidden = page.isMainCollapsed || !standsBesideMain(mode, isProjectPage(page));
+  sides.frame.classList.toggle('main-collapsed', page.isMainCollapsed);
 }

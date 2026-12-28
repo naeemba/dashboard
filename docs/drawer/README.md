@@ -12,14 +12,16 @@ worktrees, the files its branch changed coloured. A changed file opens on its di
 [changes panel](#the-changes-panel), beside the worker, whose lines take comments that go to the
 branch's agent (drawer-decision-14, drawer-decision-15).
 The tools are rows of `DRAWER_TOOLS`, each with
-its own key. Open, the panel pushes the page to its right; closed, only the rail
-is left. The panel's right edge, or a pair of keys, makes it wider or narrower, and
-the width is kept across a restart (drawer-decision-12). A project's file opens in a tab of its
-Files view, read only (drawer-decision-10): markdown rendered, YAML and JSON highlighted with every
-object and array foldable, any other text highlighted with its lines numbered, an image as itself, a
-PDF in Chromium's own viewer. Quick open (Ctrl+P, docs/keys) and a Claude screen's file link open
-one there too, unless Settings opens files in VS Code (nvim-decision-3). The manager's page has no
-Files view, and its files open in the same viewer over the page.
+its own key. Over them on a project's page is main's button, which is no tool: it collapses main and
+brings it back ([app](../app/README.md#main-and-the-view)), is lit while main is open, and has
+main's state dot. Open, the panel pushes the page to its right; closed, only the rail is left. The
+panel's right edge, or a pair of keys, makes it wider or narrower, and the width is kept across a
+restart (drawer-decision-12). A project's file opens in a tab of its Files view, read only
+(drawer-decision-10): markdown rendered, YAML and JSON highlighted with every object and array
+foldable, any other text highlighted with its lines numbered, an image as itself, a PDF in
+Chromium's own viewer. Quick open (Ctrl+P, docs/keys) and a Claude screen's file link open one there
+too, unless Settings opens files in VS Code (nvim-decision-3). The manager's page has no Files view,
+and its files open in the same viewer over the page.
 
 ## The changes panel
 
@@ -67,6 +69,7 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   `src/renderer/app/resize-edge.ts` (the edge dragged, the keys, the size drawn and kept), both the
   terminal panel's too; the drag itself is `src/renderer/app/pointer-drag.ts`, the pane edges' too
 - On screen: `drawer-rows.ts`, `drawer-view.ts`, `doc-viewer.ts`,
+  `main-button.ts` (the rail's button for main, app-decision-5),
   `open-in-viewer.ts` (a read file shown by kind, in a Files tab or over the
   manager's page), `drawer.css`
 - Text other than markdown: `data-folds.ts` (lines, folds, keys),
@@ -94,6 +97,11 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given any page, open or closed, then a rail down its left edge holds one icon per
   tool, Explorer, Sessions then Memory, the one shown lit while its panel shows, and
   the tool's name heads its panel.
+- Given a project page with main open, when you click main's button at the top of the rail, then
+  main collapses, wherever the keyboard is; clicked again, main is back with the keyboard in it.
+- Given a collapsed main that asks something, then the button's dot is red; yellow is main at work
+  and green main ready, as in its header.
+- Given the manager's page, then the rail has no main's button.
 - Given any page, when you click the gear at the foot of the rail, then the settings screen opens,
   as its key (Ctrl+,) does. It is no tool: it has no panel and never lights.
 - Given any page, when you press a tool's key (Ctrl+Shift+S Sessions,

@@ -8,7 +8,7 @@ const ID = 'ccaaf965-c864-48db-8044-30bf27d93087';
 const OTHER = '4a8480d2-4e1d-4dca-8cac-f7a8e29548a3';
 const conversation = (session: string, directory = '/work/api'): PaneConversation => ({ session, directory });
 const pages: SavedPage[] = [
-  { path: '/work/api', mode: 'terminals', focused: 0, side: 'view', names: [], layout: evenLayout(), claude: [null, conversation(ID), null, null, null] },
+  { path: '/work/api', mode: 'terminals', focused: 0, side: 'view', isMainCollapsed: false, names: [], layout: evenLayout(), claude: [null, conversation(ID), null, null, null] },
 ];
 const everywhere = (): boolean => true;
 const LAUNCH = 1_000_000;

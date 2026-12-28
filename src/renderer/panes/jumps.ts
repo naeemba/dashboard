@@ -36,11 +36,12 @@ export function createJumps(ports: JumpPorts): Jumps {
     if (position === -1) return;
     const page = pages[position];
     const mode = modeOfPane(index);
-    // Where main is on screen already, the view beside it stays.
+    // Neither the editor, a whole view, nor the panel, over all of them, has a place in `focused`. Entered ahead
+    // of the view, which with main collapsed would look for a worker of its own to land on.
+    if (mode === 'terminals' && index !== PANEL_INDEX) enterPane(page, index);
+    // Where main has a place already, the view beside it stays.
     if (index !== MAIN_INDEX || !standsBesideMain(page.mode, isProjectPage(page))) showMode(page, mode);
-    // Neither the editor, a whole view, nor the panel, over all of them, has a place in `focused`.
     if (mode !== 'terminals') takeSide(page, 'view');
-    else if (index !== PANEL_INDEX) enterPane(page, index);
     ports.showPage(position, true);
     if (index === PANEL_INDEX) ports.showPanel();
   }

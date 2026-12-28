@@ -48,3 +48,5 @@ One line per merged change: date and why.
   the pen's in the notes
 - 2026-12-28 — Ctrl+Shift+Space moves between main and the view beside it, and a view's key pressed
   in main goes into the view: both are on screen now, so the keyboard needs a way across
+- 2026-12-29 — A key can be bound to `\`, and Ctrl+Shift+\ collapses main: Ctrl+\ alone is the
+  shell's quit signal

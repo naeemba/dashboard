@@ -65,3 +65,5 @@
   over the page
 - 2026-12-27 — Explorer, quick open and an Edit row open a file in VS Code when Settings says so,
   and the Edit row no longer names nvim (nvim-decision-3)
+- 2026-12-29 — Main's button tops the rail with main's state dot, so a collapsed main is still seen
+  working or waiting on you

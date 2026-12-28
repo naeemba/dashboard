@@ -14,7 +14,10 @@ vi.mock('../app/page', () => ({
 
 function fakePage(slot: number, path: string) {
   const aimAt = vi.fn();
-  const page = { slot, project: { path }, mode: 'terminals', focused: 0, side: 'main', chat: {}, board: { aimAt } } as unknown as Page;
+  const page = {
+    slot, project: { path }, mode: 'terminals', focused: 0, side: 'main', isMainCollapsed: false, panes: [], views: {}, sides: null, element: { hidden: true },
+    chat: {}, board: { aimAt },
+  } as unknown as Page;
   return { page, aimAt };
 }
 
@@ -41,6 +44,13 @@ describe('goToPane', () => {
     Object.assign(web.page, { mode: 'board', focused: 3, side: 'view' });
     jumps.goToPane(2, MAIN_INDEX);
     expect(web.page).toMatchObject({ mode: 'board', focused: MAIN_INDEX, side: 'main' });
+  });
+
+  it('brings a collapsed main back beside the view left there', () => {
+    const { web, jumps } = setup();
+    Object.assign(web.page, { mode: 'board', side: 'view', isMainCollapsed: true });
+    jumps.goToPane(2, MAIN_INDEX);
+    expect(web.page).toMatchObject({ mode: 'board', side: 'main', isMainCollapsed: false });
   });
 
   it('lands in the manager\'s main on its terminals, the one view it stands beside', () => {

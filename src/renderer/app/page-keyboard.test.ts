@@ -1,24 +1,33 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
+import { evenLayout } from '../../shared/panes/pane-arrangement';
 import { MAIN_INDEX } from '../../shared/panes/terminals';
 import type { Page } from './page';
-import { endZoom, enterPane, keyboardSide, takeSide, viewLostKeyboard } from './page-keyboard';
+import { endZoom, enterPane, keyboardSide, landCollapsedOnWorker, setMainCollapsed, takeSide, toggleFold, viewLostKeyboard } from './page-keyboard';
 
-// No DOM here, so the frame is the one thing of it these read: its class names.
+// No DOM here, so the elements are stand-ins with only what these read. `focused` is what took the keyboard.
 function fakePage(state: object = {}, frameClasses: string[] = []) {
   const classes = new Set(frameClasses);
   const classList = {
     contains: (name: string) => classes.has(name),
     remove: (...names: string[]) => names.forEach((name) => classes.delete(name)),
+    toggle: (name: string, isOn: boolean) => { if (isOn) classes.add(name); else classes.delete(name); },
   };
   const refitted: number[] = [];
-  const pane = (index: number) => ({ index, folded: false, fit: { fit: () => refitted.push(index) } });
+  const focused: number[] = [];
+  const shown = vi.fn();
+  const style = { setProperty: vi.fn() };
+  const pane = (index: number) => ({
+    index, folded: false, fit: { fit: () => refitted.push(index) }, terminal: { focus: () => focused.push(index) },
+    element: { style, classList: { toggle: vi.fn() }, querySelector: () => null },
+  });
   const views = { terminals: { hidden: false }, board: { hidden: false } };
   const page = {
-    slot: MANAGER_SLOT + 1, mode: 'terminals', focused: MAIN_INDEX, side: 'main', lastWorker: 0, chat: {},
-    panes: [pane(1), pane(2)], views, sides: { frame: { classList }, main: { hidden: false } }, ...state,
+    slot: MANAGER_SLOT + 1, mode: 'terminals', focused: MAIN_INDEX, side: 'main', isMainCollapsed: false, lastWorker: 0,
+    chat: { shown, focus: () => focused.push(MAIN_INDEX) }, element: { hidden: false }, layout: evenLayout(),
+    panes: [pane(1), pane(2)], views, sides: { frame: { classList, style }, main: { hidden: false } }, ...state,
   } as unknown as Page;
-  return { page, classes, views, refitted };
+  return { page, classes, views, refitted, focused, shown };
 }
 
 describe('keyboardSide', () => {
@@ -138,5 +147,60 @@ describe('a zoom', () => {
     endZoom(page);
     expect(views.board.hidden).toBe(false);
     expect(refitted).toEqual([1, 2]);
+  });
+});
+
+describe('a collapsed main', () => {
+  const inWorker = { focused: 1, side: 'view', lastWorker: 1, isMainCollapsed: true };
+
+  it('is out of sight, gives the view the keyboard, and ends a zoom', () => {
+    const { page, classes } = fakePage({ mode: 'board' }, ['zoom', 'main-zoomed']);
+    setMainCollapsed(page, true);
+    expect(page.sides?.main.hidden).toBe(true);
+    expect(page.side).toBe('view');
+    expect([...classes]).toEqual(['main-collapsed']);
+  });
+
+  it('comes back when the keyboard goes to it, and starts its agent', () => {
+    const { page, shown } = fakePage({ ...inWorker, mode: 'board' });
+    enterPane(page, MAIN_INDEX);
+    expect(page).toMatchObject({ mode: 'board', side: 'main', isMainCollapsed: false });
+    expect(page.sides?.main.hidden).toBe(false);
+    expect(shown).toHaveBeenCalledOnce();
+  });
+
+  it('starts no agent when it comes back on a page behind the one in front', () => {
+    const { page, shown } = fakePage({ ...inWorker, element: { hidden: true } });
+    enterPane(page, MAIN_INDEX);
+    expect(page.isMainCollapsed).toBe(false);
+    expect(shown).not.toHaveBeenCalled();
+  });
+
+  it('comes back when the last worker closes', () => {
+    const { page } = fakePage({ ...inWorker, panes: [] });
+    takeSide(page, 'view');
+    expect(page).toMatchObject({ focused: MAIN_INDEX, side: 'main', isMainCollapsed: false });
+  });
+
+  it.each([
+    ['takes the top worker when the one last in did not come back', { focused: 7 }, { focused: 1, isMainCollapsed: true }],
+    ['comes back when no worker did', { focused: 7, panes: [] }, { focused: MAIN_INDEX, side: 'main', isMainCollapsed: false }],
+    ['leaves the keyboard in a worker that is there', { focused: 2 }, { focused: 2, isMainCollapsed: true }],
+    ['is left alone on another view', { focused: 7, panes: [], mode: 'board' }, { focused: 7, isMainCollapsed: true }],
+  ])('%s, arriving at the terminals', (_name, state, landed) => {
+    const { page } = fakePage({ ...inWorker, ...state });
+    landCollapsedOnWorker(page);
+    expect(page).toMatchObject(landed);
+  });
+
+  it('stays while a fold leaves another worker open, and comes back when the last one folds', () => {
+    const { page, focused } = fakePage(inWorker);
+    toggleFold(page, 1);
+    expect(focused).toEqual([2]);
+    expect(page.isMainCollapsed).toBe(true);
+    enterPane(page, 2);
+    toggleFold(page, 2);
+    expect(focused).toEqual([2, MAIN_INDEX]);
+    expect(page.isMainCollapsed).toBe(false);
   });
 });
