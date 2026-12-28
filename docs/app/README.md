@@ -127,7 +127,8 @@ its own side. In `main/`, only `main.ts` and `main/electron/` import Electron (a
   app-decision-4), `page-reconcile.ts`, `page-sync.ts`,
   `projects.ts`, `picker.ts`, `close-project.ts` (asks main's project.close),
   `close-refusal.ts` (in `src/shared/panes/`), `chrome-bars.ts`, `status.ts`,
-  `page-panes.ts` (a page's panes as its lists read them)
+  `page-panes.ts` (a page's panes as its lists read them), `page-keyboard.ts` (where the keyboard
+  is on a page), `page-landing.ts` (`focusMode`: what arriving on a view starts, reads and focuses)
 - Restore: `session.ts`, `session-store.ts`, and in the window `session-keeper.ts` (when the
   layout is saved, and the order a launch puts it back in)
 - What `process.env` holds before main builds on it: `launch-environment.ts` (the `.env`, then the
@@ -369,7 +370,8 @@ on Windows `localhost` bound to `::1` alone while the window asked
 - `core.ts` and `renderer.ts` are at their ceiling of 600 code lines, `core.ts` after the window,
   the notices and the quit stayed behind in `main.ts`, and `renderer.ts` after the pane listeners
   moved into `pane-output-wiring.ts`, the board's file listener into `board-wiring.ts`, the notes'
-  into `notes-wiring.ts` and the session's save and restore into `session-keeper.ts`. A feature that
+  into `notes-wiring.ts`, the session's save and restore into `session-keeper.ts` and arriving on a
+  view into `page-landing.ts`. A feature that
   adds code to `core.ts` or `renderer.ts` past its ceiling needs a seam split out first
   (workflow-decision-1); the next one in `core.ts` is a project's slot opening and closing
   (`spawnProject`, `restorePanes`, `startMainsWaitedOn`, `placeProject` and `closeProjectSlot`).
