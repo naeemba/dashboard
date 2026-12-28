@@ -10,8 +10,7 @@ import { drawArrangement } from '../panes/pane-arrangement-view';
 import type { Page } from './page';
 import { showSides } from './page-sides-view';
 
-// Where the keyboard is on a page, and what moves it between main and the workers. Out of page.ts, which
-// builds the page and was at its 600-line ceiling.
+// Where the keyboard is on a page, and what moves it between main and the view.
 
 // The pane with the keyboard, or the one that last had it. Undefined on a page with no terminals, and
 // while main has it: main is a screen, not a pane.
@@ -48,11 +47,14 @@ export function enterPane(page: Page, index: number): boolean {
   return moved;
 }
 
-// The same for a side of the page. The workers' side is the worker last in, and with none open the
-// keyboard stays main's.
+// The same for a side of the page. The workers' side is the worker last in. A folded one is passed over,
+// since landing on it would open it, and with every worker folded, or none open, the keyboard is main's.
 export function takeSide(page: Page, side: Side): boolean {
   if (side === 'main') return enterPane(page, MAIN_INDEX);
-  if (page.mode === 'terminals') return enterPane(page, workerToLandOn(page.panes.map((pane) => pane.index), page.lastWorker));
+  if (page.mode === 'terminals') {
+    const unfolded = page.panes.filter((pane) => !pane.folded).map((pane) => pane.index);
+    return enterPane(page, workerToLandOn(unfolded, page.lastWorker));
+  }
   if (page.side === side) return false;
   page.side = side;
   endZoom(page);

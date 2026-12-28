@@ -25,7 +25,8 @@ Main stays on the left of every view of a project
 ([app](../app/README.md#main-and-the-view)). A view's key shows it and puts the keyboard in it.
 Pressed in main for the view already beside it, it moves the keyboard there; pressed inside that
 view, it goes to what is in it (keys-rule-1). Ctrl+Shift+Space moves the keyboard between main and
-the view, and on the terminals back to the worker you were last in. Beside a view other than the
+the view, and on the terminals back to the worker you were last in, or the top open one when that
+one is folded or closed; with every worker folded it stays in main. Beside a view other than the
 terminals, main has all its own keys, the move-right key goes to the view, and the zoom, grow,
 shrink and file-letter keys work; a key for the workers does nothing there, and types nothing
 (`isIdle` in `src/shared/keys/lookup.ts`). Alt+1 goes to main from the workers only: in the other

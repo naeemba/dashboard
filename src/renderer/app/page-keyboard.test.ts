@@ -69,6 +69,21 @@ describe('takeSide', () => {
     expect(page).toMatchObject({ focused: MAIN_INDEX, side: 'main' });
   });
 
+  it('passes over a folded worker for the top open one', () => {
+    const { page } = fakePage({ lastWorker: 1 });
+    for (const pane of page.panes) pane.folded = pane.index === 1;
+    takeSide(page, 'view');
+    expect(page.focused).toBe(2);
+  });
+
+  it('leaves the keyboard with main when every worker is folded, and opens none', () => {
+    const { page } = fakePage({ lastWorker: 2 });
+    for (const pane of page.panes) pane.folded = true;
+    expect(takeSide(page, 'view')).toBe(false);
+    expect(page).toMatchObject({ focused: MAIN_INDEX, side: 'main' });
+    expect(page.panes.map((pane) => pane.folded)).toEqual([true, true]);
+  });
+
   it('changes only the side on another view', () => {
     const { page } = fakePage({ mode: 'board', lastWorker: 2 });
     expect(takeSide(page, 'view')).toBe(true);
