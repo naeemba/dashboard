@@ -36,7 +36,7 @@ describe('formatBinding', () => {
   });
 
   it('round-trips every form parseBinding accepts', () => {
-    for (const text of ['Ctrl+K', 'D', '1', ']', 'Left', 'Shift+Tab', 'Cmd+Backspace', 'F12', 'Space']) {
+    for (const text of ['Ctrl+K', 'D', '1', ']', 'Ctrl+Shift+\\', 'Left', 'Shift+Tab', 'Cmd+Backspace', 'F12', 'Space']) {
       expect(formatBinding(parseBinding(text)!)).toBe(text);
     }
   });
