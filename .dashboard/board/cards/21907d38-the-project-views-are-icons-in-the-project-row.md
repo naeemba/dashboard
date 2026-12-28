@@ -1,16 +1,17 @@
 ---
 id: 21907d38-4980-46c2-841c-70313cbc3a96
 title: The project views are icons in the project row
-column: Doing
+column: Review
 order: 0
 priority: high
 milestone: v3/main on the left
 parent: null
 branch: the-project-views-are-icons-in-the-project
+pullRequest: 834
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-28T18:49:48.786Z
-updatedAt: 2026-12-28T23:28:11.503Z
+updatedAt: 2026-12-28T23:37:33.194Z
 ---
 
 The six view buttons at the foot of the window become six icons at the right end of the project row, with the name and key on hover.
@@ -44,3 +45,7 @@ After the pull request is open, and before you end your turn, run /review-loop w
 <!-- comment 2026-12-28T23:28:11.503Z -->
 
 Changed: do not run /review-loop yourself. Another session runs it.
+
+<!-- comment 2026-12-28T23:37:32.970Z -->
+
+Pull request #834 opened: feat(app): show a project's views as icons in the title row https://github.com/naeemba/dashboard/pull/834
