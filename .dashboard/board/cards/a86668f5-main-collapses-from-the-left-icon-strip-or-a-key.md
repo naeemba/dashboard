@@ -11,7 +11,7 @@ pullRequest: 831
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-28T18:49:26.047Z
-updatedAt: 2026-12-28T22:31:09.281Z
+updatedAt: 2026-12-28T22:54:06.315Z
 ---
 
 One key, or a button for main at the top of the rail, collapses main so the view has the full width, and brings it back. The button carries main's state dot, so you see main working or waiting on you while it is hidden.
@@ -65,3 +65,7 @@ Pull request #831 opened: [Feat] Collapse main from the left icon strip or by a 
 <!-- comment 2026-12-28T22:31:09.281Z -->
 
 Review loop on #831 converged, ready to merge: 2 rounds, 2 findings fixed (599650a65 the terminals view broke the layout when main collapsed; b0b142a40 two comments rewrapped), none rejected, nothing open. CI passed on the head commit, no conflict with main.
+
+<!-- comment 2026-12-28T22:54:06.315Z -->
+
+Hand check of #831 done in throwaway copies with no login; ready to merge. One bug found and fixed (2221e1a36): after a restart whose worker did not come back, main showed but typed letters were lost, with main open too. Everything else asked for passed, main working and asking while collapsed included, with a stand-in agent. Not tried: a real agent's turn, hearing the sound or seeing the banner on a desktop, macOS and Windows. CI passed on 2221e1a36. That commit came after the review loop, so no review round has read it.
