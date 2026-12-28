@@ -7,7 +7,7 @@ priority: high
 milestone: v3/main on the left
 parent: null
 createdAt: 2026-12-28T18:49:26.047Z
-updatedAt: 2026-12-28T18:49:26.048Z
+updatedAt: 2026-12-28T21:36:49.503Z
 ---
 
 One key, or a button for main at the top of the rail, collapses main so the view has the full width, and brings it back. The button carries main's state dot, so you see main working or waiting on you while it is hidden.
@@ -49,3 +49,7 @@ docs/app/main-on-the-left-spec.md, approved 2026-12-28.
 ## After
 
 c3b02cec-4a29-41a6-9bc3-cf619d115393 (Main stays on the left beside every project view)
+
+<!-- comment 2026-12-28T21:36:49.503Z -->
+
+Also fix here, found by hand on #829: on Terminals, a click on the empty space in the worker list while the keyboard is in main takes the caret out of main's box; the status still says main, but typed letters are lost. #829 fixed the same for the margin round the notes (fb9a7d826). Ctrl+Shift+Space skips a folded worker, and stays in main when all are folded: with main collapsed and every worker folded, main comes back (24).
