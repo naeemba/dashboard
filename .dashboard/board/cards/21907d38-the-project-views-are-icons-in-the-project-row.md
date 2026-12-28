@@ -7,7 +7,7 @@ priority: high
 milestone: v3/main on the left
 parent: null
 createdAt: 2026-12-28T18:49:48.786Z
-updatedAt: 2026-12-28T18:49:48.787Z
+updatedAt: 2026-12-28T23:26:34.876Z
 ---
 
 The six view buttons at the foot of the window become six icons at the right end of the project row, with the name and key on hover.
@@ -33,3 +33,7 @@ docs/app/main-on-the-left-spec.md, approved 2026-12-28.
 ## After
 
 3cc2d13a-f210-4f29-b2e3-4a92ce6e45de (One + button)
+
+<!-- comment 2026-12-28T23:26:34.876Z -->
+
+After the pull request is open, and before you end your turn, run /review-loop with only the pull request number and this card's id, nothing more. Let it finish, then end your turn with your own report and what the loop returned, in full. The app starts its own review after that, as usual. By-hand checks run in a test copy of the app, without copying the Claude login into it.
