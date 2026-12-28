@@ -1,4 +1,4 @@
-/* The bars around the pages: the project tabs in the title row and the status bar at the foot. */
+/* The bars around the pages: the project tabs and views in the title row, and the status bar at the foot. */
 
 /* The two bars around the pages, the tabs above and the status below, share one colour and refuse to
    be selected. */
@@ -39,6 +39,8 @@
   display: flex;
   gap: 2px;
   min-width: 0;
+  /* What follows the tabs in the row, whichever of it is there, stands at the right end. */
+  margin-right: auto;
   overflow: hidden;
   /* Out of the window's drag region with its tabs, so a tab dragged over the gap between two still
      reaches the strip. */
@@ -50,9 +52,7 @@
 .project.drop-before { box-shadow: -2px 0 0 var(--blue); }
 .project.drop-after { box-shadow: 2px 0 0 var(--blue); }
 
-/* A project's tab and a view's name in the switch below are one kind of button, sized apart. */
-.project,
-.mode-option {
+.project {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -61,21 +61,17 @@
   color: var(--muted);
   font: inherit;
   cursor: pointer;
-}
-
-.project:hover,
-.mode-option:hover {
-  background: var(--hover);
-  color: var(--text-strong);
-}
-
-.project {
   flex: 0 1 auto;
   min-width: 0;
   height: 26px;
   padding: 0 12px;
   border-radius: 7px;
   -webkit-app-region: no-drag;
+}
+
+.project:hover {
+  background: var(--hover);
+  color: var(--text-strong);
 }
 
 /* A full strip shrinks every tab, so the name is what gives way, with an ellipsis, rather than
@@ -87,21 +83,23 @@
   white-space: nowrap;
 }
 
-/* What opens a new pane, at the right end of the title row and out of its drag region: a project's + button,
-   or the manager's [New Terminal | New Claude | New Agent]. */
+/* What opens a new pane, in the title row and out of its drag region: a project's + button, or the
+   manager's [New Terminal | New Claude | New Agent]. */
 .new-pane {
   flex: none;
-  margin: 0 8px 0 auto;
+  margin-right: 8px;
   -webkit-app-region: no-drag;
 }
 
-.new-pane button {
+.new-pane button,
+.mode-option {
   background: none;
   color: var(--muted);
   cursor: pointer;
 }
 
-.new-pane button:is(:hover, [aria-expanded="true"]) {
+.new-pane button:is(:hover, [aria-expanded="true"]),
+.mode-option:hover {
   background: var(--hover);
   color: var(--text-strong);
 }
@@ -111,10 +109,12 @@
   height: 22px;
 }
 
-.new-pane-menu {
+/* The row's icon buttons, the + and the views. */
+.new-pane-menu,
+.mode-option {
   display: grid;
   place-items: center;
-  width: 26px;
+  width: 28px;
   height: 22px;
   padding: 0;
   border: 0;
@@ -136,23 +136,13 @@
   border-radius: 0 var(--radius) var(--radius) 0;
 }
 
-/* A project's views, along the left of the status bar. inline-flex beats the browser's own [hidden],
-   so the manager's page, which has no such views, needs the rule at the foot of this file. */
+/* The views of the project in front, at the right end of the title row and out of its drag region. */
 .mode-switch {
-  display: inline-flex;
+  display: flex;
   flex: none;
   gap: 2px;
-}
-
-.mode-option {
-  height: 22px;
-  padding: 0 10px;
-  border-radius: 6px;
-}
-
-.mode-option .icon svg {
-  width: 14px;
-  height: 14px;
+  margin-right: 8px;
+  -webkit-app-region: no-drag;
 }
 
 .mode-option.current {
@@ -212,8 +202,8 @@
   }
 }
 
-/* Failures land between the mode switch and the pane number, in the one span renderStatus() leaves
-   alone. It shrinks instead of pushing the pane label off the row when the message is a long path. */
+/* Failures land at the left end, before the pane number, in the one span renderStatus() leaves alone. It
+   shrinks instead of pushing the pane label off the row when the message is a long path. */
 .error {
   min-width: 0;
   overflow: hidden;
@@ -234,14 +224,14 @@
   color: var(--muted);
 }
 
-/* The newest pane that needs you, at the right end of the title row before what opens a new pane, which
-   it pushes along rather than sharing the free space with. A line, cut short when the row is tight. */
+/* The newest pane that needs you, in the title row before what opens a new pane and the views.
+   A line, cut short when the row is tight. */
 .needs-notice {
   flex: 0 1 auto;
   min-width: 0;
   max-width: 45%;
   height: 22px;
-  margin-left: auto;
+  margin: 0 8px;
   padding: 0 10px;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--red) 50%, transparent);
@@ -259,10 +249,6 @@
 .needs-notice.finished {
   border-color: color-mix(in srgb, var(--green) 50%, transparent);
   background: color-mix(in srgb, var(--green) 15%, transparent);
-}
-
-.needs-notice:not([hidden]) + .new-pane {
-  margin-left: 8px;
 }
 
 /* The two notices in the v3 look. A red dot is a pane that asks, or any line on the status bar: a failure

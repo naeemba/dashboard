@@ -67,8 +67,8 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
   more: 'The manager\'s other screens, a row each: the overview of what needs you, every board, the '
     + 'queues, the feedback and the log. The arrows walk them and the open key opens one; the key for the '
     + 'tab to the left comes back here from it.',
-  modes: 'Main is left of a project\'s view, which the foot names. A view\'s key '
-    + 'or name puts the keyboard there, another key moves between the two. Drag the line. The collapse key, or '
+  modes: 'Main is left of a project\'s view. A view\'s key, '
+    + 'or its icon top right, puts the keyboard there, another key moves between the two. Drag the line. The collapse key, or '
     + 'main\'s button up the left edge, hides main, still working; going to main brings it back. '
     + 'On the manager, past the last pane is the next tab.',
   projects: 'First the manager, then projects, dragged to reorder. '

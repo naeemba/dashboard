@@ -72,8 +72,8 @@ Four features are, in part or whole, the whole app's, so a project's word does l
 
 A change to either file counts as soon as it is saved. What is cheap to take down goes at once:
 
-- the view, its name at the foot, its keys, its help and settings rows (the row that turns it on
-  stays); a page on the view goes to its terminals;
+- the view, its icon in the title row, its keys, its help and settings rows (the row that turns it
+  on stays); a page on the view goes to its terminals;
 - its clocks, and what each feature closes itself (the table below);
 - its commands and tool calls, a running session's included, refused with `the browser is turned
   off for this project` (`commandRefusal`, the one place the sentence and its condition are).
@@ -109,7 +109,7 @@ off, Markets' `Off while Manager is.`
 
 | Door | Asks |
 |---|---|
-| The names at the foot (`chrome-bars.ts`), and every change of view (`showMode`), which shows the terminals instead | `isViewOn`, `shownView` |
+| The views' icons in the title row (`chrome-bars.ts`), and every change of view (`showMode`), which shows the terminals instead | `isViewOn`, `shownView` |
 | The manager's tabs, More's list and the keys along them (`isOnManager`) | `isViewOn` |
 | A key pressed (`heardOn`; the drawer matches its own, `toolsOn` in `drawer-rows.ts`), the rows of the help dialog and the which-key strip (`shortcutRows`) | `isActionOn` |
 | The settings screen's rows, keys included; a group left with none goes | `isSettingOn`, `isActionOn` |
@@ -144,7 +144,7 @@ path, so one answer reaches every door.
 - Given usage off, when the usage sweep's clock ticks, then no log is read, and where each session
   is is still saved, which is what a restart resumes from.
 - Given the Browser row turned off with a project on its browser, then the page shows its
-  terminals, no browser is named along its foot, and Ctrl+Shift+B does nothing.
+  terminals, no icon in the title row is the browser's, and Ctrl+Shift+B does nothing.
 - Given the row off and one project's `features: { browser: true }`, then only that project has it.
 - Given the Manager row off, then its strip names only its terminal and its browser, its foot line
   is gone, and the Markets row says `Off while Manager is.`

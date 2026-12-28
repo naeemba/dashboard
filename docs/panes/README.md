@@ -44,7 +44,7 @@ status bar; never the pane you are in on any screen, a pane on the manager
 page, one waiting on a question or mid-turn, or the pane that ran the command.
 Nothing closes one on a timer (workers-decision-1).
 
-On a project's terminals the **+** button at the right end of the title row opens a list of
+On a project's terminals the **+** button in the title row, left of the view icons, opens a list of
 three, New Terminal, New Claude and New Agent: the arrows walk it, Enter or a row's digit
 chooses, Escape closes it. Each has its own key too. The manager's terminals have the three
 side by side instead. New Terminal opens a plain shell at the bottom of
@@ -141,8 +141,8 @@ pane has on screen, so an agent that rings on its way past something and keeps
 working is left alone.
 
 Whatever needs you, a pane's bell, a worker's permission, main's question or a
-worker finished with its report unread, is also named at the right end of the
-title row, `api · terminal 3 is waiting on a permission · +1`. A pane asking
+worker finished with its report unread, is also named in the title row, left of
+the + button and the view icons, `api · terminal 3 is waiting on a permission · +1`. A pane asking
 plays a short sound once, whether the window is in front or not
 (panes-decision-8); a finished worker is shown without one. Finished is the
 verdict main's stop notice is told on (`stop-notices.ts`): a turn that ends
