@@ -424,7 +424,7 @@ const builder = createPageBuilder({
   showEditor: (page) => showEditor(page),
   viewFile, openFileInCode, hasEditor: codeDoor.hasEditor, toggleChanges: (page, index) => diffPanel.toggleBeside(page, index),
   closePane: (page, index) => closePane(page, index, panePorts), sendComments: drawer.sendComments,
-  goToPane: (id) => goToPaneId(id),
+  goToPane: (id) => goToPaneId(id), returnKeyboard: (page) => focusMode(page, false),
   panelElement: panel.element,
 });
 

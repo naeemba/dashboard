@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { MAIN_INDEX } from '../../shared/panes/terminals';
 import type { Page } from './page';
-import { endZoom, enterPane, keyboardSide, takeSide } from './page-keyboard';
+import { endZoom, enterPane, keyboardSide, takeSide, viewLostKeyboard } from './page-keyboard';
 
 // No DOM here, so the frame is the one thing of it these read: its class names.
 function fakePage(state: object = {}, frameClasses: string[] = []) {
@@ -26,6 +26,25 @@ describe('keyboardSide', () => {
     expect(keyboardSide(fakePage({ mode: 'board' }).page)).toBe('main');
     expect(keyboardSide(fakePage({ mode: 'log', slot: MANAGER_SLOT }).page)).toBe('view');
     expect(keyboardSide(fakePage({ chat: null }).page)).toBe('view');
+  });
+});
+
+describe('viewLostKeyboard', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const lost = (state: object, isOnNothing: boolean): boolean => {
+    const body = {};
+    vi.stubGlobal('document', { body, activeElement: isOnNothing ? body : {} });
+    return viewLostKeyboard(fakePage(state).page);
+  };
+
+  it('is a view that has the keyboard with nothing in it focused', () => {
+    expect(lost({ mode: 'notes', side: 'view' }, true)).toBe(true);
+    expect(lost({ mode: 'notes', side: 'view' }, false)).toBe(false);
+  });
+
+  it('is never main or the workers', () => {
+    expect(lost({ mode: 'notes', side: 'main' }, true)).toBe(false);
+    expect(lost({ mode: 'terminals', focused: 1, side: 'view' }, true)).toBe(false);
   });
 });
 

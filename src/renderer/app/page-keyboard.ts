@@ -69,6 +69,13 @@ export function leaveMainForView(page: Page): boolean {
   return takeSide(page, 'view');
 }
 
+// Whether a press in the view left the keyboard on nothing, as one on the margin round the notes does: the
+// status bar would name the view while the letters typed next were lost. The workers' side is entered by a
+// worker, so the gap between two is not a press in the view.
+export const viewLostKeyboard = (page: Page): boolean => (
+  page.mode !== 'terminals' && !mainHasKeyboard(page) && document.activeElement === document.body
+);
+
 // The screen the page's keyboard is on: main's, or a worker's run as one.
 export function focusedChat(page: Page): ChatView | undefined {
   if (mainHasKeyboard(page)) return page.chat ?? undefined;

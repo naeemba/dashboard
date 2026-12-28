@@ -25,7 +25,7 @@ import { createInkView, type InkView } from '../notes/ink-view';
 import { createNotesView, type NotesView } from '../notes/notes-view';
 import type { Pane, ScreenKind } from '../panes/pane';
 import { fitPanes, focusPane, paneScreen, paneScrollbackLines } from '../panes/pane';
-import { endZoom, enterPane, focusTerminals, leaveMainForView, openIndices, toggleFold } from './page-keyboard';
+import { endZoom, enterPane, focusTerminals, leaveMainForView, openIndices, toggleFold, viewLostKeyboard } from './page-keyboard';
 import { dismissViewerFromFrame } from './overlay';
 import { erasedLine, printWidths } from '../panes/print-widths';
 import { linksTouching } from '../panes/wrapped-links';
@@ -95,6 +95,8 @@ export type PageOptions = {
   panelElement: HTMLElement;
   // Lands on a pane by its id, on whichever page it is: a pane link on the Claude screen.
   goToPane(id: string): void;
+  // The keyboard back to what the page is on, with nothing started or read again.
+  returnKeyboard(page: Page): void;
 };
 
 // Every pane in the window by its terminal id, filled as pages are built. The bytes from a pty, an
@@ -803,6 +805,8 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
     for (const view of views) {
       view.addEventListener('focusin', enterView);
       view.addEventListener('pointerdown', enterView, true);
+      // After the press, not on it: the browser takes the keyboard off the box as the mouse goes down.
+      view.addEventListener('click', () => { if (viewLostKeyboard(page)) options.returnKeyboard(page); });
     }
     addSides(page, main, views, options.onChanged);
     drawArrangement(page);
