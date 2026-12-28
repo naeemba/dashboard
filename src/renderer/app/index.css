@@ -677,6 +677,8 @@ body *:not(.xterm, .xterm *) {
 .sides.zoom .workers > .pane:focus-within,
 .sides.zoom .main-chat:focus-within {
   position: absolute;
+  /* Main's column would make the changes panel's share one of a box the padding narrows. */
+  grid-column: auto;
   inset: 0 var(--changes-room, 0px) 0 0;
   z-index: 1;
   background: var(--background);
