@@ -11,7 +11,7 @@ pullRequest: 831
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-28T18:49:26.047Z
-updatedAt: 2026-12-28T22:05:32.152Z
+updatedAt: 2026-12-28T22:31:09.281Z
 ---
 
 One key, or a button for main at the top of the rail, collapses main so the view has the full width, and brings it back. The button carries main's state dot, so you see main working or waiting on you while it is hidden.
@@ -61,3 +61,7 @@ Also fix here, found by hand on #829: on Terminals, a click on the empty space i
 <!-- comment 2026-12-28T22:05:31.993Z -->
 
 Pull request #831 opened: [Feat] Collapse main from the left icon strip or by a key https://github.com/naeemba/dashboard/pull/831
+
+<!-- comment 2026-12-28T22:31:09.281Z -->
+
+Review loop on #831 converged, ready to merge: 2 rounds, 2 findings fixed (599650a65 the terminals view broke the layout when main collapsed; b0b142a40 two comments rewrapped), none rejected, nothing open. CI passed on the head commit, no conflict with main.
