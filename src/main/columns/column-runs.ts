@@ -607,8 +607,9 @@ export function columnRuns(ports: ColumnRunPorts) {
     // Why no command moves the card now, or null: a command cannot be asked what becomes of the run.
     holdsFromCommand(cardId: string): string | null {
       const run = runs.get(cardId);
-      return run === undefined || !isUnderWay(run) ? null
-        : `the run of ${run.column} on "${run.title}" is not over, so no command moves the card: the run's result does, or the person on the board, who is asked whether to stop it`;
+      if (run === undefined || !isUnderWay(run)) return null;
+      const byResult = run.isLeft === true ? 'it was left to finish and its result moves nothing, so move the card once it is over, or leave it to' : 'the run\'s result does, or';
+      return `the run of ${run.column} on "${run.title}" is not over, so no command moves the card: ${byResult} the person on the board, who is asked whether to stop it`;
     },
     // Why the card does not run here again until the person moves it or runs it again, or null.
     spent(run: Pick<ColumnRun, 'projectPath' | 'cardId' | 'title' | 'column'>): Refused | null {

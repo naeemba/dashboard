@@ -133,4 +133,12 @@ describe('a move by a command', () => {
     reported.runs.reported(reported.run, 'pass', 'it works');
     expect(reported.runs.holdsFromCommand('card')).toBeNull();
   });
+
+  it('is told to wait for the end of a run left to finish, not for its result to move the card', async () => {
+    const { runs, personMoves } = await atWork();
+    expect(runs.holdsFromCommand('card')).toContain('the run\'s result does');
+    personMoves('Doing');
+    expect(runs.holdsFromCommand('card')).toMatch(/once .*over/);
+    expect(runs.holdsFromCommand('card')).not.toContain('the run\'s result does');
+  });
 });

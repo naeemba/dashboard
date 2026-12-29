@@ -232,7 +232,8 @@ The arrows and Enter, or a click, take an answer, and Escape leaves the card whe
 A run that waits in the queue, is only starting or asks you something is not asked about. One that
 is starting gets no agent once its card has left, and one whose agent was already on its way is left
 to finish. A `board move` is refused while a run is starting or at work, and says so: its result
-moves the card, or you do.
+moves the card, or you do. Once a run was left to finish, the refusal says to move the card when it
+is over.
 
 After a restart a run goes on. Its agent comes back in its pane, and when the restart ended its turn
 the app tells it to finish that work and then report. A run that waits in the queue still waits
