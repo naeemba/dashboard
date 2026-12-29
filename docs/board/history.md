@@ -144,3 +144,7 @@ One line per merged change: date and why.
   has half the page, and seven columns broke every title mid-word
 - 2026-12-29 — Every column has a type, saved with the board, and the app asks it in place of the
   names Done and Cancelled: a board with other names never had a finished card (board-decision-21)
+- 2026-12-29 — A board has the columns it says: the app adds none, a column taken out by hand stays
+  out through a sync, and a card in an unknown column is shown in one that starts nothing. The next
+  card and the manager's counts go by type: a board with Ideas, Building and Shipped had seven
+  columns (board-decision-22)

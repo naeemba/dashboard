@@ -117,14 +117,14 @@ right](docs/screenshots/terminals.png)
   base under it; a failed check is printed as the failing tests, each said to be in the diff or not.
   A card says who works it, the person and their agent, and another person's card is not shipped. A
   column says in `column-settings.json` whether its cards are not started, in progress, finished or
-  cancelled, so a board with Shipped in place of Done counts the same; today's columns need nothing
-  written. Agents edit the board only through the `board` command. Enter or a click opens a card's
-  window, with its subtasks and comments, where a click or Enter on a field edits it. / finds a
-  card: the live ones first, each with its column, priority, age and pull request, and its
-  description beside the list. The top row searches, sorts and filters (`needs me`, `running`,
-  `changed today`), its Display button picks the fields every card shows, and Done shows the last
-  14 days.
-  [Board](docs/board/README.md), [Ship](docs/ship/README.md)
+  cancelled, so a board can have any columns: one with Ideas, Building and Shipped counts the same,
+  and the app adds none to it. Today's columns need nothing written. Agents edit the board only
+  through the `board` command. Enter or a click opens a card's window, with its subtasks and
+  comments, where a click or Enter on a field edits it. / finds a card: the live ones first, each
+  with its column, priority, age and pull request, and its description beside the list. The top row
+  searches, sorts and filters (`needs me`, `running`, `changed today`), its Display button picks the
+  fields every card shows, and Done shows the last 14 days. [Board](docs/board/README.md),
+  [Ship](docs/ship/README.md)
 - **Notes.** A page of free text and a page of handwriting per project, kept beside the board.
   [Notes](docs/notes/README.md)
 - **The drawer.** A rail of tools on the left of every page, always there, Explorer on top; a
@@ -171,7 +171,7 @@ right](docs/screenshots/terminals.png)
   and jobs waiting and running, unfolded with Alt+Q to say why each waits, what needs you across
   every project (a red pull request, a failed job, a pane near its memory cap among them), longest
   waiting first, each one snoozed with Z until it changes or for an hour, then a line per project
-  (its workers by state, Todo, Doing and Review counts, open pull requests with their checks,
+  (its workers by state, cards not started and in progress, open pull requests with their checks,
   five-hour tokens, its last event; Enter walks its terminals and worktrees in the preview beside
   the list), what merged, failed, asked and finished while you were away, each walkable to its
   events, a board of every open project and its own, and the log. Its queues section is every
