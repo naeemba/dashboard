@@ -74,7 +74,7 @@ describe('card.result', () => {
     const first = reporting({}, boardInQa({}));
     const second = reporting({ reported: () => 'the page is blank', failedTwice: (_run, before, reason) => { twice.push(before, reason); } });
     for (const { report, comments } of [first, second]) {
-      await report('fail', 'the button is dead', true);
+      await expect(report('fail', 'the button is dead', true)).resolves.toMatchObject({ output: expect.stringContaining('not on the card, since this session may not push: give it in your last message') });
       expect(comments()).toEqual([expect.stringMatching(/^QA failed: (?!.*(button is dead|page is blank))/)]);
     }
     expect(first.seen.marks).toEqual(['failed: the button is dead']);

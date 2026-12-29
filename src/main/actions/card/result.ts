@@ -61,7 +61,7 @@ export const cardResult = action<CardResultPorts, CardResultInput, { output: str
     const ended = ENDS[result];
     const failedBefore = ports.reported(run, result, reason);
     ports.write(projectPath, addComment(board, at, `${name} ${ended}: ${isPrivate ? REASON_KEPT_BACK : reason}`).board);
-    const said = `${name} ${ended}, and the reason is on the card`;
+    const said = isPrivate ? `${name} ${ended}. Your reason is not on the card, since this session may not push: give it in your last message` : `${name} ${ended}, and the reason is on the card`;
     if (at.column !== listedColumn(board, name)) return { output: `${said}. The card was moved out of ${name} meanwhile, so it stays where it is. ${OVER}` };
     if (failedBefore !== undefined) {
       ports.failedTwice(run, failedBefore, reason);
