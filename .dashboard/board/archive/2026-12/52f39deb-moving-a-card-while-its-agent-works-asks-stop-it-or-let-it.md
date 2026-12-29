@@ -1,8 +1,8 @@
 ---
 id: 52f39deb-d1ed-4228-aeac-45f3a3f3a259
 title: "Moving a card while its agent works asks: stop it, or let it finish"
-column: Review
-order: 0
+column: Done
+order: 831
 priority: high
 milestone: v3/column workflows
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 844
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:53:06.051Z
-updatedAt: 2026-12-29T22:55:56.066Z
+updatedAt: 2026-12-29T22:57:10.036Z
+finishedAt: 2026-12-29T22:57:10.036Z
 ---
 
 Today the card moves and its agent carries on unasked.
@@ -42,3 +43,7 @@ Converged, ready to merge: #844. Review loop ran 2 rounds (floor-addressed): 9 f
 <!-- comment 2026-12-29T22:55:56.066Z -->
 
 Main merged in (conflict with #846 in board-view.ts resolved, both sides kept); new head 83f569c0a, CI passed, ready to merge. Tried by hand on that head with a scripted stand-in for the model and no sign-in: the question from the card window and from d with both answers, let it finish then the next run starts, stop it then the next run starts, and a card moved away while its run is starting. All work. Seen and left alone: after "stop it" the old agent process lives about 1.3 s beside the new one in the same worktree; and a board key pressed while the board re-reads is dropped, so the card stays and the key has to be pressed again.
+
+<!-- comment 2026-12-29T22:57:09.942Z -->
+
+Pull request #844 merged: Ask to stop a card's run or let it finish when the card is moved https://github.com/naeemba/dashboard/pull/844

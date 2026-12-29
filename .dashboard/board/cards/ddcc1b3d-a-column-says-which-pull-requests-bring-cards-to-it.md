@@ -1,13 +1,16 @@
 ---
 id: ddcc1b3d-5e99-4f65-92be-d3c79856706b
 title: A column says which pull requests bring cards to it
-column: Backlog
-order: 123
+column: Doing
+order: 3
 priority: high
 milestone: v3/column workflows
 parent: null
+branch: a-column-says-which-pull-requests-bring-car
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-29T11:53:28.733Z
-updatedAt: 2026-12-29T22:57:02.113Z
+updatedAt: 2026-12-29T22:57:14.028Z
 ---
 
 Three optional settings on a column: cards come here when their pull request opens, when it merges, and when it is closed without merging.
