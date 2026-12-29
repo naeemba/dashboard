@@ -2,7 +2,7 @@ import { isRecord } from '../app/is-record';
 
 // What a column means (board-decision-21): the app asks a column's type, never its name. `not started`
 // waits, `in progress` is under way, `finished` is done, and `cancelled` will not be done and counts in
-// no total.
+// no milestone total.
 export const COLUMN_TYPES = ['not started', 'in progress', 'finished', 'cancelled'] as const;
 export type ColumnType = typeof COLUMN_TYPES[number];
 

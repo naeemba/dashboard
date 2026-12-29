@@ -104,6 +104,9 @@ cancelled; a column's name says nothing about that (board-decision-21):
 | `cancelled` | Will not be done, and counts in no milestone total |
 
 A board with Ideas, Building and Shipped, Shipped of the type `finished`, so has finished cards.
+On a shared board, update everyone's app before renaming Done: every save by one from before column
+types takes the cards of a finished column of another name out of the archive, and they are filed
+again by their last change, not the month they finished (board-decision-21).
 The types are in `.dashboard/board/column-settings.json`, by the column's name:
 
     {
@@ -116,8 +119,9 @@ The types are in `.dashboard/board/column-settings.json`, by the column's name:
 
 Nobody has to write it: a column with no entry has the type its name says, Backlog and Todo
 `not started`, Done `finished`, Cancelled `cancelled` and any other `in progress`, and the next
-write of the board saves that. A column written only here is on the board too, beside the ones it
-stands between here. An editor that knows JSON schemas marks a mistake as you type it.
+write of the board saves that, unless a column has a mistake. A column written only here is on the
+board too, beside the ones it stands between here. An editor that knows JSON schemas marks a mistake
+as you type it.
 
 A mistake in one column, such as `"type": "finishd"`, is written in red over that column with the
 file and the field, and the column keeps the type its name says. A card moved into it stays there
@@ -358,11 +362,11 @@ manager's list.
 Every pane also carries DASHBOARD_COMMAND, the path to a command whose board words list cards and
 move them from a shell: run `node "$DASHBOARD_COMMAND" board` in a project to see what it takes, or
 DASHBOARD_BOARD, the older path to the same program, with no word in front. It is how an agent
-working a card moves its own. `board list` leaves out Done and Cancelled, most of an old board, and
-says in a last line how many cards that hid; `--all` lists them, `--column <name>` one column.
-Wherever a verb takes an id, any start of one that a single card's id begins with stands for it,
-such as its first eight characters; a start two cards share is refused, naming both. A ship, a
-review or a move the app answers goes as typed, and the app makes it whole against the project's
+working a card moves its own. `board list` leaves out the finished and cancelled columns, most of an
+old board, and says in a last line how many cards that hid; `--all` lists them, `--column <name>`
+one column. Wherever a verb takes an id, any start of one that a single card's id begins with stands
+for it, such as its first eight characters; a start two cards share is refused, naming both. A ship,
+a review or a move the app answers goes as typed, and the app makes it whole against the project's
 board, as it does every card id that reaches one of its actions from any door: the screen, the
 command, an MCP tool, a sweep, and `pane start`, `pane run` and `pane landed` with `--card` or
 `--after` (`wholeCardIds` in `actions/action.ts`, which runs `wholeId` from `board-cli.ts`). The

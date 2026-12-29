@@ -16,7 +16,7 @@
         "required": ["type"],
         "properties": {
           "type": {
-            "description": "What a card in it is: waiting, under way, done, or not to be done. A cancelled card counts in no total.",
+            "description": "What a card in it is: waiting, under way, done, or not to be done. A cancelled card counts in no milestone total.",
             "enum": ["not started", "in progress", "finished", "cancelled"]
           }
         }

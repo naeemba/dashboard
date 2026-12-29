@@ -97,11 +97,11 @@ function lastSaid(card: Card, pullRequest: number): PullRequestState | undefined
 }
 
 // Whether the app asks `gh` about this card at all. Not without a branch: a research card has none and
-// main moves it as it always has. Not in a cancelled column: it will not be done (board-decision-4). Not in one whose
-// settings have a mistake: it may be a cancelled one. Not once
-// its merge is on it: that is the last thing a pull request does. And a finished card only for a day after
-// it last changed (DONE_FOLLOWED_MS). The branch asked about, the card's own or else its worktree
-// record's, or undefined when the card is not followed.
+// main moves it as it always has. Not in a cancelled column: it will not be done (board-decision-4).
+// Not in one whose settings have a mistake: it may be a cancelled one. Not once its merge is on it:
+// that is the last thing a pull request does. And a finished card only for a day after it last changed
+// (DONE_FOLLOWED_MS). The branch asked about, the card's own or else its worktree record's, or
+// undefined when the card is not followed.
 export function followedBranch(card: Card, { type, problem }: Pick<Column, 'type' | 'problem'>, worktreeBranch: string | undefined, now: number): string | undefined {
   const branch = card.branch ?? worktreeBranch;
   if (branch === undefined || type === 'cancelled' || problem !== undefined) return undefined;

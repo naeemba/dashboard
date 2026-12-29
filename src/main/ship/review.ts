@@ -44,8 +44,8 @@ export function followedPullRequest(board: Board, cardId: string): number | null
   return cardAt(board, at)?.pullRequest ?? null;
 }
 
-// Whether the card sits in a cancelled column. One of the reasons awaitsReview answers false, exported so the
-// refusal of a review by hand can say this one by name rather than "its review has run".
+// Whether the card sits in a cancelled column. One of the reasons awaitsReview answers false, exported
+// so the refusal of a review by hand can say this one by name rather than "its review has run".
 export function isCancelled(board: Board, cardId: string): boolean {
   const at = selectionOf(board, cardId);
   return at !== null && board.columns[at.column].type === 'cancelled';
@@ -82,8 +82,8 @@ export function columnUnclear(board: Board, cardId: string): boolean {
 // with no Review column cannot say a card is past a column it does not have.
 //
 // A finished or cancelled card is false wherever its column sits, even on a board that has it in front
-// of Review. A cancelled one will not be done, so it is never pulled into Review. The sweep asks isCancelled before
-// this and leaves its worktree alone (board-decision-4).
+// of Review. A cancelled one will not be done, so it is never pulled into Review. The sweep asks
+// isCancelled before this and leaves its worktree alone (board-decision-4).
 export function awaitsReview(board: Board, cardId: string): boolean | null {
   const at = selectionOf(board, cardId);
   if (!at) return null;

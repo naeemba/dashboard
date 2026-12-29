@@ -677,8 +677,17 @@ can say what it does.
 `columns.json` as a list of names and writes it whole at every save. Types kept in it would be gone
 after the first card a colleague on that version moved, and a list of objects would show that
 colleague no columns at all. It leaves a file it does not know alone, and commits it with the board.
-It does put an empty Backlog, Ship, Review or Cancelled back; one with no settings and no card is
-left out on read, since every column this app writes has settings.
+It does put an empty Cancelled back beside a cancelled column of another name; one with no settings
+and no card is left out on read. While any column has a mistake this app fills in no type either, so
+the Cancelled it adds while `cancelled` is misspelt is gone again after the mend.
+
+**An older app moves the cards of a finished column of another name.** It knows a finished card by
+Done and Cancelled alone. Each save by a colleague on one moves every card in Shipped from
+`archive/<month>/` back to `cards/` and drops its `finishedAt`; the next save by this version files
+them again by `updatedAt`, so a card finished in November and commented on in December is now under
+December. With 200 shipped cards that is 200 renamed files each way, until everyone who saves the
+board has updated. Nothing here can change the older app: update everyone before renaming Done on a
+shared board.
 
 **A file that cannot be read stays where it is.** A damaged card file is set aside as `.broken`,
 because the rest of the board does without it. Set a column file aside, and the next write would put

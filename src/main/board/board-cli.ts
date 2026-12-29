@@ -157,9 +157,9 @@ export function wholeId(board: Board, id: string): string | { message: string } 
   return matches.length === 0 ? id : cardAt(board, matches[0])!.id;
 }
 
-// The whole id of the card a move put into Done or Cancelled, whose worker the app is then asked to
-// release (`pane landed --card`, workers-decision-1), or null: another verb, or a move that changed
-// nothing.
+// The whole id of the card a move put into a finished or cancelled column, whose worker the app is
+// then asked to release (`pane landed --card`, workers-decision-1), or null: another verb, or a move
+// that changed nothing.
 export function finishedByMove(commandArguments: readonly string[], result: CommandResult): string | null {
   const [verb, id] = commandArguments;
   if (verb !== 'move' || id === undefined || !result.ok || result.board === null) return null;
@@ -181,7 +181,7 @@ function commentCount(card: Card): string {
 }
 
 // Which columns `list` prints: one named with --column, every one with --all, and otherwise every one
-// but Done and Cancelled. Those two hold most of an old board — 283 of 313 lines on this project's —
+// but the finished and cancelled. Those hold most of an old board — 283 of 313 lines on this project's —
 // and are the cards nobody listing the board is looking for.
 // `hidden` is how many cards that left out, counted only when it was the default that did.
 function listedColumns(board: Board, flags: Map<string, string>): { columns: number[]; hidden: number } | { message: string } {

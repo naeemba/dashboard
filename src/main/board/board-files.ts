@@ -12,11 +12,12 @@ import { COLUMNS_FILE, columnNamesText, columnSettingsText, parseColumnNames, pa
 import { ARCHIVE_FOLDER, CARDS_FOLDER, MARKDOWN_SUFFIX, cardFileName, cardFromFile, cardToMarkdown, isCardPath, markdownCardPath, newestCards, shortIdClashes, shortId, type CardFile, type CardRecord, type StoredCard } from './card-file.mjs';
 
 // The board as files on disk: `.dashboard/board/columns.json` for the columns and their order,
-// `column-settings.json` for what each one is (column-files.ts), and one file per card, holding the card, its column and its place in it. What a card means is board-store.ts's;
-// this file only knows where the bytes go, and card-file.mjs what they say.
+// `column-settings.json` for what each one is (column-files.ts), and one file per card, holding the
+// card, its column and its place in it. What a card means is board-store.ts's; this file only knows
+// where the bytes go, and card-file.mjs what they say.
 //
-// A card is written as `cards/<id8>-<slug>.md`, or `archive/<YYYY-MM>/<id8>-<slug>.md` once it is Done
-// or Cancelled, and read from those or an old `cards/<id>.json` (board-decision-11). Every write writes
+// A card is written as `cards/<id8>-<slug>.md`, or `archive/<YYYY-MM>/<id8>-<slug>.md` once it is
+// finished or cancelled, and read from those or an old `cards/<id>.json` (board-decision-11). Every write writes
 // every card at its path, so the first write by this build converts a whole board of JSON at once.
 //
 // One file per card because one file for the whole board was in 82 of 115 conflicted merges: every
@@ -27,8 +28,9 @@ import { ARCHIVE_FOLDER, CARDS_FOLDER, MARKDOWN_SUFFIX, cardFileName, cardFromFi
 export const BOARD_FOLDER = 'board';
 const MARKDOWN_BROKEN_SUFFIX = `${MARKDOWN_SUFFIX}${BROKEN_SUFFIX}`;
 // What the folder holds, before board-store.ts decides what any of it means. `text` is the bytes of
-// columns.json and the cards, for the ids a card written without one is given — the same for the same files. brokenFiles
-// is every file that did not parse: where this read set it aside, or, without salvage, where it still is.
+// columns.json and the cards, for the ids a card written without one is given — the same for the same
+// files. brokenFiles is every file that did not parse: where this read set it aside, or, without
+// salvage, where it still is.
 export type StoredBoard = {
   // The names in order, and each column's settings; null for a file that is not there or cannot be read.
   columns: string[] | null;

@@ -20,7 +20,7 @@ export type TriageRecord = { card?: CardLink; handled?: string };
 export type TriageRecords = Record<string, TriageRecord>;
 
 // A linked card as its board says it is now, read by main (friction-triage-store.ts). `updatedAt` is
-// when it last moved or changed, which for a card in Done is when its friction counts as handled.
+// when it last moved or changed, which for a finished card is when its friction counts as handled.
 export type LinkedCard = { title: string; column: string; finished: boolean; updatedAt?: string };
 export type Triage = { records: TriageRecords; cards: Record<string, LinkedCard> };
 export const NO_TRIAGE: Triage = { records: {}, cards: {} };
@@ -43,9 +43,9 @@ export function entryId(entry: FrictionEntry): string {
 // One row of the Feedback section: the entries of one group, newest first, at its newest's time.
 export type FrictionGroup = { id: string; time: string; latest: FrictionEntry; entries: FrictionEntry[] };
 
-// When the group was handled, or null: its tick, or its card's last change once the card is in Done
-// (whoever moved it there did the work), the later of the two. A Done card with no time on it is ''
-// (handled, at no moment a repeat can be after).
+// When the group was handled, or null: its tick, or its card's last change once the card is
+// finished (whoever moved it there did the work), the later of the two. A finished card with no time
+// on it is '' (handled, at no moment a repeat can be after).
 export function handledAt(triage: Triage, id: string): string | null {
   const done = doneAt(triage, id);
   const ticked = triage.records[id]?.handled ?? null;
@@ -61,7 +61,8 @@ function doneAt(triage: Triage, id: string): string | null {
 }
 
 // Whether H cannot take a handled group back to new: it stays handled with its tick taken off, so its
-// card in Done handles it. A tick put on after the card's Done was seen again is the tick's alone.
+// finished card handles it. A tick put on after the finished card's friction was seen again is
+// the tick's alone.
 export function handledByCard(triage: Triage, group: Pick<FrictionGroup, 'id' | 'entries'>): boolean {
   return triageState(triage, group) === 'handled'
     && triageState({ ...triage, records: withHandled(triage.records, group.id, null) }, group) === 'handled';
