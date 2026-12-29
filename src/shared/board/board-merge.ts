@@ -96,7 +96,7 @@ function mergedColumns(base: Board, next: Board, latest: Board): Column[] {
 // the type its name says, which is what the app fills in: that is no change of the save's, and must not
 // go over a type somebody chose.
 function mergedSettings(name: string, was: unknown, now: unknown, onDisk: unknown): unknown {
-  const before = was ?? { type: typeFromName(name) };
+  const before = was === undefined ? { type: typeFromName(name) } : was;
   if (now === undefined || same(before, now)) return onDisk;
   if (!isRecord(before) || !isRecord(now) || !isRecord(onDisk)) return now;
   const kept = Object.entries(onDisk).filter(([field]) => field in now || !(field in before));

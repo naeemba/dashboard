@@ -39,6 +39,11 @@ describe('the columns of a rebased save', () => {
     expect(rebaseBoardChange(base, next, latest).columns.map(({ name, type }) => [name, type]))
       .toEqual([['Ideas', 'in progress'], ['Todo', 'not started'], ['Shipped', 'finished'], ['Done', 'finished']]);
   });
+
+  it('keeps an entry of null mended on disk since the save\'s board was read', () => {
+    const latest = columns(['Shipped', { type: 'finished' }]);
+    expect(rebaseBoardChange(columns(['Shipped', null]), columns(['Shipped', null]), latest)).toEqual(latest);
+  });
 });
 
 describe('rebaseBoardChange', () => {
