@@ -72,4 +72,19 @@ describe('registerProjectFiles', () => {
     expect(onDisk.columns[selectionOf(onDisk, 'mine')!.column].cards[0].title).toBe('renamed');
     expect(written).toEqual(onDisk);
   });
+
+  // Null is what keeps your undo step: any other answer makes the screen read the board again.
+  it('keeps a card saved blank and then given its title, and answers null', async () => {
+    const { table, projectPath } = wired();
+    writeBoard(projectPath, emptyBoard());
+    const start = readBoard(projectPath).board;
+    const blank = addCard(start, { column: columnNamed(start, 'Todo'), card: 0 }, 'new', '');
+    const named = renameCard(blank.board, blank.selection, 'Buy milk').board;
+    await table.invoke('local', 'board:write', [projectPath, start, blank.board]);
+    const answer = await table.invoke('local', 'board:write', [projectPath, blank.board, named]);
+
+    const onDisk = readBoard(projectPath).board;
+    expect(onDisk.columns[selectionOf(onDisk, 'new')!.column]).toMatchObject({ name: 'Todo', cards: [{ title: 'Buy milk' }] });
+    expect(answer).toBeNull();
+  });
 });
