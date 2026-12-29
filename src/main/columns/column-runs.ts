@@ -133,11 +133,12 @@ export function columnRuns(ports: ColumnRunPorts) {
     ports.marked(gone.projectPath);
   }
   // The card marked as one that waits for the person, and main told, once for as long as it waits.
-  function markWaiting(run: Pick<ColumnRun, 'projectPath' | 'cardId' | 'title' | 'column'>, wait: RunWait, reason: string, onCard = reason): void {
+  // `agentsWords` go last, under a line that says whose they are: main must not read them as the app's.
+  function markWaiting(run: Pick<ColumnRun, 'projectPath' | 'cardId' | 'title' | 'column'>, wait: RunWait, reason: string, onCard = reason, agentsWords = ''): void {
     const before = marks.get(run.cardId);
     if (before?.ended === wait && before.column === run.column) return;
     mark(run, wait, onCard);
-    ports.tellMain(run.projectPath, `The run of ${run.column} on "${run.title}" waits for the person: ${reason}. Tell them; it is not yours to start.`);
+    ports.tellMain(run.projectPath, `The run of ${run.column} on "${run.title}" waits for the person: ${reason}. Tell them; it is not yours to start.${agentsWords}`);
   }
 
   // Not needed rather than failed: nothing went wrong.
@@ -453,11 +454,11 @@ export function columnRuns(ports: ColumnRunPorts) {
       run.question = { text: question, since: ports.now() };
       save();
       ports.marked(run.projectPath);
-      ports.tellMain(run.projectPath, `The run of ${run.column} on "${run.title}" asks the person, who answers in its pane: "${question}". Tell them; it is not yours to answer.`);
+      ports.tellMain(run.projectPath, `The run of ${run.column} on "${run.title}" asks the person, who answers in its pane. Tell them; it is not yours to answer. Its agent's question:\n\n${question}`);
     },
     failedTwice(run: ColumnRun, before: string, reason: string): void {
       const reasons = `1. ${before} 2. ${reason}`;
-      markWaiting(run, 'failed twice', `it failed there twice: ${reasons}`, reasons);
+      markWaiting(run, 'failed twice', 'it failed there twice', reasons, ` Its agents' reasons:\n\n${reasons}`);
     },
     // Only what the person types is an answer: a job's result or a message from another agent starts a turn too.
     // The stop it asked with is still the last one heard until the answer's turn begins, so the run is read

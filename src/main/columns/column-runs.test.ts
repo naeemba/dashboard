@@ -297,7 +297,8 @@ describe('a question of a run', () => {
 
   it('is told to main, and shown until the person types in the pane of its agent', async () => {
     const { runs, seen, marks } = await asking();
-    expect(seen.told).toEqual([expect.stringContaining('Which login page?')]);
+    // Last, after the app's own words, so that main cannot take it for them.
+    expect(seen.told).toEqual([expect.stringMatching(/not yours to answer\. Its agent's question:\n\nWhich login page\?$/)]);
     runs.personTyped(terminalId(0, 2));
     expect(marks()).toMatchObject(shown);
     runs.personTyped(PANE);
@@ -358,7 +359,7 @@ describe('a second fail in the column', () => {
     const run = runs.reporting('card');
     if ('refused' in run) throw new Error(run.refused);
     runs.failedTwice(run, 'the button is dead', 'the page is blank');
-    expect(seen.told).toEqual([expect.stringMatching(/failed there twice: 1\. the button is dead 2\. the page is blank/)]);
+    expect(seen.told).toEqual([expect.stringMatching(/failed there twice\. .*not yours to start\. Its agents' reasons:\n\n1\. the button is dead 2\. the page is blank$/)]);
     expect(marks()).toMatchObject({ card: { column: 'QA', ended: 'failed twice' } });
   });
 });
