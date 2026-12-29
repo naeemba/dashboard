@@ -363,6 +363,20 @@ describe('pane.start', () => {
     expect(begun).toEqual(['q1', 'q2']);
   });
 
+  // A ship's own start moves its card to Doing, out of the Ship column it was queued for.
+  it('refuses a second ship while the first is under way, its card already in Doing', async () => {
+    const { cards } = boardWith(BACKLOG_COLUMN, 'a').columns[0];
+    const boardIn = (column: string) => ({ columns: ['Ship', 'Doing'].map((name) => newColumn(name, name === column ? cards : [])) });
+    let board = boardIn('Ship');
+    const { actions, start, begun } = pool({ board: () => board, drainBoard: () => board });
+    actions.ready();
+    const ship = { cardId: 'a', returnTo: { from: 'Todo', into: 'Ship' }, work: { kind: 'ship', title: 'a', choice: NO_CHOICE } };
+    void start(ship);
+    board = boardIn('Doing');
+    await expect(start({ ...ship, returnTo: null })).resolves.toEqual({ refused: 'card a is already queued as q1' });
+    expect(begun).toEqual(['q1']);
+  });
+
   it('refuses what it cannot read', async () => {
     const { actions } = pool();
     await expect(actions.start.call({ dispatcherPath: '', projectPath: '/work/api' })).resolves.toEqual({ refused: 'no project was given' });
