@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addCard, emptyBoard, newColumn } from '../../shared/board/board';
@@ -73,7 +73,8 @@ describe('the board command on a board git tracks', () => {
 
   // The instruction is on the checkout's board alone: the worktree's is its branch's, and may be older.
   it('asks the app, about the checkout\'s board, for a move from a worktree into a column with an instruction', async () => {
-    const checkout = join(temporaryFolder('board-program-'), 'api');
+    // Git's own name for it: a Windows temporary folder can be a short one (`RUNNER~1`), which git spells out.
+    const checkout = join(realpathSync.native(temporaryFolder('board-program-')), 'api');
     mkdirSync(checkout);
     git(checkout, 'init', '--quiet');
     const board = addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'the card').board;
