@@ -33,7 +33,8 @@ Neither door holds any of the logic; each only asks.
   its own text. Refused when the instruction is no longer the one that was shown.
 - **card.run** (`card:run`): the instruction of the column the card is in, run on it again, asked
   for by the person on the board (board-decision-26). The screen's alone, like column.agree. Refused
-  while that run is on, waits in the queue or asks the person, and in a column with no instruction.
+  while that run is on, waits in the queue or asks the person, while a move of the card is still
+  being finished, and in a column with no instruction.
 - **card.ship** (`dashboard board ship <id>`): `shipFlow` in `ship-flow.ts`, for
   a card on a project open in the app.
 - **card.review** (`dashboard board review <id>`): the review start in
