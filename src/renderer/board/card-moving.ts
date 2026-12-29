@@ -160,13 +160,12 @@ export function createCardMoving(ports: CardMovingPorts) {
             const written = ports.apply(applyAutomaticChange(ports.state(), moved));
             // The card's window may be what sent it to Ship, and is then still open on it.
             ports.redrawWindow();
-            await written;
+            // Again, since a write that lands clears the line; one that failed has said why there.
+            if (await written && notStopped !== '') ports.say(notStopped);
             return true;
           },
           announce: () => shipsAway.cameHome(ports.projectPath, ports.view),
         });
-        // Again, since the write that took the card home cleared the line.
-        if (notStopped !== '') ports.say(notStopped);
       },
       (error: unknown) => {
         forgetHome();
