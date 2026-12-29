@@ -1,0 +1,36 @@
+---
+id: faf6ad7f-dd9e-4d25-a14d-49bbb4393903
+title: A board can have any columns, with any names
+column: Backlog
+order: 117
+priority: high
+milestone: v3/column workflows
+parent: null
+createdAt: 2026-12-29T11:52:03.921Z
+updatedAt: 2026-12-29T11:52:03.921Z
+---
+
+The app stops putting Ship, Review, Backlog and Cancelled back on a board that leaves them out, and what still goes by the names Todo and Review goes by type or setting.
+
+Words: an instruction is the text a column gives an agent; it can name a skill or say the work in plain words. A run is one agent working on one card for one column's instruction. A result is how a run ends: pass, fail or question, with a short reason. Numbers are the spec's.
+
+## Done when
+
+- 2. A board can have any columns, with any names. The app adds none to a board that leaves some out.
+- 6. What goes by the names Todo and Review today goes by settings: a card is in review when it is in the column open pull requests go to, a milestone's next card is the first in the last not started column, and the manager counts cards by type.
+- 26. A card whose column the board doesn't know is still shown, in a column of that name that is in progress and starts nothing.
+- Tried on a board with Ideas, Building and Shipped: cards are added, moved, counted and shown right everywhere.
+- Of 6, the setting for open pull requests comes with a later card. Until then the column for them is the one named Review, if there is one.
+- Ship, Review and pull requests go on as today on boards with those names.
+
+## Not included
+
+- Pull request settings, instructions, and a form.
+
+## Spec
+
+docs/board/column-workflows-spec.md, approved 2026-12-29. Its Approach and "Decided for you" parts hold too.
+
+## After
+
+567026ff-68dd-4dec-b0e4-9f8334d7f9d8 (Every column has a type, and the app stops knowing Done and Cancelled by name)
