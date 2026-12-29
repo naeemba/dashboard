@@ -58,6 +58,7 @@ export function dayMeasurements(demo, print) {
     for (const [name, count, ms] of entries) { const sum = sums.get(shared(name)) ?? [0, 0]; sums.set(shared(name), [sum[0] + count, sum[1] + ms]); }
     return Object.fromEntries([...sums].sort((one, other) => other[1][1] - one[1][1]).slice(0, 10).map(([name, [count, ms]]) => [name, `${count}x ${Math.round(ms)}ms`]));
   }
+  const saveProfile = async (target, name) => writeFileSync(path.join(demo, `${name}.cpuprofile`), JSON.stringify((await target.send('Profiler.stop')).profile));
   async function takeWork(main, step, seconds) {
     const { spawns, files, holds } = await main.evaluate(TAKE_WORK);
     const calls = Object.entries(files).map(([name, [count, ms]]) => [name, count, ms]);
@@ -88,7 +89,7 @@ export function dayMeasurements(demo, print) {
     for (const chord of projects) await pressed('manager-round', [chord, 'Ctrl+1']);
     await page.send('Profiler.enable'); await page.send('Profiler.start');
     for (const chord of others) { await press(page, chord); await wait(400); }
-    writeFileSync(path.join(demo, 'switch-renderer.cpuprofile'), JSON.stringify((await page.send('Profiler.stop')).profile));
+    await saveProfile(page, 'switch-renderer');
     print('page', { projects: count, nodes: await page.evaluate('document.querySelectorAll("*").length'), entries: await page.evaluate('document.querySelectorAll(".chat-entry").length'), terminals: await page.evaluate('document.querySelectorAll(".xterm").length') });
   }),
 
@@ -104,7 +105,7 @@ export function dayMeasurements(demo, print) {
       const cost = await arrival(page, 'Ctrl+1', 2500);
       print('manager-stale', { chord: 'Ctrl+1', ...cost, mainHolds: await main.evaluate(`globalThis.__holds.filter(([start, held]) => start + held > ${at} && start < ${at} + 2500).map(([start, held]) => [start - ${at}, held])`) });
     }
-    writeFileSync(path.join(demo, 'stale-main.cpuprofile'), JSON.stringify((await main.send('Profiler.stop')).profile));
+    await saveProfile(main, 'stale-main');
     main.close();
   }),
 
@@ -123,7 +124,7 @@ export function dayMeasurements(demo, print) {
     const main = await connectMain();
     await main.send('Profiler.enable'); await main.send('Profiler.start');
     await wait(8000);
-    writeFileSync(path.join(demo, 'day-main.cpuprofile'), JSON.stringify((await main.send('Profiler.stop')).profile));
+    await saveProfile(main, 'day-main');
     main.close();
     for (const chord of ['Ctrl+2', 'Ctrl+5', 'Ctrl+2', 'Ctrl+6', 'Ctrl+1', 'Ctrl+2']) print('switch-while-working', { chord, ...(await arrival(page, chord, 800)) });
   }), agent),
@@ -165,7 +166,7 @@ export function dayMeasurements(demo, print) {
     const comment = (text) => run(page, `node "$DASHBOARD_BOARD" comment ${commented} "${text}"`);
     await main.send('Profiler.enable'); await main.send('Profiler.start');
     await comment('one'); await wait(5000);
-    writeFileSync(path.join(demo, 'comment-main.cpuprofile'), JSON.stringify((await main.send('Profiler.stop')).profile));
+    await saveProfile(main, 'comment-main');
     await takeWork(main, 'one-comment', 5);
     for (const chord of ['Ctrl+6', 'Ctrl+7']) print('switch-quiet', { chord, ...(await arrival(page, chord, 700)) });
     await keys(page, 'Ctrl+2', 'Alt+2'); await comment('two');
@@ -184,11 +185,9 @@ export function dayMeasurements(demo, print) {
       await withInstance(demo, { settle: 6000 }, async ({ page }) => {
         const heldMB = async () => (await memory()).electron.find((entry) => entry.type === 'Tab')?.privateMB;
         await page.send('Performance.enable');
-        await keys(page, 'Ctrl+1'); await wait(1500);
-        await page.evaluate(`[...document.querySelectorAll('.section-strip > .section-name')].find((name) => /browser/i.test(name.textContent)).click()`);
-        await wait(500);
+        // The manager opens on the pages, so the first arrival is the first draw.
         const heldBefore = await heldMB();
-        print('page-first', await arrival(page, 'Alt+L', 2500));
+        print('page-first', await arrival(page, 'Ctrl+1', 2500));
         print('page', { charts: await page.evaluate(`document.querySelectorAll('.page-chart svg, .page-chart canvas').length`), rendererMB: [heldBefore, await heldMB()] });
         for (let round = 0; round < 3; round++) { await press(page, 'Ctrl+2'); await wait(400); print('page-again', await arrival(page, 'Ctrl+1', 600)); }
         print('page-idle', await cpuWindow(6));

@@ -5,6 +5,148 @@ number, where in the code, what you notice, and a fix sized small, medium or
 large. Findings are ranked by what you notice. Commands are in
 [README.md](README.md).
 
+## 2026-12-30: second review (v3, commit 512ed60db)
+
+Linux, i7-11800H (16 threads), headless weston, `.vite/` build, a model scripted on the same
+machine. Every timing here started at a load below 4 on a machine in use, with no process killed for
+memory during it; two builds were taken in turns. Counts and profiles marked "busy" were taken under
+a higher load. Two demos: the five projects of the first review, all with this repository's board of
+852 cards, and a "day" of ten projects, two with that board and eight with 40 cards, eight of them
+on a real conversation of over 20 MB. The commands are in [README.md](README.md#reproduce).
+
+### What a person notices, in order
+
+1. **Main re-reads whole boards, and the window waits for it.**
+   - Measured, the day demo: arriving on the manager 6 s after leaving it takes 88–528 ms to the
+     next frame over eight presses, and each time main was held for that long less 10–20 ms: 507 ms
+     held, 528 ms to the frame. Where main is not held the same key takes 24–40 ms. The renderer's
+     own work is 4–6 ms.
+   - The cliff: a parsed board is kept for the 8 folders used last (`FOLDERS_KEPT`). With 8 folders
+     of this board one round of reads takes 95 ms. With 9 it takes **809 ms**, as each read then
+     throws out the one needed next, and with 16 it takes 1,454 ms.
+   - Two things read them in rounds. The manager asks for every open project's board when its last
+     read is over 5 s old. The review sweep reads, every 5 s, the board of each project with a card
+     in flight and the board in each such card's worktree. So ten projects, or two projects with
+     seven cards waiting, are past the limit.
+   - You notice: a switch that is instant one time and hangs for half a second or more the next,
+     whenever it falls in a round. Under load it was up to 2.2 s (busy).
+   - This is the likeliest reason main uses about 14% of a core in the running app, against 2.2% on
+     2026-11-26: a round of 9 such folders every 5 s is 16%. It is not proven, as the running app is
+     never probed.
+   - Where: `src/main/board/board-files.ts:105`, `src/main/ship/review-flow.ts` (`run`,
+     `finishedIn`), `src/renderer/manager/manager-reads.ts` (`BOARD_STALE_MS`).
+   - Fix (small): keep every folder in use, an open project's or a recorded worktree's, not a
+     number.
+2. **The same reads slow the launch.**
+   - Measured, five projects: all open at 1.36–1.39 s after launch, against 0.64–0.66 s in v2.41.1.
+     The first long conversation is drawn at 1.74–1.76 s, against 0.91–0.97 s.
+   - Of the 715 ms main spends opening the five, 693 ms is reading and parsing their boards (busy).
+   - Where: `src/main/app/project-files-ipc.ts` (`watchProjectBoard`), so that a card moved before
+     the board is first opened gets into the log.
+   - Fix (medium): open the project first and read its board after, one at a time. Or keep the
+     parsed cards on disk by file time, which makes the first read of any board cheap.
+3. **Even within the limit, a sweep reads every card file again.**
+   - Measured: with four cards standing still in two projects, main reads 10,362 files in 11 s and
+     is held for up to 136 ms every 5 s, with nothing on screen changing. One comment on a card sets
+     off 7,767 file reads in 5 s (busy).
+   - You notice: a key now and then a tenth of a second late.
+   - Where: `readBoardFolder` in `board-files.ts` compares by text, so it must read all of it.
+   - Fix (medium): in the sweep, read a worktree's one card and not its board. Then have the folder
+     watch say when a board has to be read at all.
+4. **At launch main reads the whole conversation of every open project.**
+   - Measured, the day demo: main holds 977–1,297 MB about 17 s after launch, and 266–306 MB half a
+     minute later. The small demo has main at 336 MB, against 201 MB in v2.41.1.
+   - A big main also makes each start of a program slower, as main is held while it starts: a median
+     of 3.5 ms at 239 MB, 15 ms at 946 MB and 30 ms at 1,015 MB. The manager on screen starts 32
+     programs in 11 s, which held main for 0.5–1.2 s in all.
+   - Where: `chat.open()` in `src/renderer/app/page.ts`, through `chat:read` in
+     `src/main/chat/chat-channels.ts`. Only the Claude process waits until its screen is shown.
+   - Fix (medium): read a conversation when its screen is first shown, and only its end.
+5. **The manager starts a program for each project and each worktree every 15 s.**
+   - Measured: 32 in 11 s with ten projects and ten worktrees: a `git worktree list` for each
+     project, a `git status` and a `du` for each worktree.
+   - Where: `DIRTY_STALE_MS` in `manager-reads.ts`, `worktree:scan` in `worktree-channels.ts`.
+   - Fix (small): measure a worktree's size once in some minutes, not on every scan. After finding 4
+     is fixed this may not be worth more.
+6. **Records of a sandboxed agent are saved with a disk sync each time.**
+   - Measured: with three OpenCode agents at work, main spends 503 ms of 8 s in SQLite's `COMMIT`.
+   - Where: `src/main/records/open-records.ts:98` sets write-ahead logging and leaves `synchronous`
+     at its full level; the runner's copies come every 50 ms (`COPY_PAUSE_MS`, `runner-client.ts`).
+   - You notice: nothing on this disk. On a slow one each sync holds the window as in finding 1.
+   - Fix (small): `synchronous = NORMAL`, which can lose the last records at a power cut and damages
+     nothing.
+
+### Against v2.41.1
+
+| | v2.41.1 | Now |
+|---|---|---|
+| Launch to all five projects open | 0.64–0.66 s | 1.36–1.39 s |
+| First long conversation drawn | 0.91–0.97 s | 1.74–1.76 s |
+| Board arrow, median of 15 presses | 88, 96 ms | 24, 32 ms |
+| Opening the board | 144, 32 ms | 112, 48 ms |
+| Between projects, median | 32, 32 ms | 32, 40 ms |
+| First arrival on the manager | 104, 72 ms | 256, 352 ms |
+| Renderer with a terminal focused, idle | 4.7, 6.2% | 1.2, 1.2% |
+| Claude processes, five projects | 6, 600 MB | 1, 149 MB |
+| Electron's processes | 423 MB | 583 MB |
+| Together with the pane host and the runner | 1,024 MB | 772 MB |
+
+Two figures are two runs. Memory is one run each, about 20 s after launch (busy), when main still
+holds what it read. So the fixes of November held, and what got slower is main's part.
+
+### Switching between projects
+
+The person's complaint. Ten projects, two runs of each build, median and worst of eight presses in
+ms:
+
+| | v3.0.0-alpha.1 | Main on the left |
+|---|---|---|
+| First visit, next frame | 64, 64 (112) | 56, 64 (72) |
+| First visit, page stops changing | 326, 315 (508) | 337, 328 (1,420) |
+| Again, on terminals | 56, 48 (72) | 40, 32 (48) |
+| Again, on boards | 48, 40 (128) | 64, 48 (136) |
+| To the manager and back, any press | 24–40 (136) | 32–56 (120) |
+
+- Main on the left (#828 to #834) made it neither slower nor faster.
+- Drawing is not the slow part: about 50 ms of layout and style on a first visit, about 20 ms after.
+- A first visit shows its conversation about a third of a second after the frame. The rest of what
+  is felt is finding 1, which these presses, half a second apart, mostly miss.
+
+### New since the first review
+
+- **Three Claude workers at work** (screens): the renderer takes 23.5% of a core with them shown and
+  2.8% hidden, main 3.3%. Switching away and back meanwhile takes 32–104 ms.
+- **Three OpenCode agents, on the runner and each in its sandbox**: the renderer takes 17.1% shown
+  and 2.5% hidden, main 5.1%, the runner 1.6% and 126 MB. The sandbox's own processes hold 3 MB. The
+  agents themselves take 346 MB each and 14% of a core each, which is OpenCode's own. Switching
+  takes 32–200 ms.
+- **A manager page with six charts**: 280 ms to its first draw (busy), then 32–120 ms to come back
+  to it. The charts and what draws them take 45 MB of the renderer, and nothing measurable while it
+  stands.
+- **This repository's board**: the arrows and the switch above are on it. Reading it from nothing
+  takes about 90 ms, and 12 ms once parsed.
+
+### Rust or Bun
+
+Neither, now. No heavy job was found that cannot be avoided: findings 1 to 5 are the same files and
+conversations read again. The pane host, with its copy of each terminal's screen, was at 0% and
+16–19 MB with agents at work. It was not measured again under a flood of output.
+
+### Ruled out
+
+- **Main, idle on a project**, with no card in flight: no program started, no file read and no hold
+  in 11 s.
+- **Main while Claude workers work**, with no card in flight: no program started, no file read and
+  no hold in 11 s.
+
+### Not measured
+
+- The running app itself, so that finding 1 explains its 14% is a conclusion and not a reading.
+- The packaged app, macOS and a slower computer.
+- Typing delay, and four streaming workers, against v2.41.1: left out for time.
+- A soak of 30 minutes, and a flood of output.
+- Memory of the Claude workers: the machine's swap was full, so what they hold alone reads too low.
+
 ## 2026-12-26: board cards off screen are not laid out
 
 Five projects with this repository's board, each board opened once, then the
