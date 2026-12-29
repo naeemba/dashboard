@@ -84,12 +84,14 @@ export function openOverlay(
 
 // Enter and Escape answer every small dialog here, and a modified one answers none: Cmd+Enter is not
 // an answer to a question about deleting a card and its whole family, and a capital typed with Shift
-// still reaches a box to type in. One copy, so a dialog cannot forget the guard.
+// still reaches a box to type in. Nor does an Enter held down: the keyboard repeats it, and the press that
+// opened a dialog would answer it too. One copy, so a dialog cannot forget the guard.
 export function answerKeys(dialog: HTMLElement, answer: (key: 'Enter' | 'Escape') => void): void {
   dialog.addEventListener('keydown', (event) => {
     if (isModified(event)) return;
     if (event.key !== 'Enter' && event.key !== 'Escape') return;
     event.preventDefault();
+    if (event.key === 'Enter' && event.repeat) return;
     answer(event.key);
   });
 }

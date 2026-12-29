@@ -811,8 +811,8 @@ agent.
 you could not see. The two joiners and U+FE0F stay, since Persian text and emoji need them.
 
 **Enter agrees only to a text you had in front of you.** Not while there is more below, not in the
-first half second, and the text does not open by itself once you pressed another key: an Enter meant
-for the board would agree to it for good.
+first half second, not with a key held down, and the text does not open by itself once you pressed
+another key: an Enter meant for the board would agree to it for good.
 
 **A text you wrote into the file by hand is shown too.** The app cannot tell your editor from an
 agent's. The form will count as read.
