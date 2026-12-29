@@ -7,7 +7,7 @@ priority: high
 milestone: v3/column workflows
 parent: null
 createdAt: 2026-12-29T11:53:28.733Z
-updatedAt: 2026-12-29T11:53:28.733Z
+updatedAt: 2026-12-29T22:57:02.113Z
 ---
 
 Three optional settings on a column: cards come here when their pull request opens, when it merges, and when it is closed without merging.
@@ -35,3 +35,9 @@ docs/board/column-workflows-spec.md, approved 2026-12-29. Its Approach and "Deci
 ## After
 
 52f39deb-d1ed-4228-aeac-45f3a3f3a259 (Moving a card while its agent works asks: stop it, or let it finish)
+
+<!-- comment 2026-12-29T22:57:02.113Z -->
+
+For whoever builds this:
+- Never copy the person's sign-in into a test copy of the app. scripts/performance/stage-screenshots.sh does that, so don't run it as it is. Use a script standing in for the model, with a dummy key.
+- Disk and memory are short: /home has about 4 GB free, and /tmp is held in memory and counts toward the pane's 4 GB limit. Run one test copy at a time and remove your own when done.
