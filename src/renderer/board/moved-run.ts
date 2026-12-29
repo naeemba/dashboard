@@ -50,7 +50,7 @@ export function moveNow(board: Board, { id, from, to }: MovedCard, row: number):
   return { from: at, change: dropCard(board, at, target, row) };
 }
 
-// Why the run the person chose to stop goes on, empty once it stopped. A refusal is no failure: main has logged it.
+// Why the run the person chose to stop goes on, empty once it stopped. A refusal is no failure.
 export async function whyNotStopped(stop: () => Promise<{ output: string } | Refused>): Promise<{ why: string; isFailure: boolean }> {
   try {
     const stopped = await stop();
