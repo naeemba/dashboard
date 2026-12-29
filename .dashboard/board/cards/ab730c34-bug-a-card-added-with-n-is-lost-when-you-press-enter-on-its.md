@@ -10,7 +10,7 @@ pullRequest: 840
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-29T15:12:23.480Z
-updatedAt: 2026-12-29T15:43:50.744Z
+updatedAt: 2026-12-29T15:56:33.600Z
 ---
 
 - What happens: on any board, press `n`, type a title and press Enter, and the card is lost: it is never in the board's files. It should be saved in the column you added it to.
@@ -23,3 +23,7 @@ updatedAt: 2026-12-29T15:43:50.744Z
 <!-- comment 2026-12-29T15:43:50.236Z -->
 
 Pull request #840 opened: fix(board): keep a card added with n when Enter saves its title https://github.com/naeemba/dashboard/pull/840
+
+<!-- comment 2026-12-29T15:56:33.600Z -->
+
+Review of #840 converged, ready to merge: 1 round, 1 nit (a wrong test comment) fixed in 17727d0b9, nothing open, CI passed on the head commit.
