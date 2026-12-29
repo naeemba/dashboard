@@ -141,8 +141,9 @@ function standing(ports: PaneQueuePorts): Parameters<typeof nextToStart> {
   ];
 }
 
-// Another start still under way on an entry's card, as a reason to wait: a card moved on while its worktree
-// was being made for the column it left would otherwise be refused here as queued twice, and never run.
+// Another start still under way on an entry's card, as a reason to wait: a card moved on while its
+// worktree was being made for the column it left would otherwise be refused here as queued twice, and
+// never run.
 function startingOn(ports: PaneQueuePorts, { cardId }: QueueEntry): string | null {
   if (cardId === null) return null;
   const other = [...ports.pool.starting.values()].find((each) => each.cardId === cardId);
