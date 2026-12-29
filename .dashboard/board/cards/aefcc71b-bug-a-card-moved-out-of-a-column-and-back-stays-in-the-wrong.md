@@ -1,15 +1,16 @@
 ---
 id: aefcc71b-01ed-4dda-bcc1-4ac17dd161be
 title: "[Bug] A card moved out of a column and back stays in the wrong column on origin while the checkout has uncommitted changes"
-column: Doing
+column: Review
 order: 1
 priority: high
 parent: null
 branch: bug-a-card-moved-out-of-a-column-and-back-s
+pullRequest: 846
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-29T16:57:06.054Z
-updatedAt: 2026-12-29T21:51:59.260Z
+updatedAt: 2026-12-29T22:04:57.369Z
 ---
 
 - What happens: a card moved out of a column and back stays in the wrong column on origin while the project's checkout has uncommitted code changes. The app shows Doing, but origin/main's board keeps Review, so `board list` and colleagues see Review. Once the checkout can be brought up to origin, the card may jump to Review on this machine too (this last step is not tried).
@@ -24,3 +25,7 @@ updatedAt: 2026-12-29T21:51:59.260Z
 <!-- comment 2026-12-29T17:09:27.871Z -->
 
 A second way to see it, reproduced in the re-review of #839 and the same before that pull request: with an uncommitted code edit in the checkout, move a card to Doing there, let a worker move it to Review from its worktree, then run board comment on it in the checkout. After the next sync origin has it back in Doing. From reading the code the cause looks the same, checkoutPending merging from the checkout's old HEAD.
+
+<!-- comment 2026-12-29T22:04:57.147Z -->
+
+Pull request #846 opened: Keep a card moved out of a column and back in that column on origin https://github.com/naeemba/dashboard/pull/846
