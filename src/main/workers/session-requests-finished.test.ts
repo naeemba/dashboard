@@ -74,6 +74,8 @@ describe('a finished worker\'s report', () => {
     await answer({ directory: '/anywhere', args: ['notify', '2:1', 'running', '--prompt-source', 'user'] });
     expect(drafts.size).toBe(0);
     expect(personTyped).toEqual(['2:1']);
+    await answer({ directory: '/anywhere', args: ['notify', '2:1', 'running', '--prompt-source', 'user', '--app-wrote', 'yes'] });
+    expect(personTyped).toEqual(['2:1']);
     await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done', '--background', '0', '--scheduled', '0', '--last-message', 'yours'] });
     vi.advanceTimersByTime(REPORT_SETTLE_MS);
     expect([drafts.size, told]).toEqual([0, []]);

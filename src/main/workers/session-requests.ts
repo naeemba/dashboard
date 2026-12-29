@@ -523,7 +523,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (state === 'running') {
       endings.delete(id);
       prompts.prompted(id, told.promptSource, told.handed === true);
-      if (isTyped(told.promptSource) && prompts.fromUser(id)) ports.personTyped(id);
+      if (isTyped(told.promptSource) && told.appWrote !== true && prompts.fromUser(id)) ports.personTyped(id);
       states.began(id, prompts.fromUser(id));
     } else states.set(id, { state, waiting, left, since: Date.now(), byUser: prompts.fromUser(id) });
     if (state === 'done') pool.settle(id, waiting?.background ?? 0);

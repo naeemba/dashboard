@@ -14,7 +14,9 @@ import { sessionMessage } from '../../shared/chat/session-message';
 import { asksForReport, oneLine } from '../../shared/workers/done-report';
 import { isAppQuestion } from './app-question';
 import { parsedJson } from '../app/parsed-json';
-import { limitInTranscript, limitLine, limitResetsAt, type LimitRead } from './usage-limit';
+import { limitInTranscript, limitLine, limitResetsAt, LIMIT_RESUME_TEXT, type LimitRead } from './usage-limit';
+import { RESUME_TEXT } from './turn-failures';
+import { jobResult } from '../../shared/jobs/job-result';
 import { isFilledText, isProcessId } from '../actions/input';
 import { isAskerPaneId, isCommandPaneId, paneTaskLabel } from '../../shared/panes/terminals';
 import { flagOf, readFlagList, readFlagMap, readFlagWords, type FlagMap } from '../command/flags';
@@ -82,9 +84,10 @@ export type RunWords = { prompt: string; card: string | null; worktree: boolean;
 // What a worker's hooks say beside its state: a Stop hook its last message, a prompt hook who put the
 // prompt in (UserPromptSubmit's `source`) and whether the prompt is one main handed the worker, ending
 // with the line asking for a report (both read by prompt-source.ts), and whether it is the app's own
-// question (app-question.ts). Each is left out by a Claude Code too old to send it.
+// question (app-question.ts) or other words of the app's, which are no answer of the person's. Each is
+// left out by a Claude Code too old to send it.
 export type HookTold = {
-  lastMessage?: string; promptSource?: string; handed?: boolean; appAsks?: boolean;
+  lastMessage?: string; promptSource?: string; handed?: boolean; appAsks?: boolean; appWrote?: boolean;
   // A tool hook's call (stall.ts): the one PreToolUse says starts, or the id PostToolUse says ended.
   toolStarted?: ToolCall; toolEnded?: string;
   // The session's transcript, beside which a workflow's agents write theirs (watchdog.ts). A terminal
@@ -302,6 +305,7 @@ const LAST_MESSAGE_FLAG = '--last-message';
 const PROMPT_SOURCE_FLAG = '--prompt-source';
 const HANDED_FLAG = '--handed';
 const APP_ASKS_FLAG = '--app-asks';
+const APP_WROTE_FLAG = '--app-wrote';
 const TOOL_STARTED_FLAG = '--tool-started';
 const TOOL_NAME_FLAG = '--tool';
 const TOOL_ABOUT_FLAG = '--tool-about';
@@ -319,7 +323,7 @@ const LIMIT_FLAG = '--limit';
 const RESETS_FLAG = '--resets';
 const WINDOW_FLAG = '--window';
 const GROWN_FLAGS = [
-  LAST_MESSAGE_FLAG, PROMPT_SOURCE_FLAG, HANDED_FLAG, APP_ASKS_FLAG, TOOL_STARTED_FLAG, TOOL_NAME_FLAG, TOOL_ABOUT_FLAG, TOOL_ENDED_FLAG,
+  LAST_MESSAGE_FLAG, PROMPT_SOURCE_FLAG, HANDED_FLAG, APP_ASKS_FLAG, APP_WROTE_FLAG, TOOL_STARTED_FLAG, TOOL_NAME_FLAG, TOOL_ABOUT_FLAG, TOOL_ENDED_FLAG,
   TASKS_FLAG, SHELLS_FLAG, WORKFLOWS_FLAG, TRANSCRIPT_FLAG, LIMIT_FLAG, RESETS_FLAG, WINDOW_FLAG,
 ];
 
@@ -361,6 +365,7 @@ function parseNotify(id: string, state: WorkerState, words: readonly string[]): 
   if (promptSource !== undefined && state === 'running') told.promptSource = promptSource;
   if (flags.get(HANDED_FLAG) === 'yes' && state === 'running') told.handed = true;
   if (flags.get(APP_ASKS_FLAG) === 'yes' && state === 'running') told.appAsks = true;
+  if (flags.get(APP_WROTE_FLAG) === 'yes' && state === 'running') told.appWrote = true;
   const call = flags.get(TOOL_STARTED_FLAG);
   const tool = flags.get(TOOL_NAME_FLAG);
   if (call !== undefined && tool !== undefined && state === 'running') told.toolStarted = { id: call, name: tool, about: flags.get(TOOL_ABOUT_FLAG) ?? '' };
@@ -446,11 +451,12 @@ function failureLimit(input: string | undefined, transcriptEnd: (file: string) =
 
 // A prompt hook's input: the arguments the app is sent in place of --prompt-input.
 export function promptInputArguments(input: string): string[] {
-  const { promptSource, handed, appAsks } = hookTold(parsedJson(input));
+  const { promptSource, handed, appAsks, appWrote } = hookTold(parsedJson(input));
   return [
     ...(promptSource === undefined ? [] : [PROMPT_SOURCE_FLAG, promptSource]),
     ...(handed === true ? [HANDED_FLAG, 'yes'] : []),
     ...(appAsks === true ? [APP_ASKS_FLAG, 'yes'] : []),
+    ...(appWrote === true ? [APP_WROTE_FLAG, 'yes'] : []),
   ];
 }
 
@@ -499,6 +505,11 @@ function taskName(task: unknown): string {
   return name === undefined ? '' : oneLine(name).slice(0, TASK_NAME_KEPT);
 }
 
+// What the app types into a pane that asks for no report: a job's result, and the words that resume a turn.
+// ponytail: a bare `continue` the person typed reads as the app's too, so a question it answers stays listed
+// until the agent reports; tell the two apart where the app sends it if that shows.
+const isAppsWords = (prompt: string): boolean => prompt === RESUME_TEXT || prompt === LIMIT_RESUME_TEXT || jobResult(prompt) !== null;
+
 // What a Stop, prompt or tool hook's input says beside the counts. Claude Code calls them
 // `last_assistant_message`, `source`, `prompt`, and `hook_event_name`, `tool_use_id`, `tool_name` and
 // `tool_input`.
@@ -514,6 +525,7 @@ export function hookTold(input: unknown): HookTold {
     // Another session's message is nobody typing either: its turn's stop is still told to main.
     ...(typeof prompt === 'string' && (asksForReport(prompt) || sessionMessage(prompt) !== null) && { handed: true }),
     ...(typeof prompt === 'string' && isAppQuestion(prompt) && { appAsks: true }),
+    ...(typeof prompt === 'string' && isAppsWords(prompt.trim()) && { appWrote: true }),
     ...(isFilledText(transcript) && { transcript }),
   };
 }

@@ -1,5 +1,8 @@
 import { sessionMessageText } from '../../shared/chat/session-message';
 import { describe, expect, it } from 'vitest';
+import { resultText } from '../../shared/jobs/job-result';
+import { RESUME_TEXT } from './turn-failures';
+import { LIMIT_RESUME_TEXT } from './usage-limit';
 import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import { EDITOR_INDEX, PANEL_INDEX, terminalId } from '../../shared/panes/terminals';
 import { ciWords, conflictedLine, conflictedWords, hookArguments, landedLine, landedWords, olderHookArguments, outsidePaneRefusal, parseSessionCommand, promptInputArguments, readsHookInput, refusedForItsWords, stopInputArguments, stopWaiting, toolInputArguments } from './session-cli';
@@ -247,6 +250,17 @@ describe('stopInputArguments', () => {
     expect(sent).toEqual(['notify', '2:3', 'running', '--prompt-source', 'sdk', '--app-asks', 'yes']);
     expect(parseSessionCommand(sent)).toEqual({
       ok: true, command: { kind: 'notify', id: '2:3', state: 'running', told: { promptSource: 'sdk', appAsks: true } },
+    });
+  });
+
+  it.each([
+    ['a job\'s result', resultText({ id: 'j7', command: 'pnpm test', folder: '/work/api', log: '/l/j7.log', startedAt: '2026-12-01T10:00:00.000Z', endedAt: '2026-12-01T10:00:58.000Z', exitCode: 0 }, ['ok'])],
+    ['the words after an API error', RESUME_TEXT],
+    ['the words after a usage limit', LIMIT_RESUME_TEXT],
+  ])('says that the app wrote %s, though its source reads as the person', (_what, prompt) => {
+    const sent = ['notify', '2:3', 'running', ...promptInputArguments(JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt, source: 'user' }))];
+    expect(parseSessionCommand(sent)).toEqual({
+      ok: true, command: { kind: 'notify', id: '2:3', state: 'running', told: { promptSource: 'user', appWrote: true } },
     });
   });
 

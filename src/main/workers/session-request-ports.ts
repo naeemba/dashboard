@@ -57,6 +57,8 @@ export type SessionRequestMain = {
   mail: Pick<ReturnType<typeof appMail>, 'tell' | 'tellProject' | 'draftTo' | 'sendDraftTo' | 'reported' | 'personTyped'>;
   worktree: Pick<ReturnType<typeof worktreeActions>, 'makeThrowaway' | 'throwawayPorts'>;
   hasKeyboard: SessionPorts['hasKeyboard'];
+  // Whether the pane's agent is a Claude screen's.
+  screenIn(pane: string): boolean;
   boardLog: Pick<BoardChanges, 'latest'>;
   log(draft: LogDraft): void;
   pool: PoolPorts;
@@ -166,7 +168,8 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     tell: main.mail.tell, tellProject: main.mail.tellProject, draft: main.mail.draftTo, tellDraft: main.mail.sendDraftTo, gaveReport: main.mail.reported,
     personTyped(id) {
       main.mail.personTyped(id);
-      main.pool.personTyped(id);
+      // A screen's box says itself what you sent, to the pool as well (core.ts's personSpoke).
+      if (!main.screenIn(id)) main.pool.personTyped(id);
     },
     withdraw: (slot, messageId) => { main.chats.withdraw(slot, messageId).catch(() => undefined); },
     cardWorktree(projectPath, cardId) {

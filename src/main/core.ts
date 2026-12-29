@@ -761,7 +761,7 @@ export function startCore(ports: CorePorts) {
   const workerAnswers = sessionRequests(sessionRequestPorts({
     projects, readings: slotReadings, mainsWorkers, agents: agents.panes, workerAgent: agents.workerAgent,
     openProject: project.openForClaim, pane, worktrees, reviews, giveCardPane, sendToRenderer, prompt: promptPane, browser, chats, mail, worktree,
-    hasKeyboard: claudeSessions.hasKeyboard, reviewQueued: (cardId): boolean => workerAnswers.pool.reviewQueued(cardId), boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(kept.value('pane-queue'), userData, () => settings, cardPool, () => sendToRenderer('workers:queue-change'), (text, stays) => sendToRenderer('status:notice', 'budget', text, stays)),
+    hasKeyboard: claudeSessions.hasKeyboard, screenIn: workerScreens.has, reviewQueued: (cardId): boolean => workerAnswers.pool.reviewQueued(cardId), boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(kept.value('pane-queue'), userData, () => settings, cardPool, () => sendToRenderer('workers:queue-change'), (text, stays) => sendToRenderer('status:notice', 'budget', text, stays)),
     stallMinutes: () => settings.workers.stallMinutes, jobsWaiting: jobs.waitingFor, reported: session.reported, stopsKept: kept.value('worker-stops'), userData,
     interrupt: paneInterrupt({
       shell: (id) => shells.get(id), isScreen: (id) => workerScreens.has(id),
