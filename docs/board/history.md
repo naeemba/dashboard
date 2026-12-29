@@ -148,3 +148,5 @@ One line per merged change: date and why.
   out through a sync, and a card in an unknown column is shown in one that starts nothing. The next
   card and the manager's counts go by type: a board with Ideas, Building and Shipped had seven
   columns (board-decision-22)
+- 2026-12-29 — A card added with `n` is saved when you press Enter on its title: the save took the
+  blank card `n` had written, which no read returns, as one deleted on disk, and dropped it
