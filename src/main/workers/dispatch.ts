@@ -245,7 +245,8 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
       '  status                 each pane with its card, branch, pull request and CI',
       '  report <id>            a worker\'s line from list and the last message it ended a turn with',
       '  release <id>           close a worker\'s pane now',
-      '  finish <id>            release a worker once its card is finished or cancelled, or its branch merged',
+      '  finish <id>            release a worker once its card is finished or cancelled, or its',
+      '                         branch merged',
       '',
       `A card is dispatched with \`node "$DASHBOARD_BOARD" ship <id>${projectFlag}\`: it makes the card's worktree, a worker`
         + ' pane and its agent, queued like start past the cap and taking the same --first and --after.'
@@ -304,7 +305,8 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
         + ' state with `report`, never its session log.',
       '',
       '`pr land` releases the worker on the branch it merged, and a board move into a finished or'
-        + ' cancelled column the card\'s; one kept is listed `done, work in`. Text you `send` an agent tells it to report to you too.',
+        + ' cancelled column the card\'s; one kept is listed `done, work in`. Text you `send` an agent'
+        + ' tells it to report to you too.',
       '',
     ),
     ...guideLines('board-command', projectPath,
