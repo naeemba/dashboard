@@ -102,6 +102,11 @@ export function sessionWorktrees(ports: WorktreePorts, ledger: WorktreeLedger) {
     return `released ${id}`;
   }
 
+  // The worker of a card whose pull request the app saw merge (columns/merge-ends.ts), by whatever hand.
+  async function closeMerged(id: string, title: string): Promise<void> {
+    if (ledger.openPaneIds().includes(id)) await letGo(id, `the pull request of "${title}" merged`);
+  }
+
   // `pr land` found the branch conflicts with its base: the first of the asker's agents on it is sent
   // /pr-conflicts, as main's own send would hand it, never the pane the land runs in. One only, since
   // two agents resolving in one worktree write over each other. Sent as a prompt asking for the
@@ -117,5 +122,5 @@ export function sessionWorktrees(ports: WorktreePorts, ledger: WorktreeLedger) {
     return answered('');
   }
 
-  return { finish, landed, conflicted };
+  return { finish, landed, closeMerged, conflicted };
 }

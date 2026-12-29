@@ -84,6 +84,12 @@ describe('columnProblem', () => {
     expect(columnProblem(qa('Reveiw'), 0)).toBe('.dashboard/board/column-settings.json: columns.QA.pass names "Reveiw", which is not a column of this board');
   });
 
+  it('names the other column that has the same pull request setting', () => {
+    const [qa, checking, done] = ['QA', 'Checking', 'Done'].map((name) => newColumn(name, [], { type: 'in progress', [name === 'Done' ? 'pullRequestMerged' : 'pullRequestOpened']: true }));
+    expect(columnProblem({ columns: [qa, checking, done] }, 0)).toContain('columns.QA.pullRequestOpened is on "Checking" too');
+    expect(columnProblem({ columns: [qa, checking, done] }, 2)).toBeNull();
+  });
+
   it('finds nothing wrong with a column the board does not have, whatever is wrong with its last one', () => {
     expect(columnProblem({ columns: [newColumn('Shipped', [], { type: 'finishd' })] }, -1)).toBeNull();
   });

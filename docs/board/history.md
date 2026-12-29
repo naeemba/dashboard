@@ -168,3 +168,7 @@ One line per merged change: date and why.
 - 2026-12-30 — A card moved out of a column and back is in that column on origin too while the
   checkout has code changes: the sync measured from the checkout's old HEAD, where the card had
   never moved. It measures from what the checkout last published (board-decision-5)
+- 2026-12-30 — A column can say that cards come to it when their pull request opens, merges or is
+  closed: only Review, Done and Doing got them, by name, so a merged card could not wait for a
+  release. A run holds an open or closed one until it ends, and a merge ends the run and starts the
+  cards that waited for it (board-decision-28)

@@ -23,6 +23,8 @@ export type CardResultPorts = CardIdPorts & {
   asked(run: ColumnRun, question: string): void;
   failedTwice(run: ColumnRun, before: string, reason: string): void;
   mark(run: ColumnRun, ended: RunEnd, reason: string): void;
+  // The run's result moved the card: that move is the one, whatever its pull request did meanwhile (run-moves.ts).
+  moved(projectPath: string, id: string): void;
   tellMain(projectPath: string, text: string): void;
 };
 
@@ -80,6 +82,8 @@ export const cardResult = action<CardResultPorts, CardResultInput, { output: str
       return { output: `${said}. The card stays in ${name}, for the person. ${OVER}` };
     }
     const moved = await ports.move({ projectPath, id, column: target, source: 'automatic', askedFrom: null });
+    // Asked of the board: a move is refused too when only what the next column starts was.
+    if (!isRefused(moved) || selectionOf(ports.read(projectPath).board, id)?.column !== at.column) ports.moved(projectPath, id);
     // The agent can do nothing about what its card's next column answers, and its pane is about to close.
     if (isRefused(moved) && !isNeedless(moved)) ports.tellMain(projectPath, `"${run.title}" ${ended} ${name}: ${moved.refused}`);
     return { output: `${said}. The card goes to ${target}. ${OVER}` };

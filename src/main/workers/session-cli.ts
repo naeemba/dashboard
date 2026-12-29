@@ -148,7 +148,7 @@ default) and across the app (workers.totalCap, ${DEFAULT_TOTAL_WORKER_CAP} by de
 does, or queues it and answers \`queued <queue id>, <position>: <why it waits>\`; its main is told
 when a queued one starts. Its pane is claimed, as claim --project would, when it starts, and its
 other words are run's. --first puts it at the head of the queue, behind any queued review; --after
-holds it, letting later ones go ahead, until that card is finished or cancelled. The queue also holds
+holds it, letting later ones go ahead, until that card is finished, cancelled or merged. The queue also holds
 while the 7-day usage is at or over the budget limit. queue lists what is queued, in order, each
 line with why that entry waits, and a held: line for what holds every one; with a queue id, where that
 one is: queued, starting, or the line its main was told, \`started: ... in <pane id>\`, \`dropped\` or

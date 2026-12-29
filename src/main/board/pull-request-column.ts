@@ -1,5 +1,5 @@
 import {
-  addComment, isPullRequestNumber, DOING_COLUMN, DONE_COLUMN, listedColumn, reviewColumnIndex, selectionOf, setBranch, setPullRequest,
+  addComment, isPullRequestNumber, pullRequestColumnIndex, selectionOf, setBranch, setPullRequest,
   type Board, type Card, type Column,
 } from '../../shared/board/board';
 
@@ -68,21 +68,33 @@ function saidPrefix(pullRequest: number, state: PullRequestState): string {
   return `Pull request #${pullRequest} ${SAID[state]}`;
 }
 
-// `backToDoing` only when the card is moving there: a closed pull request on a card in Todo says so
-// and leaves it.
-export function pullRequestComment(pull: PullRequest, backToDoing = false): string {
-  const back = backToDoing ? '; back to Doing' : '';
-  return `${saidPrefix(pull.number, pull.state)}: ${pull.title} ${pull.url}${back}`;
+// `into` only for a closed one whose card moves: on a card in Todo it says so and leaves it.
+export function pullRequestComment(pull: PullRequest, into: string | null = null): string {
+  const moved = into === null ? '' : `; moved to ${into}`;
+  return `${saidPrefix(pull.number, pull.state)}: ${pull.title} ${pull.url}${moved}`;
 }
 
 // Whether the card's merge is on it: the last thing its pull request does.
 export function merged(card: Card): boolean {
-  return card.pullRequest !== undefined && said(card, card.pullRequest, 'MERGED');
+  return mergeLine(card) !== undefined;
 }
 
-function said(card: Card, pullRequest: number, state: PullRequestState): boolean {
-  const prefix = saidPrefix(pullRequest, state);
-  return (card.comments ?? []).some((comment) => comment.body.startsWith(prefix));
+// When the merge was put on the card. Before it, or on a line with no time, it is later than nothing.
+export function mergedAt(card: Card): number {
+  const at = mergeLine(card)?.at;
+  return at === undefined ? -Infinity : Date.parse(at);
+}
+
+// Whether the last thing said about the card's pull request is that it closed: the number stays on the
+// card, and new work on it has opened nothing yet.
+export function isClosedUnmerged(card: Card): boolean {
+  return card.pullRequest !== undefined && lastSaid(card, card.pullRequest) === 'CLOSED';
+}
+
+function mergeLine({ pullRequest, comments }: Card): { at?: string } | undefined {
+  if (pullRequest === undefined) return undefined;
+  const prefix = saidPrefix(pullRequest, 'MERGED');
+  return comments?.find((comment) => comment.body.startsWith(prefix));
 }
 
 // The state the newest line about this pull request said, or undefined before any. A pull request
@@ -116,35 +128,43 @@ export function followedBranch(card: Card, { type, problem, unlisted }: Pick<Col
 // written, or null when none of that changed; `column` is where card.move takes it, or null to leave it.
 export type FollowStep = { board: Board | null; column: string | null };
 
+// What the card's runs make of an open or a closed pull request (board-decision-28). `on` holds it: nothing
+// is said, so it still moves the card once the run ends without moving it. `moved` is a card its run's
+// result, or a person past its run, has moved since the forge was last asked: that move is the one, so the
+// state is said and moves nothing.
+export type RunHold = 'none' | 'on' | 'moved';
+
 // Each state moves the card once, when it differs from the last line said about that pull request,
 // and says so on the card, so a person who moves the card on afterwards is not overruled every tick.
 // A reopened pull request is a new open. One exception: an open pull request takes a card out of
 // a finished column every time, since finished says merged. A board without the column a state goes to
 // keeps the card where it is.
 //
-// - open: into Review.
-// - merged: into Done, unless it is in a finished column already.
-// - closed unmerged: back to Doing, from Review or a finished column; from anywhere else it only says so.
-export function followStep(board: Board, cardId: string, branch: string, pull: PullRequest | null): FollowStep {
+// - open: into the column for open ones.
+// - merged: into the column for merged ones, unless it is in a finished column already. No run holds it.
+// - closed unmerged: into the column for closed ones, from the one for open ones or a finished column; from
+//   anywhere else it only says so.
+export function followStep(board: Board, cardId: string, branch: string, pull: PullRequest | null, run: RunHold = 'none'): FollowStep {
   const at = selectionOf(board, cardId);
   if (at === null || pull === null) return { board: null, column: null };
   const card = board.columns[at.column].cards[at.card];
-  const first = lastSaid(card, pull.number) !== pull.state;
-  const to = target(board, at.column, pull.state, first);
+  const hold = pull.state === 'MERGED' ? 'none' : run;
+  const first = hold !== 'on' && lastSaid(card, pull.number) !== pull.state;
+  const to = hold === 'on' ? -1 : target(board, at.column, pull.state, first && hold === 'none');
   const into = to === -1 || to === at.column ? null : board.columns[to].name;
   let next = board;
   if (card.pullRequest !== pull.number) next = setPullRequest(next, at, pull.number).board;
   if (card.branch === undefined) next = setBranch(next, at, branch).board;
-  if (first) next = addComment(next, at, pullRequestComment(pull, pull.state === 'CLOSED' && into !== null)).board;
+  if (first) next = addComment(next, at, pullRequestComment(pull, pull.state === 'CLOSED' ? into : null)).board;
   return { board: next === board ? null : next, column: into };
 }
 
-// The index of the column the card goes to, or -1 to leave it.
+// The index of the column the card goes to, or -1 to leave it. `first` when the state may move it at all.
 function target(board: Board, from: number, state: PullRequestState, first: boolean): number {
   const isFinished = board.columns[from].type === 'finished';
-  const review = reviewColumnIndex(board);
-  if (state === 'OPEN') return first || isFinished ? review : -1;
+  const opened = pullRequestColumnIndex(board, 'pullRequestOpened');
+  if (state === 'OPEN') return first || isFinished ? opened : -1;
   if (!first) return -1;
-  if (state === 'MERGED') return isFinished ? -1 : listedColumn(board, DONE_COLUMN);
-  return from === review || isFinished ? listedColumn(board, DOING_COLUMN) : -1;
+  if (state === 'MERGED') return isFinished ? -1 : pullRequestColumnIndex(board, 'pullRequestMerged');
+  return from === opened || isFinished ? pullRequestColumnIndex(board, 'pullRequestClosed') : -1;
 }

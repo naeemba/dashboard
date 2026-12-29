@@ -11,6 +11,7 @@ import type { MadeWorktree } from '../actions/worktree/make';
 import type { QueuedStart } from '../actions/pane/queue';
 import type { BaseBranch } from '../app/base-branch';
 import type { KeptValue } from '../records/state';
+import { mergedAt } from '../board/pull-request-column';
 import { cardAlone } from '../ship/card-brief';
 import { notOpenRefusal } from '../ship/ship';
 import { entryForCard } from '../ship/worktree-store';
@@ -33,6 +34,8 @@ export type ColumnRunPorts = {
   keptSeen: KeptValue;
   // How often each card ran in a column (run-counts.ts).
   keptCounts: KeptValue;
+  // The person moved the card past its run, still on (run-moves.ts).
+  movedPast(projectPath: string, cardId: string): void;
   board(projectPath: string): Board;
   worktrees(): readonly WorktreeEntry[];
   recordWorktree(entry: WorktreeEntry): WorktreeEntry;
@@ -80,15 +83,16 @@ export type ColumnRunPorts = {
 // `inSandbox` is absent on one started by a version that did not write it. `question` is what its agent waits
 // for the person to answer (board-decision-25), kept but not shown from `answeredAt` until that turn ends.
 // Not a mark: those go when the card moves on, and the agent waits all the same.
+// `begunAt` is when it began, whatever its answers did to `startedAt`; absent on one an older version began.
 // `isLeft` is of a run left to finish, whose card was moved as its agent came up, or by the person while it
 // worked: its result moves the card no more, and the card's next run waits for it (board-decision-27).
-export type ColumnRun = { projectPath: string; cardId: string; title: string; column: string; startedAt: number | null; inSandbox?: boolean; askedAt?: number; question?: { text: string; since: number; answeredAt?: number }; result?: RunVerdict; isLeft?: boolean };
+export type ColumnRun = { projectPath: string; cardId: string; title: string; column: string; startedAt: number | null; begunAt?: number; inSandbox?: boolean; askedAt?: number; question?: { text: string; since: number; answeredAt?: number }; result?: RunVerdict; isLeft?: boolean };
 type KeptMark = RunMark & { projectPath: string; cardId: string };
 
 const isCard = (value: Record<string, unknown>): boolean => isFilledText(value.projectPath) && isFilledText(value.cardId) && isFilledText(value.column);
 const isTimeOrUndefined = (value: unknown): boolean => value === undefined || typeof value === 'number';
 const isRun = (value: unknown): value is ColumnRun => isRecord(value) && isCard(value) && typeof value.title === 'string'
-  && typeof value.startedAt === 'number' && isTimeOrUndefined(value.askedAt)
+  && typeof value.startedAt === 'number' && isTimeOrUndefined(value.askedAt) && isTimeOrUndefined(value.begunAt)
   && (value.inSandbox === undefined || typeof value.inSandbox === 'boolean') && (value.question === undefined || (isRecord(value.question) && typeof value.question.text === 'string' && typeof value.question.since === 'number' && isTimeOrUndefined(value.question.answeredAt)))
   && (value.result === undefined || isRunVerdict(value.result)) && (value.isLeft === undefined || typeof value.isLeft === 'boolean');
 const isMark = (value: unknown): value is KeptMark => isRecord(value) && isCard(value) && (isRunWait(value.ended) || RUN_ENDS.some((ended) => ended === value.ended))
@@ -358,7 +362,8 @@ export function columnRuns(ports: ColumnRunPorts) {
   // One queued start, begun by the pane pool. It takes the place of the card's run before it, question and
   // all, unless it is refused while that one's agent is still in its pane.
   async function begin(projectPath: string, cardId: string, { title, column, byHand = false }: { title: string; column: string; byHand?: boolean }): Promise<{ output: string } | Refused> {
-    const run: ColumnRun = { projectPath, cardId, title, column, startedAt: null };
+    const begunAt = ports.now();
+    const run: ColumnRun = { projectPath, cardId, title, column, startedAt: null, begunAt };
     const replaced = runs.get(cardId);
     const replacedPane = paneOf(entryOf(cardId));
     runs.set(cardId, run);
@@ -376,10 +381,14 @@ export function columnRuns(ports: ColumnRunPorts) {
     }
     run.startedAt = ports.now();
     // Moved while its agent came up, too late to call that off, and nobody was asked (personMoved).
-    if (isElsewhere(ports.board(projectPath), cardId, column)) run.isLeft = true;
+    const board = ports.board(projectPath);
+    if (isElsewhere(board, cardId, column)) run.isLeft = true;
     save();
     counts.began(run);
     ports.marked(projectPath);
+    // Merged while it came up, when endAtMerge had no agent to close yet.
+    const card = cardById(board, cardId);
+    if (card !== undefined && mergedAt(card) >= begunAt) await endMerged(run);
     return answer;
   }
 
@@ -396,12 +405,19 @@ export function columnRuns(ports: ColumnRunPorts) {
     return closed;
   }
 
-  // The run let go of once its pane is closed, so the next one waits for it.
-  function close(run: ColumnRun, pane: string): void {
-    void closePane(run, pane).then((closed) => {
-      if (isRefused(closed)) ports.tellMain(run.projectPath, `The run of ${run.column} on "${run.title}" is over and its pane ${pane} did not close: ${closed.refused}`);
-      over(run);
-    });
+  // The run let go of once its pane, if its agent is still in one, is closed, so the next one waits for it.
+  async function close(run: ColumnRun, pane: string | undefined): Promise<void> {
+    const closed = pane === undefined ? null : await closePane(run, pane);
+    if (isRefused(closed)) ports.tellMain(run.projectPath, `The run of ${run.column} on "${run.title}" is over and its pane ${pane} did not close: ${closed.refused}`);
+    over(run);
+  }
+
+  // A run whose card merged has no result to give, whatever its agent is in the middle of.
+  async function endMerged(run: ColumnRun): Promise<void> {
+    const pane = agentPane(run);
+    if (run.result === undefined) ports.tellMain(run.projectPath, `The run of ${run.column} on "${run.title}" is over: the card's pull request merged.`);
+    await close(run, pane);
+    ports.marked(run.projectPath);
   }
 
   // `pane` while the run's agent is still in it.
@@ -413,8 +429,7 @@ export function columnRuns(ports: ColumnRunPorts) {
     // A card moved on has no mark, and is on this run no more.
     ports.marked(run.projectPath);
     ports.tellMain(run.projectPath, `The run of ${run.column} on "${run.title}" ended without a result: ${why}.${stays ? ` The card stays in ${run.column}; tell the person.` : ''}`);
-    if (pane === undefined) over(run);
-    else close(run, pane);
+    void close(run, pane);
   }
 
   // The question is moot: its answer's turn ended, or the result is in.
@@ -447,7 +462,7 @@ export function columnRuns(ports: ColumnRunPorts) {
       });
       if (step === 'lost') lost(run, pane);
       else if (step === 'forget') over(run);
-      else if (pane !== undefined && step === 'close') close(run, pane);
+      else if (pane !== undefined && step === 'close') void close(run, pane);
       else if (step === 'reopen') {
         delete run.question?.answeredAt;
         save();
@@ -523,6 +538,7 @@ export function columnRuns(ports: ColumnRunPorts) {
     begin,
     held,
     look,
+    paneOf,
     mark,
     unmark,
     isOnSandboxedBranch,
@@ -544,6 +560,16 @@ export function columnRuns(ports: ColumnRunPorts) {
       const entry = entryOf(cardId);
       if (entry !== undefined) await readFiles(entry.worktreePath);
     },
+    // The card's run ended by the merge of its pull request, unless it began after that; whether there was one.
+    async endAtMerge(cardId: string, at: number): Promise<boolean> {
+      const run = runs.get(cardId);
+      if (run === undefined || (run.begunAt ?? run.startedAt ?? ports.now()) > at) return false;
+      // One still starting is ended by `begin`, once its agent is up.
+      if (run.startedAt !== null && !closing.has(run)) await endMerged(run);
+      return true;
+    },
+    // Whether a run is on the card, or waits in the queue: what its pull request does, and its review, wait for it.
+    hasRun: (cardId: string): boolean => runs.has(cardId) || queuedRuns().some((each) => each.cardId === cardId),
     // Whether the card has a run started or starting: nothing else moves it on for having an agent.
     isOn: (cardId: string): boolean => runs.has(cardId),
     // The run a result may be reported of, or why there is none.
@@ -591,6 +617,7 @@ export function columnRuns(ports: ColumnRunPorts) {
       if (run === undefined || run.startedAt === null) return;
       run.isLeft = isUnderWay(run);
       save();
+      if (run.result === undefined && !closing.has(run)) ports.movedPast(run.projectPath, cardId);
     },
     // The run of this column on the card ended by the person, its agent closed. One that is over already is
     // what they asked for: it ended while they were being asked.

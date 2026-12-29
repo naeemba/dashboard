@@ -62,6 +62,16 @@ describe('pane landed', () => {
     expect(closed).toEqual([]);
   });
 
+  it('closes the worker of a card the app saw merge, and keeps one in the middle of a turn', async () => {
+    const idle = await finished();
+    await idle.answer.closeMerged('2:1', 'Fix login');
+    expect(idle.closed).toEqual(['2:1']);
+    const atWork = await finished();
+    atWork.answer.notify('2:1', 'running');
+    await atWork.answer.closeMerged('2:1', 'Fix login');
+    expect(atWork.closed).toEqual([]);
+  });
+
   it('closes a worker paused on its own background work: its work is in', async () => {
     const { answer, ask, closed } = await finished();
     answer.notify('2:1', 'done', { background: 1, scheduled: 1 });

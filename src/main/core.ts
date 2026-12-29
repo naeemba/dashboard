@@ -723,7 +723,7 @@ export function startCore(ports: CorePorts) {
     autoLoop: () => settings.review.autoLoop,
     autoMerge: () => settings.review.autoMerge,
     startWork: (start) => workerAnswers.startCard(start), workerAgent: agents.workerAgent, startAgentOnCard: (...card) => workerAnswers.startAgentOnCard(...card), reviewQueued: (cardId) => workerAnswers.pool.reviewQueued(cardId),
-    columns: { kept: kept.value('column-runs'), keptSeen: kept.value('seen-instructions'), keptCounts: kept.value('run-counts'), sandboxRefusal: agents.sandboxRefusal, agentIn, makeWorktree: worktree.makeThrowaway, workers: () => workerAnswers, marked: (projectPath) => sendToRenderer('board:change', projectPath) },
+    columns: { kept: kept.value('column-runs'), keptSeen: kept.value('seen-instructions'), keptCounts: kept.value('run-counts'), keptMoves: kept.value('run-moves'), sandboxRefusal: agents.sandboxRefusal, agentIn, makeWorktree: worktree.makeThrowaway, workers: () => workerAnswers, marked: (projectPath) => sendToRenderer('board:change', projectPath) },
     log: (draft) => logStore.log(draft),
     pullRequestOf: async (projectPath, branch) => {
       const pull = await branchPullRequest(runProgram, projectPath, branch, FORGE_ANSWER_TIMEOUT_MS);

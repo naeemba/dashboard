@@ -536,6 +536,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   Done, when the app is asked `pane landed`, then the pane the command ran in
   (`--from`, its `DASHBOARD_PANE`) is never released: it is waiting on that
   answer, and main releases it with `pane finish` after its report.
+- Given a worker in a card's worktree, when the app sees the card's pull request merge, by whatever
+  hand, then the pane is released the same way and by the same rules (board-decision-28).
 - Given a worker main finished that way, when it has the keyboard, is blocked
   on a question, is mid-turn, you typed into it since main last sent it work,
   or no main ever handed it work, then it stays open and the line says why:

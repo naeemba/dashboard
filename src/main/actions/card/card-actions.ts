@@ -1,8 +1,9 @@
 import type { Channels } from '../../app/channels';
 import type { Refused, WorktreeEntry } from '../../../shared/app/bridge';
+import { failureText } from '../../../shared/errors/failure';
 import type { LogDraft } from '../../../shared/app/log-entry';
 import { shipEntry } from '../../../shared/app/log-entry';
-import { cardById, REVIEW_COLUMN, type Board } from '../../../shared/board/board';
+import { cardById, isPullRequestUnclear, REVIEW_COLUMN, type Board } from '../../../shared/board/board';
 import type { RunsShown } from '../../../shared/board/column-run';
 import type { BoardChanges } from '../../board/board-changes';
 import type { BoardSyncQueue } from '../../board/board-sync-queue';
@@ -16,6 +17,8 @@ import { isLinkedWorktree } from '../../board/linked-worktree';
 import { git, gitUserName, runProgram } from '../../app/git';
 import { baseBranch } from '../../app/base-branch';
 import { columnRuns, type ColumnRunPorts } from '../../columns/column-runs';
+import { mergeEnds } from '../../columns/merge-ends';
+import { runMoves } from '../../columns/run-moves';
 import { projectForge } from '../../app/forge';
 import { loopProgressOn, reviewFinished } from '../../ship/review-finished';
 import { pullRequestBranch, pullRequestEnded } from '../../ship/pull-request-ended';
@@ -27,12 +30,14 @@ import { entryForCard } from '../../ship/worktree-store';
 import { setAsideUntracked } from '../../ship/untracked-carry';
 import { followedBranch, type PullRequest } from '../../board/pull-request-column';
 import { pullRequestSweep, type PullRequestSweep } from '../../board/pull-request-sweep';
+import { turnsLeft } from '../../board/pull-request-turn';
 import { shipFlow, type ShipPorts } from '../../ship/ship-flow';
 import { notOpenRefusal, WORK_STATUS, workChanges } from '../../ship/ship';
 import type { CardWork, QueueEntry } from '../../workers/pane-pool';
 import type { CardPool, CardStart } from '../../workers/pane-pool-ports';
 import { previewRecipe } from '../../workers/project-brief';
 import type { SessionAnswers } from '../../workers/session-requests';
+import type { KeptValue } from '../../records/state';
 import { bind, isNeedless, isRefused, registerActions, type BoundAction } from '../action';
 import { cardComment } from './comment';
 import { cardFollow } from './follow';
@@ -66,8 +71,9 @@ export type CardActionsMain = Omit<ShipPorts, 'forgetReview' | 'bumpsVersion' | 
     startWork(start: CardStart): Promise<{ output: string } | Refused>;
     // What the columns' runs are made on beside the above (column-runs.ts).
     columns: Pick<ColumnRunPorts, 'kept' | 'keptSeen' | 'keptCounts' | 'sandboxRefusal' | 'agentIn' | 'marked' | 'makeWorktree'> & {
+      keptMoves: KeptValue;
       // Made after the card actions, so asked for at each use.
-      workers(): Pick<SessionAnswers, 'stopOf' | 'ask' | 'release' | 'pool'>;
+      workers(): Pick<SessionAnswers, 'stopOf' | 'ask' | 'release' | 'closeMerged' | 'pool'>;
     };
   };
 
@@ -108,9 +114,17 @@ export function cardActions(main: CardActionsMain): CardActions {
     isProjectBoard(projectPath, main.worktrees().map((entry) => entry.worktreePath), realPath, isLinkedWorktree);
 
   const { columns } = main;
+  const moves = runMoves(columns.keptMoves);
+  // The forge asked at once, so that only what the pull request did up to this move is overruled by it. An
+  // answer that does not come is asked for by the sweep.
+  const moved = (projectPath: string, id: string): void => {
+    moves.add(id);
+    follow.call({ projectPath, id }).catch(() => undefined);
+  };
   const runs = columnRuns({
     ...main,
     ...columns,
+    movedPast: moved,
     marked: oncePerTick(columns.marked),
     board,
     uncommitted: async (worktreePath) => workChanges(await git([...WORK_STATUS], worktreePath)),
@@ -126,7 +140,7 @@ export function cardActions(main: CardActionsMain): CardActions {
   });
   const reviews: ReviewSweep = reviewSweep({
     ...main,
-    runOn: runs.isOn,
+    runOn: runs.hasRun,
     writeBoard: writeShown,
     arrived: (entry: WorktreeEntry) => move.call({ projectPath: entry.projectPath, id: entry.cardId, column: REVIEW_COLUMN, source: 'automatic' }),
     landsPullRequest: (projectPath) => landsPullRequest(() => readProjectsFile().text, projectPath, homedir(), realPath, main.autoMerge()),
@@ -205,7 +219,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     if (isRefused(started) && !isNeedless(started)) runs.mark({ projectPath, cardId: id, column }, 'not started', started.refused);
     return started;
   }
-  const result = bind(cardResult, { ...runs, read, board, write: writeShown, move: (input) => move.call(input), tellMain: main.tellMain });
+  const result = bind(cardResult, { ...runs, read, board, write: writeShown, move: (input) => move.call(input), moved, tellMain: main.tellMain });
   async function begin({ projectPath, cardId }: QueueEntry, work: CardWork): Promise<{ output: string } | Refused> {
     if (cardId === null) return { refused: 'no card was queued' };
     if (work.kind === 'review') return reviews.review(cardId, work.byHand);
@@ -221,16 +235,30 @@ export function cardActions(main: CardActionsMain): CardActions {
     return result.ok ? { output: logged.message } : { refused: result.message };
   }
   const start = bind(cardStart, { read, board, write: writeShown, person: gitUserName, stays: runs.isOn });
-  const worktreeBranch = (projectPath: string, id: string) => {
+  const worktreeOf = (projectPath: string, id: string) => {
     const entry = entryForCard(main.worktrees(), id);
-    return entry?.projectPath === projectPath ? entry.branch : undefined;
+    return entry?.projectPath === projectPath ? entry : undefined;
   };
+  const worktreeBranch = (projectPath: string, id: string) => worktreeOf(projectPath, id)?.branch;
+  const merges = mergeEnds({
+    endRun: runs.endAtMerge,
+    workerPane: (projectPath, id) => runs.paneOf(worktreeOf(projectPath, id)),
+    // Never a reason for the card not to follow its merge, so a close that fails is only logged.
+    closeMerged: (pane, title) => columns.workers().closeMerged(pane, title)
+      .catch((error: unknown) => main.log({ level: 'warn', kind: 'pane', message: `pane ${pane} was not closed at its card's merge: ${failureText(error)}` })),
+    drain: () => { columns.workers().pool.drain(); },
+  });
   const follow = bind(cardFollow, {
     read,
     board,
     worktreeBranch,
     pullRequestOf: main.pullRequestOf,
+    runHold: (id) => (moves.has(id) ? 'moved' : runs.hasRun(id) ? 'on' : 'none'),
+    answered: moves.answered,
+    person: gitUserName,
+    leftFor: turnsLeft(Date.now),
     write: writeShown,
+    endAtMerge: merges.look,
     move: (input) => move.call(input),
     now: Date.now,
   });
@@ -238,6 +266,9 @@ export function cardActions(main: CardActionsMain): CardActions {
     projectBoard,
     followed(projectPath) {
       const { board } = read(projectPath);
+      // A merge another app on the board has written ends what is on the card here.
+      void merges.look(projectPath, board);
+      if (isPullRequestUnclear(board)) return [];
       return board.columns.flatMap((column) => column.cards
         .filter((card) => followedBranch(card, column, worktreeBranch(projectPath, card.id), Date.now()) !== undefined)
         .map((card) => card.id));

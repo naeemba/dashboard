@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NO_CHOICE } from '../../shared/workers/worker-choice';
-import { BACKLOG_COLUMN, moveCardById, unlistedColumn, type Board } from '../../shared/board/board';
+import { BACKLOG_COLUMN, moveCardById, newColumn, unlistedColumn, type Board } from '../../shared/board/board';
 import { boardWith } from '../../shared/board/test-board';
 import type { Settings } from '../../shared/settings/settings';
 import { budgetHold, capReached, entryTitle, holdsSlot, STOP_SETTLE_MS, liveWaits, nextResume, withdrawnColumn, nextToStart, startWait, NO_WAITS, ordinal, placed, queueRefusal, queueText, queueWaits, queuedWork, readiness, type QueueEntry, type Readiness, type Resumer } from './pane-pool';
@@ -103,6 +103,24 @@ describe('readiness', () => {
     expect(readiness(entry('q1', { after: 'b' }), open, () => board())).toEqual({ state: 'wait', why: 'after "b"' });
     expect(readiness(entry('q1', { after: 'b' }), open, () => board({ b: DONE }))).toEqual(ready);
     expect(readiness(entry('q1', { cardId: 'a' }), open, () => board())).toEqual(ready);
+  });
+
+  describe('at the merge of a pull request, its card in no finished column', () => {
+    const at = '2026-11-26T12:00:00.000Z';
+    const minutesLater = (minutes: number) => new Date(Date.parse(at) + minutes * 60_000).toISOString();
+    const merged = (id: string): Board => ({ columns: [newColumn('Ready to release', [{
+      id, title: id, notes: '', priority: 'medium', parent: null, pullRequest: 12, comments: [{ body: 'Pull request #12 merged: Fix login', at }],
+    }], { type: 'in progress', pullRequestMerged: true })] });
+
+    it('starts an entry that waited for the card with --after', () => {
+      expect(readiness(entry('q1', { after: 'b' }), open, () => merged('b'))).toEqual(ready);
+    });
+
+    it('drops the card\'s own start queued before the merge, and keeps one queued since', () => {
+      const queuedAt = (minutes: number) => entry('q1', { cardId: 'a', queuedAt: minutesLater(minutes) });
+      expect(readiness(queuedAt(-1), open, () => merged('a')).state).toBe('drop');
+      expect(readiness(queuedAt(1), open, () => merged('a'))).toEqual(ready);
+    });
   });
 
   it('names an --after card by its title, or by its id when the board does not have it', () => {

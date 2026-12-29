@@ -53,7 +53,9 @@ const BOARD_INSTRUCTIONS = [
     + ' card\'s description.',
   'A card with a branch has its column moved by the app from its pull request: Doing when its agent starts,'
     + ' Review when the pull request opens, Done when it merges, Doing again when it closes unmerged. Do not'
-    + ' move one yourself or record its pull request; the app finds it from the branch. On a board without the'
+    + ' move one yourself or record its pull request; the app finds it from the branch. When a column in'
+    + ' .dashboard/board/column-settings.json has pullRequestOpened, pullRequestMerged or pullRequestClosed,'
+    + ' a pull request moves its card to those columns alone. On a board without the'
     + ' column one of these moves goes to, the app leaves the card where it is, and main makes that move, such'
     + ' as into the finished column once the pull request has merged. A card with no'
     + ' branch, such as research, is moved by whoever works it; a move into a finished or'
@@ -234,7 +236,7 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
         '                         --project naming another project is refused: see Other projects.',
       ]),
       '                         --first queues it at the head, behind any queued',
-      '                         review; --after holds it until that card is finished or cancelled, for',
+      '                         review; --after holds it until that card is finished, cancelled or merged, for',
       '                         a card that would conflict with another\'s open pull request.',
       '  queue [<queue id>]     what is queued, in order, each line ending in why that entry waits;',
       '                         a `held:` line is what holds every entry (the total cap, the budget);',

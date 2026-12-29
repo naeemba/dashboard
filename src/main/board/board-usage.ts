@@ -44,7 +44,7 @@ queued instead, answering \`queued <queue id>, <position>: <why it waits>\` at o
 main is told when it starts, and in which pane; \`pane queue <queue id>\` says where it went. A ship
 that starts answers with its branch and pane: \`"<title>" shipped on <branch> in pane <id>\`.
 ship --first puts it at the head of the queue, behind any queued review; --after holds it, letting
-later ones go ahead, until that card is finished or cancelled. --model, --effort and --mode are what the
+later ones go ahead, until that card is finished, cancelled or merged. --model, --effort and --mode are what the
 card's agent runs on, as \`pane start\` takes them (\`pane\` prints the values). On a worktree's board
 a move into Ship or Review is only a move.
 
@@ -63,6 +63,10 @@ A board git tracks is read and written on the default branch of the project's re
 remote, else the one the local main, then master, tracks), from the project or any worktree, and
 the project's checkout is brought up to it. Offline, it is written here, with a warning. So no git
 pull, commit or push is needed before or after a board command: it does its own.
+
+A pull request moves its card to Review when it opens, Done when it merges and Doing when it is closed
+unmerged. When any column has pullRequestOpened, pullRequestMerged or pullRequestClosed in
+column-settings.json, it moves the card to those columns alone, and a merge ends the card's run.
 
 A move is refused while a column's run is on the card: the run's result moves it, or the person does.
 
