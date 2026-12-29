@@ -101,6 +101,30 @@ describe('starting a run', () => {
     expect(seen.prompts[0]).not.toContain('$DASHBOARD_BOARD');
   });
 
+  it('refuses a branch an agent in the sandbox worked on, though its worktree and record are gone since', async () => {
+    const before = project({}, [{ ...made, sandboxed: true }]);
+    before.runs.look();
+    const after = project({}, [], before.kept);
+    after.state.board.columns[1].cards[0] = { ...card, branch: made.branch };
+    await expect(after.begin()).resolves.toMatchObject({ refused: expect.stringContaining('an agent in the sandbox worked on fix-login') });
+    expect(after.seen).toMatchObject({ made: 0, prompts: [] });
+  });
+
+  it.each([
+    ['one in the sandbox worked there', { sandboxed: true as const }, undefined, 'an agent in the sandbox'],
+    ['another agent stands there', {}, { refused: 'an agent is at work there' }, 'at work there'],
+  ])('starts no agent when, while it waited, %s', async (_what, change, held, said) => {
+    const started = project({
+      worktreeHeld: () => held as ReturnType<ColumnRunPorts['worktreeHeld']>,
+      baseBranch: async () => {
+        started.state.worktrees = started.state.worktrees.map((entry) => ({ ...entry, ...change }));
+        return { remote: 'origin', branch: 'main' };
+      },
+    }, [made]);
+    await expect(started.begin()).resolves.toMatchObject({ refused: expect.stringContaining(said) });
+    expect(started.seen.prompts).toEqual([]);
+  });
+
   it('starts nothing for a card moved on while its worktree was made, and marks nothing', async () => {
     const started = project({
       makeWorktree: async () => {

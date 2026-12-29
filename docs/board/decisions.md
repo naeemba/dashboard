@@ -776,5 +776,6 @@ is committed to origin, so the reason would carry text out of a sandbox that is 
 moves and says that a reason was left out.
 
 **A sandboxed branch is not given to an agent outside the sandbox.** Files a sandboxed agent wrote
-would run with the person's rights. The run is refused and the card marked, until a run can be put
-in the sandbox by itself (spec, requirement 28).
+would run with the person's rights. Such branches are remembered past their worktrees, or removing
+the folder would lift the refusal. The run is refused and the card marked, until a run can be put in
+the sandbox by itself (spec, requirement 28).

@@ -85,6 +85,11 @@ export function columnRuns(ports: ColumnRunPorts) {
   const kept = isRecord(read) ? read : {};
   const runs = new Map<string, ColumnRun>(listed(kept.runs, isRun).map((run) => [run.cardId, run]));
   const marks = new Map<string, KeptMark>(listed(kept.marks, isMark).map((mark) => [mark.cardId, mark]));
+  // The branches an agent in the sandbox worked on. Kept past their worktrees' records, which go with the
+  // folder: a run that made the worktree again from the card's branch would take its files for a person's.
+  const sandboxedBranches = new Set<string>(listed(kept.sandboxedBranches, isFilledText));
+  const branchKey = (projectPath: string, branch: string): string => `${projectPath}\0${branch}`;
+
   // The runs that are over and whose pane is being closed. Not the panes: a worktree's record lets go of its
   // pane before the close is through, and a look in between would end the run again, its agent gone.
   const closing = new Set<ColumnRun>();
@@ -94,7 +99,7 @@ export function columnRuns(ports: ColumnRunPorts) {
   // The queue entries whose main heard of the files that hold them.
   const toldOf = new Set<string>();
 
-  const save = () => ports.kept.write({ runs: [...runs.values()].filter((run) => run.startedAt !== null), marks: [...marks.values()] });
+  const save = () => ports.kept.write({ runs: [...runs.values()].filter((run) => run.startedAt !== null), marks: [...marks.values()], sandboxedBranches: [...sandboxedBranches] });
 
   function mark(run: Pick<ColumnRun, 'projectPath' | 'cardId' | 'column'>, ended: RunEnd, reason: string): void {
     const { projectPath, cardId, column } = run;
@@ -176,6 +181,19 @@ export function columnRuns(ports: ColumnRunPorts) {
     return column.instruction === undefined ? needless(`${name} has no instruction any more`) : { ...column, instruction: column.instruction };
   }
 
+  function noteSandboxed(): void {
+    const before = sandboxedBranches.size;
+    for (const { projectPath, branch, sandboxed } of ports.worktrees()) if (sandboxed) sandboxedBranches.add(branchKey(projectPath, branch));
+    if (sandboxedBranches.size > before) save();
+  }
+
+  // Why an agent outside the sandbox may not work on this branch, or null.
+  function sandboxedRefusal(projectPath: string, cardId: string, branch: string): Refused | null {
+    noteSandboxed();
+    if (!sandboxedBranches.has(branchKey(projectPath, branch))) return null;
+    return { refused: `an agent in the sandbox worked on ${branch}, and this project's agents now run outside it, with your rights: start one yourself with pane start --card ${cardId}` };
+  }
+
   async function worktreeFor(projectPath: string, cardId: string, title: string, inSandbox: boolean): Promise<WorktreeEntry | Refused> {
     ports.dropDeadWorktrees();
     const existing = entryOf(cardId);
@@ -183,6 +201,8 @@ export function columnRuns(ports: ColumnRunPorts) {
     const branch = cardById(ports.board(projectPath), cardId)?.branch;
     // Git would read it as a flag of its own.
     if (branch?.startsWith('-')) return { refused: `the card's branch, ${branch}, is no branch name` };
+    const refused = branch === undefined || inSandbox ? null : sandboxedRefusal(projectPath, cardId, branch);
+    if (refused !== null) return refused;
     const made = await ports.makeWorktree(projectPath, title, branch, inSandbox);
     return ports.recordWorktree({
       cardId, title, projectPath, branch: made.branch, worktreePath: made.worktreePath, pane: null,
@@ -199,9 +219,8 @@ export function columnRuns(ports: ColumnRunPorts) {
     if (isRefused(before)) return before;
     const entry = await worktreeFor(projectPath, cardId, title, inSandbox);
     if (isRefused(entry)) return entry;
-    if (entry.sandboxed && !inSandbox) {
-      return { refused: `an agent in the sandbox worked on ${entry.branch}, and this project's agents now run outside it, with your rights: start one yourself with pane start --card ${cardId}` };
-    }
+    const sandboxed = inSandbox ? null : sandboxedRefusal(projectPath, cardId, entry.branch);
+    if (sandboxed !== null) return sandboxed;
     const slot = ports.slotOf(projectPath);
     if (slot === -1) return { refused: notOpenRefusal(title) };
     // An agent of an earlier run, or the one that built the card, idle in its pane: the new one is fresh.
@@ -224,7 +243,13 @@ export function columnRuns(ports: ColumnRunPorts) {
       if (isRefused(started)) return started;
     } else {
       // Queued as a ship is, so two starts of one project never pick the same free pane.
-      const started = await ports.queue(projectPath, () => ports.attachPane({ ...(entryOf(cardId) ?? entry), reviewing: false }, slot, prompt));
+      // Asked again there: another agent may have come to the worktree during the waits, one in the sandbox too.
+      const started = await ports.queue(projectPath, async () => {
+        const now = entryOf(cardId) ?? entry;
+        const refused = sandboxedRefusal(projectPath, cardId, now.branch) ?? ports.worktreeHeld(now.worktreePath);
+        return refused ?? ports.attachPane({ ...now, reviewing: false }, slot, prompt);
+      });
+      if ('refused' in started) return { refused: started.refused };
       if (!started.ok) return { refused: started.message };
     }
     const started = paneOf(entryOf(cardId));
@@ -272,6 +297,7 @@ export function columnRuns(ports: ColumnRunPorts) {
   }
 
   function look(): void {
+    noteSandboxed();
     for (const run of [...runs.values()]) {
       const { startedAt } = run;
       if (startedAt === null || closing.has(run) || runs.get(run.cardId) !== run) continue;
