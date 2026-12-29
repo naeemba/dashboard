@@ -6,7 +6,6 @@ import {
   cardById,
   cyclePriority,
   deleteCardAndDescendants,
-  descendantsOf,
   detachCard,
   dropCard,
   hasSubtasks,
@@ -56,7 +55,7 @@ import { bringHome, shipsAway } from '../ship/ships-away';
 import { failureText } from '../../shared/errors/failure';
 import { screenMoveEntry } from '../../shared/board/column-entry';
 import { columnProblemLines, problemLines } from './board-problem';
-import { deleteKeyOutcome } from './card-delete';
+import { deleteKeyOutcome, deleteQuestion } from './card-delete';
 import { keyboardMoveRefusal } from './done-lock';
 import {
   addBlankCard,
@@ -599,9 +598,8 @@ export function createBoardView(options: BoardOptions): BoardView {
   // and undone like one (card-delete.ts says why). In those columns it deletes for good, after
   // the confirm.
   //
-  // The count is descendants, not direct children, because that is how many cards vanish — and most
-  // of them are in columns you are not looking at. A leaf card gets the same dialog without the
-  // second clause: one key that always behaves the same way is worth more than a saved keystroke.
+  // A leaf card gets the same dialog without the count: one key that always behaves the same way is
+  // worth more than a saved keystroke.
   function confirmDelete(): void {
     const outcome = deleteKeyOutcome(state.board, state.selection);
     const card = cardAt(state.board, state.selection);
@@ -609,11 +607,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     if (outcome.kind === 'cancel') {
       return moveThenAsk(state.selection, moveCardToColumn(state.board, state.selection, outcome.column));
     }
-    const family = descendantsOf(state.board, card.id).length;
-    const question = family === 0
-      ? `Delete "${card.title}"?`
-      : `Delete "${card.title}" and its ${family} subtask${family === 1 ? '' : 's'}?`;
-    confirmOverlay(question, 'Enter deletes. Escape keeps it.').then((confirmed) => {
+    confirmOverlay(deleteQuestion(state.board, card), 'Enter deletes. Escape keeps it.').then((confirmed) => {
       element.focus();
       if (!confirmed) return;
       // Found again rather than remembered, the same as ship(): a write that lands while the question

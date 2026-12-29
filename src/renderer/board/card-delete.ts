@@ -1,4 +1,4 @@
-import { cancelledColumnIndex, cardAt, type Board, type Selection } from '../../shared/board/board';
+import { cancelledColumnIndex, cardAt, descendantsOf, type Board, type Card, type Selection } from '../../shared/board/board';
 import { keyboardMoveRefusal } from './done-lock';
 
 // What the delete key does to the selected card. A card that will not be done is kept, so the key
@@ -15,4 +15,11 @@ export function deleteKeyOutcome(board: Board, selection: Selection): DeleteKeyO
   const cancelled = cancelledColumnIndex(board);
   if (cancelled === -1 || board.columns[selection.column].type === 'cancelled') return { kind: 'delete' };
   return { kind: 'cancel', column: cancelled };
+}
+
+// The count is descendants, not direct children, because that is how many cards vanish, and most of them
+// are in columns you are not looking at.
+export function deleteQuestion(board: Board, card: Card): string {
+  const family = descendantsOf(board, card.id).length;
+  return family === 0 ? `Delete "${card.title}"?` : `Delete "${card.title}" and its ${family} subtask${family === 1 ? '' : 's'}?`;
 }
