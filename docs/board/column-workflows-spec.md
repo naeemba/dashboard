@@ -56,8 +56,8 @@ all.
 13. An agent that stops without a result is asked for it once. Without one after that, the run has
     ended, the card stays and the app tells you.
 14. The app asks you instead of moving the card on its second fail in the same column, showing both
-    reasons, and before its seventh run in the same column. A pass in that column, or your moving
-    the card, starts both counts again.
+    reasons, and before its seventh run in the same column. A pass in that column
+    clears its fails, not its count of runs. Your moving the card starts both counts again.
 15. The card shows which column's run it is in, and whether it works, waits for a place, or waits
     for you. A card can run its column again, by key and by mouse. Runs use the same queue and
     limits as any worker. After a restart a run goes on. The agent of a run closes when the run

@@ -281,13 +281,33 @@ describe('card.result as card-actions.ts wires it', () => {
     expect(project.mark()?.ended).not.toBe(before?.ended);
   });
 
-  it.each<[string, (project: Project) => Promise<void>]>([
-    ['a pass in the column', async (project) => { await runEnds(project, 'pass', 'it works'); await project.appMovesToQa(); }],
-    ['the person moving the card', async (project) => { await project.agentDies(); await project.personMovesToQa(); }],
-  ])('starts both counts again after %s', async (_what, startAgain) => {
+  it('counts a pass as a run, so two columns that pass a card back and forth stop at the seventh', async () => {
+    const project = qaProject();
+    for (let run = 1; run <= 6; run++) {
+      await project.appMovesToQa();
+      await runEnds(project, 'pass', 'it works');
+      expect(project.column()).toBe('Review');
+    }
+    await project.appMovesToQa();
+    expect(project.seen.prompts).toHaveLength(6);
+    expect(project.column()).toBe('QA');
+    expect(project.mark()).toMatchObject({ column: 'QA', ended: 'too many runs' });
+  });
+
+  it('moves the card on a fail after a pass in the column, which clears the fail before it', async () => {
+    const project = qaProject();
+    for (const [result, column] of [['fail', 'Doing'], ['pass', 'Review'], ['fail', 'Doing']]) {
+      await project.appMovesToQa();
+      await runEnds(project, result, 'what it saw');
+      expect(project.column()).toBe(column);
+    }
+  });
+
+  it('starts both counts again after the person moved the card', async () => {
     const project = qaProject();
     await sixthRun(project);
-    await startAgain(project);
+    await project.agentDies();
+    await project.personMovesToQa();
     expect(project.seen.prompts).toHaveLength(7);
     await runEnds(project, 'fail', 'the page is blank');
     expect(project.column()).toBe('Doing');

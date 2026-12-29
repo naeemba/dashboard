@@ -472,7 +472,7 @@ export function columnRuns(ports: ColumnRunPorts) {
     // Why the card does not run here again until the person moves it, or null.
     spent(run: Pick<ColumnRun, 'projectPath' | 'cardId' | 'title' | 'column'>): Refused | null {
       if (!counts.isSpent(run)) return null;
-      return waitsForPerson(run, 'too many runs', `it ran there ${MOST_RUNS} times without a pass. Move the card out of ${run.column} and back into it on the board to run it again`);
+      return waitsForPerson(run, 'too many runs', `it ran there ${MOST_RUNS} times already. Move the card out of ${run.column} and back into it on the board to run it again`);
     },
     // What the board shows: the marks of the cards still in the column their run was of, and the open questions.
     marksOn(projectPath: string, board: Board): RunMarks {

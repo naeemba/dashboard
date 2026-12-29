@@ -843,10 +843,12 @@ that you sent something: the prompt hook's `source`, which says so for a termina
 (in the SDK's own types: "Payloads may omit it while the field rolls out"). When main passes your
 words on with `pane send`, the agent goes on, but the question stays listed until it reports.
 
-**The counts are per card and column, and start over on a pass there or on your move.** Your move is
-one saved by the board on a screen. A `board move` does not count: an agent that moved its card back
-to QA itself would start its own limit over. A run you moved the card away from no longer counts,
-nor does its fail.
+**The counts are per card and column, and start over on your move. A pass there clears only the
+fail.** The limit on runs is for two columns that pass a card back and forth, and every run of such
+a loop is a pass: a count that a pass cleared would never get to six. Your move is one saved by the
+board on a screen. A `board move` does not count: an agent that moved its card back to QA itself
+would start its own limit over. A run you moved the card away from no longer counts, nor does its
+fail.
 
 **A run with no result counts as a run, not as a fail.** So a card whose agent dies each time is
 stopped by the six runs.

@@ -3,8 +3,8 @@ import type { RunVerdict } from '../../shared/board/column-run';
 import { isFilledText } from '../actions/input';
 import type { KeptValue } from '../records/state';
 
-// How often each card ran in each column, and why it failed there last, since it passed there or the person
-// moved it (board-decision-25). Kept over a restart, or a restart would start a card in a loop over.
+// How often each card ran in each column since the person last moved it, and why it failed there last since
+// it passed there (board-decision-25). Kept over a restart, or a restart would start a card in a loop over.
 // ponytail: a card deleted or finished with a count left keeps it, a line each; drop them by the board if that shows.
 
 export const MOST_RUNS = 6;
@@ -35,8 +35,8 @@ export function runCounts(kept: KeptValue) {
       const key = keyOf(run);
       const count = counts.get(key);
       if (count === undefined) return undefined;
-      if (verdict === 'pass') counts.delete(key);
-      else counts.set(key, { ...count, failed: reason });
+      // A pass is still a run, or two columns that pass a card back and forth would never stop.
+      counts.set(key, { ...count, failed: verdict === 'fail' ? reason : undefined });
       save();
       return verdict === 'fail' ? count.failed : undefined;
     },
