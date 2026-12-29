@@ -170,9 +170,18 @@ describe('ending a run', () => {
     await stops();
     expect(seen.asked).toHaveLength(1);
     expect(seen.released).toEqual([PANE]);
-    expect(seen.told).toEqual([expect.stringContaining('ended without a result')]);
+    expect(seen.told).toEqual([expect.stringMatching(/ended without a result.*The card stays in QA/)]);
     expect(marks()).toMatchObject({ card: { column: 'QA', ended: 'no result' } });
     expect(runs.isOn('card')).toBe(false);
+  });
+
+  it('leaves out that the card stays, of one moved on before its run ended', async () => {
+    const { begin, runs, agents, state, seen } = project();
+    await begin();
+    state.board = moveCardById(state.board, 'card', columnNamed(state.board, 'Doing'))!;
+    agents.clear();
+    runs.look();
+    expect(seen.told).toEqual(['The run of QA on "Fix login" ended without a result: its agent is gone.']);
   });
 
   it('ends the run of an agent that is gone', async () => {

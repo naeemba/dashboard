@@ -169,12 +169,16 @@ export function columnRuns(ports: ColumnRunPorts) {
     return reason;
   }
 
+  function isInColumn(board: Board, cardId: string, column: string): boolean {
+    const at = selectionOf(board, cardId);
+    return at !== null && at.column === listedColumn(board, column);
+  }
+
   // The column a run is of, as the board has it now, or why the run is over before it began.
   function columnOf(projectPath: string, cardId: string, name: string): (Column & { instruction: string }) | Refused {
     const board = ports.board(projectPath);
-    const at = selectionOf(board, cardId);
     const index = listedColumn(board, name);
-    if (at === null || index === -1 || at.column !== index) return needless(`card ${cardId} is not in ${name} any more`);
+    if (!isInColumn(board, cardId, name)) return needless(`card ${cardId} is not in ${name} any more`);
     const problem = columnProblem(board, index);
     if (problem !== null) return { refused: problem };
     const column = board.columns[index];
@@ -291,7 +295,8 @@ export function columnRuns(ports: ColumnRunPorts) {
   function lost(run: ColumnRun, pane: string | undefined): void {
     const why = pane !== undefined ? 'its agent stopped again without reporting one' : 'its agent is gone';
     mark(run, 'no result', why);
-    ports.tellMain(run.projectPath, `The run of ${run.column} on "${run.title}" ended without a result: ${why}. The card stays in ${run.column}; tell the person.`);
+    const stays = isInColumn(ports.board(run.projectPath), run.cardId, run.column);
+    ports.tellMain(run.projectPath, `The run of ${run.column} on "${run.title}" ended without a result: ${why}.${stays ? ` The card stays in ${run.column}; tell the person.` : ''}`);
     if (pane === undefined) over(run);
     else close(run, pane);
   }
@@ -348,9 +353,8 @@ export function columnRuns(ports: ColumnRunPorts) {
     // What the board shows: the marks of the cards still in the column their run was of.
     marksOn(projectPath: string, board: Board): RunMarks {
       return Object.fromEntries([...marks.values()].flatMap(({ projectPath: of, cardId, column, ended, reason, since }) => {
-        const at = of === projectPath ? selectionOf(board, cardId) : null;
-        if (at === null) return [];
-        if (at.column === listedColumn(board, column)) return [[cardId, { column, ended, reason, since }]];
+        if (of !== projectPath || selectionOf(board, cardId) === null) return [];
+        if (isInColumn(board, cardId, column)) return [[cardId, { column, ended, reason, since }]];
         // Moved on: back in the column by a pull from git, it has no run that ended.
         marks.delete(cardId);
         return [];
