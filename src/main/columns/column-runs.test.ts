@@ -7,6 +7,7 @@ import { keptInMemory } from '../testing/kept-state';
 import { STOP_SETTLE_MS, type QueueEntry } from '../workers/pane-pool';
 import type { WorkerStop } from '../workers/worker-stops';
 import { columnRuns, FILES_ASKED_MS, type ColumnRunPorts } from './column-runs';
+import { ASKED_MS } from './run-steps';
 import { seenInstructions } from './seen-instructions';
 
 const PROJECT = '/work/api';
@@ -42,6 +43,7 @@ function project(over: Partial<ColumnRunPorts> = {}, worktrees: WorktreeEntry[] 
   const runs = columnRuns({
     kept,
     keptSeen: readAlready(),
+    keptCounts: keptInMemory(),
     board: () => state.board,
     worktrees: () => state.worktrees,
     recordWorktree: (entry) => { state.worktrees = [entry]; return entry; },
@@ -189,6 +191,20 @@ describe('starting a run', () => {
     expect(started.runs.isOn('card')).toBe(false);
   });
 
+  it('keeps the mark of the column a card was moved on to when its start fails after that', async () => {
+    const started = project({
+      makeWorktree: async () => {
+        const { state, runs } = started;
+        state.board.columns[2] = newColumn('Review', [], { type: 'in progress', instruction: '/review the card' });
+        state.board = moveCardById(state.board, 'card', columnNamed(state.board, 'Review'))!;
+        runs.held({ ...queued, work: { kind: 'column', title: 'Fix login', column: 'Review' } });
+        throw new Error('no space left');
+      },
+    });
+    await expect(started.begin()).resolves.toMatchObject({ refused: expect.stringContaining('no space left') });
+    expect(started.marks()).toMatchObject({ card: { column: 'Review', ended: 'instruction to read' } });
+  });
+
   it('marks the card with why its run did not start', async () => {
     const { begin, marks, runs } = project({ makeWorktree: async () => { throw new Error('no space left'); } });
     await expect(begin()).resolves.toHaveProperty('refused');
@@ -204,7 +220,7 @@ describe('ending a run', () => {
     await begin();
     const run = runs.reporting('card');
     if ('refused' in run) throw new Error(run.refused);
-    runs.reported(run, 'pass');
+    runs.reported(run, 'pass', 'it works');
     expect(runs.reporting('card')).toEqual({ refused: 'the run of QA has its result already, pass' });
     runs.look();
     expect(seen.released).toEqual([]);
@@ -247,6 +263,18 @@ describe('ending a run', () => {
     expect(runs.reporting('card')).toHaveProperty('refused');
   });
 
+  it('keeps the mark of a run that ended while the card could not be read, for when it can be again', async () => {
+    const { begin, runs, state, agents, marks } = project();
+    await begin();
+    const readable = state.board;
+    state.board = { columns: readable.columns.map((column) => ({ ...column, cards: [] })) };
+    agents.clear();
+    runs.look();
+    expect(marks()).toEqual({});
+    state.board = readable;
+    expect(marks()).toMatchObject({ card: { column: 'QA', ended: 'no result', reason: 'its agent is gone' } });
+  });
+
   it('says once that a run ended, though its pane is let go of while it closes', async () => {
     const started = project({
       release: async (pane) => {
@@ -280,6 +308,144 @@ describe('ending a run', () => {
     expect(marks()).toEqual({});
     state.board = inQa;
     expect(marks()).toEqual({});
+  });
+});
+
+describe('a question of a run', () => {
+  async function asking(over: Partial<ColumnRunPorts> = {}) {
+    const started = project(over);
+    await started.begin();
+    const run = started.runs.reporting('card');
+    if ('refused' in run) throw new Error(run.refused);
+    started.runs.asked(run, 'Which login page?');
+    return started;
+  }
+  const shown = { card: { column: 'QA', ended: 'question', reason: 'Which login page?' } };
+
+  it('is told to main, and shown until the person types in the pane of its agent', async () => {
+    const { runs, seen, marks } = await asking();
+    // Last, after the app's own words, so that main cannot take it for them.
+    expect(seen.told).toEqual([expect.stringMatching(/not yours to answer\. Its agent's question:\n\nWhich login page\?$/)]);
+    runs.personTyped(terminalId(0, 2));
+    expect(marks()).toMatchObject(shown);
+    runs.personTyped(PANE);
+    expect(marks()).toEqual({});
+  });
+
+  it('leaves its agent to the answer once it is given, and asks for a result only when that turn ends without one', async () => {
+    const { runs, state, seen, stops } = await asking();
+    await stops();
+    state.now += 1;
+    runs.personTyped(PANE);
+    runs.look();
+    expect(seen.asked).toEqual([]);
+    await stops();
+    expect(seen.asked).toHaveLength(1);
+  });
+
+  it('is shown again when the turn of the answer was interrupted, also over a restart, and goes with the next answer', async () => {
+    const before = await asking();
+    before.runs.personTyped(PANE);
+    expect(before.marks()).toEqual({});
+    const { runs, state, seen, marks, agents, stops } = project({}, before.state.worktrees, before.kept);
+    agents.add(PANE);
+    state.now = before.state.now + ASKED_MS;
+    runs.look();
+    expect(marks()).toMatchObject(shown);
+    expect(seen.asked).toEqual([]);
+    runs.personTyped(PANE);
+    expect(marks()).toEqual({});
+    await stops();
+    expect(seen.asked).toHaveLength(1);
+  });
+
+  it('is still shown, and its agent left waiting, after a restart and a move of the card', async () => {
+    const before = await asking();
+    const after = project({}, before.state.worktrees, before.kept);
+    after.agents.add(PANE);
+    after.state.board = moveCardById(after.state.board, 'card', columnNamed(after.state.board, 'Doing'))!;
+    await after.stops();
+    expect(after.marks()).toMatchObject(shown);
+    expect(after.seen).toMatchObject({ asked: [], released: [] });
+  });
+
+  it('is still shown once the marks of the card are gone, and gives way only while another column waits for the person', async () => {
+    const { runs, state, marks } = await asking();
+    runs.unmark('card');
+    expect(marks()).toMatchObject(shown);
+    state.board.columns[2] = newColumn('Review', [], { type: 'in progress', instruction: '/review the card' });
+    state.board = moveCardById(state.board, 'card', columnNamed(state.board, 'Review'))!;
+    expect(runs.held({ ...queued, work: { kind: 'column', title: 'Fix login', column: 'Review' } })).toContain('the instruction of Review');
+    expect(marks()).toMatchObject({ card: { column: 'Review', ended: 'instruction to read' } });
+    runs.agreed(PROJECT, '/review the card');
+    expect(marks()).toMatchObject(shown);
+  });
+
+  it('goes once a new run of the card begins', async () => {
+    const { begin, marks } = await asking();
+    await begin();
+    expect(marks()).toEqual({});
+  });
+
+  it('is still shown, and its agent may report, when the run that was to take its place did not start', async () => {
+    const before = await asking();
+    before.state.board = moveCardById(before.state.board, 'card', columnNamed(before.state.board, 'Doing'))!;
+    await expect(before.begin()).resolves.toMatchObject({ needless: true });
+    expect(before.runs.reporting('card')).toMatchObject({ column: 'QA' });
+    for (const each of [before, project({}, before.state.worktrees, before.kept)]) expect(each.marks()).toMatchObject(shown);
+  });
+
+  it('goes when the run that was to take its place closed its agent and then did not start', async () => {
+    let isOffline = false;
+    const started = await asking({ baseBranch: async () => {
+      if (isOffline) throw new Error('no remote');
+      return { remote: 'origin', branch: 'main' };
+    } });
+    isOffline = true;
+    await expect(started.begin()).resolves.toHaveProperty('refused');
+    expect(started.seen.released).toEqual([PANE]);
+    expect(started.runs.reporting('card')).toHaveProperty('refused');
+    expect(started.marks()).toMatchObject({ card: { ended: 'not started' } });
+  });
+
+  it('leaves the mark of the column the card is in now when its agent is gone', async () => {
+    let refusal: { refused: string } | null = null;
+    const { runs, state, agents, marks } = await asking({ workerAgent: () => refusal });
+    state.board.columns[2] = newColumn('Review', [], { type: 'in progress', instruction: '/review the card' });
+    state.board = moveCardById(state.board, 'card', columnNamed(state.board, 'Review'))!;
+    refusal = { refused: 'gemini is not installed' };
+    await runs.begin(PROJECT, 'card', { title: 'Fix login', column: 'Review' });
+    const notStarted = { card: { column: 'Review', ended: 'not started', reason: 'gemini is not installed' } };
+    expect(marks()).toMatchObject(notStarted);
+    expect(runs.reporting('card')).toMatchObject({ column: 'QA' });
+    agents.clear();
+    runs.look();
+    expect(runs.isOn('card')).toBe(false);
+    expect(marks()).toMatchObject(notStarted);
+  });
+
+  it('goes from the board with its agent, of a card moved to a column without a run', async () => {
+    const marked: string[] = [];
+    const { runs, state, agents, marks } = await asking({ marked: (projectPath) => { marked.push(projectPath); } });
+    state.board = moveCardById(state.board, 'card', columnNamed(state.board, 'Doing'))!;
+    expect(marks()).toMatchObject(shown);
+    marked.length = 0;
+    agents.clear();
+    runs.look();
+    expect(marks()).toEqual({});
+    expect(marked).toEqual([PROJECT]);
+  });
+});
+
+describe('a second fail in the column', () => {
+  it('tells main that it is the second, with both reasons', async () => {
+    const { begin, runs, seen, marks } = project();
+    await begin();
+    const run = runs.reporting('card');
+    if ('refused' in run) throw new Error(run.refused);
+    runs.failedTwice(run, 'the button is dead', 'the page is blank');
+    expect(seen.told).toEqual([expect.stringMatching(/failed there twice\. .*not yours to start\. Its agents' reasons:\n\n1\. the button is dead 2\. the page is blank$/)]);
+    expect(marks()).toMatchObject({ card: { column: 'QA', ended: 'failed twice' } });
   });
 });
 
@@ -342,7 +508,7 @@ describe('holding the next run', () => {
     await begin();
     const run = runs.reporting('card');
     if ('refused' in run) throw new Error(run.refused);
-    runs.reported(run, 'pass');
+    runs.reported(run, 'pass', 'it works');
     expect(runs.held(ship)).toBe('the run of QA on the card is not over');
     await stops();
     expect(runs.held(ship)).toBeNull();

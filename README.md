@@ -120,14 +120,15 @@ right](docs/screenshots/terminals.png)
   cancelled, so a board can have any columns: one with Ideas, Building and Shipped counts the same,
   and the app adds none to it. Today's columns need nothing written. A column can also have an
   instruction there: a card that enters it starts an agent on it, whose pass or fail moves the card
-  on or back with the reason as a comment. An instruction you have not read, one that came by git or
-  from an agent, is shown to you once (`I` on the card) before it runs. Agents edit the board only
-  through the `board` command. Enter or a click opens a card's window, with its subtasks and
-  comments, where a click or Enter on a field edits it. / finds a card: the live ones first, each
-  with its column, priority, age and pull request, and its description beside the list. The top row
-  searches, sorts and filters (`needs me`, `running`, `changed today`), its Display button picks the
-  fields every card shows, and Done shows the last 14 days. [Board](docs/board/README.md),
-  [Ship](docs/ship/README.md)
+  on or back with the reason as a comment. The agent can also ask you a question and go on with your
+  answer, and a card that fails twice in a column waits for you. An instruction you have not read,
+  one that came by git or from an agent, is shown to you once (`I` on the card) before it runs.
+  Agents edit the board only through the `board` command. Enter or a click opens a card's window,
+  with its subtasks and comments, where a click or Enter on a field edits it. / finds a card: the
+  live ones first, each with its column, priority, age and pull request, and its description beside
+  the list. The top row searches, sorts and filters (`needs me`, `running`, `changed today`), its
+  Display button picks the fields every card shows, and Done shows the last 14 days.
+  [Board](docs/board/README.md), [Ship](docs/ship/README.md)
 - **Notes.** A page of free text and a page of handwriting per project, kept beside the board.
   [Notes](docs/notes/README.md)
 - **The drawer.** A rail of tools on the left of every page, always there, Explorer on top; a

@@ -49,7 +49,7 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
     + 'It follows the focused worker. Click a file to jump to it, a line\'s + to comment, a comment to edit it. '
     + 'Each comment is a chip on its agent\'s message box, or main\'s. Split view is remembered. Drag its left edge.',
   manager: 'No project, shells or nvim. Top line: week against budget, usage limit, held starts; '
-    + 'queue key unfolds what waits and why. Needs you: what waits (red checks, failed jobs, near-cap '
+    + 'queue key unfolds what waits and why. Needs you: what waits (agents\' questions, red checks, failed jobs, near-cap '
     + 'panes), oldest first; snooze key hides one awhile. Projects, away line; beside, the selected '
     + 'line\'s detail, where the open key walks a project\'s terminals and worktrees.',
   claude: 'Claude Code as a page, a row per turn: what you asked, its work folded, the last answer. '

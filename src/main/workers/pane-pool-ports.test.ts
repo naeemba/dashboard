@@ -19,7 +19,7 @@ vi.mock('../../shared/features/is-feature-on', () => import('../../shared/testin
 vi.mock('../usage/weekly-usage-file', async (original) => ({ ...await original<typeof import('../usage/weekly-usage-file')>(), WEEKLY_USAGE_FILE: '/no/such/file' }));
 
 describe('poolPorts', () => {
-  const cards = { beginCard: async () => ({ output: '' }), move: async () => ({ output: '' }), gone: () => undefined, runHeld: () => null, look: () => undefined };
+  const cards = { beginCard: async () => ({ output: '' }), move: async () => ({ output: '' }), gone: () => undefined, runHeld: () => null, look: () => undefined, personTyped: () => undefined };
   it('keeps the queue for the next launch and reads the cap and the budget off the live settings', () => {
     const kept = testState().value('pane-queue');
     let settings = defaultSettings(false);

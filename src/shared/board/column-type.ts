@@ -1,5 +1,5 @@
 import { isRecord } from '../app/is-record';
-import { RUN_RESULTS } from './column-run';
+import { RUN_VERDICTS } from './column-run';
 
 // What a column means (board-decision-21): the app asks a column's type, never its name. `not started`
 // waits, `in progress` is under way, `finished` is done, and `cancelled` will not be done and counts in
@@ -40,7 +40,7 @@ export type ColumnMeaning = {
   fail?: string;
 };
 
-const TEXT_SETTINGS = ['instruction', ...RUN_RESULTS] as const;
+const TEXT_SETTINGS = ['instruction', ...RUN_VERDICTS] as const;
 const SETTINGS: ReadonlySet<string> = new Set(['type', ...TEXT_SETTINGS]);
 
 function hasWords(value: unknown): value is string {

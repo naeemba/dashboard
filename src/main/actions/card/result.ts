@@ -1,13 +1,15 @@
 import { addComment, columnProblem, isColumnNamed, isCommentBody, listedColumn, selectionOf, type Board } from '../../../shared/board/board';
 import type { CardMoveResult, Refused } from '../../../shared/app/bridge';
-import { isRunResult, RUN_RESULTS, type RunEnd, type RunResult } from '../../../shared/board/column-run';
+import { isRunResult, RUN_RESULTS, type RunEnd, type RunResult, type RunVerdict } from '../../../shared/board/column-run';
 import { brokenFilesRefusal } from '../../board/board-cli';
 import type { ColumnRun } from '../../columns/column-runs';
 import { action, isNeedless, isRefused, type CardIdPorts } from '../action';
 import { cardInput, type CardInput } from './card-input';
 import type { CardMoveInput } from './move';
 
-type CardResultInput = CardInput & { result: RunResult; reason: string };
+// `private` keeps the reason on this computer: the board goes to the project's remote, and what an agent in the
+// sandbox writes goes there only when it may push (agent-rights.ts).
+type CardResultInput = CardInput & { result: RunResult; reason: string; private: boolean };
 
 export type CardResultPorts = CardIdPorts & {
   read(projectPath: string): { board: Board; brokenFiles: string[] };
@@ -16,29 +18,35 @@ export type CardResultPorts = CardIdPorts & {
   move(input: CardMoveInput): Promise<CardMoveResult | Refused>;
   // The run on the card, and what is kept of it (column-runs.ts).
   reporting(id: string): ColumnRun | Refused;
-  reported(run: ColumnRun, result: RunResult): void;
+  // Answers why the run before it failed, when this is the card's second fail in the column.
+  reported(run: ColumnRun, result: RunVerdict, reason: string): string | undefined;
+  asked(run: ColumnRun, question: string): void;
+  failedTwice(run: ColumnRun, before: string, reason: string): void;
   mark(run: ColumnRun, ended: RunEnd, reason: string): void;
   tellMain(projectPath: string, text: string): void;
 };
 
-const ENDS: Record<RunResult, RunEnd> = { pass: 'passed', fail: 'failed' };
+const REASON_KEPT_BACK = 'its reason is in its last message, since its session may not push';
+const ENDS: Record<RunVerdict, RunEnd> = { pass: 'passed', fail: 'failed' };
 const OVER = 'Commit anything you left uncommitted, since the card\'s next run waits for it, and end your turn: this pane closes after it.';
 
 // The result of a column's run, from its agent: the reason on the card, then the card to the column named
-// for it (board-decision-23). A card with nowhere to go stays with a mark on it. Taken once a run, and only
-// while one is on the card. The project is the run's own: a worktree that has the board's files names
+// for it (board-decision-23). A card with nowhere to go stays with a mark on it, and so does one on its second
+// fail there. A question ends nothing: the agent waits for its answer (board-decision-25). Taken once a run,
+// and only while one is on the card. The project is the run's own: a worktree that has the board's files names
 // itself.
 export const cardResult = action<CardResultPorts, CardResultInput, { output: string }>('card.result', {
   words: ['id', 'result', 'reason'],
+  flags: { private: 'switch' },
   cardIds: ['id'],
   input(raw) {
     const card = cardInput(raw);
     if (isRefused(card)) return card;
     const { result, reason } = raw;
-    if (!isRunResult(result)) return { refused: `a result is ${RUN_RESULTS.join(' or ')}` };
-    return isCommentBody(reason) ? { ...card, result, reason: reason.trim() } : { refused: 'a result needs its reason, a sentence or two for whoever has the card next' };
+    if (!isRunResult(result)) return { refused: `a result is one of ${RUN_RESULTS.join(', ')}` };
+    return isCommentBody(reason) ? { ...card, result, reason: reason.trim(), private: raw.private === true } : { refused: 'a result needs its reason, a sentence or two for whoever has the card next' };
   },
-  async run(ports, { id, result, reason }) {
+  async run(ports, { id, result, reason, private: isPrivate }) {
     const run = ports.reporting(id);
     if (isRefused(run)) return run;
     const { projectPath, column: name } = run;
@@ -46,11 +54,19 @@ export const cardResult = action<CardResultPorts, CardResultInput, { output: str
     if (brokenFiles.length > 0) return { refused: brokenFilesRefusal(brokenFiles) };
     const at = selectionOf(board, id);
     if (at === null) return { refused: `card ${id} is not on the board any more` };
+    if (result === 'question') {
+      ports.asked(run, reason);
+      return { output: 'The person sees your question, and the card stays where it is. End your turn: the answer comes to you here, and you report again once you are done.' };
+    }
     const ended = ENDS[result];
-    ports.reported(run, result);
-    ports.write(projectPath, addComment(board, at, `${name} ${ended}: ${reason}`).board);
-    const said = `${name} ${ended}, and the reason is on the card`;
+    const failedBefore = ports.reported(run, result, reason);
+    ports.write(projectPath, addComment(board, at, `${name} ${ended}: ${isPrivate ? REASON_KEPT_BACK : reason}`).board);
+    const said = isPrivate ? `${name} ${ended}. Your reason is not on the card, since this session may not push: give it in your last message` : `${name} ${ended}, and the reason is on the card`;
     if (at.column !== listedColumn(board, name)) return { output: `${said}. The card was moved out of ${name} meanwhile, so it stays where it is. ${OVER}` };
+    if (failedBefore !== undefined) {
+      ports.failedTwice(run, failedBefore, reason);
+      return { output: `${said}. It is the second fail there, so the card stays in ${name}, for the person. ${OVER}` };
+    }
     // Read off the board of this moment: the person may have changed where it goes since the run began.
     const column = board.columns[at.column];
     const target = columnProblem(board, at.column) === null ? column[result] : undefined;

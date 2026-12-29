@@ -1,6 +1,6 @@
 import { COMMAND } from '../agents/instructions/guides';
 import type { BaseBranch } from '../app/base-branch';
-import { RUN_RESULTS } from '../../shared/board/column-run';
+import { RUN_VERDICTS, type RunResult } from '../../shared/board/column-run';
 
 // What a run's agent is started on (board-decision-23). The instruction is first and as it was written, so
 // one that names a skill (`/qa`) runs it. The card is last: it is what a prompt too long loses the end of.
@@ -25,8 +25,12 @@ const goes = (target: string | undefined): string => (target === undefined ? 'le
 
 // Claude Code runs the first form without asking (dispatch.ts's allow rules); the sandbox has only the second.
 const boardCommand = (inSandbox: boolean): string => (inSandbox ? `${COMMAND} board` : 'node "$DASHBOARD_BOARD"');
+const resultCommand = (cardId: string, inSandbox: boolean, result: RunResult, text: string): string => `    ${boardCommand(inSandbox)} result ${cardId} ${result} "<${text}>"`;
 const resultCommands = (cardId: string, inSandbox: boolean): string =>
-  RUN_RESULTS.map((result) => `    ${boardCommand(inSandbox)} result ${cardId} ${result} "<reason>"`).join('\n');
+  RUN_VERDICTS.map((result) => resultCommand(cardId, inSandbox, result, 'reason')).join('\n');
+const questionCommand = (cardId: string, inSandbox: boolean): string =>
+  `When you cannot go on without an answer from the person, ask it with this command and end your turn:\n\n${resultCommand(cardId, inSandbox, 'question', 'question')}\n\n`
+  + 'The person sees that question alone, so put in it what they need to answer. The card stays where it is, and the answer comes to you here, as your next message.';
 
 // The next agent is a new one: what stayed in this one's conversation is lost when its pane closes.
 const handover = (cardId: string, inSandbox: boolean): string =>
@@ -46,6 +50,7 @@ export function runPrompt({ instruction, column, pass, fail, cardId, inSandbox, 
       + ' and goes on the card too.'
       + ` Pass ${goes(pass)}; fail ${goes(fail)}. Do not move the card yourself. Your pane closes after the turn you report in,`
       + ' even when the person is typing to you.',
+    questionCommand(cardId, inSandbox),
     recipe,
     card,
   ].filter((part) => part !== '').join('\n\n');
@@ -54,5 +59,5 @@ export function runPrompt({ instruction, column, pass, fail, cardId, inSandbox, 
 // Sent once to an agent that stopped without a result.
 export function askForResult(cardId: string, column: string, inSandbox: boolean): string {
   return `You stopped without reporting the result of ${column}. ${handover(cardId, inSandbox)}\n\n`
-    + `Then report the result with one of these commands, or the run ends without one:\n\n${resultCommands(cardId, inSandbox)}`;
+    + `Then report the result with one of these commands, or the run ends without one:\n\n${resultCommands(cardId, inSandbox)}\n\n${questionCommand(cardId, inSandbox)}`;
 }

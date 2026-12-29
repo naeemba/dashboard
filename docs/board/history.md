@@ -156,3 +156,6 @@ One line per merged change: date and why.
 - 2026-12-29 — A column's instruction is shown to you before its first run on this computer, and a
   run on a sandboxed agent's branch stays in the sandbox or waits for you: a pull could change what
   runs with your rights (board-decision-24)
+- 2026-12-29 — A run's agent can ask you a question and go on with your answer, a card that fails
+  twice in a column or would run there a seventh time waits for you, and an agent you typed to is
+  asked for its result as well: such a card used to wait with nobody told (board-decision-25)

@@ -92,8 +92,8 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('board ship', 'Ship a card to an agent in its own worktree, answering its branch and pane, or queue it while the worker cap is full, its main told the pane when it starts; a ship answers once packages are installed, minutes', [
     CARD, flag('first', 'at the head of the queue, behind any queued review', 'boolean'), flag('after', 'held until this card is finished or cancelled'), ...CHOICE, PROJECT]),
   tool('board review', 'Start a card\'s review loop', [CARD, PROJECT]),
-  tool('board result', 'Report how your run of a column\'s instruction ended, once; only for the agent that a column started', [
-    CARD, word('result', 'pass or fail'), word('reason', 'a sentence or two, put on the card for whoever has it next'), PROJECT]),
+  tool('board result', 'Report how your run of a column\'s instruction ended, once, or ask the person a question it cannot go on without; only for the agent that a column started', [
+    CARD, word('result', 'pass, fail or question'), word('reason', 'a sentence or two, put on the card for whoever has it next; for a question, the question'), PROJECT]),
   tool('board set', 'Change a card\'s fields; an empty branch, pull-request, assignee, agent or milestone clears it', [
     CARD, flag('title', 'renames the card'), flag('branch', 'branch'), flag('pull-request', 'pull request number'),
     flag('assignee', 'the person working it'), flag('agent', 'the agent working it: main or a pane\'s name'), PRIORITY, NOTES, MILESTONE, PROJECT]),

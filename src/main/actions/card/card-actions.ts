@@ -60,7 +60,7 @@ export type CardActionsMain = Omit<ShipPorts, 'forgetReview' | 'bumpsVersion' | 
     // pane.start (actions/pane/queue.ts): a ship's or a review's start, now or once a worker slot frees.
     startWork(start: CardStart): Promise<{ output: string } | Refused>;
     // What the columns' runs are made on beside the above (column-runs.ts).
-    columns: Pick<ColumnRunPorts, 'kept' | 'keptSeen' | 'sandboxRefusal' | 'agentIn' | 'marked' | 'makeWorktree'> & {
+    columns: Pick<ColumnRunPorts, 'kept' | 'keptSeen' | 'keptCounts' | 'sandboxRefusal' | 'agentIn' | 'marked' | 'makeWorktree'> & {
       // Made after the card actions, so asked for at each use.
       workers(): Pick<SessionAnswers, 'stopOf' | 'ask' | 'release' | 'pool'>;
     };
@@ -70,8 +70,10 @@ export type CardActions = {
   reviews: ReviewSweep;
   // Every card's column set from its pull request: the app's to run, so no verb of the command.
   pullRequests: PullRequestSweep;
-  // The marks of the ended runs, for the board as it is shown.
+  // What each card's run shows, for the board as it is shown.
   marks(projectPath: string, board: Board): RunMarks;
+  // The person moved the card on the board: what its columns counted of it starts over.
+  personMoved(cardId: string): void;
   // card.start, for main's one place a card's agent is given its pane.
   start: BoundAction;
   actions: BoundAction[];
@@ -180,9 +182,11 @@ export function cardActions(main: CardActionsMain): CardActions {
   // A card entered a column with an instruction. What was said of its last run goes as this one is asked for.
   async function run({ projectPath, id, returnTo, askedFrom, source }: Parameters<CardMovePorts['run']>[0]): Promise<{ output: string } | Refused> {
     const column = returnTo.into;
+    const title = cardById(board(projectPath), id)?.title ?? id;
+    const spent = runs.spent({ projectPath, cardId: id, title, column });
+    if (spent !== null) return spent;
     runs.unmark(id);
     await runs.checkFiles(id);
-    const title = cardById(board(projectPath), id)?.title ?? id;
     // Said now, as the queue looks at it only once a slot is free.
     runs.unreadHold(projectPath, id, { title, column });
     // The yes is to the branch as it is now, so a move made before an agent in the sandbox came to it is none.
@@ -249,6 +253,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     },
     runHeld: runs.held,
     look: runs.look,
+    personTyped: runs.personTyped,
   };
-  return { reviews, pullRequests, marks: runs.marksOn, start, actions: [move, ship, review, result, comment], pool };
+  return { reviews, pullRequests, marks: runs.marksOn, personMoved: runs.personMoved, start, actions: [move, ship, review, result, comment], pool };
 }

@@ -34,6 +34,50 @@ describe('promptSources', () => {
     expect(prompts.fromUser('2:1')).toBe(false);
   });
 
+  // A worker started on main's prompt, so that the next typed one is the person's.
+  function started() {
+    const prompts = promptSources();
+    prompts.prompted('2:1', 'user', true);
+    return prompts;
+  }
+
+  it('answers whether the person wrote the prompt', () => {
+    const prompts = promptSources();
+    expect(prompts.prompted('2:1', 'user', false)).toBe(false);
+    expect(prompts.prompted('2:1', 'user', false)).toBe(true);
+    expect(prompts.prompted('2:1', 'user', true)).toBe(false);
+    expect(prompts.prompted('2:1', 'user', false, true)).toBe(false);
+    expect(prompts.prompted('2:1', 'system', false)).toBe(false);
+    expect(prompts.prompted('2:1', undefined, false)).toBe(false);
+  });
+
+  it('takes the one typed prompt after the app\'s own words for the app\'s, whatever else comes in between', () => {
+    const prompts = started();
+    prompts.appPrompted('2:1');
+    expect(prompts.prompted('2:1', 'user', false, true)).toBe(false);
+    expect(prompts.prompted('2:1', 'user', true)).toBe(false);
+    expect(prompts.prompted('2:1', 'user', false)).toBe(false);
+    expect(prompts.prompted('2:1', 'user', false)).toBe(true);
+  });
+
+  it('takes a Claude screen\'s prompt after the app\'s own words for the app\'s, and the next for yours', () => {
+    const prompts = started();
+    prompts.appPrompted('2:1');
+    expect(prompts.prompted('2:1', 'sdk', false)).toBe(false);
+    expect(prompts.prompted('2:1', 'sdk', false)).toBe(true);
+  });
+
+  it('expects no words of the app\'s any more once the turn ended or the worker is gone', () => {
+    const prompts = started();
+    prompts.appPrompted('2:1');
+    prompts.appPromptOver('2:1');
+    expect(prompts.prompted('2:1', 'user', false)).toBe(true);
+    prompts.appPrompted('2:1');
+    prompts.forget('2:1');
+    prompts.prompted('2:1', 'user', true);
+    expect(prompts.prompted('2:1', 'user', false)).toBe(true);
+  });
+
   it('reads only the composer and the Agent SDK as typed', () => {
     expect(['user', 'sdk', 'system', 'loop_wakeup', 'schedule_wakeup', undefined].map(isTyped))
       .toEqual([true, true, false, false, false, false]);

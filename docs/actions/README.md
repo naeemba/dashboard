@@ -23,10 +23,11 @@ Neither door holds any of the logic; each only asks.
   it is how a ship that stopped part way is picked up or a waiting card's loop started. The board's
   ask never moves the card: one a later keystroke has moved on starts nothing. A refused ship or
   review leaves the move written and answers why.
-- **card.result** (`dashboard board result <id> <pass|fail> "<reason>"`): the
+- **card.result** (`dashboard board result <id> <pass|fail|question> "<reason>"`): the
   end of a column's run. Writes the reason as a comment, then moves the card
-  with card.move, or marks it when no column is named. Refused for a card with
-  no run on it, and for a second result.
+  with card.move, or marks it when no column is named or it is the second fail
+  there. A question only marks the card, and its agent waits (board-decision-25). Refused for a card
+  with no run on it, and for a second result.
 - **column.agree**: the person has read a column's instruction and lets it run on this computer
   (board-decision-24). The screen's alone, with no word of the command, or an agent could agree to
   its own text. Refused when the instruction is no longer the one that was shown.

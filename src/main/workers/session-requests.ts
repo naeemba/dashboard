@@ -276,8 +276,16 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   function resumeWith(id: string, text: string): void {
     const { slot, index } = paneFromId(id);
     if (index === MAIN_INDEX) return void ports.tell(slot, text);
-    if (!onMainsTurn(id)) return ports.prompt(id, text);
     const notSent = (why: string) => ports.log(id, `\`${oneLine(text).slice(0, 60)}\` not sent: ${why}`);
+    if (!onMainsTurn(id)) {
+      prompts.appPrompted(id);
+      const refusal = ports.prompt(id, text);
+      if (refusal !== null) {
+        prompts.appPromptOver(id);
+        notSent(refusal);
+      }
+      return;
+    }
     const { path: dispatcherPath, asker } = hearerAfter(id, ports.projectPath(mainOf(id)) ?? '');
     ports.send(id, text, dispatcherPath, null, asker).then(
       (sent) => { if (isRefused(sent)) notSent(sent.refused); },
@@ -522,11 +530,13 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     }
     if (state === 'running') {
       endings.delete(id);
-      prompts.prompted(id, told.promptSource, told.handed === true);
-      if (isTyped(told.promptSource) && prompts.fromUser(id)) ports.personTyped(id);
+      if (prompts.prompted(id, told.promptSource, told.handed === true, told.appWrote)) ports.personTyped(id);
       states.began(id, prompts.fromUser(id));
     } else states.set(id, { state, waiting, left, since: Date.now(), byUser: prompts.fromUser(id) });
-    if (state === 'done') pool.settle(id, waiting?.background ?? 0);
+    if (state === 'done') {
+      prompts.appPromptOver(id);
+      pool.settle(id, waiting?.background ?? 0);
+    }
     // Main's worker is marked finished by its notice's verdict (stopNotices' finished), any other
     // worker on a stop that waits on nothing: a turn ended on a CI wait is not a finish.
     if (state !== 'done' || (!mainsWorker(id) && !isPaused(waiting))) ports.mark(id, state);

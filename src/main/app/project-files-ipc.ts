@@ -4,6 +4,7 @@ import type { PullRequestShown } from '../../shared/board/pull-request-status';
 import type { RunMarks } from '../../shared/board/column-run';
 import { openBoard, peekBoard, writeBoard } from '../board/board-store';
 import { rebaseBoardChange } from '../../shared/board/board-merge';
+import { cardMoves } from '../board/card-moves';
 import type { BoardChanges } from '../board/board-changes';
 import type { BoardSyncQueue } from '../board/board-sync-queue';
 import type { BoardWatchers } from '../board/board-watch';
@@ -22,8 +23,10 @@ export function registerProjectFiles(
   shown: (projectPath: string) => void,
   // Each card's pull request glyph and address, held in main (pull-request-status.ts).
   pullRequests: (projectPath: string, board: Board) => Record<string, PullRequestShown>,
-  // Each card's ended run, held in main too (columns/column-runs.ts).
+  // What each card's run shows, held in main too (columns/column-runs.ts).
   runs: (projectPath: string, board: Board) => RunMarks,
+  // The person moved the card: a screen saves nobody else's moves.
+  personMoved: (cardId: string) => void,
 ): void {
   // Reading also seeds the folder, so the first Ctrl+B on a project is what creates .dashboard. Seeding
   // is a convenience — writing the two explanation files — so a read-only project folder must not cost
@@ -58,6 +61,7 @@ export function registerProjectFiles(
   table.handle('board:write', (screen, projectPath: string, base: Board, board: Board) => {
     const written = rebaseBoardChange(base, board, peekBoard(projectPath));
     changes.wrote(projectPath, written, () => boards.wrote(projectPath, writeBoard(projectPath, written)));
+    for (const { card } of cardMoves(base, board)) personMoved(card);
     tellOthers(screen, 'board:change', projectPath);
     // To origin behind the write, never in front of it: the screen does not wait on the network. What
     // the sync brings back from origin reaches the screen through the watcher, as the command's does.

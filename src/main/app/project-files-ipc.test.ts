@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCard, columnNamed, emptyBoard, renameCard, selectionOf, type Board } from '../../shared/board/board';
+import { addCard, columnNamed, emptyBoard, moveCardById, renameCard, selectionOf, type Board } from '../../shared/board/board';
 import { readBoard, writeBoard } from '../board/board-store';
 import { runBoardCommand } from '../board/board-cli';
 import type { RunMark } from '../../shared/board/column-run';
@@ -18,9 +18,10 @@ function wired() {
   const boards = { watch: () => undefined, wrote: () => undefined } as unknown as BoardWatchers;
   const changes = { seen: () => undefined, wrote: (_path: string, _board: unknown, write: () => void) => write() } as unknown as BoardChanges;
   const synced: string[] = [];
+  const moved: string[] = [];
   const boardSync = { sync: async (path: string) => { synced.push(path); } };
-  registerProjectFiles(table, boards, changes, boardSync, (screen, channel, changed) => told.push([screen, channel, changed]), () => undefined, () => ({ card: { status: 'approved', url: null } }), () => ({ card: PASSED }));
-  return { table, told, synced, projectPath };
+  registerProjectFiles(table, boards, changes, boardSync, (screen, channel, changed) => told.push([screen, channel, changed]), () => undefined, () => ({ card: { status: 'approved', url: null } }), () => ({ card: PASSED }), (cardId) => { moved.push(cardId); });
+  return { table, told, synced, moved, projectPath };
 }
 
 describe('registerProjectFiles', () => {
@@ -74,6 +75,18 @@ describe('registerProjectFiles', () => {
     expect(onDisk.columns[selectionOf(onDisk, 'agent')!.column].name).toBe('Review');
     expect(onDisk.columns[selectionOf(onDisk, 'mine')!.column].cards[0].title).toBe('renamed');
     expect(written).toEqual(onDisk);
+  });
+
+  it('names the cards the person moved, into any column, and not one the board command moved meanwhile', async () => {
+    const { table, moved, projectPath } = wired();
+    const empty = emptyBoard();
+    const todo = columnNamed(empty, 'Todo');
+    const withAgent = addCard(empty, { column: todo, card: 0 }, 'agent', 'agent card').board;
+    const onScreen = addCard(withAgent, { column: todo, card: 1 }, 'mine', 'my card').board;
+    writeBoard(projectPath, moveCardById(onScreen, 'agent', columnNamed(onScreen, 'Review'))!);
+
+    await table.invoke('local', 'board:write', [projectPath, onScreen, moveCardById(onScreen, 'mine', columnNamed(onScreen, 'Done'))!]);
+    expect(moved).toEqual(['mine']);
   });
 
   // Null is what keeps your undo step: any other answer makes the screen read the board again.

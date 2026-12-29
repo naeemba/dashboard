@@ -1,5 +1,8 @@
 import { sessionMessageText } from '../../shared/chat/session-message';
 import { describe, expect, it } from 'vitest';
+import { resultText } from '../../shared/jobs/job-result';
+import { RESUME_TEXT } from './turn-failures';
+import { LIMIT_RESUME_TEXT } from './usage-limit';
 import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import { EDITOR_INDEX, PANEL_INDEX, terminalId } from '../../shared/panes/terminals';
 import { ciWords, conflictedLine, conflictedWords, hookArguments, landedLine, landedWords, olderHookArguments, outsidePaneRefusal, parseSessionCommand, promptInputArguments, readsHookInput, refusedForItsWords, stopInputArguments, stopWaiting, toolInputArguments } from './session-cli';
@@ -248,6 +251,18 @@ describe('stopInputArguments', () => {
     expect(parseSessionCommand(sent)).toEqual({
       ok: true, command: { kind: 'notify', id: '2:3', state: 'running', told: { promptSource: 'sdk', appAsks: true } },
     });
+  });
+
+  it('says that the app wrote a job\'s result, though its source reads as the person', () => {
+    const prompt = resultText({ id: 'j7', command: 'pnpm test', folder: '/work/api', log: '/l/j7.log', startedAt: '2026-12-01T10:00:00.000Z', endedAt: '2026-12-01T10:00:58.000Z', exitCode: 0 }, ['ok']);
+    const sent = ['notify', '2:3', 'running', ...promptInputArguments(JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt, source: 'user' }))];
+    expect(parseSessionCommand(sent)).toEqual({
+      ok: true, command: { kind: 'notify', id: '2:3', state: 'running', told: { promptSource: 'user', appWrote: true } },
+    });
+  });
+
+  it.each([RESUME_TEXT, LIMIT_RESUME_TEXT])('does not say that the app wrote `%s`, which the person can type too', (prompt) => {
+    expect(promptInputArguments(JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt, source: 'user' }))).toEqual(['--prompt-source', 'user']);
   });
 
   it('sends the call a tool hook starts or ends, and a notify the parser takes', () => {

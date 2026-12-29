@@ -54,6 +54,10 @@ describe('previewOf', () => {
     expect(previewOf(need({}), reads({ c1: { status: 'running', url: 'u' } }))?.lines).toEqual(['Review · fix-cart · #12 · ◌']);
   });
 
+  it('shows the whole of what an item says first', () => {
+    expect(previewOf(need({ kind: 'question', said: 'Which login page?' }), reads())?.lines).toEqual(['Which login page?', 'Review · fix-cart · #12']);
+  });
+
   it('names the checks a red pull request failed on', () => {
     const failed = need({ kind: 'failed', target: { kind: 'pull-request', cardId: 'c1', url: 'u', pane: null } });
     expect(previewOf(failed, reads({ c1: { status: 'failed', url: 'u', failedChecks: ['lint', 'test'] } }))?.lines)

@@ -61,6 +61,7 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
     chats: { withdraw: async () => { throw new Error('already sent'); } },
     worktree: { makeThrowaway: async () => ({ output: '', worktreePath: '/tmp/w', branch: 'w', toSetUp: 'pnpm install' }), throwawayPorts: {} as SessionRequestMain['worktree']['throwawayPorts'] },
     hasKeyboard: () => false,
+    screenIn: () => false,
     log: (draft) => { logged.push(draft); },
     boardLog: { latest: () => null },
     pool: { board } as Pick<PoolPorts, 'board'> as PoolPorts,
@@ -222,6 +223,15 @@ describe('sessionRequestPorts', () => {
     expect([opened, closed, typed]).toEqual([[{ slot: 0 }], [{ id: terminalId(0, 2) }], [{ id: terminalId(0, 2), text: 'go on', dispatcherPath: '/work/crm', from: null }]]);
     expect(ports.slotOf('/work/crm/src')).toBe(0);
     expect(ports.slotOf('/work/api')).toBe(-1);
+  });
+
+  it('tells the pool of a prompt the person typed into a pane, but not of a screen, whose box says so itself', () => {
+    const { main } = fakeMain();
+    const typed: string[] = [];
+    const ports = sessionRequestPorts({ ...main, screenIn: (pane) => pane === terminalId(0, 1), pool: { ...main.pool, personTyped: (pane) => { typed.push(pane); } } });
+    ports.personTyped(terminalId(0, 1));
+    ports.personTyped(terminalId(0, 2));
+    expect(typed).toEqual([terminalId(0, 2)]);
   });
 
   it("reads the card a pane's record names off the board", () => {

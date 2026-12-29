@@ -101,6 +101,22 @@ describe('needsYou', () => {
     ]);
   });
 
+  it.each([
+    ['the pane of the agent that asks', [worktree('a', 2)], { kind: 'pane', index: 2 }],
+    ['the card when no pane is known', [], { kind: 'card', cardId: 'a' }],
+  ])('lists a question with its text, and goes to %s', (_where, worktrees, target) => {
+    const runs = { a: { column: 'QA', ended: 'question' as const, reason: 'Which login page?', since: minutesAgo(3) } };
+    expect(needsYou([row([], worktrees)], () => board({ QA: [card('a')] }), new Set(), noPulls, quiet, () => runs)).toMatchObject([
+      { kind: 'question', subject: 'Card a · QA: Which login page?', said: 'Which login page?', target },
+    ]);
+  });
+
+  it('says both reasons of a card that failed twice', () => {
+    const reason = '1. the button is dead 2. the page is blank';
+    const runs = { a: { column: 'QA', ended: 'failed twice' as const, reason, since: minutesAgo(3) } };
+    expect(needsYou([row([])], () => board({ QA: [card('a')] }), new Set(), noPulls, quiet, () => runs)).toMatchObject([{ kind: 'run-waits', said: reason }]);
+  });
+
   it('lists a Done card whose worktree still holds uncommitted work, and not a clean one', () => {
     const done = board({ Done: [card('a', '2026-10-01T10:00:00Z')] });
     const rows = [row([], [worktree('a', null)])];

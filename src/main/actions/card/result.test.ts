@@ -1,7 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { WorktreeEntry } from '../../../shared/app/bridge';
 import { cardById, columnNamed, moveCardById, newColumn, type Board, type Card } from '../../../shared/board/board';
+import type { MoveSource } from '../../../shared/board/column-entry';
+import { terminalId } from '../../../shared/panes/terminals';
+import { channels } from '../../app/channels';
+import { readBoard, writeBoard } from '../../board/board-store';
+import { git, useGitTestEnvironment } from '../../board/create-task-git-fixture';
 import type { ColumnRun } from '../../columns/column-runs';
+import { seenInstructions } from '../../columns/seen-instructions';
+import { keptInMemory } from '../../testing/kept-state';
+import { temporaryFolder } from '../../testing/temporary-folder';
+import { STOP_SETTLE_MS, type QueueEntry } from '../../workers/pane-pool';
+import type { WorkerStop } from '../../workers/worker-stops';
 import { needless } from '../action';
+import { cardActions, type CardActionsMain } from './card-actions';
 import type { CardMoveInput } from './move';
 import { cardResult, type CardResultPorts } from './result';
 
@@ -22,7 +34,9 @@ function reporting(over: Partial<CardResultPorts> = {}, start = boardInQa({ pass
     write: (_projectPath, next) => { board = next; },
     move: async (input) => { seen.moves.push(input); return { output: '', ran: 'nothing', started: '' }; },
     reporting: () => run,
-    reported: (_run, result) => { seen.reported.push(result); },
+    reported: (_run, result) => { seen.reported.push(result); return undefined; },
+    asked: () => undefined,
+    failedTwice: () => undefined,
     mark: (_run, ended, reason) => { seen.marks.push(`${ended}: ${reason}`); },
     tellMain: (_projectPath, text) => { seen.told.push(text); },
     ...over,
@@ -30,8 +44,8 @@ function reporting(over: Partial<CardResultPorts> = {}, start = boardInQa({ pass
   return {
     seen,
     comments: () => cardById(board, 'card')?.comments?.map((comment) => comment.body) ?? [],
-    report(result: string, reason = 'the button is dead') {
-      const input = cardResult.input({ projectPath: '/work/api.worktrees/fix-login', id: 'card', result, reason });
+    report(result: string, reason = 'the button is dead', isPrivate = false) {
+      const input = cardResult.input({ projectPath: '/work/api.worktrees/fix-login', id: 'card', result, reason, private: isPrivate });
       if ('refused' in input) throw new Error(input.refused);
       return cardResult.run(ports, input);
     },
@@ -53,6 +67,18 @@ describe('card.result', () => {
       expect(seen).toMatchObject({ moves: [], marks: ['failed: the button is dead'] });
       expect(comments()).toHaveLength(1);
     }
+  });
+
+  it('keeps the words of a private fail out of the comments, and gives them to the mark', async () => {
+    const twice: string[] = [];
+    const first = reporting({}, boardInQa({}));
+    const second = reporting({ reported: () => 'the page is blank', failedTwice: (_run, before, reason) => { twice.push(before, reason); } });
+    for (const { report, comments } of [first, second]) {
+      await expect(report('fail', 'the button is dead', true)).resolves.toMatchObject({ output: expect.stringContaining('not on the card, since this session may not push: give it in your last message') });
+      expect(comments()).toEqual([expect.stringMatching(/^QA failed: (?!.*(button is dead|page is blank))/)]);
+    }
+    expect(first.seen.marks).toEqual(['failed: the button is dead']);
+    expect(twice).toEqual(['the page is blank', 'the button is dead']);
   });
 
   it('leaves a card where the person moved it meanwhile, with the reason on it', async () => {
@@ -85,10 +111,205 @@ describe('card.result', () => {
     }
   });
 
-  it('takes only pass or fail, with a reason', () => {
+  it('takes only pass, fail or question, with a reason', () => {
     const input = (result: string, reason: string) => cardResult.input({ projectPath: PROJECT, id: 'card', result, reason });
-    expect(input('question', 'which one?')).toEqual({ refused: 'a result is pass or fail' });
+    expect(input('question', 'which one?')).toMatchObject({ result: 'question', reason: 'which one?' });
+    expect(input('maybe', 'which one?')).toHaveProperty('refused');
+    expect(input('question', ' ')).toHaveProperty('refused');
     expect(input('pass', '')).toHaveProperty('refused');
     expect(input('pass', ' ')).toHaveProperty('refused');
+  });
+});
+
+// The results, the moves and the runs together, as the app has them: what one run leaves decides about the next.
+describe('card.result as card-actions.ts wires it', () => {
+  useGitTestEnvironment();
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  // A card in Doing, beside a QA that passes to Review and fails to Doing. A start puts an agent in pane 1.
+  function qaProject() {
+    const projectPath = temporaryFolder('dashboard-card-result-');
+    const worktreePath = temporaryFolder('dashboard-card-result-worktree-');
+    for (const folder of [projectPath, worktreePath]) git(folder, 'init', '--quiet');
+    // A run's prompt names the base branch.
+    git(projectPath, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
+    writeBoard(projectPath, moveCardById(boardInQa({ pass: 'Review', fail: 'Doing' }), 'card', 0)!);
+    const keptSeen = keptInMemory();
+    seenInstructions(keptSeen).add(projectPath, '/qa');
+    const seen = { prompts: [] as string[], asked: [] as string[], released: [] as string[] };
+    const agents = new Set<string>();
+    let worktrees: WorktreeEntry[] = [];
+    let stop: WorkerStop | undefined;
+    let isInTurn = false;
+    const made = cardActions({
+      table: channels(), autoLoop: () => false, slotOf: () => 0, tellMain: () => undefined,
+      boardSync: { sync: async () => undefined },
+      boardLog: { wrote: (_projectPath: string, _next: Board, write: () => void) => { write(); } },
+      worktrees: () => worktrees,
+      recordWorktree: (entry: WorktreeEntry) => { worktrees = [entry]; return entry; },
+      dropDeadWorktrees: () => undefined,
+      agentWorksIn: () => isInTurn,
+      pausedOn: () => null,
+      worktreeHeld: () => undefined,
+      workerAgent: () => null,
+      queue: (_projectPath: string, start: () => Promise<unknown>) => start(),
+      attachPane: async (entry: WorktreeEntry, _slot: number, prompt: string) => {
+        seen.prompts.push(prompt);
+        worktrees = [{ ...entry, pane: 1 }];
+        agents.add(terminalId(0, 1));
+        stop = undefined;
+        isInTurn = true;
+        return { ok: true, entry, pane: terminalId(0, 1) };
+      },
+      // The pool with a slot free: a start nothing holds begins at once.
+      startWork: async (start: QueueEntry) => (made.pool.runHeld(start) === null ? made.pool.beginCard(start, start.work as Parameters<typeof made.pool.beginCard>[1]) : { output: 'queued' }),
+      columns: {
+        kept: keptInMemory(), keptSeen, keptCounts: keptInMemory(), marked: () => undefined, sandboxRefusal: async () => null,
+        agentIn: (pane: string) => agents.has(pane),
+        makeWorktree: async () => ({ output: '', branch: 'fix-login', worktreePath }),
+        workers: () => ({
+          stopOf: () => stop,
+          ask: (_pane: string, text: string) => { seen.asked.push(text); },
+          release: async (pane: string) => { agents.delete(pane); seen.released.push(pane); return { output: '' }; },
+          pool: { drain: () => undefined },
+        }),
+      },
+    } as unknown as CardActionsMain);
+    const action = (name: string) => made.actions.find((each) => each.name === name)!;
+    const board = () => readBoard(projectPath, false).board;
+    const look = async () => {
+      made.pool.look();
+      await new Promise((resolve) => { setImmediate(resolve); });
+    };
+    const enter = async (source: MoveSource) => { await action('card.move').call({ projectPath, id: 'card', column: 'QA', from: 'Doing', source }); };
+    return {
+      seen,
+      column: () => board().columns.find(({ cards }) => cards.length > 0)?.name,
+      mark: () => made.marks(projectPath, board()).card,
+      // As a pull request or the run of another column moves it.
+      appMovesToQa: () => enter('automatic'),
+      // The screen has saved its own move before it asks (project-files-ipc.ts).
+      personMovesToQa: () => {
+        made.personMoved('card');
+        return enter('user');
+      },
+      report: async (result: string, reason: string) => {
+        await expect(action('card.result').call({ projectPath, id: 'card', result, reason })).resolves.toHaveProperty('output');
+      },
+      async personAnswers() {
+        made.pool.personTyped(terminalId(0, 1));
+        stop = undefined;
+        isInTurn = true;
+        await look();
+      },
+      async turnEnds(byUser = false) {
+        vi.advanceTimersByTime(1);
+        stop = { state: 'done', since: Date.now(), byUser };
+        isInTurn = false;
+        vi.advanceTimersByTime(STOP_SETTLE_MS);
+        await look();
+      },
+      async agentDies() {
+        agents.clear();
+        isInTurn = false;
+        await look();
+      },
+    };
+  }
+
+  type Project = ReturnType<typeof qaProject>;
+  async function runEnds(project: Project, result: string, reason: string) {
+    await project.report(result, reason);
+    await project.turnEnds();
+  }
+  // Six runs of QA, one of them failed and the last still going.
+  async function sixthRun(project: Project) {
+    await project.appMovesToQa();
+    await runEnds(project, 'fail', 'the button is dead');
+    for (let run = 2; run < 6; run++) {
+      await project.appMovesToQa();
+      await project.agentDies();
+    }
+    await project.appMovesToQa();
+    expect(project.seen.prompts).toHaveLength(6);
+  }
+
+  it('leaves the card and its agent in place on a question, shows it, and moves the card on what the same agent reports once answered', async () => {
+    const project = qaProject();
+    await project.appMovesToQa();
+    expect(project.seen.prompts[0]).toContain('result card question');
+    await runEnds(project, 'question', 'Which login page?');
+    expect(project.column()).toBe('QA');
+    expect(project.mark()).toMatchObject({ column: 'QA', reason: expect.stringContaining('Which login page?') });
+    expect(project.seen).toMatchObject({ prompts: { length: 1 }, asked: [], released: [] });
+    await project.personAnswers();
+    await runEnds(project, 'pass', 'it works');
+    expect(project.column()).toBe('Review');
+    expect(project.seen).toMatchObject({ prompts: { length: 1 }, asked: [], released: [terminalId(0, 1)] });
+  });
+
+  it('asks an agent for its result when it stops without one after the person answered its question', async () => {
+    const project = qaProject();
+    await project.appMovesToQa();
+    await runEnds(project, 'question', 'Which login page?');
+    await project.personAnswers();
+    await project.turnEnds(true);
+    expect(project.seen).toMatchObject({ asked: [expect.stringContaining('result card pass')], released: [] });
+  });
+
+  it('asks the person instead of moving the card on its second fail in a column, with both reasons', async () => {
+    const project = qaProject();
+    await project.appMovesToQa();
+    await runEnds(project, 'fail', 'the button is dead');
+    expect(project.column()).toBe('Doing');
+    await project.appMovesToQa();
+    await runEnds(project, 'fail', 'the page is blank');
+    expect(project.column()).toBe('QA');
+    expect(project.mark()).toMatchObject({ column: 'QA', reason: expect.stringMatching(/the button is dead[^]*the page is blank/) });
+  });
+
+  it('asks the person before the seventh run in a column', async () => {
+    const project = qaProject();
+    await sixthRun(project);
+    await project.agentDies();
+    const before = project.mark();
+    await project.appMovesToQa();
+    expect(project.seen.prompts).toHaveLength(6);
+    expect(project.column()).toBe('QA');
+    expect(project.mark()).toMatchObject({ column: 'QA' });
+    expect(project.mark()?.ended).not.toBe(before?.ended);
+  });
+
+  it('counts a pass as a run, so two columns that pass a card back and forth stop at the seventh', async () => {
+    const project = qaProject();
+    for (let run = 1; run <= 6; run++) {
+      await project.appMovesToQa();
+      await runEnds(project, 'pass', 'it works');
+      expect(project.column()).toBe('Review');
+    }
+    await project.appMovesToQa();
+    expect(project.seen.prompts).toHaveLength(6);
+    expect(project.column()).toBe('QA');
+    expect(project.mark()).toMatchObject({ column: 'QA', ended: 'too many runs' });
+  });
+
+  it('moves the card on a fail after a pass in the column, which clears the fail before it', async () => {
+    const project = qaProject();
+    for (const [result, column] of [['fail', 'Doing'], ['pass', 'Review'], ['fail', 'Doing']]) {
+      await project.appMovesToQa();
+      await runEnds(project, result, 'what it saw');
+      expect(project.column()).toBe(column);
+    }
+  });
+
+  it('starts both counts again after the person moved the card', async () => {
+    const project = qaProject();
+    await sixthRun(project);
+    await project.agentDies();
+    await project.personMovesToQa();
+    expect(project.seen.prompts).toHaveLength(7);
+    await runEnds(project, 'fail', 'the page is blank');
+    expect(project.column()).toBe('Doing');
   });
 });
