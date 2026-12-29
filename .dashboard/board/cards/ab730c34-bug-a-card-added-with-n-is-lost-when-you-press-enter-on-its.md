@@ -1,15 +1,16 @@
 ---
 id: ab730c34-c8fd-4cc9-b14e-b71981a86d66
 title: "[Bug] A card added with n is lost when you press Enter on its title"
-column: Doing
-order: 0
+column: Review
+order: 1
 priority: high
 parent: null
 branch: bug-a-card-added-with-n-is-lost-when-you-pr
+pullRequest: 840
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-29T15:12:23.480Z
-updatedAt: 2026-12-29T15:34:25.860Z
+updatedAt: 2026-12-29T15:43:50.744Z
 ---
 
 - What happens: on any board, press `n`, type a title and press Enter, and the card is lost: it is never in the board's files. It should be saved in the column you added it to.
@@ -18,3 +19,7 @@ updatedAt: 2026-12-29T15:34:25.860Z
 - Cause: `n` saves the board with the blank card (`addBlankCard` in `src/renderer/board/board-state.ts`). `parseCard` in `src/main/board/board-store.ts` drops a card with no title, so the board read from disk never has it. The save with the title then has the blank card in its base, and the merge reads "in the base, not on disk" as "deleted on disk", so it skips the card.
 - Likely fix: a base card with a blank title was never on disk, so the merge counts it as new (`isTitle` in `src/shared/board/board.ts` is the check for a title). Not tried yet.
 - Found in: work on card 375 (a card that enters a column with an instruction starts an agent), by hand in a test copy.
+
+<!-- comment 2026-12-29T15:43:50.236Z -->
+
+Pull request #840 opened: fix(board): keep a card added with n when Enter saves its title https://github.com/naeemba/dashboard/pull/840
