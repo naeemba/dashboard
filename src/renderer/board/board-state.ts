@@ -21,6 +21,7 @@ import {
   type Selection,
 } from '../../shared/board/board';
 import { clampIndex } from '../../shared/app/clamp-index';
+import type { EditableField } from './card-editor';
 
 // One step back, held in memory. `d` deletes on a single keystroke, so there has to be a way back
 // from a mis-hit; anything deeper is a feature nobody asked for. The selection is kept with the
@@ -233,3 +234,14 @@ export function commitAssignee(state: BoardState, assignee: string): BoardState 
   if ((next ?? '') === (cardAt(state.board, state.selection)?.assignee ?? '')) return state;
   return applyChange(state, setAssignee(state.board, state.selection, next));
 }
+
+// Which commit rule each field ends on. Every one of them hands back the same state when nothing
+// changed, which is what keeps opening a field and closing it from spending the undo step.
+export const COMMITS: Record<EditableField, (state: BoardState, value: string) => BoardState> = {
+  title: commitTitle,
+  notes: commitNotes,
+  comment: commitComment,
+  branch: commitBranch,
+  pullRequest: commitPullRequest,
+  assignee: commitAssignee,
+};

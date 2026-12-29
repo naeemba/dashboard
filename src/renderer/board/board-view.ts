@@ -62,12 +62,7 @@ import {
   applyAutomaticChange,
   applyChange,
   boardIsBusy,
-  commitBranch,
-  commitComment,
-  commitNotes,
-  commitAssignee,
-  commitPullRequest,
-  commitTitle,
+  COMMITS,
   initialBoardState,
   isUnreadForGood,
   loadBoard,
@@ -136,17 +131,6 @@ export type BoardView = {
   redraw(): void;
   // The project closed and this view is being dropped: it stops hearing other views of the project.
   close(): void;
-};
-
-// Which commit rule each field ends on. Every one of them hands back the same state when nothing
-// changed, which is what keeps opening a field and closing it from spending the undo step.
-const COMMITS: Record<EditableField, (state: BoardState, value: string) => BoardState> = {
-  title: commitTitle,
-  notes: commitNotes,
-  comment: commitComment,
-  branch: commitBranch,
-  pullRequest: commitPullRequest,
-  assignee: commitAssignee,
 };
 
 // The card the keys are on. Exported because the manager's board, which stacks several of these in one
