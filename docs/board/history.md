@@ -151,3 +151,5 @@ One line per merged change: date and why.
 - 2026-12-29 — A column can have an instruction, and a column for pass and for fail. Only Ship and
   Review started anything, so nobody could add a QA step. A card that enters such a column gets a
   new agent, and `board result` moves the card (board-decision-23)
+- 2026-12-29 — A card added with `n` is saved when you press Enter on its title: the save took the
+  blank card `n` had written, which no read returns, as one deleted on disk, and dropped it

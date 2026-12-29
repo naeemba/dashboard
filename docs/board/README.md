@@ -692,6 +692,8 @@ board there does not parse, and when it cannot tell which branch on the remote i
   before the reload arrives, then the file keeps both: the agent's move and your rename.
 - Given an agent ran `board move`, when you rename a card twice and the board's re-read lands
   between the two writes, then the board reads again and shows the second rename.
+- Given you pressed `n`, when you type a title and press Enter, then the card is in the board's
+  files, in the column you added it to, and `u` still takes it back.
 - Given a card with subtasks, when you blank its title, then it is refused and the status bar says
   to delete it with `d`.
 - Given a card, when you click it or press Enter on it, then its window opens and its title is

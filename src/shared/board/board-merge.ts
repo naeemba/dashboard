@@ -1,4 +1,4 @@
-import { listedColumn, neighbourRow, newColumn, selectionOf, spelledIn, unlistedColumn, withoutEmptyUnlisted, type Board, type Card, type CardComment, type Column, type Selection } from './board';
+import { isTitle, listedColumn, neighbourRow, newColumn, selectionOf, spelledIn, unlistedColumn, withoutEmptyUnlisted, type Board, type Card, type CardComment, type Column, type Selection } from './board';
 import { typeFromName } from './column-type';
 import { isRecord } from '../app/is-record';
 
@@ -24,8 +24,9 @@ import { isRecord } from '../app/is-record';
 // ponytail: field-level, newest card wins, with no lock between the read and the write. A card deleted
 // on one side and edited on the other stays deleted.
 export function rebaseBoardChange(baseRead: Board, saved: Board, latest: Board | null): Board {
-  if (latest === null || sameBoard(baseRead, latest)) return withoutEmptyUnlisted(saved);
-  const base = spelledAs(latest, baseRead);
+  const titledBase = withoutUntitled(baseRead);
+  if (latest === null || sameBoard(titledBase, latest)) return withoutEmptyUnlisted(saved);
+  const base = spelledAs(latest, titledBase);
   const next = spelledAs(latest, saved);
   const result: Board = { ...latest, columns: mergedColumns(base, next, latest) };
   const before = cardsById(base);
@@ -71,6 +72,13 @@ export function rebaseBoardChange(baseRead: Board, saved: Board, latest: Board |
     }
   }
   return withoutEmptyUnlisted(result);
+}
+
+// The base as a read of the file would give it. `n` saves its card before it has a title, and a read
+// drops a card without one, so left in the base that card looks deleted on disk: you type its title,
+// press Enter, and it is never saved.
+function withoutUntitled(board: Board): Board {
+  return { ...board, columns: board.columns.map((column) => ({ ...column, cards: column.cards.filter((card) => isTitle(card.title)) })) };
 }
 
 // The board with its columns named as `latest` spells them. A name is one column whatever its case

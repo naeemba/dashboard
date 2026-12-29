@@ -146,6 +146,16 @@ describe('rebaseBoardChange', () => {
     expect(titles(rebaseBoardChange(base, next, latest))).toEqual([['a']]);
   });
 
+  // `onDisk` stands for what a read gives: the blank card's file is there, and a read drops it.
+  it('adds a card the screen gave its title after saving it blank', () => {
+    const onDisk = board(['a'], ['b']);
+    const blank = addCard(onDisk, { column: 0, card: 0 }, 'new', '');
+    const next = renameCard(blank.board, blank.selection, 'Buy milk').board;
+    expect(rebaseBoardChange(blank.board, next, onDisk)).toBe(next);
+    const latest = moved(onDisk, 'b', 0);
+    expect(titles(rebaseBoardChange(blank.board, next, latest))).toEqual([['a', 'Buy milk', 'b'], []]);
+  });
+
   // The card above the agent's changed, not the agent's card: that is no move of the agent's card.
   it('keeps a move the command made while the screen deleted the card above it', () => {
     const base = board(['a', 'b'], [], []);
