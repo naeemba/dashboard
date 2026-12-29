@@ -1,4 +1,4 @@
-import type { ColumnCount } from './fleet-row';
+import type { TypeCount } from './fleet-row';
 import type { ManagerRow } from '../../shared/manager/manager';
 import type { Dirtiness } from './manager-reads';
 import { formatTokens } from '../../shared/usage/usage';
@@ -9,23 +9,23 @@ import { budgetLine, type BudgetReading } from '../../shared/manager/budget-line
 // nothing on it to press — so it is drawn from what it is handed and holds no selection of its own.
 // Out of manager-view.ts, which is the list and its keys.
 
-// A column's name as a small pill with its count in front. The name goes on the element too, so the
-// stylesheet can colour the columns that mean something — Review waiting on someone, Doing in hand.
-function columnChip(name: string, count: number): HTMLElement {
+// A type of column as a small pill with its count in front, the type on the element too, for the
+// stylesheet's colour.
+function typeChip({ type, count }: TypeCount): HTMLElement {
   const chip = document.createElement('span');
   chip.className = 'manager-chip';
-  chip.dataset.column = name.toLowerCase();
+  chip.dataset.type = type;
   chip.classList.toggle('manager-chip-empty', count === 0);
   const figure = document.createElement('b');
   figure.textContent = `${count}`;
-  chip.append(figure, ` ${name}`);
+  chip.append(figure, ` ${type}`);
   return chip;
 }
 
-export function countChips(counts: readonly ColumnCount[]): HTMLElement {
+export function countChips(counts: readonly TypeCount[]): HTMLElement {
   const chips = document.createElement('span');
   chips.className = 'manager-chips';
-  chips.append(...counts.map((count) => columnChip(count.name, count.count)));
+  chips.append(...counts.map(typeChip));
   return chips;
 }
 

@@ -15,8 +15,9 @@ describe('columnIcon', () => {
     expect(columnIcon(newColumn(' REVIEW ', []))).toBe('review');
   });
 
-  it('gives a column it does not know the plain board icon', () => {
-    expect(columnIcon(newColumn('Icebox', []))).toBe('board');
+  it('gives a column it does not know the icon of its type', () => {
+    expect(columnIcon(newColumn('Building', [], { type: 'in progress' }))).toBe('doing');
+    expect(columnIcon(newColumn('Ideas', [], { type: 'not started' }))).toBe('todo');
   });
 
   it('draws a finished or cancelled column as one, whatever its name', () => {

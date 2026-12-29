@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCard, emptyBoard, setBranch, setNotes, setPullRequest, type Board } from '../../shared/board/board';
+import { addCard, emptyBoard, setBranch, setNotes, setPullRequest, unlistedColumn, type Board } from '../../shared/board/board';
 import { BRIEF_LIMIT, cardBrief, FILES_NAMED, inFlightBranches } from './card-brief';
 
 const base = { remote: 'origin', branch: 'main' };
@@ -24,9 +24,16 @@ function board(): Board {
 }
 
 describe('inFlightBranches', () => {
-  it('takes the cards in Doing and Review with a branch, never the shipped one', () => {
+  it('takes the cards in progress with a branch, whatever their column\'s name, never the shipped one', () => {
     expect(inFlightBranches(board(), 'doing').map(({ card }) => card.id)).toEqual(['review']);
     expect(inFlightBranches(board(), 'card').map(({ column, branch }) => [column, branch])).toEqual([['Doing', 'doing-work'], ['Review', 'review-work']]);
+    const renamed = { columns: board().columns.map((column) => (column.name === 'Doing' ? { ...column, name: 'Building' } : column)) };
+    expect(inFlightBranches(renamed, 'card').map(({ column }) => column)).toEqual(['Building', 'Review']);
+  });
+
+  it('leaves out the cards of an unlisted column', () => {
+    const takenOff = { columns: board().columns.map((column) => (column.name === 'Doing' ? unlistedColumn('Doing', column.cards) : column)) };
+    expect(inFlightBranches(takenOff, 'card').map(({ column }) => column)).toEqual(['Review']);
   });
 });
 
@@ -61,7 +68,7 @@ describe('cardBrief', () => {
   });
 
   it('says when nothing else is in flight, and gives no brief for a card gone from the board', () => {
-    expect(cardBrief(board(), 'card', base, [])).toMatch(/\nIn flight beside it: no other card in Doing or Review has a branch\.$/);
+    expect(cardBrief(board(), 'card', base, [])).toMatch(/\nIn flight beside it: no other card in progress has a branch\.$/);
     expect(cardBrief(board(), 'missing', base, [])).toBe('');
   });
 
@@ -78,6 +85,6 @@ describe('cardBrief', () => {
     const long = setNotes(board(), { column: 1, card: 0 }, Array.from({ length: 2000 }, (_, at) => `line ${at}`).join('\n')).board;
     const brief = cardBrief(long, 'card', base, []);
     expect(brief.length).toBeLessThanOrEqual(BRIEF_LIMIT);
-    expect(brief).toMatch(/\nline \d+\n\n\(cut at 12000 characters: `board show card`, then `board show` each card under Subtasks, and `board list --column Doing`, `--column Review` print the rest\)$/);
+    expect(brief).toMatch(/\nline \d+\n\n\(cut at 12000 characters: `board show card`, then `board show` each card under Subtasks, and `board list` print the rest\)$/);
   });
 });

@@ -313,19 +313,10 @@
   font-weight: 600;
 }
 
-/* A board column in hand, and a feedback filter narrowing the list: blue. */
-.manager-chip[data-column="doing"],
+/* Cards in progress, and a feedback filter narrowing the list: blue. */
+.manager-chip[data-type="in progress"],
 .feedback-filter.narrowing {
   background: color-mix(in srgb, var(--blue) 22%, transparent);
-}
-
-/* Work waiting on someone to look. */
-.manager-chip[data-column="review"] {
-  background: color-mix(in srgb, var(--yellow) 20%, transparent);
-}
-
-.manager-chip[data-column="ship"] {
-  background: color-mix(in srgb, var(--magenta) 22%, transparent);
 }
 
 /* The queue's rows and the names of their columns, one grid repeated on every row and on the row of

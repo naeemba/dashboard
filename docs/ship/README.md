@@ -54,7 +54,7 @@ on CI holds; and that whatever stops it before a pull request opens goes in a co
 
 After a blank line the prompt carries the card's brief, read at the ship
 (`card-brief.ts`): the card and each subtask as the `board show` command prints them, then every
-other card in Doing or Review with a branch and the files that branch changes off
+other card in progress with a branch and the files that branch changes off
 `<remote>/<base branch>` (the local branch, else the remote's; the first 15 named,
 the rest counted; a branch not fetched here points at its pull request). The agent reads them
 there rather than asking the board and git. A brief past 12,000 characters ends at the last whole

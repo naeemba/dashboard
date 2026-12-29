@@ -1,6 +1,6 @@
 import { timeOf } from '../app/age';
 import {
-  REVIEW_COLUMN, isFinishedColumn, columnNamed, pullRequestLabel, type Board, type Card,
+  cardsInReview, isFinishedColumn, pullRequestLabel, type Board, type Card,
 } from '../board/board';
 import { isAlerting, takesAnswer, type ManagerRow, type PaneAnswers, type PaneSummary } from './manager';
 import type { WorktreeEntry } from '../app/bridge';
@@ -61,10 +61,6 @@ export const NEED_LABELS: Record<NeedKind, string> = {
 // last read it, and the time now.
 export type MachineReads = { jobs: readonly ListedJob[]; now: number };
 
-function columnCards(board: Board | undefined, name: string): Card[] {
-  return board?.columns[columnNamed(board, name)]?.cards ?? [];
-}
-
 // What every item from one project shares.
 type Base = Pick<Need, 'slot' | 'project' | 'projectPath'>;
 
@@ -91,7 +87,7 @@ function worktreeNeeds(
   // Asked of the worktree record, not the card's column: the agent moves its card on the worktree's
   // own board, and the project's board still has it wherever the ship put it back. A Review card is
   // listed as one already, and a finished or cancelled card's pane is over, not stalled.
-  const review = new Set(columnCards(board, REVIEW_COLUMN).map((card) => card.id));
+  const review = new Set(cardsInReview(board).map((card) => card.id));
   const finished = new Map(board?.columns.flatMap((column, index) => (
     isFinishedColumn(board, index) ? column.cards.map((card) => [card.id, card] as const) : []
   )));
@@ -121,7 +117,7 @@ export const cardSubject = (card: Card) => (card.pullRequest === undefined ? car
 // Review that no pane on this machine is reviewing.
 function reviewNeeds(row: ManagerRow, base: Base, board: Board | undefined): Need[] {
   const reviewing = new Set(row.worktrees.filter((entry) => entry.reviewing).map((entry) => entry.cardId));
-  return columnCards(board, REVIEW_COLUMN).filter((card) => !reviewing.has(card.id)).map((card) => ({
+  return cardsInReview(board).filter((card) => !reviewing.has(card.id)).map((card) => ({
     ...base,
     kind: 'review',
     subject: cardSubject(card),

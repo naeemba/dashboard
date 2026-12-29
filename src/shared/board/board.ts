@@ -120,8 +120,7 @@ export const REVIEW_COLUMN = 'Review';
 // else, so Todo stays short enough to read. Leftmost, so `board add` with no column lands here.
 export const BACKLOG_COLUMN = 'Backlog';
 
-// What has been picked to work on next. Named because Ship goes beside it, and a milestone's next card
-// is read from it.
+// What has been picked to work on next.
 export const TODO_COLUMN = 'Todo';
 
 // Where a card is while its agent works it. The app moves a card here when it hands it to an agent, and
@@ -184,6 +183,15 @@ export function shipColumnIndex(board: Board): number {
 // The column open pull requests go to: a card is in review when it is in this one.
 export function reviewColumnIndex(board: Board): number {
   return listedColumn(board, REVIEW_COLUMN);
+}
+
+export function cardsInReview(board: Board | undefined): Card[] {
+  return board?.columns[reviewColumnIndex(board)]?.cards ?? [];
+}
+
+// Where the next card to start is read from: the last not started column, or -1.
+export function nextColumnIndex(board: Board): number {
+  return board.columns.findLastIndex((column) => column.type === 'not started');
 }
 
 // The manager's board has nothing to ship from, so it has no Ship column to move a card into. Only an

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { emptyBoard, moveCardById, newColumn, type Board, type Card } from '../../shared/board/board';
 import { COLUMN_SETTINGS_FILE, COLUMN_TYPES } from '../../shared/board/column-type';
+import { ALL_CARDS, milestoneStatus, statusText } from '../../shared/board/milestones';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { BOARD_FOLDER_PATH, boardSnapshot, peekBoard, readBoard, writeBoard } from './board-store';
 import { runBoardCommand } from './board-cli';
@@ -252,7 +253,7 @@ describe('a board with Ideas, Building and Shipped, worked by command', () => {
     return { path, run };
   }
 
-  it('adds, moves and lists its cards, through a save by an older app', () => {
+  it('adds, moves, lists and counts its cards, through a save by an older app', () => {
     const { path, run } = worked();
     expect(run('add', 'one')).toBe('one  Ideas  one');
     run('add', 'two', '--column', 'building');
@@ -264,6 +265,9 @@ describe('a board with Ideas, Building and Shipped, worked by command', () => {
     expect(run('list')).toMatch(/^Ideas .* three\nBuilding .* two\n+1 card in Shipped not shown/);
     expect(JSON.parse(read(path, COLUMNS_FILE))).toEqual({ columns: Object.keys(OWN) });
     expect(savedSettings(path)).toEqual(OWN);
+    const { board } = readBoard(path);
+    const waiting = { reviewing: new Set<string>(), asking: new Set<string>(), failing: new Set<string>() };
+    expect(statusText(milestoneStatus(board, ALL_CARDS, waiting))).toBe('1/3 done · next: three');
   });
 
   it('shows the card left in a column taken off, until it is moved', () => {

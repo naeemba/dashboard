@@ -1,7 +1,8 @@
 import { timeOf } from '../../shared/app/age';
 import {
-  columnNamed, DOING_COLUMN, isFinishedColumn, pullRequestLabel, REVIEW_COLUMN, TODO_COLUMN, type Board,
+  isFinishedColumn, pullRequestLabel, type Board,
 } from '../../shared/board/board';
+import type { ColumnType } from '../../shared/board/column-type';
 import {
   PULL_REQUEST_GLYPHS, PULL_REQUEST_WORDS, type PullRequestShown, type PullRequestStatus,
 } from '../../shared/board/pull-request-status';
@@ -45,16 +46,18 @@ export function workerGroups(panes: readonly PaneSummary[]): WorkerGroup[] {
     .filter((group) => group.count > 0);
 }
 
-export type ColumnCount = { name: string; count: number };
+export type TypeCount = { type: ColumnType; count: number };
 
-// The three columns work moves through, always all three so the row's figures line up down the list.
-// A subtask in its parent's column is not counted: a card split six ways is one piece of work. One
-// moved on to a column of its own is counted there, or a Todo card with a piece in Review shows none.
-export function cardCounts(board: Board | undefined): ColumnCount[] {
-  return [TODO_COLUMN, DOING_COLUMN, REVIEW_COLUMN].map((name) => {
-    const cards = (board && board.columns[columnNamed(board, name)]?.cards) ?? [];
+const COUNTED_TYPES = ['not started', 'in progress'] as const satisfies readonly ColumnType[];
+
+// The cards waiting and the ones under way, always both so the row's figures line up down the list.
+// A subtask beside its parent is not counted: a card split six ways is one piece of work. One under way
+// while its parent waits is counted there, or the row shows nothing in hand.
+export function cardCounts(board: Board | undefined): TypeCount[] {
+  return COUNTED_TYPES.map((type) => {
+    const cards = (board?.columns ?? []).flatMap((column) => (column.type === type ? column.cards : []));
     const here = new Set(cards.map((card) => card.id));
-    return { name, count: cards.filter((card) => card.parent === null || !here.has(card.parent)).length };
+    return { type, count: cards.filter((card) => card.parent === null || !here.has(card.parent)).length };
   });
 }
 

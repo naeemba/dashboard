@@ -23,9 +23,9 @@ describe('cardRows', () => {
     expect(rows.map((row) => row.name)).toEqual(['now', 'look', 'next', 'after', 'someday']);
   });
 
-  it('puts a column of the board\'s own after the named live ones and before the finished', () => {
-    const rows = cardRows(board({ Done: [card('shipped')], Parked: [card('parked')], Todo: [card('next')] }), '');
-    expect(rows.map((row) => row.name)).toEqual(['next', 'parked', 'shipped']);
+  it('puts a column of the board\'s own after the named ones of its type', () => {
+    const rows = cardRows(board({ Done: [card('shipped')], Todo: [card('next')], Building: [card('built')], Doing: [card('now')] }), '');
+    expect(rows.map((row) => row.name)).toEqual(['now', 'built', 'next', 'shipped']);
   });
 
   it('puts a finished column last whatever its name', () => {

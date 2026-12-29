@@ -1,4 +1,4 @@
-import { childrenOf, DOING_COLUMN, isColumnNamed, pullRequestLabel, REVIEW_COLUMN, workParts, type Board, type Card } from '../../shared/board/board';
+import { childrenOf, pullRequestLabel, workParts, type Board, type Card } from '../../shared/board/board';
 import { runBoardCommand } from '../board/board-cli';
 import type { BaseBranch } from '../app/base-branch';
 import { cutAtLastLine } from '../workers/project-brief';
@@ -20,11 +20,12 @@ export const BRIEF_LIMIT = 12_000;
 
 export type InFlight = { column: string; card: Card; branch: string };
 
-// The cards in Doing or Review with a branch, other than the one being shipped: the ones whose files
+// The cards in progress with a branch, not those of a column taken off the board, which can be all of a
+// Done's, other than the one being shipped: the ones whose files
 // can conflict with it. A card with no branch has no files yet.
 export function inFlightBranches(board: Board, cardId: string): InFlight[] {
   return board.columns
-    .filter(({ name }) => isColumnNamed(name, DOING_COLUMN) || isColumnNamed(name, REVIEW_COLUMN))
+    .filter(({ type, unlisted }) => type === 'in progress' && unlisted !== true)
     .flatMap(({ name, cards }) => cards.flatMap((card) => (card.id === cardId || card.branch === undefined ? [] : [{ column: name, card, branch: card.branch }])));
 }
 
@@ -47,7 +48,7 @@ export function cardBrief(board: Board, cardId: string, base: BaseBranch, inFlig
     ...subtasks.flatMap((text) => ['', 'Subtask:', '', text]),
     '',
     others.length === 0
-      ? 'In flight beside it: no other card in Doing or Review has a branch.'
+      ? 'In flight beside it: no other card in progress has a branch.'
       : `In flight beside it, with the files each branch changes off ${base.remote}/${base.branch}:`,
     ...others,
   ].join('\n'));
@@ -55,7 +56,7 @@ export function cardBrief(board: Board, cardId: string, base: BaseBranch, inFlig
 
 // A brief past the limit ends at the last whole line that fits, saying where the rest is.
 function cut(cardId: string, brief: string): string {
-  return cutAtLastLine(brief, BRIEF_LIMIT, `\n\n(cut at ${BRIEF_LIMIT} characters: \`board show ${cardId}\`, then \`board show\` each card under Subtasks, and \`board list --column Doing\`, \`--column Review\` print the rest)`);
+  return cutAtLastLine(brief, BRIEF_LIMIT, `\n\n(cut at ${BRIEF_LIMIT} characters: \`board show ${cardId}\`, then \`board show\` each card under Subtasks, and \`board list\` print the rest)`);
 }
 
 // The `board show` command itself, not its formatter, so the brief cannot drift from what it prints.
