@@ -843,7 +843,8 @@ message from another agent starts a turn as well, and the question would be gone
 message box says itself that you sent something: the prompt hook's `source`, which says so for a
 terminal, can be missing (in the SDK's own types: "Payloads may omit it while the field rolls out").
 When main passes your words on with `pane send`, the agent goes on, but the question stays listed
-until it reports. So it does when all you type is `continue`, which reads as the app's own.
+until it reports. A `continue` is the app's only when the app has just sent one to that pane: the
+same word typed by you is your answer.
 
 **The question is kept until the turn of your answer ends.** A turn you interrupt runs no Stop hook,
 so the card would wait with nothing shown. The question is shown again rather than the agent asked

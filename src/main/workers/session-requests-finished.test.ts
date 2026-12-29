@@ -81,3 +81,23 @@ describe('a finished worker\'s report', () => {
     expect([drafts.size, told]).toEqual([0, []]);
   });
 });
+
+describe('a prompt on a turn of yours', () => {
+  it('counts as typed by you, except for the words the app has just sent', async () => {
+    const { ports, agents, open, prompted, personTyped } = project();
+    open.push(1);
+    agents.add('2:1');
+    const answer = readyRequests(ports);
+    const prompt = () => answer({ directory: '/anywhere', args: ['notify', '2:1', 'running', '--prompt-source', 'user'] });
+    // The first is the one the worker was started on.
+    await prompt();
+    await prompt();
+    expect(personTyped).toEqual(['2:1']);
+    answer.ask('2:1', 'continue');
+    expect(prompted).toEqual(['2:1 continue']);
+    await prompt();
+    expect(personTyped).toEqual(['2:1']);
+    await prompt();
+    expect(personTyped).toEqual(['2:1', '2:1']);
+  });
+});

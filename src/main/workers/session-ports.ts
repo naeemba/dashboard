@@ -60,8 +60,8 @@ export type SessionPorts = {
   // pane.close.
   close(id: string): Promise<{ output: string } | Refused>;
   // The text as a screen's prompt, or typed into the pane's shell with Enter after it, handing the pane
-  // to no main (panePrompt, which pane.send ends in).
-  prompt(id: string, text: string): void;
+  // to no main (panePrompt, which pane.send ends in). Answers why it was not sent, or null.
+  prompt(id: string, text: string): string | null;
   // pane.send: the text as a screen's prompt, or typed into the pane's shell with Enter after it. Sent
   // by the main of `dispatcherPath`; `handed` when the pane's agent became its worker.
   // `from` is the session that asked, null for the app's own words.

@@ -14,8 +14,7 @@ import { sessionMessage } from '../../shared/chat/session-message';
 import { asksForReport, oneLine } from '../../shared/workers/done-report';
 import { isAppQuestion } from './app-question';
 import { parsedJson } from '../app/parsed-json';
-import { limitInTranscript, limitLine, limitResetsAt, LIMIT_RESUME_TEXT, type LimitRead } from './usage-limit';
-import { RESUME_TEXT } from './turn-failures';
+import { limitInTranscript, limitLine, limitResetsAt, type LimitRead } from './usage-limit';
 import { jobResult } from '../../shared/jobs/job-result';
 import { isFilledText, isProcessId } from '../actions/input';
 import { isAskerPaneId, isCommandPaneId, paneTaskLabel } from '../../shared/panes/terminals';
@@ -84,7 +83,7 @@ export type RunWords = { prompt: string; card: string | null; worktree: boolean;
 // What a worker's hooks say beside its state: a Stop hook its last message, a prompt hook who put the
 // prompt in (UserPromptSubmit's `source`) and whether the prompt is one main handed the worker, ending
 // with the line asking for a report (both read by prompt-source.ts), and whether it is the app's own
-// question (app-question.ts) or other words of the app's, which are no answer of the person's. Each is
+// question (app-question.ts) or a job's result, which is no answer of the person's. Each is
 // left out by a Claude Code too old to send it.
 export type HookTold = {
   lastMessage?: string; promptSource?: string; handed?: boolean; appAsks?: boolean; appWrote?: boolean;
@@ -505,11 +504,6 @@ function taskName(task: unknown): string {
   return name === undefined ? '' : oneLine(name).slice(0, TASK_NAME_KEPT);
 }
 
-// What the app types into a pane that asks for no report: a job's result, and the words that resume a turn.
-// ponytail: a bare `continue` the person typed reads as the app's too, so a question it answers stays listed
-// until the agent reports; tell the two apart where the app sends it if that shows.
-const isAppsWords = (prompt: string): boolean => prompt === RESUME_TEXT || prompt === LIMIT_RESUME_TEXT || jobResult(prompt) !== null;
-
 // What a Stop, prompt or tool hook's input says beside the counts. Claude Code calls them
 // `last_assistant_message`, `source`, `prompt`, and `hook_event_name`, `tool_use_id`, `tool_name` and
 // `tool_input`.
@@ -525,7 +519,7 @@ export function hookTold(input: unknown): HookTold {
     // Another session's message is nobody typing either: its turn's stop is still told to main.
     ...(typeof prompt === 'string' && (asksForReport(prompt) || sessionMessage(prompt) !== null) && { handed: true }),
     ...(typeof prompt === 'string' && isAppQuestion(prompt) && { appAsks: true }),
-    ...(typeof prompt === 'string' && isAppsWords(prompt.trim()) && { appWrote: true }),
+    ...(typeof prompt === 'string' && jobResult(prompt.trim()) !== null && { appWrote: true }),
     ...(isFilledText(transcript) && { transcript }),
   };
 }

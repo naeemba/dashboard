@@ -253,15 +253,16 @@ describe('stopInputArguments', () => {
     });
   });
 
-  it.each([
-    ['a job\'s result', resultText({ id: 'j7', command: 'pnpm test', folder: '/work/api', log: '/l/j7.log', startedAt: '2026-12-01T10:00:00.000Z', endedAt: '2026-12-01T10:00:58.000Z', exitCode: 0 }, ['ok'])],
-    ['the words after an API error', RESUME_TEXT],
-    ['the words after a usage limit', LIMIT_RESUME_TEXT],
-  ])('says that the app wrote %s, though its source reads as the person', (_what, prompt) => {
+  it('says that the app wrote a job\'s result, though its source reads as the person', () => {
+    const prompt = resultText({ id: 'j7', command: 'pnpm test', folder: '/work/api', log: '/l/j7.log', startedAt: '2026-12-01T10:00:00.000Z', endedAt: '2026-12-01T10:00:58.000Z', exitCode: 0 }, ['ok']);
     const sent = ['notify', '2:3', 'running', ...promptInputArguments(JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt, source: 'user' }))];
     expect(parseSessionCommand(sent)).toEqual({
       ok: true, command: { kind: 'notify', id: '2:3', state: 'running', told: { promptSource: 'user', appWrote: true } },
     });
+  });
+
+  it.each([RESUME_TEXT, LIMIT_RESUME_TEXT])('does not say that the app wrote `%s`, which the person can type too', (prompt) => {
+    expect(promptInputArguments(JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt, source: 'user' }))).toEqual(['--prompt-source', 'user']);
   });
 
   it('sends the call a tool hook starts or ends, and a notify the parser takes', () => {
