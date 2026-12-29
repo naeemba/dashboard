@@ -74,8 +74,8 @@ export type CardActions = {
   // card.start, for main's one place a card's agent is given its pane.
   start: BoundAction;
   actions: BoundAction[];
-  // What the pane pool takes from the cards: a queued ship or review started (the ship itself, or the
-  // review's swap), and card.move for a withdrawn card.
+  // What the pane pool takes from the cards: a queued ship, review or column's run started, card.move for a
+  // withdrawn card, and the columns' runs looked at and asked what holds the next start.
   pool: CardPool;
 };
 
