@@ -7,7 +7,7 @@ import { searchOverlay } from '../app/overlay';
 import { bringHome, shipsAway } from '../ship/ships-away';
 import { moveOutcome, untouchedSince } from './after-move';
 import { applyAutomaticChange, applyChange, undoChange, type BoardState } from './board-state';
-import { moveNow, runAnswers, runQuestion, runToAskAbout, type RunAnswer } from './moved-run';
+import { movedSaid, moveNow, runAnswers, runQuestion, runToAskAbout, whyNotStopped, type RunAnswer } from './moved-run';
 
 export type CardMovingPorts = {
   projectPath: string;
@@ -33,6 +33,8 @@ export type CardMovingPorts = {
 // card brought home.
 export function createCardMoving(ports: CardMovingPorts) {
   type Asked = NonNullable<ReturnType<typeof runToAskAbout>>;
+  // A move's write: whether it landed, and why the run that was to stop goes on, empty when none does.
+  type Written = { isSaved: boolean; notStopped: string };
 
   // What becomes of a run at work whose card is being moved, or undefined for the card to stay.
   async function askAboutRun({ card, run }: Asked): Promise<RunAnswer | undefined> {
@@ -46,17 +48,15 @@ export function createCardMoving(ports: CardMovingPorts) {
 
   const runToAskAboutIn = (after: Board): Asked | undefined => runToAskAbout(ports.state().board, after, ports.underWay());
 
+  const applyOnly = async (next: BoardState): Promise<Written> => ({ isSaved: await ports.apply(next), notStopped: '' });
+
   // The answered move written, and only then its run stopped: a write that fails leaves the run at work.
-  async function applyAnswered(next: BoardState, { card: { id }, run: { column } }: Asked, answer: RunAnswer): Promise<boolean> {
-    const saved = await ports.apply(next);
-    if (!saved || answer === 'finish') return saved;
-    try {
-      const stopped = await ports.bridge.stopRun({ projectPath: ports.projectPath, id, column });
-      if ('refused' in stopped) ports.say(stopped.refused);
-    } catch (error: unknown) {
-      ports.say(`Run not stopped: ${failureText(error)}`, ports.onError);
-    }
-    return true;
+  async function applyAnswered(next: BoardState, { card: { id }, run: { column } }: Asked, answer: RunAnswer): Promise<Written> {
+    const written = await applyOnly(next);
+    if (!written.isSaved || answer === 'finish') return written;
+    const { why, isFailure } = await whyNotStopped(() => ports.bridge.stopRun({ projectPath: ports.projectPath, id, column }));
+    if (why !== '') ports.say(why, isFailure ? ports.onError : undefined);
+    return { ...written, notStopped: why };
   }
 
   // Every move the person makes, with its question first when a run is at work on the card.
@@ -91,7 +91,7 @@ export function createCardMoving(ports: CardMovingPorts) {
   //
   // `from` is where the card was a gesture ago, which is not always the selection — a drag is let go of
   // on a card the keyboard is not on.
-  function moveThenAsk(from: Selection, next: Change, write = ports.apply): void {
+  function moveThenAsk(from: Selection, next: Change, write = applyOnly): void {
     const moving = cardAt(ports.state().board, from);
     const home = shipHome(ports.state().board, from, shipsAway.away(ports.projectPath));
     // Before the change, which takes an unlisted column off with its last card.
@@ -105,8 +105,8 @@ export function createCardMoving(ports: CardMovingPorts) {
     const entry = screenMoveEntry(ports.projectPath, column, from.column, next.selection.column);
     if (entry === 'nothing') return;
     const isUntouched = untouchedSince(window);
-    void written.then((saved) => {
-      if (saved) askMove(moving, landed, home, column.name, fromColumn, entry, isUntouched);
+    void written.then(({ isSaved, notStopped }) => {
+      if (isSaved) askMove(moving, landed, home, column.name, fromColumn, entry, isUntouched, notStopped);
     });
   }
 
@@ -138,8 +138,8 @@ export function createCardMoving(ports: CardMovingPorts) {
     return { ...moved, selection: selectionOf(moved.board, editingId) ?? moved.selection };
   }
 
-  function askMove(before: Card, landed: Card, home: ShipHome, column: string, from: string, entry: ColumnEntry, isUntouched: () => boolean): void {
-    if (entry === 'ship') ports.say(`shipping "${before.title}"…`);
+  function askMove(before: Card, landed: Card, home: ShipHome, column: string, from: string, entry: ColumnEntry, isUntouched: () => boolean, notStopped: string): void {
+    if (entry === 'ship') ports.say(movedSaid(notStopped, `shipping "${before.title}"…`));
     const forgetHome = entry === 'ship' ? shipsAway.leave(ports.projectPath, home) : () => undefined;
     ports.bridge.moveCard({ projectPath: ports.projectPath, id: before.id, column, from }).then(
       async (answer) => {
@@ -147,7 +147,7 @@ export function createCardMoving(ports: CardMovingPorts) {
         // A notice, not a failure, because main has already logged a failed ship as the `ship` entry:
         // through onError the log would hold every failed ship twice.
         const { said, ran } = moveOutcome(answer, entry);
-        ports.say(said);
+        ports.say(movedSaid(notStopped, said));
         if (ran === 'run') await ports.runAsked(before, isUntouched);
         if (ran !== 'ship') return;
         await bringHome({
@@ -165,10 +165,12 @@ export function createCardMoving(ports: CardMovingPorts) {
           },
           announce: () => shipsAway.cameHome(ports.projectPath, ports.view),
         });
+        // Again, since the write that took the card home cleared the line.
+        if (notStopped !== '') ports.say(notStopped);
       },
       (error: unknown) => {
         forgetHome();
-        ports.say(`move failed: ${failureText(error)}`, ports.onError);
+        ports.say(movedSaid(notStopped, `move failed: ${failureText(error)}`), ports.onError);
       },
     );
   }

@@ -851,7 +851,8 @@ board there does not parse, and when it cannot tell which branch on the remote i
   and the new column's run starts only once it is over, also after a restart (`result.test.ts`,
   `moved-runs.test.ts`).
 - Given a run you stop, when its agent is closed, then the next run may start; when the agent did
-  not close, the run goes on and you are told why (`moved-runs.test.ts`, `stop.test.ts`).
+  not close, the run goes on and you are told why, in front of what the move started
+  (`moved-runs.test.ts`, `stop.test.ts`, `moved-run.test.ts`).
 - Given a run on a card, when a `board move` names the card, then it is refused into any column,
   also from a worktree; with the app closed the move is made (`move.test.ts`,
   `board-program.test.ts`).

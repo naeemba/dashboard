@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cardById, columnNamed, moveCardById, newColumn, selectionOf, type Board, type Card } from '../../shared/board/board';
 import type { RunProgress } from '../../shared/board/column-run';
-import { moveNow, runAnswers, runQuestion, runToAskAbout } from './moved-run';
+import { moveNow, movedSaid, runAnswers, runQuestion, runToAskAbout, whyNotStopped } from './moved-run';
 
 const card = (id: string): Card => ({ id, title: id, notes: '', priority: 'medium', parent: null });
 const board: Board = { columns: [newColumn('Doing', [card('other')]), newColumn('QA', [card('login'), card('logout')]), newColumn('Review', [])] };
@@ -46,5 +46,20 @@ describe('the move once the question is answered', () => {
   it('is not made for a card its run moved on, or into a column that is gone', () => {
     expect(moveNow(moveCardById(board, 'login', columnNamed(board, 'Review'))!, moved, 0)).toBeNull();
     expect(moveNow({ columns: board.columns.slice(1) }, moved, 0)).toBeNull();
+  });
+});
+
+describe('what is said when the run is to stop', () => {
+  it('is why it did not, refused or failed, and nothing once it stopped', async () => {
+    await expect(whyNotStopped(async () => ({ output: 'stopped the run of QA on "login"' }))).resolves.toEqual({ why: '', isFailure: false });
+    await expect(whyNotStopped(async () => ({ refused: 'QA goes on: its pane is busy' }))).resolves.toEqual({ why: 'QA goes on: its pane is busy', isFailure: false });
+    await expect(whyNotStopped(async () => { throw new Error('no answer'); })).resolves.toEqual({ why: 'Run not stopped: no answer', isFailure: true });
+  });
+
+  it('stays in front of what the move started', () => {
+    const why = 'QA goes on: its pane is busy';
+    expect(movedSaid(why, 'queued q8, 1st')).toMatch(/^QA goes on: its pane is busy.*queued q8, 1st$/);
+    expect(movedSaid(why, '')).toBe(why);
+    expect(movedSaid('', 'queued q8, 1st')).toBe('queued q8, 1st');
   });
 });

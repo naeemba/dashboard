@@ -1,6 +1,8 @@
+import type { Refused } from '../../shared/app/bridge';
 import { cardById, columnNamed, dropCard, selectionOf, type Board, type Change, type Selection } from '../../shared/board/board';
 import type { RunProgress } from '../../shared/board/column-run';
 import { markedRows, type SearchRow } from '../../shared/app/fuzzy';
+import { failureText } from '../../shared/errors/failure';
 
 // A card moved to another column while its run works: the person is asked what becomes of the run
 // (board-decision-27).
@@ -47,3 +49,16 @@ export function moveNow(board: Board, { id, from, to }: MovedCard, row: number):
   if (at === null || target === -1 || columnOf(board, id) !== from) return null;
   return { from: at, change: dropCard(board, at, target, row) };
 }
+
+// Why the run the person chose to stop goes on, empty once it stopped. A refusal is no failure: main has logged it.
+export async function whyNotStopped(stop: () => Promise<{ output: string } | Refused>): Promise<{ why: string; isFailure: boolean }> {
+  try {
+    const stopped = await stop();
+    return { why: 'refused' in stopped ? stopped.refused : '', isFailure: false };
+  } catch (error: unknown) {
+    return { why: `Run not stopped: ${failureText(error)}`, isFailure: true };
+  }
+}
+
+// One line holds all a move has to say, and an agent still at work must not go unread behind what the move started.
+export const movedSaid = (notStopped: string, said: string): string => [notStopped, said].filter((each) => each !== '').join('; ');
