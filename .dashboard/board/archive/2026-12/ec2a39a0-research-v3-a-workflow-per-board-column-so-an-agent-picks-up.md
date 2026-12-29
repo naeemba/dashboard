@@ -1,13 +1,14 @@
 ---
 id: ec2a39a0-ae1f-47a0-9994-c63c312e8b01
 title: "Research (v3): a workflow per board column, so an agent picks up a card when it enters QA, review and so on"
-column: Backlog
-order: 12
+column: Cancelled
+order: 51
 priority: high
 milestone: v3
 parent: null
 createdAt: 2026-12-10T17:19:59.551Z
-updatedAt: 2026-12-29T11:54:58.487Z
+updatedAt: 2026-12-29T11:55:09.262Z
+finishedAt: 2026-12-29T11:55:09.262Z
 ---
 
 Research only: no code changes. Part of the next major version, with agent runtimes research and feature toggles 4b19fc41.
