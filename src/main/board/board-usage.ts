@@ -22,9 +22,9 @@ first eight characters.
 
 A milestone is a free name a card is planned for: 2.85, or a parent and a child as v3/beta. An
 empty --milestone clears it. list --milestone <name> lists that milestone's cards, a parent's
-children's too. Asked to start the Todo cards, start those of the milestone named, or of the one
-the person's board shows; when neither is said, ask which: \`board list --column Todo --milestone
-<name>\` lists them.
+children's too. Asked to start the next cards, start the waiting ones of the milestone named, or of
+the one the person's board shows; when neither is said, ask which: \`board list --milestone <name>\`
+lists them, each with its column.
 
 Levels: ${PRIORITIES.join(', ')}. An empty --branch, --pull-request, --assignee or --agent clears
 the field. A ship or a pane given to a card's agent sets its assignee (this checkout's git user.name)
