@@ -62,7 +62,7 @@ export function dayMeasurements(demo, print) {
     const { spawns, files, holds } = await main.evaluate(TAKE_WORK);
     const calls = Object.entries(files).map(([name, [count, ms]]) => [name, count, ms]);
     print(step, {
-      seconds, processes: spawns.length, spawnHeldMs: Math.round(spawns.reduce((sum, [, ms]) => sum + ms, 0)), fileCalls: calls.reduce((sum, [, count]) => sum + count, 0), fileMs: Math.round(calls.reduce((sum, [,, ms]) => sum + ms, 0)),
+      seconds, mainMB: Math.round(await main.evaluate('process.memoryUsage().rss') / 1048576), processes: spawns.length, medianSpawnMs: +(spawns.map(([, ms]) => ms).sort((one, other) => one - other)[spawns.length >> 1] ?? 0).toFixed(1), spawnHeldMs: Math.round(spawns.reduce((sum, [, ms]) => sum + ms, 0)), fileCalls: calls.reduce((sum, [, count]) => sum + count, 0), fileMs: Math.round(calls.reduce((sum, [,, ms]) => sum + ms, 0)),
       holds: holds.length, longestHold: Math.max(0, ...holds), heldMs: holds.reduce((sum, ms) => sum + ms, 0),
       spawned: totals(spawns.map(([name, ms]) => [name, 1, ms])), files: totals(calls),
     });
