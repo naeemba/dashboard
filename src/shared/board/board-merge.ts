@@ -130,9 +130,9 @@ export function sameBoard(first: Board, second: Board): boolean {
   return JSON.stringify(first) === JSON.stringify(second);
 }
 
-type Placed = { card: Card; column: string };
+export type Placed = { card: Card; column: string };
 
-function cardsById(board: Board): Map<string, Placed> {
+export function cardsById(board: Board): Map<string, Placed> {
   const placed = new Map<string, Placed>();
   for (const column of board.columns) {
     for (const card of column.cards) placed.set(card.id, { card, column: column.name });
@@ -169,11 +169,11 @@ function editedCard(was: Card, now: Card, onDisk: Card): Card {
 
 // Whether the disk's card was changed after the save's: ISO strings sort as the times they name. A
 // card with no date loses to one with a date, and a tie goes to the save.
-function newer(onDisk: Card, now: Card): boolean {
+export function newer(onDisk: Card, now: Card): boolean {
   return (onDisk.updatedAt ?? '') > (now.updatedAt ?? '');
 }
 
-function same(first: unknown, second: unknown): boolean {
+export function same(first: unknown, second: unknown): boolean {
   return JSON.stringify(first) === JSON.stringify(second);
 }
 

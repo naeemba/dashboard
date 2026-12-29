@@ -509,7 +509,9 @@ push are `publishBoard`'s in `board-publish-git.ts`, which `/create-task` shares
 
 1. fetch the remote's default branch (10 seconds at most);
 2. read the remote's board there, with the checkout's own uncommitted board edits
-   replayed onto it (`rebaseBoardChange`), then the command's edit on top;
+   replayed onto it (`rebaseBoardChange`), then the command's edit on top. The
+   edits are measured from the board the checkout last published, else from the
+   one at its HEAD (`editsBase`);
 3. commit that, and only the board's files, onto the remote's tip with a plain
    message (`board: "Fix login" Doing → Review`), and push it; a push that lost
    a race fetches and tries again at once, and a fetch or push whose connection
@@ -526,9 +528,10 @@ push are `publishBoard`'s in `board-publish-git.ts`, which `/create-task` shares
    files are put back to HEAD (and a tracked explanation file holding the
    app's text; an edit to one is carried through), the checkout
    fast-forwarded (no stash, hooks off), and its own board edits laid back on
-   top. Otherwise it is left where it is, and
-   the `board` command writes the same edit there as well, timestamps and all,
-   so the next sync does not publish it a second time.
+   top. Otherwise it is left where it is, the `board` command's edit is written
+   there as well, timestamps and all, and the board it published is kept in
+   git's own folder for the checkout, so the next sync publishes only what
+   changed after it.
 
 No git call the sync makes runs the project's hooks. A checkout on the default
 branch with a board file that does not parse, in place or set aside as
@@ -629,6 +632,8 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   (the glyphs and the card's line)
 - The git sync: `board-sync.ts` (its decisions), `board-sync-git.ts` (the git),
   `board-publish-git.ts` (the fetch, commit and push it shares with `/create-task`),
+  `published-board.ts` (what a checkout that cannot be moved last published),
+  `src/shared/board/stamped-changes.ts` (the new date on a card an undo put back),
   `board-sync-queue.ts` (the app's one sync per project), each beside its `.test.ts`
 - The `board` command: `board-cli.ts`, `board-cli-entry.ts`, `board-program.ts`, `board-usage.ts`,
   `board-target.ts` (which project, `--project`), `linked-worktree.ts` (a worktree's board, or a
@@ -790,6 +795,12 @@ board there does not parse, and when it cannot tell which branch on the remote i
   and no other (`column-files.test.ts`).
 - Given a column taken out of both files by hand on a board git tracks, when the board syncs, then
   it stays out here and is off on origin too (`board-sync-git.test.ts`).
+- Given a checkout with a code file changed, when a card is moved out of a column and back, by a
+  move or an undo, then origin has it in the column it went back to (`board-sync-git.test.ts`).
+- Given such a checkout and a card a worker moved on from its worktree, when the card is commented
+  on in the checkout, then origin keeps the worker's column (`board-sync-git.test.ts`).
+- Given such a checkout, when git puts its board files back, then nothing published from it is
+  undone on origin (`board-sync-git.test.ts`).
 - Given a card whose column the board does not have, when the board is read, then the card is in a
   column of that name, last, and a move into it starts nothing, whatever its name
   (`column-files.test.ts`, `column-entry.test.ts`).

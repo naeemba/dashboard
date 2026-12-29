@@ -1,5 +1,5 @@
-import type { Board } from '../../shared/board/board';
-import { sameBoard } from '../../shared/board/board-merge';
+import { neighbourRow, type Board } from '../../shared/board/board';
+import { cardsById, same, sameBoard } from '../../shared/board/board-merge';
 import { isPushRefusal } from '../door/pushed-refs';
 import { blockingChanges } from '../ship/ship';
 import { namedFiles } from '../../shared/ship/named-files';
@@ -101,6 +101,37 @@ export function checkoutStep(state: CheckoutState): CheckoutStep {
 // it would put a feature's board over main's.
 export function publishesCheckout(branch: string | null, defaultBranch: string): boolean {
   return branch === defaultBranch;
+}
+
+// The board a checkout's edits are measured from: the one it last published (published-board.ts), or the
+// one at its HEAD when there is none. HEAD alone is not enough in a checkout that cannot be moved: a card
+// taken to Review and back to Doing is as HEAD has it, and reads as never moved.
+//
+// Except for a card it published a change to that is as HEAD has it, date included, or is gone and was
+// never at HEAD: `git stash` or `git checkout .` did that, not a person, whose every change has a new
+// date. It is measured from where it is now, so nothing is replayed of it. Measured from what was
+// published, those changes would be undone on origin and the cards added since deleted.
+//
+// ponytail: a card added and then deleted in such a checkout stays on origin, since git and a person take
+// it away alike. A record of the deletions made here when that is met.
+export function editsBase(atHead: Board, published: Board | null, local: Board): Board {
+  if (published === null) return atHead;
+  const [head, here] = [cardsById(atHead), cardsById(local)];
+  const putBack = new Set([...cardsById(published)]
+    .filter(([id, sent]) => !same(sent, head.get(id)) && same(here.get(id), head.get(id))).map(([id]) => id));
+  if (putBack.size === 0) return published;
+  const columns = published.columns.map((column) => ({ ...column, cards: column.cards.filter((card) => !putBack.has(card.id)) }));
+  for (const column of local.columns) {
+    const order = column.cards.map((card) => card.id);
+    for (const [index, card] of column.cards.entries()) {
+      if (!putBack.has(card.id)) continue;
+      let target = columns.find((entry) => entry.name === column.name);
+      if (target === undefined) columns.push(target = { ...column, cards: [] });
+      const ids = target.cards.map((entry) => entry.id);
+      target.cards.splice(neighbourRow(ids, order, card.id) ?? Math.min(index, ids.length), 0, card);
+    }
+  }
+  return { ...published, columns };
 }
 
 // Why a board is not published: a file in `where` (the project's checkout, or origin's branch) that

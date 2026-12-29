@@ -4,7 +4,6 @@ import { failureLine } from '../command/failure-line';
 import { asksApp, BOARD_REQUEST, commandHelp, brokenFilesRefusal, finishedByMove, readsBoard, runBoardCommand, runBoardCommandOnLatest, withLandedLine, type CommandResult } from './board-cli';
 import { syncBoard, type BoardSync } from './board-sync-git';
 import { notSyncedRefusal, notSyncedWarning } from './board-sync';
-import { rebaseBoardChange } from '../../shared/board/board-merge';
 import { failureText } from '../../shared/errors/failure';
 import { cardById, listedColumn, type Board, type CardComment } from '../../shared/board/board';
 import { columnEntry } from '../../shared/board/column-entry';
@@ -80,12 +79,6 @@ async function run(words: readonly string[]): Promise<number> {
     const onOrigin = tries.at(-1);
     if (sync.synced && onOrigin !== undefined) {
       const { before, result } = onOrigin;
-      // A checkout the sync could not move holds the edit as well, as it did before there was a sync:
-      // the same change, not the command run again, whose new timestamps the next sync would publish as
-      // a second comment.
-      if (sync.checkout === 'stale' && result.ok && result.board !== null) {
-        writeBoard(project, rebaseBoardChange(before, result.board, readBoard(project, false).board));
-      }
       // The prompt of a card's next run is made from the checkout's board, so what an agent says on the card
       // from its worktree is put there too, when the sync could not bring that checkout up to origin.
       if (verb === 'comment' && home !== project && result.ok && result.board !== null) commentInCheckout(home, before, result.board);

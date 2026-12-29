@@ -197,11 +197,28 @@ pull request still open.
 
 **What goes up is origin's board with the edit replayed onto it, never a copy
 written whole.** The checkout's uncommitted board is replayed as the difference
-from its HEAD, so a stale card it never touched stays as origin has it. Where
+from the board it last published, or from its HEAD when there is none, so a
+stale card it never touched stays as origin has it. Where
 both sides changed one card, the newer `updatedAt` wins each field and the
 trails are unioned (`rebaseBoardChange`, which the screen's save shares). The
 union is what makes a replay safe to repeat: counting comments from the base
 instead would add a pushed comment again every sync until the checkout caught up.
+
+**A checkout that cannot be moved remembers what it published.** Its HEAD stays
+old for as long as a code file is changed there. Measured from HEAD alone, as
+every sync was until 2026-12-30, a card moved to Review and back to Doing read as
+never moved, and origin kept Review; and a card moved once here and then on by a
+worker went back to this checkout's column when somebody commented on it here.
+The published board is kept in git's own folder for the checkout, for as long as
+the board at HEAD is the one it was published from.
+
+**A card git put back is not a move.** After `git stash` or `git checkout .` a card
+is as HEAD has it, to the date, and measuring from the published board would undo
+on origin every move made here since and delete the cards added. Nothing is
+replayed of such a card. So a person's change has a new date every time, an undo
+and a card coming home from Ship included. A card
+added and then deleted while the checkout cannot be moved still stays on origin:
+git and a person take it away alike, and a card too many is the smaller loss.
 
 **The commit is made with a scratch index and work tree of origin's tip, not a
 `git worktree`.** It is the temporary worktree the card asked for in every way

@@ -84,7 +84,7 @@ describe('a change that empties a column off the board', () => {
     expect(moved.board.columns.map((column) => column.name)).toEqual(['Column 0', 'Older']);
     expect(rebaseBoardChange(start.board, moved.board, start.board)).toBe(moved.board);
     const undone = undoChange(moved);
-    expect(rebaseBoardChange(moved.board, undone.board, moved.board)).toBe(start.board);
+    expect(rebaseBoardChange(moved.board, undone.board, moved.board)).toBe(undone.board);
     expect(undone.selection).toEqual(start.selection);
   });
 
@@ -406,7 +406,7 @@ describe('commitComment', () => {
   it('appends what was typed and leaves the box to be undone in one press', () => {
     const commented = commitComment(start, 'found it');
     expect(cardAt(commented.board, first)?.comments?.map((comment) => comment.body)).toEqual(['found it']);
-    expect(undoChange(commented).board).toBe(start.board);
+    expect(cardAt(undoChange(commented).board, first)?.comments).toBeUndefined();
   });
 
   // Press `c`, change your mind, press Escape: the box commits, and an empty comment is nothing to

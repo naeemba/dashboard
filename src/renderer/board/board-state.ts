@@ -20,6 +20,7 @@ import {
   type Change,
   type Selection,
 } from '../../shared/board/board';
+import { stampedChanges } from '../../shared/board/stamped-changes';
 import { clampIndex } from '../../shared/app/clamp-index';
 import type { EditableField } from './card-editor';
 
@@ -125,7 +126,8 @@ export function applyAutomaticChange(state: BoardState, next: Change): BoardStat
 
 export function undoChange(state: BoardState): BoardState {
   if (state.previous === null) return state;
-  return { ...state, ...state.previous, previous: null, nextChangeIsAutomatic: false };
+  const { board, selection } = state.previous;
+  return { ...state, board: stampedChanges(state.board, board, new Date().toISOString()), selection, previous: null, nextChangeIsAutomatic: false };
 }
 
 // Under a milestone the board shows, the new card is planned for it, or it would leave the screen

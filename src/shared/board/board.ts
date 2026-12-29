@@ -553,7 +553,7 @@ export function deleteCardAndDescendants(board: Board, selection: Selection): Ch
 }
 
 // Pulls a card out of its column and drops it into the target column at the given row, exactly as
-// given. relocateCard is this with the card aged; returnFromShip is the one move that must not age it.
+// given. relocateCard is this with the card aged.
 function placeCard(board: Board, selection: Selection, card: Card, target: number, row: number): Change {
   const arriving = [...board.columns[target].cards];
   arriving.splice(row, 0, card);
@@ -658,8 +658,9 @@ function homeRow(ids: string[], home: ShipHome): number | undefined {
 // back to the row number, clamped to the column as it is now.
 //
 // `before` is the card as it was, `landed` the card the move into Ship made. Nothing touched since
-// the move puts `before` back, stamp and all, so the file comes out exactly as it went in. A card
-// edited while the ship ran keeps the edit and still goes home.
+// the move puts `before` back, and a card edited while the ship ran keeps the edit and still goes home.
+// Either has a new date: with its old one, the git sync of a checkout it cannot move takes the card for one
+// git put back, and leaves it in Ship on origin (editsBase).
 //
 // A column that went with the card is shown again, unlisted.
 //
@@ -675,7 +676,7 @@ export function returnFromShip(board: Board, before: Card, landed: Card, home: S
   const untouched = JSON.stringify(current) === JSON.stringify(landed);
   const cards = into.columns[column].cards;
   const row = homeRow(cards.map((entry) => entry.id), home) ?? clampIndex(home.card, cards.length);
-  return placeCard(into, at, untouched ? before : current, column, row);
+  return placeCard(into, at, { ...(untouched ? before : current), updatedAt: stamp() }, column, row);
 }
 
 // Where a pointer puts a card: a column, and a row in that column. A keystroke never needs to say the

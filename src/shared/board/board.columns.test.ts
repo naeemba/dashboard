@@ -173,9 +173,10 @@ describe('returnFromShip', () => {
   const landed = shipped.columns[1].cards[0];
   const home = shipHome(before, { column: 0, card: 1 });
 
-  it('puts the card back in its row, as it was, so the file comes out byte for byte the same', () => {
+  it('puts the card back in its row, as it was but for a new date', () => {
     const back = returnFromShip(shipped, card('b'), landed, home);
-    expect(JSON.stringify(back?.board)).toBe(JSON.stringify(before));
+    const dated = { ...card('b'), updatedAt: expect.any(String) as string };
+    expect(back?.board).toEqual({ columns: [{ ...before.columns[0], cards: [card('a'), dated, card('c')] }, before.columns[1]] });
     expect(back?.selection).toEqual({ column: 0, card: 1 });
   });
 
@@ -209,7 +210,7 @@ describe('returnFromShip', () => {
     const away = withoutEmptyUnlisted(moveCardToColumn(unlisted, from, 1).board);
     expect(away.columns.map((column) => column.name)).toEqual(['Todo', SHIP_COLUMN, 'Older']);
     const back = returnFromShip(away, card('b'), away.columns[1].cards[0], shipHome(unlisted, from));
-    expect(back?.board.columns.slice(2)).toEqual([older, unlistedColumn('Old', [card('b')])]);
+    expect(back?.board.columns.slice(2)).toEqual([older, unlistedColumn('Old', [{ ...card('b'), updatedAt: expect.any(String) as string }])]);
     expect(back?.selection).toEqual({ column: 3, card: 0 });
   });
 
@@ -247,7 +248,7 @@ describe('returnFromShip', () => {
   const triples = permutations(ids).map((order) => order.slice(0, 3));
 
   it.each([...pairs, ...triples].map((shipped) => ({ label: shipped.join(' then '), shipped })))(
-    'puts ships $label from one column back as they were, whichever finishes first',
+    'puts ships $label from one column back in their rows, whichever finishes first',
     ({ shipped }) => {
       const { board, away } = shipAll(shipped);
       for (const finish of permutations(away.map((entry) => entry.id))) {
@@ -256,7 +257,7 @@ describe('returnFromShip', () => {
           const entry = away.find((candidate) => candidate.id === id)!;
           back = returnFromShip(back, card(id), entry.landed, entry.home)!.board;
         }
-        expect(JSON.stringify(back), `finished ${finish.join(', ')}`).toBe(JSON.stringify(column));
+        expect(titles(back), `finished ${finish.join(', ')}`).toEqual(titles(column));
       }
     },
   );
