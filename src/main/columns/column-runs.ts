@@ -1,6 +1,6 @@
 import type { Refused, ShipResult, WorktreeEntry } from '../../shared/app/bridge';
-import { cardById, columnProblem, listedColumn, selectionOf, type Board, type Column } from '../../shared/board/board';
-import { isRunResult, RUN_ENDS, type RunEnd, type RunMark, type RunMarks, type RunResult } from '../../shared/board/column-run';
+import { cardById, columnProblem, instructionOf, listedColumn, selectionOf, type Board, type Column } from '../../shared/board/board';
+import { isRunResult, isRunWait, RUN_ENDS, type RunMark, type RunMarks, type RunResult, type RunWait } from '../../shared/board/column-run';
 import { isRecord } from '../../shared/app/is-record';
 import { failureText } from '../../shared/errors/failure';
 import { paneFromId, paneLabel, terminalId } from '../../shared/panes/terminals';
@@ -18,6 +18,7 @@ import type { WorkerStop } from '../workers/worker-stops';
 import type { WorktreeHeld } from '../workers/worktree-held';
 import { askForResult, runPrompt } from './run-prompt';
 import { nextStep } from './run-steps';
+import { seenInstructions } from './seen-instructions';
 
 // The runs of the columns that have an instruction (board-decision-23): one agent on one card, started by
 // the pane pool, that reports pass or fail with `board result` (actions/card/result.ts) and is closed once
@@ -25,6 +26,8 @@ import { nextStep } from './run-steps';
 
 export type ColumnRunPorts = {
   kept: KeptValue;
+  // The instructions the person has read (seen-instructions.ts).
+  keptSeen: KeptValue;
   board(projectPath: string): Board;
   worktrees(): readonly WorktreeEntry[];
   recordWorktree(entry: WorktreeEntry): WorktreeEntry;
@@ -50,6 +53,8 @@ export type ColumnRunPorts = {
   // The agent of the runner's the rules name for the project's workers, null for a Claude's; and its start on a card.
   workerAgent(projectPath: string): string | Refused | null;
   startAgentOnCard(projectPath: string, cardId: string, prompt: string): Promise<{ output: string } | Refused>;
+  // Why such an agent would not be held in the sandbox now, or null when it would.
+  sandboxRefusal(projectPath: string): Promise<string | null>;
   attachPane(entry: WorktreeEntry, slot: number, prompt: string): Promise<ShipResult>;
   queue<T>(projectPath: string, run: () => Promise<T>): Promise<T>;
   // What the review sweep holds of the card's last review is over.
@@ -64,14 +69,16 @@ export type ColumnRunPorts = {
 
 // `startedAt` is null until its agent is in its pane, which can take minutes. Such a run is not kept
 // over a restart: nothing was started.
-export type ColumnRun = { projectPath: string; cardId: string; title: string; column: string; startedAt: number | null; askedAt?: number; result?: RunResult };
+// `inSandbox` is absent on one started by a version that did not write it.
+export type ColumnRun = { projectPath: string; cardId: string; title: string; column: string; startedAt: number | null; inSandbox?: boolean; askedAt?: number; result?: RunResult };
 type KeptMark = RunMark & { projectPath: string; cardId: string };
 
 const isCard = (value: Record<string, unknown>): boolean => isFilledText(value.projectPath) && isFilledText(value.cardId) && isFilledText(value.column);
 const isTimeOrUndefined = (value: unknown): boolean => value === undefined || typeof value === 'number';
 const isRun = (value: unknown): value is ColumnRun => isRecord(value) && isCard(value) && typeof value.title === 'string'
-  && typeof value.startedAt === 'number' && isTimeOrUndefined(value.askedAt) && (value.result === undefined || isRunResult(value.result));
-const isMark = (value: unknown): value is KeptMark => isRecord(value) && isCard(value) && RUN_ENDS.some((ended) => ended === value.ended)
+  && typeof value.startedAt === 'number' && isTimeOrUndefined(value.askedAt)
+  && (value.inSandbox === undefined || typeof value.inSandbox === 'boolean') && (value.result === undefined || isRunResult(value.result));
+const isMark = (value: unknown): value is KeptMark => isRecord(value) && isCard(value) && (isRunWait(value.ended) || RUN_ENDS.some((ended) => ended === value.ended))
   && typeof value.reason === 'string' && typeof value.since === 'number';
 const listed = <T>(value: unknown, is: (each: unknown) => each is T): T[] => (Array.isArray(value) ? value.filter(is) : []);
 
@@ -89,6 +96,7 @@ export function columnRuns(ports: ColumnRunPorts) {
   // folder: a run that made the worktree again from the card's branch would take its files for a person's.
   const sandboxedBranches = new Set<string>(listed(kept.sandboxedBranches, isFilledText));
   const branchKey = (projectPath: string, branch: string): string => `${projectPath}\0${branch}`;
+  const seen = seenInstructions(ports.keptSeen);
 
   // The runs that are over and whose pane is being closed. Not the panes: a worktree's record lets go of its
   // pane before the close is through, and a look in between would end the run again, its agent gone.
@@ -101,7 +109,7 @@ export function columnRuns(ports: ColumnRunPorts) {
 
   const save = () => ports.kept.write({ runs: [...runs.values()].filter((run) => run.startedAt !== null), marks: [...marks.values()], sandboxedBranches: [...sandboxedBranches] });
 
-  function mark(run: Pick<ColumnRun, 'projectPath' | 'cardId' | 'column'>, ended: RunEnd, reason: string): void {
+  function mark(run: Pick<ColumnRun, 'projectPath' | 'cardId' | 'column'>, ended: RunMark['ended'], reason: string): void {
     const { projectPath, cardId, column } = run;
     marks.set(cardId, { projectPath, cardId, column, ended, reason, since: ports.now() });
     save();
@@ -113,6 +121,13 @@ export function columnRuns(ports: ColumnRunPorts) {
     marks.delete(cardId);
     save();
     ports.marked(gone.projectPath);
+  }
+  // The card marked as one that waits for the person, and main told, once for as long as it waits.
+  function markWaiting(run: Pick<ColumnRun, 'projectPath' | 'cardId' | 'title' | 'column'>, wait: RunWait, reason: string, onCard = reason): void {
+    const before = marks.get(run.cardId);
+    if (before?.ended === wait && before.column === run.column) return;
+    mark(run, wait, onCard);
+    ports.tellMain(run.projectPath, `The run of ${run.column} on "${run.title}" waits for the person: ${reason}. Tell them; it is not yours to start.`);
   }
 
   const entryOf = (cardId: string): WorktreeEntry | undefined => entryForCard(ports.worktrees(), cardId);
@@ -146,11 +161,14 @@ export function columnRuns(ports: ColumnRunPorts) {
   // Why the next run of a card waits though a slot is free, or null: two agents in one worktree would write
   // over each other, and a run on files nobody committed would report on work that is on no branch. A ship
   // waits only for the run to be over: begun in the turn that reported, it would be refused for that agent.
-  function held({ id, cardId, projectPath, work }: QueueEntry): string | null {
+  // `board` is the project's, for a caller that has just read it.
+  function held({ id, cardId, projectPath, work }: QueueEntry, board?: Board): string | null {
     if (work.kind === 'ship') {
       const run = cardId === null ? undefined : runs.get(cardId);
       return run === undefined ? null : `the run of ${run.column} on the card is not over`;
     }
+    const unread = cardId !== null && work.kind === 'column' ? unreadHold(projectPath, cardId, work, board) : null;
+    if (unread !== null) return unread;
     const entry = cardId === null ? undefined : entryOf(cardId);
     if (entry === undefined) return null;
     const { worktreePath } = entry;
@@ -180,8 +198,7 @@ export function columnRuns(ports: ColumnRunPorts) {
   }
 
   // The column a run is of, as the board has it now, or why the run is over before it began.
-  function columnOf(projectPath: string, cardId: string, name: string): (Column & { instruction: string }) | Refused {
-    const board = ports.board(projectPath);
+  function columnOf(projectPath: string, cardId: string, name: string, board = ports.board(projectPath)): (Column & { instruction: string }) | Refused {
     const index = listedColumn(board, name);
     if (!isInColumn(board, cardId, name)) return needless(`card ${cardId} is not in ${name} any more`);
     const problem = columnProblem(board, index);
@@ -190,46 +207,70 @@ export function columnRuns(ports: ColumnRunPorts) {
     return column.instruction === undefined ? needless(`${name} has no instruction any more`) : { ...column, instruction: column.instruction };
   }
 
+  // Why the run waits for the person to read its column's instruction, or null (board-decision-24). One that is
+  // over before it began is not held: its start says why.
+  function unreadHold(projectPath: string, cardId: string, { title, column: name }: { title: string; column: string }, board?: Board): string | null {
+    const column = columnOf(projectPath, cardId, name, board);
+    if (isRefused(column) || seen.has(projectPath, column.instruction)) return null;
+    const reason = `nobody at this computer has read the instruction of ${name}, which came from git, an agent or an edit of the file`;
+    markWaiting({ projectPath, cardId, title, column: name }, 'instruction to read', reason, 'it is new on this computer');
+    return reason;
+  }
+
   function noteSandboxed(): void {
     const before = sandboxedBranches.size;
     for (const { projectPath, branch, sandboxed } of ports.worktrees()) if (sandboxed) sandboxedBranches.add(branchKey(projectPath, branch));
     if (sandboxedBranches.size > before) save();
   }
 
-  // Why an agent outside the sandbox may not work on this branch, or null.
-  function sandboxedRefusal(projectPath: string, cardId: string, branch: string): Refused | null {
+  function isSandboxedBranch(projectPath: string, branch: string): boolean {
     noteSandboxed();
-    if (!sandboxedBranches.has(branchKey(projectPath, branch))) return null;
-    return { refused: `an agent in the sandbox worked on ${branch}, and this project's agents now run outside it, with your rights: start one yourself with pane start --card ${cardId}` };
+    return sandboxedBranches.has(branchKey(projectPath, branch));
+  }
+  function isOnSandboxedBranch(projectPath: string, cardId: string): boolean {
+    const branch = entryOf(cardId)?.branch ?? cardById(ports.board(projectPath), cardId)?.branch;
+    return branch !== undefined && isSandboxedBranch(projectPath, branch);
   }
 
-  async function worktreeFor(projectPath: string, cardId: string, title: string, inSandbox: boolean): Promise<WorktreeEntry | Refused> {
+  // A run on such a branch that no sandbox would hold, left for the person to start as a review of one is
+  // (workers-decision-26). Not needed rather than failed: nothing went wrong.
+  function leftForPerson(run: ColumnRun, why: string): Refused {
+    const reason = `an agent in the sandbox worked on the card's branch, and this run would be outside it, with your rights: ${why.replace(/\.$/, '')}. `
+      + `Move the card out of ${run.column} and back into it to start it all the same`;
+    markWaiting(run, 'start by hand', reason);
+    return needless(`the run of ${run.column} on "${run.title}" waits for the person: ${reason}`);
+  }
+
+  async function worktreeFor({ projectPath, cardId, title, inSandbox = false }: ColumnRun, isSandboxed: boolean): Promise<WorktreeEntry | Refused> {
     ports.dropDeadWorktrees();
     const existing = entryOf(cardId);
     if (existing !== undefined) return existing;
     const branch = cardById(ports.board(projectPath), cardId)?.branch;
     // Git would read it as a flag of its own.
     if (branch?.startsWith('-')) return { refused: `the card's branch, ${branch}, is no branch name` };
-    const refused = branch === undefined || inSandbox ? null : sandboxedRefusal(projectPath, cardId, branch);
-    if (refused !== null) return refused;
     const made = await ports.makeWorktree(projectPath, title, branch, inSandbox);
     return ports.recordWorktree({
       cardId, title, projectPath, branch: made.branch, worktreePath: made.worktreePath, pane: null,
       startedAt: new Date(ports.now()).toISOString(), reviewing: false,
-      ...(inSandbox && { sandboxed: true as const }), ...(made.toSetUp !== undefined && { toSetUp: made.toSetUp }),
+      ...((inSandbox || isSandboxed) && { sandboxed: true as const }), ...(made.toSetUp !== undefined && { toSetUp: made.toSetUp }),
     });
   }
 
-  async function start(projectPath: string, cardId: string, title: string, name: string): Promise<{ output: string } | Refused> {
+  async function start(run: ColumnRun, byHand: boolean): Promise<{ output: string } | Refused> {
+    const { projectPath, cardId, title, column: name } = run;
     const agent = ports.workerAgent(projectPath);
     if (isRefused(agent)) return agent;
-    const inSandbox = agent !== null;
     const before = columnOf(projectPath, cardId, name);
     if (isRefused(before)) return before;
-    const entry = await worktreeFor(projectPath, cardId, title, inSandbox);
+    const isSandboxed = isOnSandboxedBranch(projectPath, cardId);
+    // Asked even where the project's workers are the runner's: a machine or a profile can leave them unheld.
+    // Not where the person has said yes to such an agent, held or not.
+    const unheld = isSandboxed && !(byHand && agent !== null) ? await ports.sandboxRefusal(projectPath) : null;
+    if (unheld !== null && !byHand) return leftForPerson(run, unheld);
+    const inSandbox = agent !== null || (isSandboxed && unheld === null);
+    run.inSandbox = inSandbox;
+    const entry = await worktreeFor(run, isSandboxed);
     if (isRefused(entry)) return entry;
-    const sandboxed = inSandbox ? null : sandboxedRefusal(projectPath, cardId, entry.branch);
-    if (sandboxed !== null) return sandboxed;
     const slot = ports.slotOf(projectPath);
     if (slot === -1) return { refused: notOpenRefusal(title) };
     // An agent of an earlier run, or the one that built the card, idle in its pane: the new one is fresh.
@@ -242,6 +283,8 @@ export function columnRuns(ports: ColumnRunPorts) {
     // Asked again after the waits above: a card moved on meanwhile must not get this column's agent.
     const column = columnOf(projectPath, cardId, name);
     if (isRefused(column)) return column;
+    // Held for this in the queue already, so only a text written since then gets here.
+    if (!seen.has(projectPath, column.instruction)) return { refused: `the instruction of ${name} changed as the run was starting, and you have not read the new one: move the card out of ${name} and back into it` };
     ports.forgetReview(cardId);
     const prompt = runPrompt({
       ...column, column: column.name, cardId, inSandbox, branch: entry.branch, base,
@@ -255,10 +298,11 @@ export function columnRuns(ports: ColumnRunPorts) {
       // Asked again there: another agent may have come to the worktree during the waits, one in the sandbox too.
       const started = await ports.queue(projectPath, async () => {
         const now = entryOf(cardId) ?? entry;
-        const refused = sandboxedRefusal(projectPath, cardId, now.branch) ?? ports.worktreeHeld(now.worktreePath);
+        // What the person said yes to was the branch as it was when they asked.
+        const refused = !byHand && isSandboxedBranch(projectPath, now.branch) ? leftForPerson(run, 'that agent came to it while the run was starting') : ports.worktreeHeld(now.worktreePath);
         return refused ?? ports.attachPane({ ...now, reviewing: false }, slot, prompt);
       });
-      if ('refused' in started) return { refused: started.refused };
+      if ('refused' in started) return started;
       if (!started.ok) return { refused: started.message };
     }
     const started = paneOf(entryOf(cardId));
@@ -266,10 +310,11 @@ export function columnRuns(ports: ColumnRunPorts) {
   }
 
   // One queued start, begun by the pane pool.
-  async function begin(projectPath: string, cardId: string, { title, column }: { title: string; column: string }): Promise<{ output: string } | Refused> {
+  async function begin(projectPath: string, cardId: string, { title, column, byHand = false }: { title: string; column: string; byHand?: boolean }): Promise<{ output: string } | Refused> {
     const run: ColumnRun = { projectPath, cardId, title, column, startedAt: null };
     runs.set(cardId, run);
-    const answer = await start(projectPath, cardId, title, column).catch((error: unknown): Refused => ({ refused: failureText(error) }));
+    unmark(cardId);
+    const answer = await start(run, byHand).catch((error: unknown): Refused => ({ refused: failureText(error) }));
     if (isRefused(answer)) {
       runs.delete(cardId);
       if (!isNeedless(answer)) mark(run, 'not started', answer.refused);
@@ -327,7 +372,7 @@ export function columnRuns(ports: ColumnRunPorts) {
       else if (pane !== undefined && step === 'ask') {
         run.askedAt = ports.now();
         save();
-        ports.ask(pane, askForResult(run.cardId, run.column, entry?.sandboxed === true));
+        ports.ask(pane, askForResult(run.cardId, run.column, run.inSandbox ?? entry?.sandboxed === true));
       }
     }
   }
@@ -338,6 +383,20 @@ export function columnRuns(ports: ColumnRunPorts) {
     look,
     mark,
     unmark,
+    isOnSandboxedBranch,
+    unreadHold,
+    instructionOf: (projectPath: string, name: string): string | undefined => instructionOf(ports.board(projectPath), name),
+    // The person has read this text: the runs that waited for that go on.
+    agreed(projectPath: string, instruction: string): void {
+      seen.add(projectPath, instruction);
+      const board = ports.board(projectPath);
+      for (const { projectPath: of, cardId, column, ended } of [...marks.values()]) {
+        if (of === projectPath && ended === 'instruction to read' && instructionOf(board, column) === instruction) marks.delete(cardId);
+      }
+      save();
+      ports.marked(projectPath);
+      ports.drain();
+    },
     // Before a start is asked of the pool, so that one with nothing in its way starts in the same breath.
     async checkFiles(cardId: string): Promise<void> {
       const entry = entryOf(cardId);

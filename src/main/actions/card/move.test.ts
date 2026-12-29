@@ -5,6 +5,7 @@ import type { MoveSource } from '../../../shared/board/column-entry';
 import { channels } from '../../app/channels';
 import { writeBoard } from '../../board/board-store';
 import { git, useGitTestEnvironment } from '../../board/create-task-git-fixture';
+import { seenInstructions } from '../../columns/seen-instructions';
 import { keptInMemory } from '../../testing/kept-state';
 import { temporaryFolder } from '../../testing/temporary-folder';
 import { bind, needless } from '../action';
@@ -142,7 +143,7 @@ describe('card.move', () => {
       const asked: unknown[] = [];
       const { ports, seen } = fakePorts({ run: async (input) => { asked.push(input); return { output: 'Ship runs' }; } }, source === 'user' ? moved : board);
       await expect(move(ports, 'ship', source, 'Todo')).resolves.toMatchObject({ ran: 'run', started: 'Ship runs' });
-      expect(asked).toEqual([{ projectPath: PROJECT, id: 'card', returnTo: { from: 'Todo', into: 'Ship' }, askedFrom: null }]);
+      expect(asked).toEqual([{ projectPath: PROJECT, id: 'card', returnTo: { from: 'Todo', into: 'Ship' }, askedFrom: null, source }]);
       expect(seen.ran).toEqual(['published']);
       // Only a card that came from another column has entered it.
       await expect(move(ports, 'Ship', source)).resolves.toMatchObject({ ran: 'nothing' });
@@ -224,7 +225,7 @@ describe('card.move as card-actions.ts writes it', () => {
     writeBoard(projectPath, board);
     const logged: (string | undefined)[] = [];
     const { actions } = cardActions({
-      table: channels(), columns: { kept: keptInMemory() }, worktrees: () => [], autoLoop: () => false, boardSync: { sync: async () => undefined },
+      table: channels(), columns: { kept: keptInMemory(), keptSeen: keptInMemory() }, worktrees: () => [], autoLoop: () => false, boardSync: { sync: async () => undefined },
       boardLog: { wrote: (_projectPath: string, next: Board, write: () => void) => { write(); logged.push(columnOf(next)); } },
     } as unknown as CardActionsMain);
     const { call } = actions.find((each) => each.name === 'card.move')!;
@@ -234,22 +235,52 @@ describe('card.move as card-actions.ts writes it', () => {
     expect(logged).toEqual(['Todo']);
   });
 
-  it('marks a card whose run was refused, and takes the mark off when its run is asked for again', async () => {
+  // A project whose card enters QA, a column with an instruction.
+  function qaProject(hasRead: boolean, over: Partial<CardActionsMain>) {
     const projectPath = temporaryFolder('dashboard-card-move-');
     git(projectPath, 'init', '--quiet');
     const board: Board = { columns: [newColumn('Doing', []), newColumn('QA', boardWithCard().columns[1].cards, { type: 'in progress', instruction: '/qa' })] };
     writeBoard(projectPath, board);
-    let answer: Refused = { refused: 'the pane command is off' };
+    const keptSeen = keptInMemory();
+    if (hasRead) seenInstructions(keptSeen).add(projectPath, '/qa');
     const { actions, marks } = cardActions({
-      table: channels(), columns: { kept: keptInMemory(), marked: () => undefined }, worktrees: () => [], autoLoop: () => false,
-      boardSync: { sync: async () => undefined }, startWork: async () => answer,
+      table: channels(), columns: { kept: keptInMemory(), keptSeen, marked: () => undefined, workers: () => ({ pool: { drain: () => undefined } }) }, worktrees: () => [], autoLoop: () => false,
+      boardSync: { sync: async () => undefined }, tellMain: () => undefined, ...over,
     } as unknown as CardActionsMain);
     const { call } = actions.find((each) => each.name === 'card.move')!;
-    const enter = () => call({ projectPath, id: 'card', column: 'QA', from: 'Doing', source: 'user' });
+    const enter = (source: MoveSource = 'user') => call({ projectPath, id: 'card', column: 'QA', from: 'Doing', source });
+    return { projectPath, marks: () => marks(projectPath, board), enter };
+  }
+
+  it('marks a card whose run was refused, and takes the mark off when its run is asked for again', async () => {
+    let answer: Refused = { refused: 'the pane command is off' };
+    const { marks, enter } = qaProject(true, { startWork: async () => answer });
     await enter();
-    expect(marks(projectPath, board)).toMatchObject({ card: { column: 'QA', ended: 'not started', reason: 'the pane command is off' } });
+    expect(marks()).toMatchObject({ card: { column: 'QA', ended: 'not started', reason: 'the pane command is off' } });
     answer = needless('card card is already queued as q1');
     await enter();
-    expect(marks(projectPath, board)).toEqual({});
+    expect(marks()).toEqual({});
+  });
+
+  it('marks a card whose instruction nobody has read as soon as it enters, its start only queued', async () => {
+    const { marks, enter } = qaProject(false, { startWork: async () => ({ output: 'queued q1, 1st' }) });
+    await enter();
+    expect(marks()).toMatchObject({ card: { column: 'QA', ended: 'instruction to read' } });
+  });
+
+  it('asks for a run on a sandboxed agent\'s branch as by hand for the person alone', async () => {
+    const entry = { cardId: 'card', title: 'Fix login', projectPath: '', branch: 'fix-login', worktreePath: '/work/api.worktrees/fix-login', pane: null, startedAt: '', reviewing: false };
+    const byHand = async (source: MoveSource, sandboxed?: true) => {
+      const asked: unknown[] = [];
+      const made = qaProject(true, {
+        worktrees: () => [{ ...entry, projectPath: made.projectPath, sandboxed }],
+        startWork: async ({ work }) => { asked.push('byHand' in work); return { output: '' }; },
+      });
+      await made.enter(source);
+      return asked;
+    };
+    for (const source of ['user', 'command'] as const) await expect(byHand(source, true)).resolves.toEqual([true]);
+    await expect(byHand('automatic', true)).resolves.toEqual([false]);
+    await expect(byHand('user')).resolves.toEqual([false]);
   });
 });

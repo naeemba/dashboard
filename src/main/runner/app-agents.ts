@@ -10,7 +10,7 @@ import { isRefused } from '../actions/action';
 import { agentActions } from '../actions/agent/agent-actions';
 import { startPorts, writtenChoices, type AskAgent } from '../agents/profiles/machine-choice';
 import { mainPurpose, runnerAgent } from '../agents/profiles/runner-agent';
-import { pickedChoice, startChoice } from '../agents/profiles/start-choice';
+import { pickedChoice, startChoice, unheldReason } from '../agents/profiles/start-choice';
 import { RECIPES } from '../agents/recipes/recipes';
 import { runProgram } from '../app/git';
 import { isExecutableFile } from '../app/node-on-path';
@@ -179,6 +179,15 @@ export function appAgents(ports: AppAgentsPorts) {
     workerAgent(project: string): string | Refused | null {
       const agent = agentFor('worker', project);
       return agent === null || isRefused(agent) ? agent : agent.agent;
+    },
+    // Why a worker started there now would not be held in the sandbox, or null when it would. What cannot be
+    // asked counts as not held.
+    async sandboxRefusal(project: string): Promise<string | null> {
+      try {
+        return await runners.machineRefusal() ?? await unheldReason({ purpose: 'worker' }, writtenChoices(project), startPorts(await ports.searchPath(), askAgent));
+      } catch (error: unknown) {
+        return failureText(error);
+      }
     },
     ask: askAgent,
     machineRefusal: runners.machineRefusal,

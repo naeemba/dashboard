@@ -95,10 +95,10 @@ describe('the action registry', () => {
 
   // What main serves, not a list beside it: the actions cardActions binds and the channels it registers. The
   // command asks for `comment` only as a worker in the sandbox, and writes any other itself.
-  it('serves exactly the verbs the command asks for, and a channel only for card.move', () => {
+  it('serves exactly the verbs the command asks for, and a channel only for card.move and column.agree', () => {
     const table = channels();
-    const { actions } = cardActions({ table, worktrees: () => [], columns: { kept: keptInMemory() } } as unknown as CardActionsMain);
+    const { actions } = cardActions({ table, worktrees: () => [], columns: { kept: keptInMemory(), keptSeen: keptInMemory() } } as unknown as CardActionsMain);
     expect(actions.map((each) => verbOf(each.name))).toEqual([...APP_VERBS, 'comment']);
-    expect(table.handled()).toEqual(['card:move']);
+    expect(table.handled()).toEqual(['card:move', 'column:agree']);
   });
 });

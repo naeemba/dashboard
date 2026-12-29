@@ -153,3 +153,6 @@ One line per merged change: date and why.
   new agent, and `board result` moves the card (board-decision-23)
 - 2026-12-29 — A card added with `n` is saved when you press Enter on its title: the save took the
   blank card `n` had written, which no read returns, as one deleted on disk, and dropped it
+- 2026-12-29 — A column's instruction is shown to you before its first run on this computer, and a
+  run on a sandboxed agent's branch stays in the sandbox or waits for you: a pull could change what
+  runs with your rights (board-decision-24)

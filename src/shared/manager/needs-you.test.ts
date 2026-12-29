@@ -94,6 +94,13 @@ describe('needsYou', () => {
     ]);
   });
 
+  it.each(['instruction to read', 'start by hand'] as const)('lists a card whose run waits for the person apart from one that ended: %s', (ended) => {
+    const runs = { a: { column: 'QA', ended, reason: '', since: minutesAgo(3) } };
+    expect(needsYou([row([])], () => board({ QA: [card('a')] }), new Set(), noPulls, quiet, () => runs)).toMatchObject([
+      { kind: 'run-waits', subject: `Card a · QA: ${ended}`, target: { kind: 'card', cardId: 'a' } },
+    ]);
+  });
+
   it('lists a Done card whose worktree still holds uncommitted work, and not a clean one', () => {
     const done = board({ Done: [card('a', '2026-10-01T10:00:00Z')] });
     const rows = [row([], [worktree('a', null)])];

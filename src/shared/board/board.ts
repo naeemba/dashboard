@@ -192,6 +192,12 @@ export function listedColumn(board: Board, name: string): number {
   return board.columns.findIndex((column) => column.unlisted !== true && isColumnNamed(column.name, name));
 }
 
+// What the board's column of that name has an agent do, or undefined.
+export function instructionOf(board: Board, name: string): string | undefined {
+  const index = listedColumn(board, name);
+  return index === -1 ? undefined : board.columns[index].instruction;
+}
+
 // Whether a column stands before the one at `target`. An unlisted one stands last and is past nothing.
 export function isBefore(board: Board, index: number, target: number): boolean {
   return index < target || board.columns[index].unlisted === true;

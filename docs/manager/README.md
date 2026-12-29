@@ -31,7 +31,7 @@ expanded line says why.
 At the top, Needs you is everything across the open projects that is waiting on
 you, the longest-waiting first: a pane asking a question, a pane that has died,
 an agent working a card that main calls stalled, a card in Review that no pane
-here is reviewing, a card whose column's run ended without moving it on
+here is reviewing, a card whose column's run ended without moving it on, or waits for you to start
 (board-decision-23), a card's pull request whose checks failed, a job that failed
 in the last hour, a pane near its memory cap, and a finished or cancelled card
 whose worktree git would not remove because it holds uncommitted work. A failed

@@ -27,6 +27,9 @@ Neither door holds any of the logic; each only asks.
   end of a column's run. Writes the reason as a comment, then moves the card
   with card.move, or marks it when no column is named. Refused for a card with
   no run on it, and for a second result.
+- **column.agree**: the person has read a column's instruction and lets it run on this computer
+  (board-decision-24). The screen's alone, with no word of the command, or an agent could agree to
+  its own text. Refused when the instruction is no longer the one that was shown.
 - **card.ship** (`dashboard board ship <id>`): `shipFlow` in `ship-flow.ts`, for
   a card on a project open in the app.
 - **card.review** (`dashboard board review <id>`): the review start in

@@ -79,6 +79,7 @@ import type { DashboardBridge, WorktreeEntry } from '../../shared/app/bridge';
 import { cardRows } from './card-search';
 import type { DisplayField } from './card-display';
 import { cardItem } from './card-item';
+import { askToRead, waitsToBeRead } from './instruction-dialog';
 import { createMilestoneRow, pickMilestoneName } from './milestone-row';
 import { ALL_CARDS, inMilestone, viewLabel, viewShowing, type MilestoneView } from '../../shared/board/milestones';
 import { confirmOverlay, searchOverlay } from '../app/overlay';
@@ -444,6 +445,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       editing,
       flying: inFlight.get(card.id),
       run: cardMarks.runs[card.id],
+      instructionKey: options.binding('board-instruction'),
       pullRequestStatus: cardMarks.pullRequests[card.id]?.status,
       shown: fields,
       editor: renderEditor,
@@ -464,7 +466,9 @@ export function createBoardView(options: BoardOptions): BoardView {
       const onThisCard = pressed === card.id;
       pressed = null;
       if (event.button !== 0 || !onThisCard) return;
-      clickCard(card, event.target instanceof Element && event.target.closest('.board-comments') !== null);
+      const onLine = (line: string): boolean => event.target instanceof Element && event.target.closest(line) !== null;
+      if (!(onLine('.board-run') && waitsToBeRead(cardMarks.runs[card.id]))) clickCard(card, onLine('.board-comments'));
+      else if (selectCard(card)) readInstruction(card);
     });
     return item;
   }
@@ -618,6 +622,11 @@ export function createBoardView(options: BoardOptions): BoardView {
     });
   }
 
+  function readInstruction(card: Card | undefined): void {
+    render();
+    void askToRead(options, state.board, card && cardMarks.runs[card.id], () => element.focus({ preventScroll: true }));
+  }
+
   // A card that has landed in Ship: `before` is the card as it was a keystroke ago, `landed` the card
   // the move made, and `home` where it came from.
   //
@@ -666,6 +675,11 @@ export function createBoardView(options: BoardOptions): BoardView {
         // the card home. Its first line only: a queued start's second line is the command's hint to main
         // (QUEUED_NEXT in queue.ts).
         sayInWindowToo(answer.ran === 'review' || answer.ran === 'run' ? answer.started.split('\n')[0] : '');
+        if (answer.ran === 'run') {
+          await readAgain(false);
+          // Shown at once to whoever moved the card, while the board still has the keyboard to give.
+          if (waitsToBeRead(cardMarks.runs[before.id]) && editing === null && element.contains(document.activeElement)) readInstruction(before);
+        }
         if (answer.ran !== 'ship') return;
         await bringHome({
           read: () => readAgain(false),
@@ -851,6 +865,7 @@ export function createBoardView(options: BoardOptions): BoardView {
           return startEditing('title');
         case 'board-delete': return confirmDelete();
         case 'board-open': return openDetail();
+        case 'board-instruction': return readInstruction(cardAt(state.board, state.selection));
         case 'board-search': return openSearch();
         case 'board-undo': return void apply(undoChange(state));
         case 'board-milestone-next':

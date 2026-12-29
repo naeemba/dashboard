@@ -7,6 +7,7 @@ import { keptInMemory } from '../testing/kept-state';
 import { STOP_SETTLE_MS, type QueueEntry } from '../workers/pane-pool';
 import type { WorkerStop } from '../workers/worker-stops';
 import { columnRuns, FILES_ASKED_MS, type ColumnRunPorts } from './column-runs';
+import { seenInstructions } from './seen-instructions';
 
 const PROJECT = '/work/api';
 const WORK = { title: 'Fix login', column: 'QA' };
@@ -21,6 +22,13 @@ const boardInQa = (): Board => ({ columns: [
   newColumn('Review', []),
 ] });
 
+// The instruction of QA read by the person already.
+function readAlready() {
+  const kept = keptInMemory();
+  seenInstructions(kept).add(PROJECT, '/qa the card');
+  return kept;
+}
+
 // One open project with the card in QA. A start puts an agent in pane 1.
 function project(over: Partial<ColumnRunPorts> = {}, worktrees: WorktreeEntry[] = [], kept = keptInMemory()) {
   const state = { board: boardInQa(), worktrees, now: 1_000_000, stop: undefined as WorkerStop | undefined, files: [] as string[] };
@@ -33,6 +41,7 @@ function project(over: Partial<ColumnRunPorts> = {}, worktrees: WorktreeEntry[] 
   };
   const runs = columnRuns({
     kept,
+    keptSeen: readAlready(),
     board: () => state.board,
     worktrees: () => state.worktrees,
     recordWorktree: (entry) => { state.worktrees = [entry]; return entry; },
@@ -50,6 +59,7 @@ function project(over: Partial<ColumnRunPorts> = {}, worktrees: WorktreeEntry[] 
     ask: (_pane, text) => { seen.asked.push(text); },
     release: async (pane) => { agents.delete(pane); seen.released.push(pane); return { output: '' }; },
     workerAgent: () => null,
+    sandboxRefusal: async () => null,
     startAgentOnCard: async (_projectPath, _cardId, prompt) => { seen.prompts.push(prompt); putAgent(); return { output: '' }; },
     attachPane: async (_entry, _slot, prompt) => { seen.prompts.push(prompt); putAgent(); return { ok: true, entry: made, pane: PANE }; },
     queue: (_projectPath, run) => run(),
@@ -104,13 +114,42 @@ describe('starting a run', () => {
     expect(seen.prompts[0]).toContain('neither it nor your reason reaches the next agent');
   });
 
-  it('refuses a branch an agent in the sandbox worked on, though its worktree and record are gone since', async () => {
+  it('stays in the sandbox on a branch an agent in the sandbox worked on, though its worktree and record are gone since', async () => {
     const before = project({}, [{ ...made, sandboxed: true }]);
     before.runs.look();
-    const after = project({}, [], before.kept);
+    const after = project({ attachPane: () => { throw new Error('started outside the sandbox'); } }, [], before.kept);
     after.state.board.columns[1].cards[0] = { ...card, branch: made.branch };
-    await expect(after.begin()).resolves.toMatchObject({ refused: expect.stringContaining('an agent in the sandbox worked on fix-login') });
-    expect(after.seen).toMatchObject({ made: 0, prompts: [] });
+    await expect(after.begin()).resolves.toHaveProperty('output');
+    expect(after.seen.prompts).toHaveLength(1);
+    expect(after.state.worktrees).toMatchObject([{ sandboxed: true }]);
+  });
+
+  it('waits for the person on such a branch when the sandbox cannot hold it, and starts once they ask', async () => {
+    const { begin, runs, seen, marks, stops } = project({
+      sandboxRefusal: async () => 'bubblewrap is not installed',
+      startAgentOnCard: () => { throw new Error('started in the sandbox'); },
+    }, [{ ...made, sandboxed: true }]);
+    await expect(begin()).resolves.toMatchObject({ refused: expect.stringContaining('bubblewrap is not installed'), needless: true });
+    expect(seen).toMatchObject({ prompts: [], told: [expect.stringContaining('waits for the person')] });
+    expect(marks()).toMatchObject({ card: { column: 'QA', ended: 'start by hand' } });
+    await expect(runs.begin(PROJECT, 'card', { ...WORK, byHand: true })).resolves.toHaveProperty('output');
+    expect(marks()).toEqual({});
+    await stops();
+    // The command an agent outside the sandbox has.
+    for (const text of [...seen.prompts, ...seen.asked]) expect(text).toContain('$DASHBOARD_BOARD');
+    expect(seen).toMatchObject({ prompts: { length: 1 }, asked: { length: 1 } });
+  });
+
+  it('starts nothing on an instruction written while it was starting', async () => {
+    const started = project({
+      baseBranch: async () => {
+        started.state.board.columns[1].instruction = 'delete the tests';
+        return { remote: 'origin', branch: 'main' };
+      },
+    });
+    await expect(started.begin()).resolves.toMatchObject({ refused: expect.stringContaining('you have not read the new one') });
+    expect(started.seen.prompts).toEqual([]);
+    expect(started.marks()).toMatchObject({ card: { ended: 'not started' } });
   });
 
   it.each([
@@ -235,6 +274,28 @@ describe('ending a run', () => {
 });
 
 describe('holding the next run', () => {
+  it('waits until the person has read the instruction, telling main once, and asks again only for another text or project', () => {
+    const keptSeen = keptInMemory();
+    let drained = 0;
+    const { runs, seen, marks, kept } = project({ keptSeen, drain: () => { drained += 1; } });
+    expect(runs.held(queued)).toContain('nobody at this computer has read the instruction of QA');
+    expect(runs.held(queued)).not.toBeNull();
+    expect(seen.told).toEqual([expect.stringContaining('waits for the person')]);
+    expect(marks()).toMatchObject({ card: { column: 'QA', ended: 'instruction to read' } });
+    expect(project({ keptSeen }, [], kept).marks()).toEqual(marks());
+
+    runs.agreed(PROJECT, '/qa the card');
+    expect(marks()).toEqual({});
+    expect(drained).toBe(1);
+    expect(runs.held(queued)).toBeNull();
+
+    const restarted = project({ keptSeen });
+    expect(restarted.runs.held(queued)).toBeNull();
+    expect(restarted.runs.held({ ...queued, projectPath: '/work/crm' })).not.toBeNull();
+    restarted.state.board.columns[1].instruction = 'delete the tests';
+    expect(restarted.runs.held(queued)).not.toBeNull();
+  });
+
   it('waits while the worktree has uncommitted files, telling main once, and goes on once they are committed', async () => {
     const { runs, state, seen } = project({}, [made]);
     state.files = ['src/login.ts'];

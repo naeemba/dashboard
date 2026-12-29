@@ -230,6 +230,13 @@ async function withSecond({ profile, notes, mistakes }: Found, why: string[], as
   return chosen(second.profile, [...soFar, `${second.profile.name} is its second choice`, ...second.notes], ports);
 }
 
+// Why what is started for the purpose now would not be held in the sandbox, or null when it would.
+export async function unheldReason(asked: Asked, given: Choices, ports: StartPorts): Promise<string | null> {
+  if (ports.noSandbox !== null) return ports.noSandbox;
+  const choice = await startChoice(asked, given, ports);
+  return 'refused' in choice ? choice.refused : whyUnprotected(choice.profile, ports);
+}
+
 // The agent and the model the person picked on the screen. How it is held is not theirs to change there: that is
 // as the chat it goes on from is held (`before`), else as the rules say for the purpose.
 export async function pickedChoice(purpose: string, { agent, model }: AgentPick, before: { level: Profile['level']; switches: Profile['sandbox'] } | undefined, given: Choices, ports: StartPorts): Promise<StartChoice | Refused> {

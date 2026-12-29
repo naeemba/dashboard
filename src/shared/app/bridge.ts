@@ -158,6 +158,8 @@ export type CardInput = { projectPath: string; id: string };
 export type CardMoveRequest = CardInput & { column: string; from?: string };
 export type CardMoveResult = { output: string; ran: ColumnEntry; started: string };
 export type CardMoveAnswer = CardMoveResult | Refused;
+// A column's instruction as it was on the screen when the person agreed to it.
+export type InstructionShown = { projectPath: string; column: string; instruction: string };
 
 // What a removal answers. `dirty` is the files in the way when the answer is no, so the dialog can ask
 // a second time naming them rather than deciding on its own what "dirty enough" means. Named here
@@ -369,6 +371,8 @@ export type DashboardBridge = WelcomeBridge & {
   // A card that changed column, handed to main's card.move: the move and what entering the column
   // starts — a ship, a review loop, or nothing.
   moveCard(request: CardMoveRequest): Promise<CardMoveAnswer>;
+  // The person read a column's instruction and lets it run on this computer.
+  agreeToInstruction(shown: InstructionShown): Promise<{ output: string } | Refused>;
   // The renderer's first read, with the dead records already dropped. The worktree dialog calls it on
   // the way open for that sweep rather than for the answer — what the sweep drops comes back through
   // onWorktreeChange, which is how every change after the first one arrives.

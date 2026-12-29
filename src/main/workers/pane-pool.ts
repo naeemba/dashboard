@@ -29,7 +29,9 @@ export type QueuedWork =
   // `byHand` when a person or a session with their rights asked for it, not the app itself.
   | { kind: 'review'; byHand?: true }
   // A column's instruction on a card that entered it (columns/column-runs.ts).
-  | { kind: 'column'; title: string; column: string };
+  // `byHand` when a person, or a session with their rights, moved it there on a branch an agent in the sandbox
+  // had worked on.
+  | { kind: 'column'; title: string; column: string; byHand?: true };
 
 export type ReturnTo = { from: string; into: string };
 
@@ -65,7 +67,7 @@ export function columnsBack(stored: unknown): ReturnTo | null | undefined {
 export function queuedWork(stored: unknown): QueuedWork | undefined {
   if (!isRecord(stored)) return undefined;
   if (stored.kind === 'review') return { kind: 'review', ...(stored.byHand === true && { byHand: true }) };
-  if (stored.kind === 'column') return isFilledText(stored.title) && isFilledText(stored.column) ? { kind: 'column', title: stored.title, column: stored.column } : undefined;
+  if (stored.kind === 'column') return isFilledText(stored.title) && isFilledText(stored.column) ? { kind: 'column', title: stored.title, column: stored.column, ...(stored.byHand === true && { byHand: true }) } : undefined;
   const choice = workerChoiceOf(stored.choice);
   if (choice === undefined) return undefined;
   if (stored.kind === 'ship') return isFilledText(stored.title) ? { kind: 'ship', title: stored.title, choice } : undefined;

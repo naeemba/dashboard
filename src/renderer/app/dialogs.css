@@ -100,6 +100,16 @@
   line-height: 1.5;
 }
 
+.instruction-text {
+  margin: 0;
+  color: var(--text-strong);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .prompt-question {
   margin: 0 0 8px;
 }

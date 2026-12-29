@@ -786,5 +786,35 @@ moves and says that a reason was left out.
 
 **A sandboxed branch is not given to an agent outside the sandbox.** Files a sandboxed agent wrote
 would run with the person's rights. Such branches are remembered past their worktrees, or removing
-the folder would lift the refusal. The run is refused and the card marked, until a run can be put in
-the sandbox by itself (spec, requirement 28).
+the folder would lift the refusal. Such a run is put in the sandbox by itself (board-decision-24).
+
+## board-decision-24: An instruction runs only once the person at this computer has read it
+
+2026-12-29. The board comes by git, so pulling a colleague's branch could change what an agent does
+with your rights. The owner approved asking once ([spec](column-workflows-spec.md), requirements 27
+and 28).
+
+**What is remembered is the text, for one project.** Not the column: renaming it changes nothing
+that runs. Not the text alone either: `/deploy` is another skill in another project. It is kept in
+the app's records on this computer, since a file in the repository could say of itself that it was
+read.
+
+**The run waits in the queue, started by nothing but your yes.** The queue already keeps a start
+over a restart, gives it up when the card leaves the column, and says why it waits.
+
+**Only the screen can agree.** The action has a channel and no word of the `board` command. It names
+the text you were shown and is refused when the file says something else by then. An agent outside
+the sandbox has your rights and could write the app's records, so this holds back text, not such an
+agent.
+
+**Characters that draw nothing are written out.** An agent reads them, and you would agree to words
+you could not see. The two joiners stay, since Persian text and emoji need them.
+
+**A text you wrote into the file by hand is shown too.** The app cannot tell your editor from an
+agent's. The form will count as read.
+
+**A run follows its branch into the sandbox, and waits for you when nothing would hold it there.**
+Whether it would is asked before the start: with `bwrap` missing or the profile's sandbox off, an
+agent still starts, only unheld. Your yes is a move into the column by hand, as for a review
+(workers-decision-26), and it is to the branch as it was when you moved the card. The agent is the
+one `pane start --agent` gives, so with no rule for workers it is the first that is ready.
