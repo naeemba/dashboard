@@ -1,8 +1,8 @@
 ---
 id: 454d6d24-fd99-464b-b7ec-db2e666d30f0
 title: An instruction you have not seen is shown to you before it runs
-column: Review
-order: 0
+column: Done
+order: 827
 priority: high
 milestone: v3/column workflows
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 841
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:52:28.219Z
-updatedAt: 2026-12-29T18:20:39.424Z
+updatedAt: 2026-12-29T18:21:54.098Z
+finishedAt: 2026-12-29T18:21:54.098Z
 ---
 
 Text that came from git or from an agent runs only after the person at this computer has seen it. A run after a sandboxed agent stays in the sandbox.
@@ -44,3 +45,7 @@ Pull request #841 opened: feat(board): run a column's instruction only once you 
 <!-- comment 2026-12-29T18:20:39.423Z -->
 
 Review loop on #841 converged after 4 rounds: 13 findings fixed, 0 rejected, nothing open. CI passed on the head commit b2ddc0cde. Ready to merge. One change beyond the card: every small dialog and search dialog now ignores a held Enter or Escape.
+
+<!-- comment 2026-12-29T18:21:53.894Z -->
+
+Pull request #841 merged: feat(board): run a column's instruction only once you have read it https://github.com/naeemba/dashboard/pull/841
