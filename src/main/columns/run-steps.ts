@@ -33,8 +33,8 @@ export function nextStep(run: RunSoFar, { hasAgent, isAtWork, stop, now }: RunLo
   if (run.result !== undefined) return hasStopped || !isAtWork ? 'close' : 'wait';
   if (!hasStopped) return 'wait';
   // A turn's end settles first, as it does before it frees a slot: the next turn can begin a moment later.
-  // On a turn the person typed the agent is theirs, and is not asked.
-  if (now - stop.since < STOP_SETTLE_MS || stop.byUser || isAtWork) return 'wait';
+  // A turn the person typed is asked about like any other, or the card would wait and nobody be told.
+  if (now - stop.since < STOP_SETTLE_MS || isAtWork) return 'wait';
   if (run.askedAt === undefined) return 'ask';
   return stop.since > run.askedAt || now - run.askedAt >= ASKED_MS ? 'lost' : 'wait';
 }

@@ -7,8 +7,8 @@ const run: RunSoFar = { startedAt: 1_000 };
 const stopped: RunLook = { hasAgent: true, isAtWork: false, stop: { state: 'done', since: STOPPED, byUser: false }, now: STOPPED + STOP_SETTLE_MS };
 
 describe('nextStep', () => {
-  it('asks an agent that stopped without a result once, and gives the run up when it stops again', () => {
-    expect(nextStep(run, stopped)).toBe('ask');
+  it.each([['the app started', false], ['the person typed', true]])('asks an agent that ended a turn %s without a result once, and gives the run up when it stops again', (_turn, byUser) => {
+    expect(nextStep(run, { ...stopped, stop: { state: 'done', since: STOPPED, byUser } })).toBe('ask');
     const asked = { ...run, askedAt: STOPPED + STOP_SETTLE_MS };
     expect(nextStep(asked, { ...stopped, now: asked.askedAt + 1 })).toBe('wait');
     const again = asked.askedAt + 1_000;
@@ -36,7 +36,6 @@ describe('nextStep', () => {
     ['stopped a moment ago', { now: STOPPED + STOP_SETTLE_MS - 1 }],
     ['waits on work of its own', { isAtWork: true }],
     ['is blocked on a question', { stop: { state: 'blocked', since: STOPPED, byUser: false } }],
-    ['ended a turn the person typed', { stop: { state: 'done', since: STOPPED, byUser: true } }],
     ['has only the stop of the agent before it', { stop: { state: 'done', since: run.startedAt - 1, byUser: false } }],
   ])('leaves an agent alone that %s', (_state, look) => {
     expect(nextStep(run, { ...stopped, ...look })).toBe('wait');
