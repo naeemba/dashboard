@@ -1,0 +1,27 @@
+---
+id: 2850437c-399a-4a94-a290-b1021b086684
+title: "Start a column from an example: building a card, QA or review"
+column: Backlog
+order: 127
+priority: high
+milestone: v3/column workflows
+parent: null
+createdAt: 2026-12-29T11:54:11.747Z
+updatedAt: 2026-12-29T11:54:11.747Z
+---
+
+A new board has four simple columns and starts nothing. Any board can add a column from an example and change its text.
+
+Words: an instruction is the text a column gives an agent; it can name a skill or say the work in plain words. A run is one agent working on one card for one column's instruction. A result is how a run ends: pass, fail or question, with a short reason. Numbers are the spec's.
+
+## Done when
+
+- 32. A new board has To do, Doing, Done and Cancelled, with types and nothing else. Any board can add from a few examples: building a card, QA and review. An example is text you then own, and names no skill of anyone's.
+
+## Spec
+
+docs/board/column-workflows-spec.md, approved 2026-12-29. Its Approach and "Decided for you" parts hold too.
+
+## After
+
+309b502f-4707-4e0d-9c20-bff57d234029 (Add, rename, reorder and delete columns in the app)
