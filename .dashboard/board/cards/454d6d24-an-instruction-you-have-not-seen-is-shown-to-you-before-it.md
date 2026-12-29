@@ -11,7 +11,7 @@ pullRequest: 841
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:52:28.219Z
-updatedAt: 2026-12-29T17:37:53.545Z
+updatedAt: 2026-12-29T18:20:39.424Z
 ---
 
 Text that came from git or from an agent runs only after the person at this computer has seen it. A run after a sandboxed agent stays in the sandbox.
@@ -40,3 +40,7 @@ docs/board/column-workflows-spec.md, approved 2026-12-29. Its Approach and "Deci
 <!-- comment 2026-12-29T17:37:53.331Z -->
 
 Pull request #841 opened: feat(board): run a column's instruction only once you have read it https://github.com/naeemba/dashboard/pull/841
+
+<!-- comment 2026-12-29T18:20:39.423Z -->
+
+Review loop on #841 converged after 4 rounds: 13 findings fixed, 0 rejected, nothing open. CI passed on the head commit b2ddc0cde. Ready to merge. One change beyond the card: every small dialog and search dialog now ignores a held Enter or Escape.
