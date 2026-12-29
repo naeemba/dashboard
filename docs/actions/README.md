@@ -35,6 +35,11 @@ Neither door holds any of the logic; each only asks.
   for by the person on the board (board-decision-26). The screen's alone, like column.agree. Refused
   while that run is on, waits in the queue or asks the person, while a move of the card is still
   being finished, and in a column with no instruction.
+- **card.stop** (`card:stop`): the run of a named column on a card ended, its agent closed, as the
+  person moves the card (board-decision-27). The screen's alone, like card.run. Does nothing when
+  that run is over already; refused when its agent's pane does not close, and the run goes on.
+- **card.held**: why no command moves a card now, or nothing. Asked by a `board move` that edits the
+  files itself; card.move asks the same for the others (board-decision-27).
 - **card.ship** (`dashboard board ship <id>`): `shipFlow` in `ship-flow.ts`, for
   a card on a project open in the app.
 - **card.review** (`dashboard board review <id>`): the review start in
@@ -361,7 +366,8 @@ Folder: `src/main/actions/`.
   board (a folder in `<project>.worktrees/`, or its `worktrees` folder, whose
   `.git` points back into that project, `linked-worktree.ts`; a bare
   repository's checkout is a project and keeps Ship and Review), is
-  a file edit (`asksApp` in `board-cli.ts`) and works with the app closed.
+  a file edit (`asksApp` in `board-cli.ts`) and works with the app closed. An open app is asked
+  first whether a run is on the card (card.held).
 - Shift+Right through Review to Done, slowly enough that each save lands before
   the next keystroke, starts the review loop at the Review step: the walk is
   read one step at a time.

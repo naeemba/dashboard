@@ -1,14 +1,17 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
-import { cardAt, returnFromShip, selectionOf, shipHome, type Card, type Change, type Selection, type ShipHome } from '../../shared/board/board';
+import { cardAt, returnFromShip, selectionOf, shipHome, type Board, type Card, type Change, type Selection, type ShipHome } from '../../shared/board/board';
 import { screenMoveEntry, type ColumnEntry } from '../../shared/board/column-entry';
+import type { RunProgress } from '../../shared/board/column-run';
 import { failureText } from '../../shared/errors/failure';
+import { searchOverlay } from '../app/overlay';
 import { bringHome, shipsAway } from '../ship/ships-away';
 import { moveOutcome, untouchedSince } from './after-move';
-import { applyAutomaticChange, applyChange, type BoardState } from './board-state';
+import { applyAutomaticChange, applyChange, undoChange, type BoardState } from './board-state';
+import { moveNow, runAnswers, runToAskAbout, type RunAnswer } from './moved-run';
 
 export type CardMovingPorts = {
   projectPath: string;
-  bridge: Pick<DashboardBridge, 'moveCard'>;
+  bridge: Pick<DashboardBridge, 'moveCard' | 'stopRun'>;
   // The board view's element: which view of the project this is, to the others.
   view: HTMLElement;
   state(): BoardState;
@@ -18,6 +21,8 @@ export type CardMovingPorts = {
   // The card whose box is open, or undefined.
   editingCardId(): string | undefined;
   redrawWindow(): void;
+  // Each card's run that is on, by its id.
+  underWay(): Record<string, RunProgress>;
   // Said on the card's open window too, as a notice unless `report` says otherwise.
   say(message: string, report?: (message: string) => void): void;
   onError(message: string): void;
@@ -27,6 +32,58 @@ export type CardMovingPorts = {
 // A card moved to another column on this board: the move written, main asked what it starts, and a shipped
 // card brought home.
 export function createCardMoving(ports: CardMovingPorts) {
+  // What becomes of a run at work whose card is being moved, or undefined for the card to stay.
+  async function askAboutRun({ column }: RunProgress): Promise<RunAnswer | undefined> {
+    const answer = await searchOverlay<RunAnswer>({
+      name: 'moved-run', placeholder: `${column} is at work on this card: stop it, or let it finish?`,
+      rows: runAnswers, empty: 'Stop it, or let it finish; Escape leaves the card where it is.', glyph: () => 'claude',
+    });
+    ports.view.focus({ preventScroll: true });
+    return answer;
+  }
+
+  type Asked = NonNullable<ReturnType<typeof runToAskAbout>>;
+  const askedBefore = (after: Board): Asked | undefined => runToAskAbout(ports.state().board, after, ports.underWay());
+
+  // The answered move written, and only then its run stopped: a write that fails leaves the run at work.
+  async function applyAnswered(next: BoardState, { card: { id }, run: { column } }: Asked, answer: RunAnswer): Promise<boolean> {
+    const saved = await ports.apply(next);
+    if (!saved || answer === 'finish') return saved;
+    try {
+      const stopped = await ports.bridge.stopRun({ projectPath: ports.projectPath, id, column });
+      if ('refused' in stopped) ports.say(stopped.refused);
+    } catch (error: unknown) {
+      ports.say(`Run not stopped: ${failureText(error)}`, ports.onError);
+    }
+    return true;
+  }
+
+  // Every move the person makes, with its question first when a run is at work on the card.
+  function move(from: Selection, next: Change): void {
+    const asked = askedBefore(next.board);
+    if (asked === undefined) return moveThenAsk(from, next);
+    void askAboutRun(asked.run).then((answer) => {
+      if (answer === undefined) return;
+      const now = moveNow(ports.state().board, asked.card, next.selection.card);
+      if (now === null) return ports.say(`The card left ${asked.card.from} meanwhile, so it was not moved`);
+      moveThenAsk(now.from, now.change, (moved) => applyAnswered(moved, asked, answer));
+      ports.redrawWindow();
+    });
+  }
+
+  // Undo asks too: it takes a card out of the column it was just moved into, whose run may be at work by now.
+  function undo(): void {
+    const undone = undoChange(ports.state());
+    const asked = askedBefore(undone.board);
+    if (asked === undefined) return void ports.apply(undone);
+    void askAboutRun(asked.run).then((answer) => {
+      if (answer === undefined) return;
+      const now = undoChange(ports.state());
+      if (now === ports.state()) return ports.say('The board changed meanwhile, so nothing was undone');
+      void applyAnswered(now, asked, answer);
+    });
+  }
+
   // A move, and what main makes of it. Both gestures that move a card come through here, so a column
   // means the same to the drag as to the keystroke. The board writes its own move, as it writes every
   // change, and once that has landed asks card.move for the rest: main's table says what entering the
@@ -34,12 +91,12 @@ export function createCardMoving(ports: CardMovingPorts) {
   //
   // `from` is where the card was a gesture ago, which is not always the selection — a drag is let go of
   // on a card the keyboard is not on.
-  function moveThenAsk(from: Selection, next: Change): void {
+  function moveThenAsk(from: Selection, next: Change, write = ports.apply): void {
     const moving = cardAt(ports.state().board, from);
     const home = shipHome(ports.state().board, from, shipsAway.away(ports.projectPath));
     // Before the change, which takes an unlisted column off with its last card.
     const fromColumn = ports.state().board.columns[from.column].name;
-    const written = ports.apply(applyChange(ports.state(), next));
+    const written = write(applyChange(ports.state(), next));
     const landed = cardAt(ports.state().board, ports.state().selection);
     if (!moving || !landed) return;
     const column = ports.state().board.columns[ports.state().selection.column];
@@ -116,5 +173,5 @@ export function createCardMoving(ports: CardMovingPorts) {
     );
   }
 
-  return { moveThenAsk };
+  return { move, undo };
 }

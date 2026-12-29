@@ -61,7 +61,6 @@ import {
   isUnreadForGood,
   loadBoard,
   reloadBoard,
-  undoChange,
   type BoardState,
 } from './board-state';
 import type { DashboardBridge, WorktreeEntry } from '../../shared/app/bridge';
@@ -183,6 +182,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     readAgain: () => readAgain(false),
     editingCardId,
     redrawWindow: () => detail?.redraw(),
+    underWay: () => cardMarks.underWay,
     say: sayInWindowToo,
     runAsked: cardRuns.asked,
   });
@@ -197,7 +197,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     // recorded, and the next press that starts off a card and releases over it opens its window —
     // the gesture the press pairing in renderCard exists to refuse.
     ended: () => { pressed = null; render(); },
-    move: moving.moveThenAsk,
+    move: moving.move,
     onNotice: options.onNotice,
   });
   // The id of the card a left press landed on, or null. Held by id rather than by node because the
@@ -591,7 +591,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     const card = cardAt(state.board, state.selection);
     if (!outcome || !card) return;
     if (outcome.kind === 'cancel') {
-      return moving.moveThenAsk(state.selection, moveCardToColumn(state.board, state.selection, outcome.column));
+      return moving.move(state.selection, moveCardToColumn(state.board, state.selection, outcome.column));
     }
     confirmOverlay(deleteQuestion(state.board, card), 'Enter deletes. Escape keeps it.').then((confirmed) => {
       element.focus();
@@ -660,7 +660,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       project: baseName(options.projectPath),
       makeId: () => crypto.randomUUID(),
       onChange: change,
-      onMove: moving.moveThenAsk,
+      onMove: moving.move,
       atComments,
       pullRequest: (id) => cardMarks.pullRequests[id],
       openLink: (url) => options.bridge.openExternal(url),
@@ -747,7 +747,7 @@ export function createBoardView(options: BoardOptions): BoardView {
           // Left and right keep the card at its place on screen, where a drag to that spot puts it.
           const target = state.selection.column + (action.direction === 'right' ? 1 : -1);
           const row = sideRow(visible, state.selection, target, state.board.columns[target]?.cards.length ?? 0);
-          return moving.moveThenAsk(state.selection, dropCard(state.board, state.selection, target, row));
+          return moving.move(state.selection, dropCard(state.board, state.selection, target, row));
         }
         case 'board-attach': {
           // The one refusal worth explaining. The others — no card above, nothing selected — are
@@ -776,7 +776,7 @@ export function createBoardView(options: BoardOptions): BoardView {
         case 'board-instruction': return cardRuns.read(cardAt(state.board, state.selection));
         case 'board-run': return cardRuns.again(cardAt(state.board, state.selection));
         case 'board-search': return openSearch();
-        case 'board-undo': return void apply(undoChange(state));
+        case 'board-undo': return moving.undo();
         case 'board-milestone-next':
           milestones.cycle(state.board);
           return render();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { channels } from '../app/channels';
-import { APP_VERBS, BOARD_REQUEST } from '../board/board-cli';
+import { APP_VERBS, BOARD_REQUEST, HELD_VERB } from '../board/board-cli';
 import { keptInMemory } from '../testing/kept-state';
 import { board } from '../../shared/board/test-board';
 import { action, actionRequests, bind, registerActions, verbOf, type CardIdPorts } from './action';
@@ -73,6 +73,12 @@ describe('the action registry', () => {
     expect((await answer({ ...asked, args: [BOARD_REQUEST, 'move', '/work/api', 'card', 'Done'] })).ok).toBe(true);
   });
 
+  it('answers any main whether a run holds a card, as asking starts no work', async () => {
+    const answer = actionRequests([{ ...bind(echo, null), name: 'card.held', words: ['id'], onlyAsks: true }], otherwise);
+    const reply = await answer({ directory: '/work/api', pane: '2:0', paneProject: '/work/api', args: [BOARD_REQUEST, HELD_VERB, '/work/crm', 'card'] });
+    expect(reply.ok).toBe(true);
+  });
+
   it('reads an action\'s flags after its words, and refuses one it cannot read with the usage', async () => {
     const flagged = { ...bind(echo, null), name: 'card.ship', words: ['id'], flags: { first: 'switch', after: 'value' } } as const;
     const answer = actionRequests([flagged], otherwise);
@@ -94,11 +100,12 @@ describe('the action registry', () => {
   });
 
   // What main serves, not a list beside it: the actions cardActions binds and the channels it registers. The
-  // command asks for `comment` only as a worker in the sandbox, and writes any other itself.
-  it('serves exactly the verbs the command asks for, and a channel only for card.move, card.run and column.agree', () => {
+  // command asks for `comment` only as a worker in the sandbox, and writes any other itself; `held` it
+  // asks before a move it writes itself.
+  it('serves exactly the verbs the command asks for, and a channel only for card.move, card.run, card.stop and column.agree', () => {
     const table = channels();
     const { actions } = cardActions({ table, worktrees: () => [], columns: { kept: keptInMemory(), keptSeen: keptInMemory(), keptCounts: keptInMemory() } } as unknown as CardActionsMain);
-    expect(actions.map((each) => verbOf(each.name))).toEqual([...APP_VERBS, 'comment']);
-    expect(table.handled()).toEqual(['card:move', 'card:run', 'column:agree']);
+    expect(actions.map((each) => verbOf(each.name))).toEqual([...APP_VERBS, 'comment', HELD_VERB]);
+    expect(table.handled()).toEqual(['card:move', 'card:run', 'card:stop', 'column:agree']);
   });
 });

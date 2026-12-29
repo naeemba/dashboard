@@ -64,6 +64,8 @@ remote, else the one the local main, then master, tracks), from the project or a
 the project's checkout is brought up to it. Offline, it is written here, with a warning. So no git
 pull, commit or push is needed before or after a board command: it does its own.
 
+A move is refused while a column's run is on the card: the run's result moves it, or the person does.
+
 A card that will not be done is kept, not deleted: \`board move <id> <column>\` puts it in the
 cancelled column, Cancelled on a new board, which starts nothing.
 

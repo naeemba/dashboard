@@ -30,9 +30,9 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
   nvim: 'One nvim filling the window, started the first time you press the nvim key here, not at '
     + 'launch, and kept through a restart. Quit it and Enter starts it again. The scrollback key on the terminals screen sends a '
     + 'pane here as a file in a tab of its own: a copy, so editing it changes nothing in the pane.',
-  board: 'The kanban board in .dashboard/board, saved on every change. Top row: one '
-    + 'milestone\'s progress, search, sort, filter and Display. Finished and cancelled show two weeks; '
-    + 'searches reach older. Click window fields to edit. Ship, Review and instructions you agreed to start runs, shown on cards. '
+  board: 'The kanban board in .dashboard/board, saved on every change. Top row: '
+    + 'milestone progress, search, sort, filter, Display. Finished and cancelled show two weeks; '
+    + 'searches reach older. Click fields to edit. Ship, Review and agreed instructions start runs, shown on cards; moving one at work asks. '
     + 'Pull requests move cards. Only dragging moves finished ones. Delete cancels open cards, deletes others.',
   notes: 'Two pages for what is not a card: free text in .dashboard/notes.md and handwriting in '
     + '.dashboard/notes-ink.svg, the project\'s own. The switch '

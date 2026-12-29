@@ -1,7 +1,7 @@
 import { commandTargetPorts } from './command-target';
 import { openBoard, peekBoard, putBackSeededDocs, readBoard, seededDocsNow, writeBoard } from './board-store';
 import { failureLine } from '../command/failure-line';
-import { asksApp, BOARD_REQUEST, commandHelp, brokenFilesRefusal, finishedByMove, readsBoard, runBoardCommand, runBoardCommandOnLatest, withLandedLine, type CommandResult } from './board-cli';
+import { asksApp, BOARD_REQUEST, HELD_VERB, commandHelp, brokenFilesRefusal, finishedByMove, readsBoard, runBoardCommand, runBoardCommandOnLatest, wholeId, withLandedLine, type CommandResult } from './board-cli';
 import { syncBoard, type BoardSync } from './board-sync-git';
 import { notSyncedRefusal, notSyncedWarning } from './board-sync';
 import { rebaseBoardChange } from '../../shared/board/board-merge';
@@ -10,7 +10,7 @@ import { cardById, listedColumn, type Board, type CardComment } from '../../shar
 import { columnEntry } from '../../shared/board/column-entry';
 import { commentsOnCard, GUIDE_READER_VARIABLE, readerOf } from '../agents/instructions/guide-reader';
 import { isOnLine } from '../line/line-words';
-import { askLanded, askRunningApp } from '../workers/session-socket';
+import { askLanded, askNeverStarting, askRunningApp } from '../workers/session-socket';
 import { boardTarget } from './board-target';
 import { isLinkedWorktree, onProjectBoard, worktreeCheckoutOf } from './linked-worktree';
 import { holdsWorktree } from '../workers/run-folder';
@@ -60,6 +60,14 @@ async function run(words: readonly string[]): Promise<number> {
   if (read.brokenFiles.length > 0) {
     process.stderr.write(`${brokenFilesRefusal(read.brokenFiles)}\n`);
     return 1;
+  }
+
+  // This move is an edit of the files here, and only the app knows of a run on the card. With no app to ask, or
+  // one that does not know the question, the move is made. The id whole, or the app reads its board for it.
+  if (verb === 'move' && rest.length === 2) {
+    const id = wholeId(read.board, rest[0]);
+    const held = typeof id === 'string' ? await askNeverStarting([BOARD_REQUEST, HELD_VERB, home, id], process.cwd()) : null;
+    if (held?.ok === true && held.output !== '') return answer({ ok: false, message: held.output });
   }
 
   // A board git tracks is read and written on origin's default branch, and this checkout brought up to

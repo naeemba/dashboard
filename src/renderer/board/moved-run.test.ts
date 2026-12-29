@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { cardById, columnNamed, moveCardById, newColumn, selectionOf, type Board, type Card } from '../../shared/board/board';
+import type { RunProgress } from '../../shared/board/column-run';
+import { moveNow, runAnswers, runToAskAbout } from './moved-run';
+
+const card = (id: string): Card => ({ id, title: id, notes: '', priority: 'medium', parent: null });
+const board: Board = { columns: [newColumn('Doing', [card('other')]), newColumn('QA', [card('login'), card('logout')]), newColumn('Review', [])] };
+const working: RunProgress = { column: 'QA', stage: 'working', reason: '' };
+const moved = { id: 'login', from: 'QA', to: 'Doing' };
+
+describe('the question before a move', () => {
+  it('is about the run at work on the card that moves, and about no other', () => {
+    const after = moveCardById(board, 'login', 0)!;
+    expect(runToAskAbout(board, after, { logout: working, login: working })).toEqual({ card: moved, run: working });
+    expect(runToAskAbout(board, after, { logout: working })).toBeUndefined();
+    for (const stage of ['queued', 'held', 'starting'] as const) expect(runToAskAbout(board, after, { login: { ...working, stage } })).toBeUndefined();
+  });
+
+  it('is not asked of a card that stays in its column, is new, or is deleted', () => {
+    const [doing, qa, review] = board.columns;
+    const underWay = { login: working, new: working };
+    expect(runToAskAbout(board, { columns: [doing, { ...qa, cards: [card('logout'), card('login'), card('new')] }, review] }, underWay)).toBeUndefined();
+    expect(runToAskAbout(board, { columns: [doing, { ...qa, cards: [] }, review] }, underWay)).toBeUndefined();
+  });
+
+  it('offers to let the run finish first', () => {
+    expect(runAnswers('').map(({ choice }) => choice)).toEqual(['finish', 'stop']);
+    expect(runAnswers('stop').map(({ choice }) => choice)).toEqual(['stop']);
+  });
+});
+
+describe('the move once the question is answered', () => {
+  it('is made on the board as it is by then', () => {
+    const meanwhile = moveCardById(board, 'logout', columnNamed(board, 'Doing'))!;
+    const now = moveNow(meanwhile, moved, 1)!;
+    expect(now.from).toEqual(selectionOf(meanwhile, 'login'));
+    expect(now.change.selection).toEqual({ column: 0, card: 1 });
+    expect(now.change.board.columns[0].cards).toHaveLength(3);
+    expect(cardById(now.change.board, 'logout')).toBeDefined();
+  });
+
+  it('is not made for a card its run moved on, or into a column that is gone', () => {
+    expect(moveNow(moveCardById(board, 'login', columnNamed(board, 'Review'))!, moved, 0)).toBeNull();
+    expect(moveNow({ columns: board.columns.slice(1) }, moved, 0)).toBeNull();
+  });
+});

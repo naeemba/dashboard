@@ -106,8 +106,10 @@ conversation itself, not changes to app state.
 | move | card.move, `actions/card/move.ts` | IPC `card:move`, CLI `board move` into Ship, Review or a column with an instruction | no |
 | report a run's result | card.result, `actions/card/result.ts` | CLI `board result`, over a sandboxed agent's line too, through `line/agent-rights.ts` | no; the move is card.move |
 | run a card's column again | card.run, `actions/card/run.ts` | IPC `card:run` | no; no CLI door, on purpose (board-decision-26) |
+| stop a card's run | card.stop, `actions/card/stop.ts` | IPC `card:stop` | no; no CLI door, on purpose (board-decision-27) |
+| ask whether a run holds a card | card.held, `actions/card/held.ts` | the command, before a move it writes itself | reads only |
 | agree to a column's instruction | column.agree, `actions/column/agree.ts` | IPC `column:agree` | no; no CLI door, on purpose (board-decision-24) |
-| move, any other column, or any move on a worktree's board | `board-cli.ts:53` (`asksApp` false) writes the file | CLI `board move` | by design: works with the app closed (actions README, Known limits) |
+| move, any other column, or any move on a worktree's board | `board-cli.ts:53` (`asksApp` false) writes the file | CLI `board move` | by design: works with the app closed (actions README, Known limits); an open app is asked card.held first |
 | move, the board's own write | `board:write`, `app/project-files-ipc.ts:42` | IPC (every board edit, then `card:move` for a column change) | the write is the board's; the entry is card.move's |
 | move into Review | `editProjectBoard`, `ship/review-flow.ts:97` | sweep | then card.move with `automatic`; the write itself bypasses |
 | start, into Doing with its branch | card.start, `actions/card/start.ts` | `giveCardPane` in core.ts: a ship, the review, `pane run --card`, a restore | no |

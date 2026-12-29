@@ -125,6 +125,7 @@ right](docs/screenshots/terminals.png)
   one that came by git or from an agent, is shown to you once (`I` on the card) before it runs.
   The card says which column's run it is in, whether that is at work, waits for a place or waits for
   you, and Shift+R, or a click on Run again, runs its column on it once more.
+  Moving a card while its run is at work asks whether to stop it or let it finish.
   Agents edit the board only through the `board` command. Enter or a click opens a card's window,
   with its subtasks and comments, where a click or Enter on a field edits it. / finds a card: the
   live ones first, each with its column, priority, age and pull request, and its description beside
