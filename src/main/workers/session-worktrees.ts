@@ -85,18 +85,21 @@ export function sessionWorktrees(ports: WorktreePorts, ledger: WorktreeLedger) {
     if (isRefused(name)) return refused(name.refused);
     const lines: string[] = [];
     for (const id of ledger.openPaneIds()) {
-      if (!(await askersOn(id, slot, projectPath, by, name, from))) continue;
-      const verdict = releaseVerdict(ledger.look(id));
-      const released = verdict.release ? await ledger.release(id) : { refused: verdict.why };
-      if (isRefused(released)) {
-        ledger.keepWithWorkIn(id);
-        lines.push(`kept ${id}: ${released.refused}`);
-        continue;
-      }
-      ports.released(id, by === 'branch' ? `${name} merged` : 'card finished', released.output);
-      lines.push(`released ${id}`);
+      if (await askersOn(id, slot, projectPath, by, name, from)) lines.push(await letGo(id, by === 'branch' ? `${name} merged` : 'card finished'));
     }
     return answered(lines.join('\n'));
+  }
+
+  // One worker whose work is in: released, or kept for `pane finish`, and which.
+  async function letGo(id: string, why: string): Promise<string> {
+    const verdict = releaseVerdict(ledger.look(id));
+    const released = verdict.release ? await ledger.release(id) : { refused: verdict.why };
+    if (isRefused(released)) {
+      ledger.keepWithWorkIn(id);
+      return `kept ${id}: ${released.refused}`;
+    }
+    ports.released(id, why, released.output);
+    return `released ${id}`;
   }
 
   // `pr land` found the branch conflicts with its base: the first of the asker's agents on it is sent
