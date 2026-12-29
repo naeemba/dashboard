@@ -104,7 +104,7 @@ export type BoardOptions = {
   // worktrees.json in the renderer, so a worktree removed from the Ctrl+Shift+W list cannot leave a
   // card on the board behind it still reading `shipped · <branch> · terminal 3`.
   worktrees(): readonly WorktreeEntry[];
-  // The panes of this project asking you something, for the status line's count of what needs you.
+  // The panes of this project asking you something, for the line on their cards and the count of what needs you.
   askingPanes(): ReadonlySet<number>;
   // The key an action has in the settings, for the words on screen that name one.
   binding(actionName: string): string;
