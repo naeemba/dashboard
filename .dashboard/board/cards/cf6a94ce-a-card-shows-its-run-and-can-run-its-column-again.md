@@ -1,13 +1,16 @@
 ---
 id: cf6a94ce-7259-4c7c-9786-9d9d9a061f5b
 title: A card shows its run, and can run its column again
-column: Backlog
-order: 121
+column: Doing
+order: 0
 priority: high
 milestone: v3/column workflows
 parent: null
+branch: a-card-shows-its-run-and-can-run-its-column
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-29T11:52:52.448Z
-updatedAt: 2026-12-29T11:52:52.448Z
+updatedAt: 2026-12-29T20:19:19.696Z
 ---
 
 The card says which column's run it is in and what it waits for, and a key or a click runs its column again.
