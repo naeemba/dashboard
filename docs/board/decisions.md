@@ -223,11 +223,23 @@ refused.
 
 A column has no date. One that is as HEAD has it, its settings included, is taken
 for git's doing, so a column added here is not taken off origin by a stash. The
-same reading makes three things a person does stay as they were on origin while
+same reading makes four things a person does stay as they were on origin while
 the checkout cannot be moved: a card or a column added and then taken off again,
-and a column's settings changed and put back. One too many is the smaller loss.
+a column's settings changed and put back, and a column taken off and then put
+back. The first two leave one too many, the smaller loss. The last leaves one too
+few: origin stays without the column, and once the checkout can be moved it goes
+from there too, until it is added again.
 The order of the cards in a column has no date either and is left as it is: a
 stash puts the old order back on origin too, and no card is lost by it.
+
+**A card edited before the sync after a stash goes back on origin.** Move a card
+to Review, `git stash`, then comment on it on the screen: it is in Todo again on
+origin, and a card deleted here and commented on after the stash is back. The
+comment gave it a new date, so it reads as one moved back by hand. Only the cards
+edited in that gap are hit, and the board shows them where the stash put them. A
+sync when the watcher sees git's change would close the gap and is not done: git
+takes a file away before it writes the old one back, and a sync that read the
+board in between would delete that card on origin.
 
 **The commit is made with a scratch index and work tree of origin's tip, not a
 `git worktree`.** It is the temporary worktree the card asked for in every way

@@ -113,8 +113,10 @@ export function publishesCheckout(branch: string | null, defaultBranch: string):
 // the changes made here since HEAD would be undone on origin.
 //
 // ponytail: some of what a person does looks the same as git's doing, and is not replayed: a card or column
-// added and then taken off again, a column's settings put back. And the order of cards in a column has no
-// date, so git putting the old order back is replayed. A record of the changes made here when that is met.
+// added and then taken off again, a column's settings put back, a column taken off and then put back. The
+// order of cards in a column has no date, so git putting the old order back is replayed. And a card edited
+// after git put it back and before a sync is no longer as HEAD has it, so its old column is replayed too.
+// A record of the changes made here when one of these is met.
 export function editsBase(atHead: Board, published: Board | null, local: Board): Board {
   if (published === null) return atHead;
   const cards = putBack(cardsById(atHead), cardsById(published), cardsById(local));

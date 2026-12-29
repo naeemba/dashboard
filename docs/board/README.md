@@ -800,9 +800,10 @@ board there does not parse, and when it cannot tell which branch on the remote i
   move or an undo, then origin has it in the column it went back to (`board-sync-git.test.ts`).
 - Given such a checkout and a card a worker moved on from its worktree, when the card is commented
   on in the checkout, then origin keeps the worker's column (`board-sync-git.test.ts`).
-- Given such a checkout, when git puts its board files back, then no card moved, added or deleted
-  there, and no column added there, is undone on origin (`board-sync-git.test.ts`). The order of
-  the cards in a column is (board-decision-5).
+- Given such a checkout, when git puts its board files back and the board syncs before those cards
+  are edited again, then no card moved, added or deleted there, and no column added there, is undone
+  on origin (`board-sync-git.test.ts`). The order of the cards in a column is, and so is a card
+  edited before that sync (board-decision-5).
 - Given a card whose column the board does not have, when the board is read, then the card is in a
   column of that name, last, and a move into it starts nothing, whatever its name
   (`column-files.test.ts`, `column-entry.test.ts`).
