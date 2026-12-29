@@ -11,7 +11,7 @@ pullRequest: 838
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-29T11:52:03.921Z
-updatedAt: 2026-12-29T13:49:47.147Z
+updatedAt: 2026-12-29T14:30:15.737Z
 ---
 
 The app stops putting Ship, Review, Backlog and Cancelled back on a board that leaves them out, and what still goes by the names Todo and Review goes by type or setting.
@@ -50,3 +50,7 @@ From the review of #837: an older app adds Ship, Review, Backlog and Cancelled b
 <!-- comment 2026-12-29T13:49:47.006Z -->
 
 Pull request #838 opened: A board can have any columns, with any names https://github.com/naeemba/dashboard/pull/838
+
+<!-- comment 2026-12-29T14:30:15.737Z -->
+
+Review loop on #838 converged, ready to merge: 3 rounds, 14 findings fixed, none rejected or open, CI passed on 83d0e4ebb. One design detail changed in review: the empty Ship, Review, Backlog and Cancelled an older app adds back are left out only when every other column has an entry in column-settings.json (was: more than half).
