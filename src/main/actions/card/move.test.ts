@@ -323,6 +323,23 @@ describe('card.move as card-actions.ts writes it', () => {
     await expect(runAgain()).resolves.toEqual({ output: 'queued q1, 1st' });
   });
 
+  it('refuses to run the column again until the last of two overlapping moves into it is finished', async () => {
+    const pushes = [Promise.withResolvers<undefined>(), Promise.withResolvers<undefined>()];
+    let synced = 0;
+    const { enter, runAgain } = qaProject(true, {
+      boardSync: { sync: () => pushes[synced++].promise },
+      startWork: async () => ({ output: 'queued q1, 1st' }),
+    } as Partial<CardActionsMain>);
+    // Either may reach its push first: each asks git who the person is before it.
+    const moves = [enter(), enter()];
+    pushes[0].resolve(undefined);
+    await Promise.race(moves);
+    await expect(runAgain()).resolves.toEqual({ refused: 'the card\'s column is being started on it already' });
+    pushes[1].resolve(undefined);
+    await Promise.all(moves);
+    await expect(runAgain()).resolves.toEqual({ output: 'queued q1, 1st' });
+  });
+
   it('asks for a run on a sandboxed agent\'s branch as by hand for the person alone', async () => {
     const entry = { cardId: 'card', title: 'Fix login', projectPath: '', branch: 'fix-login', worktreePath: '/work/api.worktrees/fix-login', pane: null, startedAt: '', reviewing: false };
     const byHand = async (source: MoveSource, sandboxed?: true) => {
