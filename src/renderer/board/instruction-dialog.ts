@@ -55,6 +55,9 @@ function instructionDialog(column: string, instruction: string): Promise<boolean
     }
     shown();
     dialog.addEventListener('scroll', shown);
+    // The keys line takes its room from the text once it is filled, and so does a smaller window. A frame later,
+    // as a line that wraps resizes the text again, which the browser reports as an error inside the callback.
+    new ResizeObserver(() => requestAnimationFrame(shown)).observe(dialog);
     answerKeys(dialog, (key) => {
       if (key === 'Escape') return close(false);
       const does = enterDoes(hasMoreBelow(dialog), performance.now() - shownAt);
