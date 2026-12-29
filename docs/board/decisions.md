@@ -808,7 +808,7 @@ the sandbox has your rights and could write the app's records, so this holds bac
 agent.
 
 **Characters that draw nothing are written out.** An agent reads them, and you would agree to words
-you could not see. The two joiners stay, since Persian text and emoji need them.
+you could not see. The two joiners and U+FE0F stay, since Persian text and emoji need them.
 
 **A text you wrote into the file by hand is shown too.** The app cannot tell your editor from an
 agent's. The form will count as read.
