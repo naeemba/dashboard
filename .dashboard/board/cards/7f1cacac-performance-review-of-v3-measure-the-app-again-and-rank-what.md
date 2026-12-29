@@ -7,7 +7,7 @@ priority: medium
 milestone: v3
 parent: null
 createdAt: 2026-12-28T16:32:35.467Z
-updatedAt: 2026-12-28T16:32:35.467Z
+updatedAt: 2026-12-29T14:57:13.330Z
 ---
 
 Asked for by the person, 2026-12-28. Not to be started until they say so. Best run after 3e3dadd0 (main on the left), which rebuilds the project screen, and before the beta.
@@ -21,3 +21,22 @@ What to do, with scripts/performance as docs/performance/README.md says, never o
 - If possible, what the first one left out: the packaged app, macOS, a slower computer. Say which were not measured.
 
 Result: a new section in docs/performance/history.md, ranked by what a person notices. Each finding has its number, where in the code it is, and a fix sized small, medium or large. No fixes in this card: the person picks which findings become cards.
+
+<!-- comment 2026-12-29T14:57:13.330Z -->
+
+From a talk on 2026-12-29. Not to be started yet.
+
+What the person notices: the app feels laggy, mostly when switching between projects. It takes a while until the page is drawn and shown. Look at this first.
+
+Measured on the running app (3.0.0-alpha.1+f14f84bae55e, up 21 hours, Linux, 16 cores; ps, memory is RSS, CPU is the average share of one core since each process started):
+- App's main process: 488 MB, 13.9%
+- Window and web pages (3 renderers): 821 MB, 6.4%
+- Claude sessions (13): 2,375 MB, 4.4%
+- Helper programs (6): 202 MB, 0.6%
+- GPU process: 118 MB, 2.3%
+
+Main averaged 2.2% over 21 hours on 2026-11-26 (docs/research/rust-or-tauri-rewrite.md), so it now uses about six times more. The cause is not known: it may be newer features, or only more projects and agents. Find out what it does so often. Memory is not comparable between the two: that report used PSS. Whether main's work is behind the slow switch is not known either.
+
+Rust or Bun: the idea was Electron for the window, terminals and browser, with Rust behind it for heavy work. Possible, one part at a time, but not now. Remove needless work first. Bun can't replace the Node inside Electron, and the helper programs use too little for it to matter. Only if this review finds a heavy job that can't be avoided is that one job a candidate for Rust; the likeliest is the pane host's copy of each terminal's screen. The review should say so either way.
+
+Main on the left (#828 to #834) was not in the measured build, so measure the switch again on main.
