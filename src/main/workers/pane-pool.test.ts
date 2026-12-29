@@ -237,10 +237,12 @@ describe('withdrawnColumn', () => {
     expect(withdrawnColumn(shipped, null)).toBeNull();
   });
 
-  it('puts one back in an unlisted Review, which starts nothing', () => {
+  it('leaves one whose column is off the board, shown there or gone, where it is', () => {
     const listed = board({ a: SHIP }).columns.filter((column) => column.name !== 'Review');
     const fromReview = { ...shipped, returnTo: { from: 'Review', into: 'Ship' } };
-    expect(withdrawnColumn(fromReview, { columns: [...listed, unlistedColumn('Review', [])] })).toEqual({ back: 'Review' });
+    for (const columns of [listed, [...listed, unlistedColumn('Review', [])]]) {
+      expect(withdrawnColumn(fromReview, { columns })).toEqual({ stays: 'card a stays in Ship: Review is not on the board any more' });
+    }
   });
 
   // A reviewed card shipped again, withdrawn: back in Review would start the review over.
