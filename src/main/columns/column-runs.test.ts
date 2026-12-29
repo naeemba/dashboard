@@ -101,7 +101,7 @@ describe('starting a run', () => {
     await expect(begin()).resolves.toHaveProperty('output');
     expect(seen.prompts[0]).toContain('board result card pass');
     expect(seen.prompts[0]).not.toContain('$DASHBOARD_BOARD');
-    expect(seen.prompts[0]).toContain('If that is refused');
+    expect(seen.prompts[0]).toContain('neither it nor your reason reaches the next agent');
   });
 
   it('refuses a branch an agent in the sandbox worked on, though its worktree and record are gone since', async () => {

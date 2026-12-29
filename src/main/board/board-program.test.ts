@@ -90,7 +90,7 @@ describe('the board command on a board git tracks', () => {
   });
 
   // The prompt of a card's next run is made from the checkout's board.
-  it('puts a comment from a worktree on origin and once in a checkout it cannot move, for a card on origin alone too', async () => {
+  it('puts a comment from a worktree on origin and once in a checkout it cannot move, and leaves its column to origin', async () => {
     const bare = remote();
     const checkout = join(realpathSync.native(temporaryFolder('board-program-')), 'api');
     git(bare, 'clone', '--quiet', bare, checkout);
@@ -113,6 +113,15 @@ describe('the board command on a board git tracks', () => {
     await syncBoard(checkout);
     expect(commentsOn(boardOn(bare), 'card')).toEqual(['hello']);
     expect(git(worktree, 'status', '--porcelain')).toBe('');
+    // The checkout holds a move of its own that is older than origin's, and must not win over it.
+    vi.spyOn(process, 'cwd').mockReturnValue(checkout);
+    expect(await runBoardProgram(['move', 'card', 'Doing'])).toBe(0);
+    vi.spyOn(process, 'cwd').mockReturnValue(worktree);
+    expect(await runBoardProgram(['move', 'card', 'Backlog'])).toBe(0);
+    expect(await runBoardProgram(['comment', 'card', 'moved'])).toBe(0);
+    await syncBoard(checkout);
+    expect(boardOn(bare)?.columns.find((column) => column.name === 'Backlog')?.cards.map((card) => card.id)).toEqual(['card']);
+    expect(commentsOn(boardOn(bare), 'card')).toEqual(['hello', 'moved']);
     expect(await runBoardProgram(['add', 'another'])).toBe(0);
     const id = /[0-9a-f-]{36}/.exec(String(stdout.mock.calls.at(-1)?.[0]))?.[0] ?? '';
     expect(await runBoardProgram(['comment', id, 'found'])).toBe(0);

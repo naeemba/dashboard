@@ -4,9 +4,9 @@ import { failureLine } from '../command/failure-line';
 import { asksApp, BOARD_REQUEST, commandHelp, brokenFilesRefusal, finishedByMove, readsBoard, runBoardCommand, runBoardCommandOnLatest, withLandedLine, type CommandResult } from './board-cli';
 import { syncBoard, type BoardSync } from './board-sync-git';
 import { notSyncedRefusal, notSyncedWarning } from './board-sync';
-import { rebaseBoardChange, sameBoard } from '../../shared/board/board-merge';
+import { rebaseBoardChange } from '../../shared/board/board-merge';
 import { failureText } from '../../shared/errors/failure';
-import { listedColumn, type Board } from '../../shared/board/board';
+import { cardById, listedColumn, type Board, type CardComment } from '../../shared/board/board';
 import { columnEntry } from '../../shared/board/column-entry';
 import { commentsOnCard, GUIDE_READER_VARIABLE, readerOf } from '../agents/instructions/guide-reader';
 import { isOnLine } from '../line/line-words';
@@ -102,11 +102,20 @@ async function run(words: readonly string[]): Promise<number> {
   return answer(await withLanded(project, commandArguments, writeHere(project, read.board, commandArguments, makeId, notSynced, read.reseeded ? docsBefore : null)));
 }
 
+// The comment alone, not the card's new date: a card the checkout holds in an old column would then be the
+// newer one at the next sync, and go back to that column on origin.
 function commentInCheckout(checkout: string, before: Board, after: Board): void {
   const { board, brokenFiles } = readBoard(checkout, false);
   if (brokenFiles.length > 0) return;
-  const commented = rebaseBoardChange(before, after, board);
-  if (!sameBoard(commented, board)) writeBoard(checkout, commented);
+  for (const { id, comments = [] } of after.columns.flatMap((column) => column.cards)) {
+    const added = comments.slice(cardById(before, id)?.comments?.length ?? 0);
+    const card = cardById(board, id);
+    if (card === undefined || added.length === 0) continue;
+    const isThere = (comment: CardComment) => card.comments?.some(({ at, body }) => at === comment.at && body === comment.body) === true;
+    if (added.every(isThere)) return;
+    card.comments = [...(card.comments ?? []), ...added];
+    writeBoard(checkout, board);
+  }
 }
 
 // A move into a finished or cancelled column, once written, releases the card's worker pane through the
