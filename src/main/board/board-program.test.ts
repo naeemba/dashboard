@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { addCard, emptyBoard, newColumn } from '../../shared/board/board';
+import { addCard, emptyBoard, newColumn, type Board } from '../../shared/board/board';
 import { BOARD_FOLDER_PATH, EXPLANATION_FOR_AGENTS, readBoard, seedBoardDirectory, writeBoard } from './board-store';
 import { BOARD_REQUEST } from './board-cli';
 import { runBoardFile, runBoardProgram } from './board-program';
@@ -89,22 +89,34 @@ describe('the board command on a board git tracks', () => {
     expect(askRunningApp).toHaveBeenCalledExactlyOnceWith([BOARD_REQUEST, 'move', realPath(checkout), 'card', 'QA']);
   });
 
-  // Written to origin alone it would miss a checkout that cannot be brought up to it, and with that the
-  // prompt of the card's next run.
-  it('asks the app to comment on the checkout\'s board, for a worker in a worktree', async () => {
+  // The prompt of a card's next run is made from the checkout's board.
+  it('puts a comment from a worktree on origin and once in a checkout it cannot move, for a card on origin alone too', async () => {
+    const bare = remote();
     const checkout = join(realpathSync.native(temporaryFolder('board-program-')), 'api');
-    mkdirSync(checkout);
-    git(checkout, 'init', '--quiet');
+    git(bare, 'clone', '--quiet', bare, checkout);
+    git(checkout, 'checkout', '--quiet', '-B', 'main');
+    seedBoardDirectory(checkout);
     writeBoard(checkout, addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
+    writeFileSync(join(checkout, 'code.txt'), 'one\n');
     git(checkout, 'add', '-A');
     git(checkout, 'commit', '--quiet', '-m', 'board');
+    git(checkout, 'push', '--quiet', 'origin', 'main');
     const worktree = join(`${checkout}.worktrees`, 'card');
     git(checkout, 'worktree', 'add', '--quiet', '-b', 'card', worktree);
-    vi.stubEnv('DASHBOARD_SOCKET', '/run/session.sock');
+    writeFileSync(join(checkout, 'code.txt'), 'two\n');
     vi.spyOn(process, 'cwd').mockReturnValue(worktree);
-    vi.mocked(askRunningApp).mockClear();
+    const stdout = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    const commentsOn = (board: Board | null, id: string) => board?.columns.flatMap((column) => column.cards).find((card) => card.id === id)?.comments?.map((comment) => comment.body);
     expect(await runBoardProgram(['comment', 'card', 'hello'])).toBe(0);
-    expect(askRunningApp).toHaveBeenCalledExactlyOnceWith([BOARD_REQUEST, 'comment', realPath(checkout), 'card', 'hello']);
+    expect(commentsOn(readBoard(checkout, false).board, 'card')).toEqual(['hello']);
+    await syncBoard(checkout);
+    expect(commentsOn(boardOn(bare), 'card')).toEqual(['hello']);
+    expect(git(worktree, 'status', '--porcelain')).toBe('');
+    expect(await runBoardProgram(['add', 'another'])).toBe(0);
+    const id = /[0-9a-f-]{36}/.exec(String(stdout.mock.calls.at(-1)?.[0]))?.[0] ?? '';
+    expect(await runBoardProgram(['comment', id, 'found'])).toBe(0);
+    expect(commentsOn(boardOn(bare), id)).toEqual(['found']);
   });
 
   // A checkout with code changes is left where it is, so the comment is written there too. The same

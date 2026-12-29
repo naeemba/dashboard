@@ -769,9 +769,9 @@ branch.
 
 **The result is the agent's last step, whoever typed the turn it came in.** Its pane closes and the
 next run starts, so a card never waits for you to let go of a pane. The conversation goes with the
-pane, so the prompt has the agent put what the next one needs on the card before it reports. The app
-writes that comment, not the command: sent to origin alone it would miss a checkout with changed
-files, whose board the next prompt is made from.
+pane, so the prompt has the agent put what the next one needs on the card before it reports. A
+comment from a card's worktree is written to the checkout's board as well as to origin: the next
+prompt is made from the checkout's, which stays behind while it has changed files.
 
 **A ship waits for the run that sent the card to Ship to be over.** The run reports in the middle of
 its agent's turn, and a ship begun then would be refused because that agent is still on the card.

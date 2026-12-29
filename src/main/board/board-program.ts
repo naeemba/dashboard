@@ -4,7 +4,7 @@ import { failureLine } from '../command/failure-line';
 import { asksApp, BOARD_REQUEST, commandHelp, brokenFilesRefusal, finishedByMove, readsBoard, runBoardCommand, runBoardCommandOnLatest, withLandedLine, type CommandResult } from './board-cli';
 import { syncBoard, type BoardSync } from './board-sync-git';
 import { notSyncedRefusal, notSyncedWarning } from './board-sync';
-import { rebaseBoardChange } from '../../shared/board/board-merge';
+import { rebaseBoardChange, sameBoard } from '../../shared/board/board-merge';
 import { failureText } from '../../shared/errors/failure';
 import { listedColumn, type Board } from '../../shared/board/board';
 import { columnEntry } from '../../shared/board/column-entry';
@@ -41,12 +41,9 @@ async function run(words: readonly string[]): Promise<number> {
   // Review is only a move (onProjectBoard), and one into a column with an instruction asks for the checkout's.
   // A prefix of a card's id goes as typed: the app makes it whole (wholeCardIds).
   const [verb, ...rest] = commandArguments;
+  // A worker in the sandbox cannot write the board, and the app writes its comment on its own card.
+  const isWorkersComment = verb === 'comment' && isOnLine() && commentsOnCard(readerOf(process.env[GUIDE_READER_VARIABLE]));
   const home = isLinkedWorktree(project) ? worktreeCheckoutOf(project) ?? project : project;
-  // A worker in the sandbox cannot write the board, and the app writes its comment on its own card. It writes
-  // one from a worktree too: sent to origin alone, it would miss the checkout's board, which the prompt of the
-  // card's next run is made from, whenever that checkout cannot be brought up to origin.
-  const isWorkersComment = verb === 'comment'
-    && (isOnLine() ? commentsOnCard(readerOf(process.env[GUIDE_READER_VARIABLE])) : home !== project && process.env.DASHBOARD_SOCKET !== undefined);
   const startsRun = (column: string): boolean => {
     const board = peekBoard(home);
     const entered = board?.columns[listedColumn(board, column)];
@@ -54,7 +51,7 @@ async function run(words: readonly string[]): Promise<number> {
   };
   const isOnProjectBoard = onProjectBoard(project, process.cwd());
   if (isWorkersComment || asksApp(commandArguments, isOnProjectBoard, startsRun)) {
-    return askRunningApp([BOARD_REQUEST, verb, verb === 'move' || verb === 'comment' ? home : project, ...rest]);
+    return askRunningApp([BOARD_REQUEST, verb, verb === 'move' ? home : project, ...rest]);
   }
   // Without salvage: a file that does not parse stays where it is under its own name, so every run
   // refuses until it is fixed. readBoard says why a rename here would commit the card as deleted.
@@ -89,6 +86,9 @@ async function run(words: readonly string[]): Promise<number> {
       if (sync.checkout === 'stale' && result.ok && result.board !== null) {
         writeBoard(project, rebaseBoardChange(before, result.board, readBoard(project, false).board));
       }
+      // The prompt of a card's next run is made from the checkout's board, so what an agent says on the card
+      // from its worktree is put there too, when the sync could not bring that checkout up to origin.
+      if (verb === 'comment' && home !== project && result.ok && result.board !== null) commentInCheckout(home, before, result.board);
       return answer(await withLanded(project, commandArguments, result));
     }
     if (!sync.synced) notSynced = sync.reason;
@@ -100,6 +100,13 @@ async function run(words: readonly string[]): Promise<number> {
     if (!sync.synced) notSynced = sync.reason;
   }
   return answer(await withLanded(project, commandArguments, writeHere(project, read.board, commandArguments, makeId, notSynced, read.reseeded ? docsBefore : null)));
+}
+
+function commentInCheckout(checkout: string, before: Board, after: Board): void {
+  const { board, brokenFiles } = readBoard(checkout, false);
+  if (brokenFiles.length > 0) return;
+  const commented = rebaseBoardChange(before, after, board);
+  if (!sameBoard(commented, board)) writeBoard(checkout, commented);
 }
 
 // A move into a finished or cancelled column, once written, releases the card's worker pane through the

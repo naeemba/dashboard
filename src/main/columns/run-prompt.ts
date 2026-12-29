@@ -33,7 +33,7 @@ const handover = (cardId: string, inSandbox: boolean): string =>
   'The next agent on this card sees nothing of this conversation: the reason you report, with what you put on the card before it, is all it gets.'
   + ` So first put on the card what you tried, what you saw and, on a fail, what has to change:\n\n    ${boardCommand(inSandbox)} comment ${cardId} "<text>"`
   // Refused where the session may not push, since the board is.
-  + (inSandbox ? '\n\nIf that is refused, say it in your last message instead.' : '');
+  + (inSandbox ? '\n\nIf that is refused, neither it nor your reason reaches the next agent, only what you commit: say it in your last message, for the person.' : '');
 
 export function runPrompt({ instruction, column, pass, fail, cardId, inSandbox, branch, base, recipe, card }: RunBrief): string {
   return [
