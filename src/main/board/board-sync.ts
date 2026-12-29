@@ -1,5 +1,5 @@
-import type { Board } from '../../shared/board/board';
-import { sameBoard } from '../../shared/board/board-merge';
+import { unlistedColumn, type Board, type Column } from '../../shared/board/board';
+import { cardsById, insertInOrder, same, sameBoard } from '../../shared/board/board-merge';
 import { isPushRefusal } from '../door/pushed-refs';
 import { blockingChanges } from '../ship/ship';
 import { namedFiles } from '../../shared/ship/named-files';
@@ -101,6 +101,57 @@ export function checkoutStep(state: CheckoutState): CheckoutStep {
 // it would put a feature's board over main's.
 export function publishesCheckout(branch: string | null, defaultBranch: string): boolean {
   return branch === defaultBranch;
+}
+
+// The board a checkout's edits are measured from: the one it last published (published-board.ts), or the
+// one at its HEAD when there is none. HEAD alone is not enough in a checkout that cannot be moved: a card
+// taken to Review and back to Doing is as HEAD has it, and reads as never moved.
+//
+// Except for a card or a column whose published change is gone and which is as HEAD has it, a card's date
+// included: `git stash` or `git checkout .` did that, not a person, whose every change to a card has a new
+// date. It is measured from how it is now, so nothing is replayed of it. Measured from what was published,
+// the changes made here since HEAD would be undone on origin.
+//
+// ponytail: some of what a person does looks the same as git's doing, and is not replayed: a card or column
+// added and then taken off again, a column's settings put back, a column taken off and then put back. The
+// order of cards in a column has no date, so git putting the old order back is replayed. And a card edited
+// after git put it back and before a sync is no longer as HEAD has it, so its old column is replayed too.
+// A record of the changes made here when one of these is met.
+export function editsBase(atHead: Board, published: Board | null, local: Board): Board {
+  if (published === null) return atHead;
+  const cards = putBack(cardsById(atHead), cardsById(published), cardsById(local));
+  const names = putBack(settingsByName(atHead), settingsByName(published), settingsByName(local));
+  if (cards.size === 0 && names.size === 0) return published;
+  const listed = listedColumns(local);
+  const columns = published.columns.map((column) => {
+    const kept = column.cards.filter((card) => !cards.has(card.id));
+    if (!names.has(column.name)) return { ...column, cards: kept };
+    const here = listed.find((each) => each.name === column.name);
+    return here === undefined ? unlistedColumn(column.name, kept) : { ...here, cards: kept };
+  });
+  for (const column of listed) {
+    if (names.has(column.name) && !columns.some((each) => each.name === column.name)) columns.push({ ...column, cards: [] });
+  }
+  for (const column of local.columns) {
+    const order = column.cards.map((card) => card.id);
+    for (const card of column.cards) if (cards.has(card.id)) insertInOrder(columns, column.name, card, order);
+  }
+  return { ...published, columns };
+}
+
+// The keys whose value was published as something other than HEAD's and is HEAD's again, or absent again.
+function putBack(atHead: ReadonlyMap<string, unknown>, published: ReadonlyMap<string, unknown>, local: ReadonlyMap<string, unknown>): Set<string> {
+  return new Set([...atHead.keys(), ...published.keys()]
+    .filter((key) => !same(published.get(key), atHead.get(key)) && same(local.get(key), atHead.get(key))));
+}
+
+function listedColumns(board: Board): Column[] {
+  return board.columns.filter((column) => column.unlisted !== true);
+}
+
+// A column without settings has the type its name says, which the app's next save writes down: no change.
+function settingsByName(board: Board): Map<string, unknown> {
+  return new Map(listedColumns(board).map(({ name, settings, type }) => [name, settings === undefined ? { type } : settings]));
 }
 
 // Why a board is not published: a file in `where` (the project's checkout, or origin's branch) that

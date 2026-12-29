@@ -44,7 +44,7 @@ export function rebaseBoardChange(baseRead: Board, saved: Board, latest: Board |
     // column does not make the card beside it a move: an agent moves `b` to Review while you delete the
     // `a` above it, and `b` still goes to Review.
     const stayed = new Set(order.filter((id) => before.get(id)?.column === column.name));
-    for (const [index, card] of column.cards.entries()) {
+    for (const card of column.cards) {
       const was = before.get(card.id);
       const found = selectionOf(result, card.id);
       const onDisk = found && result.columns[found.column].cards[found.card];
@@ -64,14 +64,19 @@ export function rebaseBoardChange(baseRead: Board, saved: Board, latest: Board |
         continue;
       }
       if (found) removeAt(result, found);
-      // Taken off the board on disk while the save put a card there: the card is shown in it, unlisted.
-      let target = result.columns.find((entry) => entry.name === column.name);
-      if (target === undefined) result.columns.push(target = unlistedColumn(column.name, []));
-      const ids = target.cards.map((entry) => entry.id);
-      target.cards.splice(neighbourRow(ids, order, card.id) ?? Math.min(index, ids.length), 0, edited);
+      insertInOrder(result.columns, column.name, edited, order);
     }
   }
   return withoutEmptyUnlisted(result);
+}
+
+// Puts `card` into the column of that name, in place, beside the neighbours it has in `order`. A column
+// not there is one taken off the board while a card was put in it: the card is shown in it, unlisted.
+export function insertInOrder(columns: Column[], name: string, card: Card, order: readonly string[]): void {
+  let target = columns.find((column) => column.name === name);
+  if (target === undefined) columns.push(target = unlistedColumn(name, []));
+  const ids = target.cards.map((entry) => entry.id);
+  target.cards.splice(neighbourRow(ids, order, card.id) ?? Math.min(order.indexOf(card.id), ids.length), 0, card);
 }
 
 // The base as a read of the file would give it. `n` saves its card before it has a title, and a read
@@ -130,9 +135,9 @@ export function sameBoard(first: Board, second: Board): boolean {
   return JSON.stringify(first) === JSON.stringify(second);
 }
 
-type Placed = { card: Card; column: string };
+export type Placed = { card: Card; column: string };
 
-function cardsById(board: Board): Map<string, Placed> {
+export function cardsById(board: Board): Map<string, Placed> {
   const placed = new Map<string, Placed>();
   for (const column of board.columns) {
     for (const card of column.cards) placed.set(card.id, { card, column: column.name });
@@ -169,11 +174,11 @@ function editedCard(was: Card, now: Card, onDisk: Card): Card {
 
 // Whether the disk's card was changed after the save's: ISO strings sort as the times they name. A
 // card with no date loses to one with a date, and a tie goes to the save.
-function newer(onDisk: Card, now: Card): boolean {
+export function newer(onDisk: Card, now: Card): boolean {
   return (onDisk.updatedAt ?? '') > (now.updatedAt ?? '');
 }
 
-function same(first: unknown, second: unknown): boolean {
+export function same(first: unknown, second: unknown): boolean {
   return JSON.stringify(first) === JSON.stringify(second);
 }
 

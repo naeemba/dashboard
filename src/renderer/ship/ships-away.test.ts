@@ -17,11 +17,10 @@ function shipOut(board: Board, id: string, homes: ShipsAway, projectPath: string
   const from = selectionOf(board, id)!;
   const home = shipHome(board, from, homes.away(projectPath));
   const todo = board.columns[0].cards.filter((entry) => entry.id !== id);
-  const landed = card(id);
   const next: Board = {
-    columns: [{ ...board.columns[0], cards: todo }, { ...board.columns[1], cards: [...board.columns[1].cards, landed] }],
+    columns: [{ ...board.columns[0], cards: todo }, { ...board.columns[1], cards: [...board.columns[1].cards, card(id)] }],
   };
-  return { board: next, home, landed, forget: homes.leave(projectPath, home) };
+  return { board: next, home, forget: homes.leave(projectPath, home) };
 }
 
 function ids(board: Board): string[][] {
@@ -41,7 +40,7 @@ describe('shipsAway', () => {
     const home = (view: { board: Board }, out: ReturnType<typeof shipOut>) => bringHome({
       read: async () => { view.board = disk; return true; },
       putHome: async () => {
-        const moved = returnFromShip(view.board, card(out.landed.id), out.landed, out.home);
+        const moved = returnFromShip(view.board, out.home);
         out.forget();
         if (!moved) return false;
         writeFrom(view, moved.board);
@@ -106,9 +105,9 @@ describe('shipsAway', () => {
     // `b` from the manager's stack, then `c` from the page's own board: two views, one project.
     const first = shipOut(column, 'b', homes, '/web');
     const second = shipOut(first.board, 'c', homes, '/web');
-    let back = returnFromShip(second.board, card('b'), first.landed, first.home)!.board;
+    let back = returnFromShip(second.board, first.home)!.board;
     first.forget();
-    back = returnFromShip(back, card('c'), second.landed, second.home)!.board;
+    back = returnFromShip(back, second.home)!.board;
     second.forget();
     expect(back.columns[0].cards.map((entry) => entry.id)).toEqual(['a', 'b', 'c']);
   });

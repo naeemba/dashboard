@@ -1,7 +1,7 @@
 import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { emptyBoard, type Board } from '../../shared/board/board';
+import { deleteCard, emptyBoard, selectionOf, type Board } from '../../shared/board/board';
 import { runBoardCommand } from './board-cli';
 import { COLUMN_SETTINGS_FILE } from '../../shared/board/column-type';
 import { COLUMNS_FILE } from './column-files';
@@ -9,6 +9,7 @@ import { BOARD_FOLDER_PATH, EXPLANATION_FOR_AGENTS, openBoard, peekBoard, writeB
 import { syncBoard, type BoardEdit } from './board-sync-git';
 import { boardOn, dropsFirstConnection, git, remote, useGitTestEnvironment } from './create-task-git-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { stampedChanges } from '../../shared/board/stamped-changes';
 import { posixCommandsOnly } from '../testing/windows-skips';
 
 // Real git, against a bare repository in a temporary folder standing in for origin: what the sync
@@ -223,6 +224,135 @@ describe('syncBoard', () => {
     expect(outcome).toMatchObject({ synced: true, checkout: 'stale' });
     expect(columns(boardOn(bare))).toEqual({ a: 'Doing', b: 'Done' });
     expect(git(checkout, 'rev-parse', 'HEAD')).toBe(head);
+  });
+
+  // The checkout's HEAD stays where it was for as long as the change does, so an edit is measured from
+  // the board the checkout last published, not from HEAD.
+  describe('in a checkout with work outside .dashboard', () => {
+    function stale(): { bare: string; checkout: string } {
+      const made = project();
+      writeFileSync(join(made.checkout, 'code.txt'), 'two\n');
+      return made;
+    }
+
+    // What a save from the screen does: the checkout's board written, then synced.
+    async function save(checkout: string, edit: BoardEdit): Promise<void> {
+      writeBoard(checkout, edit(peekBoard(checkout)!));
+      expect(await syncBoard(checkout)).toMatchObject({ synced: true, checkout: 'stale' });
+    }
+
+    it('puts a card moved out of a column and back in that column on origin', async () => {
+      const { bare, checkout } = stale();
+      await save(checkout, command('move', 'a', 'Review'));
+      await save(checkout, command('move', 'a', 'Todo'));
+      expect(columns(boardOn(bare))).toEqual({ a: 'Todo', b: 'Todo' });
+      expect(await syncBoard(checkout, command('move', 'b', 'Doing'))).toMatchObject({ checkout: 'stale' });
+      expect(columns(peekBoard(checkout))).toEqual({ a: 'Todo', b: 'Doing' });
+      expect(await syncBoard(checkout, command('move', 'b', 'Todo'))).toMatchObject({ checkout: 'stale' });
+      await save(checkout, (board) => board);
+      expect(columns(boardOn(bare))).toEqual({ a: 'Todo', b: 'Todo' });
+      git(checkout, 'checkout', '--quiet', '--', 'code.txt');
+      expect(await syncBoard(checkout)).toMatchObject({ checkout: 'current' });
+      expect(columns(peekBoard(checkout))).toEqual({ a: 'Todo', b: 'Todo' });
+      expect(clean(checkout)).toBe(true);
+    });
+
+    it('leaves a card a worktree moved on where it is when the checkout only comments on it', async () => {
+      const { bare, checkout } = stale();
+      const worktree = join(temporaryFolder('board-sync-worktrees-'), 'card');
+      git(checkout, 'worktree', 'add', '--quiet', '-b', 'feature', worktree);
+      await save(checkout, command('move', 'a', 'Doing'));
+      await syncBoard(worktree, command('move', 'a', 'Review'));
+      await syncBoard(checkout, command('comment', 'a', 'from the command'));
+      await syncBoard(checkout);
+      expect(columns(boardOn(bare))).toEqual({ a: 'Review', b: 'Todo' });
+      await save(checkout, command('comment', 'a', 'from the screen'));
+      expect(columns(boardOn(bare))).toEqual({ a: 'Review', b: 'Todo' });
+      git(checkout, 'checkout', '--quiet', '--', 'code.txt');
+      await syncBoard(checkout);
+      await syncBoard(checkout);
+      expect(columns(boardOn(bare))).toEqual({ a: 'Review', b: 'Todo' });
+      expect(columns(peekBoard(checkout))).toEqual({ a: 'Review', b: 'Todo' });
+      expect(clean(checkout)).toBe(true);
+    });
+
+    it('has a comment made by the command once, there and on origin, after another sync', async () => {
+      const { bare, checkout } = stale();
+      await syncBoard(checkout, command('comment', 'a', 'tests pass'));
+      await save(checkout, (board) => board);
+      for (const board of [peekBoard(checkout), boardOn(bare)]) {
+        const card = board?.columns.flatMap((column) => column.cards).find((each) => each.id === 'a');
+        expect(card?.comments?.map((comment) => comment.body)).toEqual(['tests pass']);
+      }
+    });
+
+    // `u` puts the card back as it was, date and all, which is as HEAD has it.
+    it('puts a move or a deletion undone on the screen back on origin', async () => {
+      const { bare, checkout } = stale();
+      const deletes: BoardEdit = (board) => deleteCard(board, selectionOf(board, 'a')!).board;
+      for (const edit of [command('move', 'a', 'Review'), deletes]) {
+        const before = peekBoard(checkout)!;
+        await save(checkout, edit);
+        await save(checkout, (board) => stampedChanges(board, before, new Date().toISOString()));
+        expect(columns(boardOn(bare))).toEqual({ a: 'Todo', b: 'Todo' });
+      }
+    });
+
+    // A commit of the code alone moves HEAD and leaves the board there as it was.
+    it('still measures from the published board after a commit that leaves the board alone', async () => {
+      const { bare, checkout } = stale();
+      await save(checkout, command('move', 'a', 'Review'));
+      git(checkout, 'commit', '--quiet', '-m', 'code', '--', 'code.txt');
+      await save(checkout, command('move', 'a', 'Todo'));
+      expect(columns(boardOn(bare))).toEqual({ a: 'Todo', b: 'Todo' });
+    });
+
+    // The added card taken away again reads as git's doing, and says nothing of the card beside it.
+    it('leaves a card a worker moved on alone when another card is added and undone', async () => {
+      const { bare, checkout } = stale();
+      await save(checkout, command('move', 'a', 'Doing'));
+      pushFromElsewhere(bare, command('move', 'a', 'Review'));
+      await syncBoard(checkout, command('comment', 'a', 'here'));
+      const before = peekBoard(checkout)!;
+      await save(checkout, command('add', 'new card', '--column', 'Doing'));
+      await save(checkout, () => before);
+      expect(columns(boardOn(bare))).toMatchObject({ a: 'Review', b: 'Todo' });
+    });
+
+    // `git stash` or `git checkout .` there: the board goes back to HEAD's, and nobody moved a card.
+    it('undoes nothing on origin when git puts the board files back', async () => {
+      const { bare, checkout } = stale();
+      await save(checkout, command('move', 'a', 'Review'));
+      await save(checkout, command('add', 'new card', '--column', 'Doing'));
+      git(checkout, 'stash', '--quiet', '--include-untracked');
+      writeFileSync(join(checkout, 'code.txt'), 'three\n');
+      await save(checkout, (board) => board);
+      expect(columns(boardOn(bare))).toEqual({ a: 'Review', b: 'Todo', added: 'Doing' });
+    });
+
+    it('leaves a deleted card deleted on origin when git puts its file back', async () => {
+      const { bare, checkout } = stale();
+      await save(checkout, (board) => deleteCard(board, selectionOf(board, 'a')!).board);
+      expect(columns(boardOn(bare))).toEqual({ b: 'Todo' });
+      git(checkout, 'stash', '--quiet', '--include-untracked');
+      writeFileSync(join(checkout, 'code.txt'), 'three\n');
+      await save(checkout, (board) => board);
+      expect(columns(boardOn(bare))).toEqual({ b: 'Todo' });
+    });
+
+    it('leaves an added column on origin when git puts the column list back', async () => {
+      const { bare, checkout } = stale();
+      const names = [...peekBoard(checkout)!.columns.map((column) => column.name), 'QA'];
+      writeFileSync(join(checkout, BOARD_FOLDER_PATH, COLUMNS_FILE), JSON.stringify({ columns: names }));
+      await save(checkout, (board) => board);
+      pushFromElsewhere(bare, command('move', 'b', 'QA'));
+      const published = boardOn(bare)!.columns;
+      expect(published.map((column) => column.name)).toEqual(names);
+      git(checkout, 'stash', '--quiet', '--include-untracked');
+      writeFileSync(join(checkout, 'code.txt'), 'three\n');
+      await save(checkout, (board) => board);
+      expect(boardOn(bare)?.columns).toEqual(published);
+    });
   });
 
   // kamandsystem's untracked .claude/ left every board write uncommitted there, and `git pull` refused.

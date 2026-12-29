@@ -1,13 +1,16 @@
 ---
 id: 7f1cacac-5539-4aec-a971-a4ba3e157d43
 title: "Performance review of v3: measure the app again and rank what is slow or heavy"
-column: Backlog
-order: 106
+column: Doing
+order: 2
 priority: medium
 milestone: v3
 parent: null
+branch: performance-review-of-v3-measure-the-app-ag
+assignee: Naeem Baghi
+agent: terminal 4
 createdAt: 2026-12-28T16:32:35.467Z
-updatedAt: 2026-12-29T14:57:13.330Z
+updatedAt: 2026-12-29T21:52:08.613Z
 ---
 
 Asked for by the person, 2026-12-28. Not to be started until they say so. Best run after 3e3dadd0 (main on the left), which rebuilds the project screen, and before the beta.
@@ -40,3 +43,11 @@ Main averaged 2.2% over 21 hours on 2026-11-26 (docs/research/rust-or-tauri-rewr
 Rust or Bun: the idea was Electron for the window, terminals and browser, with Rust behind it for heavy work. Possible, one part at a time, but not now. Remove needless work first. Bun can't replace the Node inside Electron, and the helper programs use too little for it to matter. Only if this review finds a heavy job that can't be avoided is that one job a candidate for Rust; the likeliest is the pane host's copy of each terminal's screen. The review should say so either way.
 
 Main on the left (#828 to #834) was not in the measured build, so measure the switch again on main.
+
+<!-- comment 2026-12-29T21:51:46.782Z -->
+
+The person said to start it on 2025-12-30, beside the workflow cards, so other agents run checks on this machine meanwhile.
+- Read the load average (uptime) before and after each timing and write it beside the number. Take every timing that goes in the report while the load is low: below about 4 on 16 cores. If it is high, do the work that does not depend on it (reading the code, counting how often main does something, CPU profiles that show where the time goes) and come back. Compare builds in turns (old, new, old, new), never one after the other.
+- First: switching projects, on current main. Then: what main does so often when idle.
+- Test copies only. The running app is never touched, apart from reading ps. Never copy the person's sign-in into a test copy: scripts/performance/stage-screenshots.sh does that, so leave that script alone; a script can stand in for the model.
+- No fixes. Say plainly what was not measured.

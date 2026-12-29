@@ -97,8 +97,7 @@ export function createCardMoving(ports: CardMovingPorts) {
     // Before the change, which takes an unlisted column off with its last card.
     const fromColumn = ports.state().board.columns[from.column].name;
     const written = write(applyChange(ports.state(), next));
-    const landed = cardAt(ports.state().board, ports.state().selection);
-    if (!moving || !landed) return;
+    if (!moving || !cardAt(ports.state().board, ports.state().selection)) return;
     const column = ports.state().board.columns[ports.state().selection.column];
     // Which moves ask main at all, and what the screen does while main works: the notice and the home
     // a shipped card walks back to. Main still says no for a worktree's board.
@@ -106,16 +105,15 @@ export function createCardMoving(ports: CardMovingPorts) {
     if (entry === 'nothing') return;
     const isUntouched = untouchedSince(window);
     void written.then(({ isSaved, notStopped }) => {
-      if (isSaved) askMove(moving, landed, home, column.name, fromColumn, entry, isUntouched, notStopped);
+      if (isSaved) askMove(moving, home, column.name, fromColumn, entry, isUntouched, notStopped);
     });
   }
 
-  // A card that has landed in Ship: `before` is the card as it was a keystroke ago, `landed` the card
-  // the move made, and `home` where it came from.
+  // A card that has landed in Ship, and `home`, where it came from.
   //
   // A ship that works puts the card back there, carrying its badge: this board is main's, and a
-  // column on main says what has been merged. returnFromShip says why it goes back to its own row as it
-  // was. That move goes through applyAutomaticChange because it is the app's move and not yours —
+  // column on main says what has been merged. returnFromShip says why it goes back to its own row with a
+  // new date. That move goes through applyAutomaticChange because it is the app's move and not yours —
   // board-state.ts holds the reason.
   //
   // A ship that fails changes nothing. The card stays in Ship where you put it and the message says
@@ -131,14 +129,14 @@ export function createCardMoving(ports: CardMovingPorts) {
   // typing into, and taking the moved card's would commit what you typed onto the card that just
   // shipped and leave the one you were naming blank. Found by id rather than kept as a number, because
   // the move it is riding on has just shifted the rows below it.
-  function movedBack(before: Card, landed: Card, home: ShipHome): Change | null {
-    const moved = returnFromShip(ports.state().board, before, landed, home);
+  function movedBack(home: ShipHome): Change | null {
+    const moved = returnFromShip(ports.state().board, home);
     const editingId = ports.editingCardId();
     if (moved === null || editingId === undefined) return moved;
     return { ...moved, selection: selectionOf(moved.board, editingId) ?? moved.selection };
   }
 
-  function askMove(before: Card, landed: Card, home: ShipHome, column: string, from: string, entry: ColumnEntry, isUntouched: () => boolean, notStopped: string): void {
+  function askMove(before: Card, home: ShipHome, column: string, from: string, entry: ColumnEntry, isUntouched: () => boolean, notStopped: string): void {
     if (entry === 'ship') ports.say(movedSaid(notStopped, `shipping "${before.title}"…`));
     const forgetHome = entry === 'ship' ? shipsAway.leave(ports.projectPath, home) : () => undefined;
     ports.bridge.moveCard({ projectPath: ports.projectPath, id: before.id, column, from }).then(
@@ -155,7 +153,7 @@ export function createCardMoving(ports: CardMovingPorts) {
           // Found again by returnFromShip rather than remembered: a ship takes as long as git does, and
           // anything you did to the board while it ran has moved the card off the row it landed on.
           putHome: async () => {
-            const moved = movedBack(before, landed, home);
+            const moved = movedBack(home);
             if (!moved) return false;
             const written = ports.apply(applyAutomaticChange(ports.state(), moved));
             // The card's window may be what sent it to Ship, and is then still open on it.

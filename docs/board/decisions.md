@@ -197,11 +197,49 @@ pull request still open.
 
 **What goes up is origin's board with the edit replayed onto it, never a copy
 written whole.** The checkout's uncommitted board is replayed as the difference
-from its HEAD, so a stale card it never touched stays as origin has it. Where
+from the board it last published, or from its HEAD when there is none, so a
+stale card it never touched stays as origin has it. Where
 both sides changed one card, the newer `updatedAt` wins each field and the
 trails are unioned (`rebaseBoardChange`, which the screen's save shares). The
 union is what makes a replay safe to repeat: counting comments from the base
 instead would add a pushed comment again every sync until the checkout caught up.
+
+**A checkout that cannot be moved remembers what it published.** Its HEAD stays
+old for as long as a code file is changed there. Measured from HEAD alone, as
+every sync was until 2026-12-30, a card moved to Review and back to Doing read as
+never moved, and origin kept Review; and a card moved once here and then on by a
+worker went back to this checkout's column when somebody commented on it here.
+The published board is kept in git's own folder for the checkout, for as long as
+the board at HEAD is the one it was published from.
+
+**A card git put back is not a move.** After `git stash` or `git checkout .` a card
+is as HEAD has it, to the date, and measuring from the published board would undo
+on origin every move and deletion made here since and delete the cards added.
+Nothing is replayed of such a card. So a person's change has a new date every
+time, an undo and a card coming home from Ship included. The cost is where main
+refuses pushes: the board stays in the checkout there, so every finished ship
+leaves its card's file modified, and a `git pull` that changes that card is
+refused.
+
+A column has no date. One that is as HEAD has it, its settings included, is taken
+for git's doing, so a column added here is not taken off origin by a stash. The
+same reading makes four things a person does stay as they were on origin while
+the checkout cannot be moved: a card or a column added and then taken off again,
+a column's settings changed and put back, and a column taken off and then put
+back. The first two leave one too many, the smaller loss. The last leaves one too
+few: origin stays without the column, and once the checkout can be moved it goes
+from there too, until it is added again.
+The order of the cards in a column has no date either and is left as it is: a
+stash puts the old order back on origin too, and no card is lost by it.
+
+**A card edited before the sync after a stash goes back on origin.** Move a card
+to Review, `git stash`, then comment on it on the screen: it is in Todo again on
+origin, and a card deleted here and commented on after the stash is back. The
+comment gave it a new date, so it reads as one moved back by hand. Only the cards
+edited in that gap are hit, and the board shows them where the stash put them. A
+sync when the watcher sees git's change would close the gap and is not done: git
+takes a file away before it writes the old one back, and a sync that read the
+board in between would delete that card on origin.
 
 **The commit is made with a scratch index and work tree of origin's tip, not a
 `git worktree`.** It is the temporary worktree the card asked for in every way
