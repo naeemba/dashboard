@@ -1,13 +1,16 @@
 ---
 id: ab3fecba-441f-42c4-b509-1089cfe85b41
 title: The app asks you when an agent has a question or a card keeps failing
-column: Backlog
-order: 120
+column: Doing
+order: 0
 priority: high
 milestone: v3/column workflows
 parent: null
+branch: the-app-asks-you-when-an-agent-has-a-questi
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-29T11:52:40.524Z
-updatedAt: 2026-12-29T18:21:26.892Z
+updatedAt: 2026-12-29T18:21:43.011Z
 ---
 
 An agent can end with a question, which you answer and it goes on. A card that fails twice in a column, or keeps coming back to it, stops and waits for you.
