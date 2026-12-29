@@ -298,7 +298,7 @@ describe('pane.start', () => {
 
   it('holds a column\'s run while its worktree is not free, and starts it once it is', async () => {
     let held: string | null = 'its files are not committed';
-    const { actions, start, begun } = pool({ runHeld: () => held });
+    const { actions, start, begun } = pool({ runHeld: () => held, board: () => cardIn('QA'), drainBoard: () => cardIn('QA') });
     actions.ready();
     const qa = { cardId: 'a', work: { kind: 'column', title: 'a', column: 'QA' } };
     await expect(start(qa)).resolves.toMatchObject({ output: expect.stringContaining('its files are not committed') });
@@ -322,10 +322,12 @@ describe('pane.start', () => {
 
   // The card was moved on while its worktree was being made for the column it left.
   it('queues a column\'s run behind another start on its card, rather than refusing it', async () => {
-    const { actions, start, begun, finish } = pool();
+    let into = 'QA';
+    const { actions, start, begun, finish } = pool({ board: () => cardIn(into), drainBoard: () => cardIn(into) });
     actions.ready();
     const run = (column: string) => start({ cardId: 'a', work: { kind: 'column', title: 'a', column } });
     void run('QA');
+    into = 'Docs';
     await expect(run('Docs')).resolves.toMatchObject({ output: expect.stringContaining('q1 is still starting on the card') });
     await finish('q1');
     expect(begun).toEqual(['q1', 'q2']);

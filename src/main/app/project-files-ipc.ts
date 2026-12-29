@@ -1,7 +1,7 @@
 import type { Channels } from './channels';
 import type { Board } from '../../shared/board/board';
 import type { PullRequestShown } from '../../shared/board/pull-request-status';
-import type { RunMarks } from '../../shared/board/column-run';
+import type { RunsShown } from '../../shared/board/column-run';
 import { openBoard, peekBoard, writeBoard } from '../board/board-store';
 import { rebaseBoardChange } from '../../shared/board/board-merge';
 import { cardMoves } from '../board/card-moves';
@@ -24,7 +24,7 @@ export function registerProjectFiles(
   // Each card's pull request glyph and address, held in main (pull-request-status.ts).
   pullRequests: (projectPath: string, board: Board) => Record<string, PullRequestShown>,
   // What each card's run shows, held in main too (columns/column-runs.ts).
-  runs: (projectPath: string, board: Board) => RunMarks,
+  runs: (projectPath: string, board: Board) => RunsShown,
   // The person moved the card: a screen saves nobody else's moves.
   personMoved: (cardId: string) => void,
 ): void {
@@ -33,7 +33,7 @@ export function registerProjectFiles(
   // the user a board.json that is sitting right there and perfectly readable.
   table.handle('board:peek', (_screen, projectPath: string) => {
     const board = peekBoard(projectPath);
-    return board && { board, pullRequests: pullRequests(projectPath, board), runs: runs(projectPath, board) };
+    return board && { board, pullRequests: pullRequests(projectPath, board), ...runs(projectPath, board) };
   });
   table.handle('board:read', (_screen, projectPath: string) => {
     try {
@@ -43,7 +43,7 @@ export function registerProjectFiles(
       // A rewritten explanation file in a project that commits .dashboard/ goes to origin the way a
       // card write does, so the checkout is not left with a change nobody made (board-decision-8).
       if (reseeded) void boardSync.sync(projectPath);
-      return { ...read, pullRequests: pullRequests(projectPath, read.board), runs: runs(projectPath, read.board) };
+      return { ...read, pullRequests: pullRequests(projectPath, read.board), ...runs(projectPath, read.board) };
     } finally {
       // After the read, which is what creates .dashboard on a project that has never had a board — and
       // in a finally, because a read that throws still leaves a folder worth watching. Skip it there and

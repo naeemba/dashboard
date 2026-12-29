@@ -31,6 +31,9 @@ Neither door holds any of the logic; each only asks.
 - **column.agree**: the person has read a column's instruction and lets it run on this computer
   (board-decision-24). The screen's alone, with no word of the command, or an agent could agree to
   its own text. Refused when the instruction is no longer the one that was shown.
+- **card.run** (`card:run`): the instruction of the column the card is in, run on it again, asked
+  for by the person on the board (board-decision-26). The screen's alone, like column.agree. Refused
+  while that run is on, waits in the queue or asks the person, and in a column with no instruction.
 - **card.ship** (`dashboard board ship <id>`): `shipFlow` in `ship-flow.ts`, for
   a card on a project open in the app.
 - **card.review** (`dashboard board review <id>`): the review start in

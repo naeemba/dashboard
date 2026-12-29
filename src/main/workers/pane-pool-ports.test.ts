@@ -19,7 +19,8 @@ vi.mock('../../shared/features/is-feature-on', () => import('../../shared/testin
 vi.mock('../usage/weekly-usage-file', async (original) => ({ ...await original<typeof import('../usage/weekly-usage-file')>(), WEEKLY_USAGE_FILE: '/no/such/file' }));
 
 describe('poolPorts', () => {
-  const cards = { beginCard: async () => ({ output: '' }), move: async () => ({ output: '' }), gone: () => undefined, runHeld: () => null, look: () => undefined, personTyped: () => undefined };
+  let cardsTold = 0;
+  const cards = { queueChanged: () => { cardsTold += 1; }, beginCard: async () => ({ output: '' }), move: async () => ({ output: '' }), gone: () => undefined, runHeld: () => null, look: () => undefined, personTyped: () => undefined };
   it('keeps the queue for the next launch and reads the cap and the budget off the live settings', () => {
     const kept = testState().value('pane-queue');
     let settings = defaultSettings(false);
@@ -29,6 +30,7 @@ describe('poolPorts', () => {
     ports.save({ next: 2, entries: [ship] });
     expect(poolPorts(kept, '', () => settings, cards, () => undefined, () => undefined).saved).toEqual({ next: 2, entries: [ship] });
     expect(told).toBe(1);
+    expect(cardsTold).toBe(1);
     expect(ports.cap()).toEqual({ project: 4, total: 8 });
     expect(ports.budget()).toBeNull();
     settings = { ...settings, workers: { ...settings.workers, cap: null, totalCap: 6 } };

@@ -3,11 +3,12 @@ import type { Refused, WorktreeEntry } from '../../../shared/app/bridge';
 import type { LogDraft } from '../../../shared/app/log-entry';
 import { shipEntry } from '../../../shared/app/log-entry';
 import { cardById, REVIEW_COLUMN, type Board } from '../../../shared/board/board';
-import type { RunMarks } from '../../../shared/board/column-run';
+import type { RunsShown } from '../../../shared/board/column-run';
 import type { BoardChanges } from '../../board/board-changes';
 import type { BoardSyncQueue } from '../../board/board-sync-queue';
 import { readBoard, writeBoard } from '../../board/board-store';
 import { homedir } from 'node:os';
+import { oncePerTick } from '../../app/once-per-tick';
 import { realPath } from '../../app/real-path';
 import { bumpsVersion, landsPullRequest, readProjectsFile } from '../../projects/projects-file';
 import { isProjectBoard } from './project-board';
@@ -36,6 +37,7 @@ import { bind, isNeedless, isRefused, registerActions, type BoundAction } from '
 import { cardComment } from './comment';
 import { cardFollow } from './follow';
 import { cardMove, type CardMovePorts } from './move';
+import { cardRun } from './run';
 import { cardResult } from './result';
 import { cardReview } from './review';
 import { cardShip } from './ship';
@@ -71,7 +73,7 @@ export type CardActions = {
   // Every card's column set from its pull request: the app's to run, so no verb of the command.
   pullRequests: PullRequestSweep;
   // What each card's run shows, for the board as it is shown.
-  marks(projectPath: string, board: Board): RunMarks;
+  runsShown(projectPath: string, board: Board): RunsShown;
   // The person moved the card on the board: what its columns counted of it starts over.
   personMoved(cardId: string): void;
   // card.start, for main's one place a card's agent is given its pane.
@@ -106,6 +108,7 @@ export function cardActions(main: CardActionsMain): CardActions {
   const runs = columnRuns({
     ...main,
     ...columns,
+    marked: oncePerTick(columns.marked),
     board,
     uncommitted: async (worktreePath) => workChanges(await git([...WORK_STATUS], worktreePath)),
     baseBranch,
@@ -115,6 +118,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     release: (pane) => columns.workers().release(pane),
     forgetReview: (cardId) => { reviews.forget(cardId); },
     drain: () => { columns.workers().pool.drain(); },
+    waiting: () => columns.workers().pool.waiting(),
     now: Date.now,
   });
   const reviews: ReviewSweep = reviewSweep({
@@ -180,8 +184,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     },
   });
   // A card entered a column with an instruction. What was said of its last run goes as this one is asked for.
-  async function run({ projectPath, id, returnTo, askedFrom, source }: Parameters<CardMovePorts['run']>[0]): Promise<{ output: string } | Refused> {
-    const column = returnTo.into;
+  async function run({ projectPath, id, column, returnTo, askedFrom, source }: Parameters<CardMovePorts['run']>[0]): Promise<{ output: string } | Refused> {
     const title = cardById(board(projectPath), id)?.title ?? id;
     const spent = runs.spent({ projectPath, cardId: id, title, column });
     if (spent !== null) return spent;
@@ -240,9 +243,10 @@ export function cardActions(main: CardActionsMain): CardActions {
   });
 
   // Every card action is a board verb; only card.move has a channel, because it is the only one the bridge
-  // exposes. column.agree has only its channel (board-decision-24). A screen that needs ship or review gets
+  // exposes. column.agree and card.run have only theirs (board-decision-24, board-decision-26). A screen that needs ship or review gets
   // its channel in the same change. action.test.ts pins both lists against what is served here.
-  registerActions(main.table, [move, bind(columnAgree, runs)]);
+  const runAgain = bind(cardRun, { ...runs, read, board, projectBoard, run, asking: new Set<string>() });
+  registerActions(main.table, [move, runAgain, bind(columnAgree, runs)]);
   const pool: CardPool = {
     beginCard: begin,
     move: (projectPath, id, column) => move.call({ projectPath, id, column, source: 'automatic' }),
@@ -254,6 +258,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     runHeld: runs.held,
     look: runs.look,
     personTyped: runs.personTyped,
+    queueChanged: runs.queueChanged,
   };
-  return { reviews, pullRequests, marks: runs.marksOn, personMoved: runs.personMoved, start, actions: [move, ship, review, result, comment], pool };
+  return { reviews, pullRequests, runsShown: runs.shown, personMoved: runs.personMoved, start, actions: [move, ship, review, result, comment], pool };
 }

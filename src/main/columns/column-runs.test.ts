@@ -4,6 +4,7 @@ import { addComment, columnNamed, moveCardById, newColumn, selectionOf, type Boa
 import { terminalId } from '../../shared/panes/terminals';
 import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import { keptInMemory } from '../testing/kept-state';
+import type { QueuedStart } from '../actions/pane/queue';
 import { STOP_SETTLE_MS, type QueueEntry } from '../workers/pane-pool';
 import type { WorkerStop } from '../workers/worker-stops';
 import { columnRuns, FILES_ASKED_MS, type ColumnRunPorts } from './column-runs';
@@ -33,7 +34,8 @@ function readAlready() {
 // One open project with the card in QA. A start puts an agent in pane 1.
 function project(over: Partial<ColumnRunPorts> = {}, worktrees: WorktreeEntry[] = [], kept = keptInMemory()) {
   const state = { board: boardInQa(), worktrees, now: 1_000_000, stop: undefined as WorkerStop | undefined, files: [] as string[] };
-  const seen = { made: 0, prompts: [] as string[], asked: [] as string[], released: [] as string[], told: [] as string[] };
+  const seen = { made: 0, prompts: [] as string[], asked: [] as string[], released: [] as string[], told: [] as string[], marked: 0 };
+  const waiting: QueuedStart[] = [];
   const agents = new Set<string>();
   const putAgent = () => {
     state.worktrees = state.worktrees.map((entry) => ({ ...entry, pane: 1 }));
@@ -67,14 +69,15 @@ function project(over: Partial<ColumnRunPorts> = {}, worktrees: WorktreeEntry[] 
     queue: (_projectPath, run) => run(),
     forgetReview: () => undefined,
     drain: () => undefined,
+    waiting: () => waiting,
     tellMain: (_projectPath, text) => { seen.told.push(text); },
-    marked: () => undefined,
+    marked: () => { seen.marked += 1; },
     now: () => state.now,
     ...over,
   });
   const settled = () => new Promise((resolve) => { setImmediate(resolve); });
   return {
-    runs, state, seen, agents, kept, settled,
+    runs, state, seen, agents, kept, settled, waiting,
     begin: () => runs.begin(PROJECT, 'card', WORK),
     // The agent's turn ends, and the pool drains once that has settled.
     async stops() {
@@ -83,7 +86,8 @@ function project(over: Partial<ColumnRunPorts> = {}, worktrees: WorktreeEntry[] 
       runs.look();
       await settled();
     },
-    marks: () => runs.marksOn(PROJECT, state.board),
+    marks: () => runs.shown(PROJECT, state.board).runs,
+    underWay: () => runs.shown(PROJECT, state.board).underWay.card,
   };
 }
 
@@ -433,7 +437,7 @@ describe('a question of a run', () => {
     agents.clear();
     runs.look();
     expect(marks()).toEqual({});
-    expect(marked).toEqual([PROJECT]);
+    expect(marked).toContain(PROJECT);
   });
 });
 
@@ -512,6 +516,84 @@ describe('holding the next run', () => {
     expect(runs.held(ship)).toBe('the run of QA on the card is not over');
     await stops();
     expect(runs.held(ship)).toBeNull();
+  });
+});
+
+describe('what a card shows of a run that is on', () => {
+  it('is starting, then at work, then nothing once the result is in', async () => {
+    let attach = (): void => undefined;
+    const started = project({ attachPane: () => new Promise((resolve) => { attach = () => { started.agents.add(PANE); resolve({ ok: true, entry: made, pane: PANE }); }; }) }, [made]);
+    const begun = started.begin();
+    await started.settled();
+    expect(started.underWay()).toEqual({ column: 'QA', stage: 'starting', reason: '' });
+    expect(started.runs.underWay(PROJECT, 'card', 'QA')).toBe('QA runs on this card already');
+    const before = started.seen.marked;
+    attach();
+    await begun;
+    expect(started.seen.marked).toBeGreaterThan(before);
+    expect(started.underWay()).toMatchObject({ stage: 'working' });
+    const run = started.runs.reporting('card');
+    if ('refused' in run) throw new Error(run.refused);
+    started.runs.reported(run, 'pass', 'it works');
+    expect(started.underWay()).toBeUndefined();
+    expect(started.runs.underWay(PROJECT, 'card', 'QA')).toBeNull();
+  });
+
+  it('is still that of the column it was moved out of, over the start that waits for it', async () => {
+    const { begin, state, underWay, waiting } = project();
+    await begin();
+    state.board = moveCardById(state.board, 'card', columnNamed(state.board, 'Review'))!;
+    waiting.push({ entry: { ...queued, work: { ...WORK, kind: 'column', column: 'Review' } }, wait: { isForPlace: true, why: '' } });
+    expect(underWay()).toMatchObject({ column: 'QA', stage: 'working' });
+  });
+
+  it('gives way to its question, and is refused another run until that is answered', async () => {
+    const { begin, runs, underWay } = project();
+    await begin();
+    const run = runs.reporting('card');
+    if ('refused' in run) throw new Error(run.refused);
+    runs.asked(run, 'Which login?');
+    expect(underWay()).toBeUndefined();
+    expect(runs.underWay(PROJECT, 'card', 'QA')).toContain('waits for your answer');
+    runs.personTyped(PANE);
+    expect(underWay()).toMatchObject({ stage: 'working' });
+  });
+
+  it('waits for a place, or for its files, with the board read again only when that changed', () => {
+    const { runs, seen, state, underWay, waiting } = project();
+    waiting.push({ entry: queued, wait: { isForPlace: true, why: '4 running' } });
+    runs.queueChanged();
+    runs.queueChanged();
+    expect(seen.marked).toBe(1);
+    expect(underWay()).toEqual({ column: 'QA', stage: 'queued', reason: '4 running' });
+    expect(runs.underWay(PROJECT, 'card', 'QA')).toBe('QA waits to run on this card already');
+    waiting[0] = { entry: queued, wait: { isForPlace: false, why: 'its files are not committed' } };
+    runs.queueChanged();
+    expect(seen.marked).toBe(2);
+    expect(underWay()).toEqual({ column: 'QA', stage: 'held', reason: 'its files are not committed' });
+    state.board = moveCardById(state.board, 'card', 0)!;
+    expect(underWay()).toBeUndefined();
+    waiting.length = 0;
+    runs.queueChanged();
+    expect(seen.marked).toBe(3);
+  });
+
+  it('goes on saying what holds it while its files are checked again', () => {
+    const { runs, seen, underWay, waiting } = project();
+    waiting.push({ entry: queued, wait: { isForPlace: false, why: 'the usage cap holds the queue' } });
+    runs.queueChanged();
+    waiting[0] = { entry: queued, wait: { isForPlace: false, why: 'its files are being checked' } };
+    runs.queueChanged();
+    expect(underWay()).toMatchObject({ reason: 'the usage cap holds the queue' });
+    expect(seen.marked).toBe(1);
+  });
+
+  it('says nothing of a queued review, or of another project\'s run', () => {
+    const { runs, underWay, waiting } = project();
+    const wait = { isForPlace: true, why: '' };
+    waiting.push({ entry: { ...queued, work: { kind: 'review' } }, wait }, { entry: { ...queued, projectPath: '/work/crm' }, wait });
+    expect(underWay()).toBeUndefined();
+    expect(runs.underWay(PROJECT, 'card', 'QA')).toBeNull();
   });
 });
 

@@ -172,7 +172,7 @@ describe('card.result as card-actions.ts wires it', () => {
           stopOf: () => stop,
           ask: (_pane: string, text: string) => { seen.asked.push(text); },
           release: async (pane: string) => { agents.delete(pane); seen.released.push(pane); return { output: '' }; },
-          pool: { drain: () => undefined },
+          pool: { drain: () => undefined, waiting: () => [] },
         }),
       },
     } as unknown as CardActionsMain);
@@ -186,7 +186,7 @@ describe('card.result as card-actions.ts wires it', () => {
     return {
       seen,
       column: () => board().columns.find(({ cards }) => cards.length > 0)?.name,
-      mark: () => made.marks(projectPath, board()).card,
+      mark: () => made.runsShown(projectPath, board()).runs.card,
       // As a pull request or the run of another column moves it.
       appMovesToQa: () => enter('automatic'),
       // The screen has saved its own move before it asks (project-files-ipc.ts).

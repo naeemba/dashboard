@@ -12,6 +12,7 @@ import type { Settings, WorkerCaps } from '../../shared/settings/settings';
 import { isFilledText, isFilledTextOrNull } from '../actions/input';
 import type { BudgetVerdict } from '../command/budget-cli';
 import { finishedColumnOf } from './auto-release';
+import { isLimitHold } from './usage-limit';
 import type { RunWords } from './session-cli';
 import { readAskingAgent } from './asking-agent';
 
@@ -172,7 +173,9 @@ export function cardGone(board: Board, { cardId, returnTo, work }: QueueEntry): 
   if (finished !== null) return `card ${cardId} is ${finished}`;
   const at = selectionOf(board, cardId);
   if (at === null) return `card ${cardId} is not on the board`;
-  if (returnTo !== null && !isColumnNamed(board.columns[at.column].name, returnTo.into)) return `card ${cardId} left ${returnTo.into}`;
+  // A column's run asked for again was started by no move, and is still of that column alone.
+  const into = work.kind === 'column' ? work.column : returnTo?.into;
+  if (into !== undefined && !isColumnNamed(board.columns[at.column].name, into)) return `card ${cardId} left ${into}`;
   return null;
 }
 
@@ -202,9 +205,10 @@ export function capReached(running: Running, caps: WorkerCaps, projectPath: stri
 // cap, the budget, a restart. `each` is an entry's own reason by id: a card it waits on, its project
 // at its cap, a project closed. An entry in neither starts at the next drain. Kept apart because a
 // queue that printed only its first entry's reason read as the whole queue stuck behind it.
+// `full` is the cap an entry's project is at, by the entry's id, for one whose own reason is that.
 // `gate` is which gate `all` came from, absent while it is null: the usage limit answers through the
 // budget's gate (session-requests.ts), told apart by its words (isLimitHold).
-export type QueueWaits = { all: string | null; gate?: Exclude<HoldKind, 'limit'>; each: ReadonlyMap<string, string> };
+export type QueueWaits = { all: string | null; gate?: Exclude<HoldKind, 'limit'>; each: ReadonlyMap<string, string>; full?: ReadonlyMap<string, string> };
 
 export const NO_WAITS: QueueWaits = { all: null, each: new Map() };
 
@@ -213,15 +217,19 @@ type ReadEntry = { entry: QueueEntry } & Readiness;
 // The budget is read only when some entry has no reason of its own, as nextToStart reads it only when
 // something would start.
 function waitsOf(read: readonly ReadEntry[], running: Running, caps: WorkerCaps, budget: () => string | null): QueueWaits {
+  const full = new Map<string, string>();
   const each = new Map(read.flatMap(({ entry, state, why }): [string, string][] => {
     if (state !== 'ready') return [[entry.id, why]];
     const slot = projectReached(running, caps, entry.projectPath);
-    return slot === null ? [] : [[entry.id, `waits for a slot: ${slot}`]];
+    if (slot === null) return [];
+    full.set(entry.id, slot);
+    return [[entry.id, `waits for a slot: ${slot}`]];
   }));
+  const waits = { each, ...(full.size > 0 && { full }) };
   const total = totalReached(running, caps);
-  if (total !== null) return { all: total, gate: 'cap', each };
+  if (total !== null) return { all: total, gate: 'cap', ...waits };
   const held = each.size < read.length ? budget() : null;
-  return held === null ? { all: null, each } : { all: held, gate: 'budget', each };
+  return held === null ? { all: null, ...waits } : { all: held, gate: 'budget', ...waits };
 }
 
 export function queueWaits(
@@ -233,6 +241,24 @@ export function queueWaits(
 // Why this entry has not started: its own reason, else what holds them all, else null.
 export function waitOf(waits: QueueWaits, id: string): string | null {
   return waits.each.get(id) ?? waits.all;
+}
+
+// The usage limit answers through the budget's gate (session-requests.ts), told apart by its words.
+export function gateOf({ all, gate }: QueueWaits): HoldKind | null {
+  return gate === 'budget' && all !== null && isLimitHold(all) ? 'limit' : gate ?? null;
+}
+
+// The same for a card, which says apart whether only a place is missing. `why` is empty when nothing is known.
+export type StartWait = { isForPlace: boolean; why: string };
+export function startWait(waits: QueueWaits, id: string): StartWait {
+  const cap = waits.full?.get(id);
+  if (cap !== undefined) return { isForPlace: true, why: cap };
+  const own = waits.each.get(id);
+  if (own !== undefined) return { isForPlace: false, why: own };
+  const gate = gateOf(waits);
+  // The budget's own words are a paragraph on a card, which the queue and the status bar say in full.
+  if (gate === 'budget') return { isForPlace: false, why: 'the usage cap holds the queue' };
+  return { isForPlace: gate === null || gate === 'cap', why: waits.all ?? '' };
 }
 
 export type NextStart = { start: QueueEntry } | { drop: QueueEntry; why: string } | { held: QueueWaits };

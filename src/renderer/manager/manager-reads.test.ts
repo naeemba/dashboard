@@ -29,7 +29,7 @@ function harness() {
     peekBoard(path) {
       const answer = Promise.withResolvers<Board | null>();
       boardReads.push({ path, answer });
-      return answer.promise.then((board) => board && { board, pullRequests: pulls.answer, runs: {} });
+      return answer.promise.then((board) => board && { board, pullRequests: pulls.answer, runs: {}, underWay: {} });
     },
     scanWorktrees() {
       const answer = Promise.withResolvers<ScannedWorktree[]>();

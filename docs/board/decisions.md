@@ -859,3 +859,34 @@ fail.
 
 **A run with no result counts as a run, not as a fail.** So a card whose agent dies each time is
 stopped by the six runs.
+
+## board-decision-26: A card says one thing of its run, and Shift+R runs its column again
+
+2026-12-29. The owner approved both ([spec](column-workflows-spec.md), requirement 15).
+
+**One line, and what waits for you first.** A card can have a run at work, another in the queue and
+a mark at the same time. The line shows the mark or the question, else the run that is on, else the
+one that waits. A run on another column stays on the card when it is moved on: its agent still
+works.
+
+**The state is main's, sent with the board and kept apart from the marks.** Everything that has a
+mark is in what needs you, and a run at work needs nobody. Why a start waits is what the queue's
+last look found: asking again at every read of the board would run git each time.
+
+**Running again is not a move.** A move into the column a card is already in starts nothing
+(board-decision-23), so a reorder can't start an agent. This is its own action, `card.run`, with a
+key and a click and no word of the `board` command: an agent that could ask for it would get past
+the limits on its own runs. It starts the counts over, as your move does: you were asked, and this
+is your answer.
+
+**Only the words `Run QA again` start it, not the whole line.** A click on a card opens it, and one
+on a long reason would otherwise start an agent nobody asked for.
+
+**A run that is on is not run again.** Its agent would be closed in the middle of its work, or, with
+a question open, before you answered. To drop such a run, move the card out and back.
+
+**After a restart the agent is told to finish first.** Its turn can end with the app, and the first
+thing it heard was the request for a missing result: it would report on half the work. The request
+also comes again to an agent that had it before the restart. A start the app closed on had left the
+queue and was in no record, so the card sat there with nothing on it: the saved queue now keeps a
+column's run until its agent is up, and starts it again as you first asked for it.

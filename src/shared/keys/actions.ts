@@ -72,6 +72,7 @@ export type Action =
   | { kind: 'board-edit'; field: 'title' | 'notes' | 'branch' | 'pullRequest' | 'assignee' | 'comment' }
   | { kind: 'board-open' }
   | { kind: 'board-instruction' }
+  | { kind: 'board-run' }
   | { kind: 'board-search' }
   | { kind: 'board-add' }
   | { kind: 'board-delete' }

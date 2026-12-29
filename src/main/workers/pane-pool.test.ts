@@ -3,7 +3,7 @@ import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import { BACKLOG_COLUMN, moveCardById, unlistedColumn, type Board } from '../../shared/board/board';
 import { boardWith } from '../../shared/board/test-board';
 import type { Settings } from '../../shared/settings/settings';
-import { budgetHold, capReached, entryTitle, holdsSlot, STOP_SETTLE_MS, liveWaits, nextResume, withdrawnColumn, nextToStart, NO_WAITS, ordinal, placed, queueRefusal, queueText, queueWaits, queuedWork, readiness, type QueueEntry, type Readiness, type Resumer } from './pane-pool';
+import { budgetHold, capReached, entryTitle, holdsSlot, STOP_SETTLE_MS, liveWaits, nextResume, withdrawnColumn, nextToStart, startWait, NO_WAITS, ordinal, placed, queueRefusal, queueText, queueWaits, queuedWork, readiness, type QueueEntry, type Readiness, type Resumer } from './pane-pool';
 
 const entry = (id: string, over: Partial<QueueEntry> = {}): QueueEntry => ({
   id, dispatcherPath: '/work/api', projectPath: '/work/api', cardId: null, after: null, returnTo: null, queuedAt: '2026-11-26T12:00:00.000Z',
@@ -169,7 +169,7 @@ describe('nextToStart', () => {
   it('lets another project\'s entry past one whose project is at its cap', () => {
     const crm = entry('q2', { projectPath: '/work/crm' });
     expect(nextToStart([entry('q1'), crm], api(4), caps(4, 8), free, () => ready)).toEqual({ start: crm });
-    expect(nextToStart([entry('q1')], api(4), caps(4, 8), free, () => ready)).toEqual({ held: { all: null, each: new Map([['q1', 'waits for a slot: 4 running in api, the cap per project is 4']]) } });
+    expect(nextToStart([entry('q1')], api(4), caps(4, 8), free, () => ready)).toEqual({ held: { all: null, each: new Map([['q1', 'waits for a slot: 4 running in api, the cap per project is 4']]), full: new Map([['q1', '4 running in api, the cap per project is 4']]) } });
   });
 
   it('reads the budget only when an entry has no reason of its own', () => {
@@ -223,6 +223,26 @@ describe('queueing', () => {
     ]);
     expect(queueText([ship], { all: null, each }, now).split('\n')).toEqual(['q7\t1st\tapi\tship a "Pane pool"\tqueued 4 minutes ago\twaits on card b']);
     expect(queueText([], NO_WAITS, now)).toBe('nothing queued');
+  });
+});
+
+describe('a column\'s run asked for by no move', () => {
+  it('is over once its card left the column', () => {
+    const again = entry('q1', { cardId: 'a', work: { kind: 'column', title: 'A', column: 'Doing' } });
+    expect(readiness(again, () => true, () => boardWith('Doing', 'a')).state).toBe('ready');
+    expect(readiness(again, () => true, () => boardWith('Todo', 'a'))).toEqual({ state: 'drop', why: 'card a left Doing' });
+  });
+});
+
+describe('startWait', () => {
+  it('tells a wait for a place, in the project or in all, from any other', () => {
+    const full = queueWaits([entry('q1')], new Map([['/work/api', 2]]), { project: 2, total: null }, () => null, () => ({ state: 'ready', why: '' }));
+    expect(startWait(full, 'q1')).toEqual({ isForPlace: true, why: expect.stringMatching(/^2 running in api/) });
+    expect(startWait({ all: '8 running', gate: 'cap', each: new Map() }, 'q1')).toEqual({ isForPlace: true, why: '8 running' });
+    expect(startWait(NO_WAITS, 'q1')).toEqual({ isForPlace: true, why: '' });
+    expect(startWait({ all: '62% of the 7-day usage used', gate: 'budget', each: new Map() }, 'q1')).toEqual({ isForPlace: false, why: 'the usage cap holds the queue' });
+    expect(startWait({ all: 'Claude\'s usage limit is reached until 4:40pm', gate: 'budget', each: new Map() }, 'q1')).toEqual({ isForPlace: false, why: 'Claude\'s usage limit is reached until 4:40pm' });
+    expect(startWait({ ...NO_WAITS, each: new Map([['q1', 'its files are not committed']]) }, 'q1')).toEqual({ isForPlace: false, why: 'its files are not committed' });
   });
 });
 

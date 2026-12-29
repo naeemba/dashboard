@@ -638,7 +638,7 @@ export function startCore(ports: CorePorts) {
   const knownPullRequestStatuses = pullRequestStatuses(now, projectWebAddresses(
     (projectPath) => projectWebAddress(runProgram, projectPath, FORGE_ANSWER_TIMEOUT_MS), (projectPath) => sendToRenderer('board:change', projectPath),
   ));
-  registerProjectFiles(table, boards, boardLog, boardSync, tellOthers, (projectPath) => setImmediate(() => void pullRequests.check(projectPath)), knownPullRequestStatuses.of, (projectPath, board) => runMarks(projectPath, board), (cardId) => personMoved(cardId));
+  registerProjectFiles(table, boards, boardLog, boardSync, tellOthers, (projectPath) => setImmediate(() => void pullRequests.check(projectPath)), knownPullRequestStatuses.of, (projectPath, board) => runsShown(projectPath, board), (cardId) => personMoved(cardId));
   registerPages(table, sendToRenderer, (message) => logStore.log({ level: 'warn', kind: 'app', message }));
 
   // Every screen redraws its pages from the list, so a worker opening or closing is the list again.
@@ -700,7 +700,7 @@ export function startCore(ports: CorePorts) {
   // A card moved, shipped or reviewed, from the board, the command or the sweep on the tick above: the
   // card actions in actions/card/, bound here to their channels and, below, to the session socket.
   // What is handed over is only what this file knows — the records, the pages, the panes, the setting.
-  const { reviews, pullRequests, marks: runMarks, personMoved, start: cardStart, actions: cardActionList, pool: cardPool } = cardActions({
+  const { reviews, pullRequests, runsShown, personMoved, start: cardStart, actions: cardActionList, pool: cardPool } = cardActions({
     table,
     worktrees: worktrees.entries,
     slotOf: slotOfProject,

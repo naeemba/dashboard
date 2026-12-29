@@ -159,6 +159,7 @@ export function project(overrides: Partial<SessionPorts> = {}, kept = keptInMemo
       runHeld: () => null,
       look: () => undefined,
       personTyped: () => undefined,
+      queueChanged: () => undefined,
       alive: () => true,
     },
     stallMinutes: () => 20,

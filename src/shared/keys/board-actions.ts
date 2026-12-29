@@ -35,6 +35,10 @@ export const BOARD_ACTIONS: ActionEntry[] = [
     name: 'board-instruction', description: 'Read the instruction the card waits on, and let its column run it',
     group: 'board', scope: 'board', action: { kind: 'board-instruction' }, mac: 'I', other: 'I',
   },
+  {
+    name: 'board-run', description: 'Run the column\'s instruction on the card again',
+    group: 'board', scope: 'board', action: { kind: 'board-run' }, mac: 'Shift+R', other: 'Shift+R',
+  },
   // Not Enter, which a click shares (conventions-rule-1): a title box that opened from a click came up
   // selected, and the next key typed replaced the title (board-decision-10).
   {

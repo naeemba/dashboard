@@ -1,12 +1,11 @@
 import { cardById, isFinishedColumn, isWaitingColumn, type Board, type Card } from '../../shared/board/board';
 import type { WorktreeEntry } from '../../shared/app/bridge';
-import { runMarkText, type RunMark } from '../../shared/board/column-run';
 import type { PullRequestShown } from '../../shared/board/pull-request-status';
 import { paneLabel } from '../../shared/panes/terminals';
-import { labelled } from '../app/icons';
+import { labelled, type IconName } from '../app/icons';
 import { DISPLAY_GLYPHS, drawnFields, type DisplayField } from './card-display';
 import type { EditableField } from './card-editor';
-import { waitsToBeRead } from './instruction-dialog';
+import type { RunLine } from './run-line';
 
 // One card as the board draws it, DOM only: the view adds the drag and the click.
 export type CardItemContext = {
@@ -14,15 +13,15 @@ export type CardItemContext = {
   // The box open on the selected card, or null.
   editing: EditableField | null;
   flying: WorktreeEntry | undefined;
-  // How the card's last run ended, when it left the card in its column.
-  run: RunMark | undefined;
-  // The key that shows the instruction a card waits on.
-  instructionKey: string;
+  // What the card says of its column's run, or null.
+  run: RunLine | null;
   pullRequestStatus: PullRequestShown['status'] | undefined;
   // The fields every card on the board draws. A box open on one is drawn whatever this says.
   shown: readonly DisplayField[];
   editor(field: EditableField, value: string): HTMLElement;
 };
+
+const RUN_GLYPHS: Record<RunLine['look'], IconName> = { waits: 'warn', passed: 'done', on: 'doing', none: 'refresh' };
 
 export function cardItem(card: Card, selected: boolean, context: CardItemContext): HTMLElement {
   const item = document.createElement('li');
@@ -50,10 +49,15 @@ export function cardItem(card: Card, selected: boolean, context: CardItemContext
       `${flying.reviewing ? 'reviewing' : 'shipped'} · ${flying.branch} · ${pane}`));
   }
   const { run } = context;
-  if (run !== undefined) {
-    const passed = run.ended === 'passed';
-    item.append(labelled('p', `board-run${passed ? ' passed' : ''}`, passed ? 'done' : 'warn',
-      `${runMarkText(run)}${waitsToBeRead(run) ? ` — ${context.instructionKey} shows it` : ''}`));
+  if (run !== null) {
+    const line = labelled('p', `board-run ${run.look}`, RUN_GLYPHS[run.look], run.text);
+    if (run.offer !== null) {
+      const offer = document.createElement('span');
+      offer.className = 'board-run-offer';
+      offer.textContent = run.offer.text;
+      line.lastElementChild?.append(' ', offer);
+    }
+    item.append(line);
   }
   item.append(selected && context.editing === 'title' ? context.editor('title', card.title) : card.title);
   // A description shows on the card rather than behind a keystroke: the point of writing one down is

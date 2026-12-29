@@ -30,7 +30,7 @@ export type CardMovePorts = CardIdPorts & {
   ship(input: CardInput & { returnTo: ReturnTo | null; askedFrom: string | null }): Promise<{ output: string } | Refused>;
   review(input: CardInput & { returnTo: ReturnTo | null; askedFrom: string | null; source: MoveSource }): Promise<{ output: string } | Refused>;
   // An agent on the instruction of the column the card went into.
-  run(input: CardInput & { returnTo: ReturnTo; askedFrom: string | null; source: MoveSource }): Promise<{ output: string } | Refused>;
+  run(input: CardInput & { column: string; returnTo: ReturnTo | null; askedFrom: string | null; source: MoveSource }): Promise<{ output: string } | Refused>;
 };
 
 // Every move of a card between columns, from the board, `dashboard board move` and the review sweep:
@@ -95,7 +95,7 @@ export const cardMove = action<CardMovePorts, CardMoveInput, CardMoveResult>('ca
     await ports.published(projectPath);
     const work = { projectPath, id, returnTo: back, askedFrom };
     const started = await (
-      entry === 'run' && back !== null ? ports.run({ ...work, returnTo: back, source })
+      entry === 'run' && back !== null ? ports.run({ ...work, column: back.into, source })
         : entry === 'ship' ? ports.ship(work)
           : ports.review({ ...work, source }));
     // The move stays written: a card refused a ship or a review is still where it was put, and the

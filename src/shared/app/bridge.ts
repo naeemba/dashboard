@@ -15,7 +15,7 @@ import type { ChatEvent, ImageType } from '../chat/chat-transcript';
 import type { ScannedWorktree } from '../ship/git-worktrees';
 import type { Board } from '../board/board';
 import type { ColumnEntry } from '../board/column-entry';
-import type { RunMarks } from '../board/column-run';
+import type { RunsShown } from '../board/column-run';
 import type { PullRequestShown } from '../board/pull-request-status';
 import type { MarketName, MarketsSnapshot } from '../markets/markets';
 import type { PaneName } from '../panes/close-refusal';
@@ -104,10 +104,10 @@ export type ChatSessions = { current: string | null; sessions: Pick<SDKSessionIn
 // of no board yet.
 export type BoardRead = { board: Board; brokenFiles: string[] };
 // What the board screen reads: the above, and each card's pull request glyph and address by id, for
-// the cards that have one (pull-request-status.ts), and each card's ended run (column-run.ts).
-export type BoardShown = BoardRead & { pullRequests: Record<string, PullRequestShown>; runs: RunMarks };
+// the cards that have one (pull-request-status.ts), and each card's run (column-run.ts).
+export type BoardShown = BoardRead & RunsShown & { pullRequests: Record<string, PullRequestShown> };
 // What the manager reads: the board and the same beside it, without salvaging a damaged file.
-export type BoardPeek = Pick<BoardShown, 'board' | 'pullRequests' | 'runs'>;
+export type BoardPeek = Pick<BoardShown, 'board' | 'pullRequests' | 'runs' | 'underWay'>;
 
 // What a hand-over answers: the file is in front of you; or it was turned down, which the status bar
 // says as a notice (the manager has no nvim); or something broke, which it says as an error. A failure
@@ -371,6 +371,8 @@ export type DashboardBridge = WelcomeBridge & {
   // A card that changed column, handed to main's card.move: the move and what entering the column
   // starts — a ship, a review loop, or nothing.
   moveCard(request: CardMoveRequest): Promise<CardMoveAnswer>;
+  // The instruction of the column the card is in, run on it again.
+  runCard(card: CardInput): Promise<{ output: string } | Refused>;
   // The person read a column's instruction and lets it run on this computer.
   agreeToInstruction(shown: InstructionShown): Promise<{ output: string } | Refused>;
   // The renderer's first read, with the dead records already dropped. The worktree dialog calls it on

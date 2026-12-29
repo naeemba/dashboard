@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addCard, columnNamed, emptyBoard, moveCardById, renameCard, selectionOf, type Board } from '../../shared/board/board';
 import { readBoard, writeBoard } from '../board/board-store';
 import { runBoardCommand } from '../board/board-cli';
-import type { RunMark } from '../../shared/board/column-run';
+import type { RunMark, RunProgress } from '../../shared/board/column-run';
 import type { BoardChanges } from '../board/board-changes';
 import type { BoardWatchers } from '../board/board-watch';
 import { channels } from './channels';
@@ -10,6 +10,8 @@ import { registerProjectFiles } from './project-files-ipc';
 import { temporaryFolder } from '../testing/temporary-folder';
 
 const PASSED: RunMark = { column: 'QA', ended: 'passed', reason: 'it works', since: 1 };
+
+const WORKING: RunProgress = { column: 'QA', stage: 'working', reason: '' };
 
 function wired() {
   const projectPath = temporaryFolder('project-files-');
@@ -20,7 +22,7 @@ function wired() {
   const synced: string[] = [];
   const moved: string[] = [];
   const boardSync = { sync: async (path: string) => { synced.push(path); } };
-  registerProjectFiles(table, boards, changes, boardSync, (screen, channel, changed) => told.push([screen, channel, changed]), () => undefined, () => ({ card: { status: 'approved', url: null } }), () => ({ card: PASSED }), (cardId) => { moved.push(cardId); });
+  registerProjectFiles(table, boards, changes, boardSync, (screen, channel, changed) => told.push([screen, channel, changed]), () => undefined, () => ({ card: { status: 'approved', url: null } }), () => ({ runs: { card: PASSED }, underWay: { other: WORKING } }), (cardId) => { moved.push(cardId); });
   return { table, told, synced, moved, projectPath };
 }
 
@@ -33,12 +35,12 @@ describe('registerProjectFiles', () => {
     expect(told).toEqual([['couch', 'board:change', projectPath]]);
   });
 
-  it('reads the board with its cards\' pull request glyphs and ended runs, and peeks them with it for the manager', async () => {
+  it('reads the board with its cards\' pull request glyphs and runs, and peeks them with it for the manager', async () => {
     const { table, projectPath } = wired();
-    expect(await table.invoke('local', 'board:read', [projectPath])).toMatchObject({ pullRequests: { card: { status: 'approved', url: null } }, runs: { card: PASSED } });
+    expect(await table.invoke('local', 'board:read', [projectPath])).toMatchObject({ pullRequests: { card: { status: 'approved', url: null } }, runs: { card: PASSED }, underWay: { other: WORKING } });
     const board = emptyBoard();
     writeBoard(projectPath, addCard(board, { column: columnNamed(board, 'Todo'), card: 0 }, 'card', 'a card').board);
-    expect(await table.invoke('local', 'board:peek', [projectPath])).toMatchObject({ pullRequests: { card: { status: 'approved', url: null } }, runs: { card: PASSED } });
+    expect(await table.invoke('local', 'board:peek', [projectPath])).toMatchObject({ pullRequests: { card: { status: 'approved', url: null } }, runs: { card: PASSED }, underWay: { other: WORKING } });
   });
 
   it('sends a board the screen wrote to origin behind the write', async () => {
