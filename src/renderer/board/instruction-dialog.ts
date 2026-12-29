@@ -48,10 +48,13 @@ function instructionDialog(column: string, instruction: string): Promise<boolean
     text.textContent = shownInstruction(instruction);
     dialog.append(about, text);
     dialog.focus();
-    const sayKeys = (): void => { keys.textContent = instructionKeys(hasMoreBelow(dialog)); };
-    sayKeys();
-    dialog.addEventListener('scroll', sayKeys);
-    let shownAt = performance.now();
+    let shownAt = 0;
+    function shown(): void {
+      shownAt = performance.now();
+      keys.textContent = instructionKeys(hasMoreBelow(dialog));
+    }
+    shown();
+    dialog.addEventListener('scroll', shown);
     answerKeys(dialog, (key) => {
       if (key === 'Escape') return close(false);
       const does = enterDoes(hasMoreBelow(dialog), performance.now() - shownAt);
@@ -59,7 +62,8 @@ function instructionDialog(column: string, instruction: string): Promise<boolean
       if (does === 'nothing') return;
       // Less than what is shown, so no line is passed over.
       dialog.scrollBy({ top: dialog.clientHeight * 0.8 });
-      shownAt = performance.now();
+      // Not left to the scroll event: that comes a frame later, and an Enter before it could agree.
+      shown();
     });
   });
 }
