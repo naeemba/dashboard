@@ -54,7 +54,7 @@ import { putEditBack, takeEdit } from '../app/carried-edit';
 import { bringHome, shipsAway } from '../ship/ships-away';
 import { failureText } from '../../shared/errors/failure';
 import { screenMoveEntry } from '../../shared/board/column-entry';
-import { problemLines } from './board-problem';
+import { columnProblemLines, problemLines } from './board-problem';
 import { deleteKeyOutcome } from './card-delete';
 import { keyboardMoveRefusal } from './done-lock';
 import {
@@ -181,7 +181,7 @@ export function createBoardView(options: BoardOptions): BoardView {
   // every card on the board on every keystroke — the same reason age.ts builds its formatter once.
   let inFlight = new Map<string, WorktreeEntry>();
   // Each card's pull request glyph and address, from main with the board it was read with.
-  let pullRequests: BoardShown['pullRequests'] = {};
+  let beside: Pick<BoardShown, 'pullRequests' | 'runs'> = { pullRequests: {}, runs: {} };
   // Drag and drop: card-dragging.ts.
   const dragging = createCardDragging({
     busy,
@@ -263,7 +263,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     const boardRead = options.bridge.readBoard(options.projectPath);
     try {
       const read = await boardRead;
-      pullRequests = read.pullRequests;
+      beside = read;
       next = fresh ? loadBoard(state, read.board) : reloadBoard(state, read.board);
       // The old file is still on disk under this name, so the cards are not gone — just not shown.
       if (read.brokenFiles.length > 0) message = `Damaged board files kept as ${read.brokenFiles.join(', ')}`;
@@ -442,8 +442,8 @@ export function createBoardView(options: BoardOptions): BoardView {
     const item = cardItem(card, selected, {
       board: state.board,
       editing,
-      flying: inFlight.get(card.id),
-      pullRequestStatus: pullRequests[card.id]?.status,
+      flying: inFlight.get(card.id), run: beside.runs[card.id],
+      pullRequestStatus: beside.pullRequests[card.id]?.status,
       shown: fields,
       editor: renderEditor,
     });
@@ -528,7 +528,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     return {
       reviewing: new Set(entries.filter((entry) => entry.reviewing).map((entry) => entry.cardId)),
       asking: new Set(entries.filter((entry) => !entry.reviewing && entry.pane !== null && asking.has(entry.pane)).map((entry) => entry.cardId)),
-      failing: new Set(Object.keys(pullRequests).filter((id) => pullRequests[id].status === 'failed')),
+      failing: new Set(Object.keys(beside.pullRequests).filter((id) => beside.pullRequests[id].status === 'failed')), ended: new Set(Object.keys(beside.runs)),
     };
   }
 
@@ -573,7 +573,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       list.append(...visible[columnIndex].map((cardIndex) =>
         renderCard(column.cards[cardIndex], columnIndex === state.selection.column && cardIndex === state.selection.card, fields)));
       dragging.column(section, list, columnIndex);
-      section.append(heading, ...problemLines(column.problem), list);
+      section.append(heading, ...columnProblemLines(state.board, columnIndex), list);
       if (visible[columnIndex].length === 0) {
         const empty = document.createElement('p');
         empty.className = 'board-empty';
@@ -586,7 +586,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     }));
     const right = toolbar.element(filter, showing.sort, visible.flat().length, allCards(state.board).length);
     const scrolled = element.querySelector('.board-columns')?.scrollLeft ?? 0;
-    element.replaceChildren(milestones.element(state.board, shown, asked, right), ...problemLines(state.board.problem), columns);
+    element.replaceChildren(milestones.element(state.board, shown, asked, right), ...problemLines(state.board.problem ?? null), columns);
     columns.scrollLeft = scrolled;
     showSelection(element, state.selection.column, SELECTED_CARD, follows);
     options.onChanged();
@@ -678,9 +678,9 @@ export function createBoardView(options: BoardOptions): BoardView {
         // A notice, not a failure, because main has already logged a failed ship as the `ship` entry:
         // through onError the log would hold every failed ship twice.
         if ('refused' in answer) return sayInWindowToo(answer.refused);
-        // What entering Review started, said; a ship says so by walking the card home. Its first line
+        // What entering Review or a column with an instruction started, said; a ship says so by walking the card home. Its first line
         // only: a queued start's second line is the command's hint to main (QUEUED_NEXT in queue.ts).
-        sayInWindowToo(answer.ran === 'review' ? answer.started.split('\n')[0] : '');
+        sayInWindowToo(answer.ran === 'review' || answer.ran === 'run' ? answer.started.split('\n')[0] : '');
         if (answer.ran !== 'ship') return;
         await bringHome({
           read: () => readAgain(false),
@@ -756,7 +756,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       onChange: change,
       onMove: moveThenAsk,
       atComments,
-      pullRequest: (id) => pullRequests[id],
+      pullRequest: (id) => beside.pullRequests[id],
       openLink: (url) => options.bridge.openExternal(url),
       onNotice: (message) => {
         lineHolds = 'something else';

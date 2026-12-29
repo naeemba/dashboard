@@ -22,6 +22,8 @@ function pool() {
     open: () => true,
     board: () => null,
     drainBoard: () => null,
+    runHeld: () => null,
+    look: () => undefined,
     begin: (entry: QueueEntry) => { begun.push(entry.id); return new Promise(() => undefined); },
     friction: () => undefined,
     status: () => undefined,

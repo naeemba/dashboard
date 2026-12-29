@@ -53,6 +53,15 @@ describe('columnEntry', () => {
     }
   });
 
+  it('runs a column\'s instruction whoever moves the card, in place of the ship or the review', () => {
+    for (const name of ['QA', SHIP_COLUMN, REVIEW_COLUMN]) {
+      for (const source of MOVE_SOURCES) {
+        expect(columnEntry({ column: { name, instruction: '/qa' }, source, autoLoop: false, projectBoard: true })).toBe('run');
+      }
+    }
+    expect(columnEntry({ column: { name: 'QA', instruction: '/qa' }, source: 'user', autoLoop: true, projectBoard: false })).toBe('nothing');
+  });
+
   it('matches a column written by hand in another case, as `board move` does', () => {
     expect(columnEntry({ column: { name: 'ship' }, source: 'command', autoLoop: true, projectBoard: true })).toBe('ship');
     expect(columnEntry({ column: { name: 'REVIEW' }, source: 'command', autoLoop: false, projectBoard: true })).toBe('review');

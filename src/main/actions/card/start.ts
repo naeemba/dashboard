@@ -15,19 +15,21 @@ type CardStartPorts = CardIdPorts & {
   write(projectPath: string, board: Board): void;
   // The project's `git config user.name`, or undefined when it has none.
   person(projectPath: string): Promise<string | undefined>;
+  // Whether the card is on a run of the column it is in, which it stays in until the run's result.
+  stays(id: string): boolean;
 };
 
 // The project's board with the card handed to an agent: its branch written when it has none, and the
 // card in Doing unless it is already there or past it (a card in Review re-shipped for a fix stays in
-// Review), and the worker on it when one is named. Null when nothing changes.
-export function startedBoard(board: Board, id: string, branch: string, worker: Worker | null = null): Board | null {
+// Review) or `stays`, and the worker on it when one is named. Null when nothing changes.
+export function startedBoard(board: Board, id: string, branch: string, worker: Worker | null = null, stays = false): Board | null {
   const at = selectionOf(board, id);
   if (at === null) return null;
   const card = board.columns[at.column].cards[at.card];
   let next = card.branch === undefined ? setBranch(board, at, branch).board : board;
   if (worker !== null) next = withWorker(next, card, at, worker);
   const doing = listedColumn(next, DOING_COLUMN);
-  if (doing !== -1 && isBefore(next, at.column, doing)) next = moveCardById(next, id, doing) ?? next;
+  if (!stays && doing !== -1 && isBefore(next, at.column, doing)) next = moveCardById(next, id, doing) ?? next;
   return next === board ? null : next;
 }
 
@@ -67,7 +69,7 @@ export const cardStart = action<CardStartPorts, CardStartInput, { output: string
     const worker = agent === null ? null : { person: await ports.person(projectPath), agent };
     const { board, brokenFiles } = ports.read(projectPath);
     if (brokenFiles.length > 0) return { refused: brokenFilesRefusal(brokenFiles) };
-    const started = startedBoard(board, id, branch, worker);
+    const started = startedBoard(board, id, branch, worker, ports.stays(id));
     if (started !== null) ports.write(projectPath, started);
     if (started === null) return { output: `card ${id} is already under way` };
     const at = selectionOf(started, id)!;

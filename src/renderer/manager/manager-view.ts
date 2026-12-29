@@ -288,7 +288,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   function currentNeeds(rows: readonly ManagerRow[]): Need[] {
     const now = Date.now();
     const machine = { jobs: listedJobs(), now };
-    const all = needsYou(rows, options.reads.boardOf, options.reads.dirtiness().dirty, options.reads.pullRequestsOf, machine);
+    const all = needsYou(rows, options.reads.boardOf, options.reads.dirtiness().dirty, options.reads.pullRequestsOf, machine, options.reads.runsOf);
     const applied = applySnoozes(snoozes, all, now);
     keepSnoozes(applied.snoozes);
     const hidden = all.length - applied.shown.length;

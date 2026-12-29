@@ -1,0 +1,218 @@
+import { describe, expect, it } from 'vitest';
+import type { WorktreeEntry } from '../../shared/app/bridge';
+import { addComment, columnNamed, moveCardById, newColumn, selectionOf, type Board, type Card } from '../../shared/board/board';
+import { terminalId } from '../../shared/panes/terminals';
+import { keptInMemory } from '../testing/kept-state';
+import { STOP_SETTLE_MS, type QueueEntry } from '../workers/pane-pool';
+import type { WorkerStop } from '../workers/worker-stops';
+import { columnRuns, FILES_ASKED_MS, type ColumnRunPorts } from './column-runs';
+
+const PROJECT = '/work/api';
+const WORK = { title: 'Fix login', column: 'QA' };
+const PANE = terminalId(0, 1);
+const card: Card = { id: 'card', title: 'Fix login', notes: 'It logs you out', priority: 'medium', parent: null };
+const made: WorktreeEntry = { cardId: 'card', title: 'Fix login', projectPath: PROJECT, branch: 'fix-login', worktreePath: '/work/api.worktrees/fix-login', pane: 1, startedAt: '', reviewing: false };
+const queued: QueueEntry = { id: 'q1', dispatcherPath: PROJECT, projectPath: PROJECT, cardId: 'card', after: null, returnTo: { from: 'Doing', into: 'QA' }, queuedAt: '', work: { kind: 'column', ...WORK } };
+
+const boardInQa = (): Board => ({ columns: [
+  newColumn('Doing', []),
+  newColumn('QA', [card], { type: 'in progress', instruction: '/qa the card', pass: 'Review', fail: 'Doing' }),
+  newColumn('Review', []),
+] });
+
+// One open project with the card in QA. A start puts an agent in pane 1.
+function project(over: Partial<ColumnRunPorts> = {}, worktrees: WorktreeEntry[] = [], kept = keptInMemory()) {
+  const state = { board: boardInQa(), worktrees, now: 1_000_000, stop: undefined as WorkerStop | undefined, files: [] as string[] };
+  const seen = { made: 0, prompts: [] as string[], asked: [] as string[], released: [] as string[], told: [] as string[] };
+  const agents = new Set<string>();
+  const putAgent = () => {
+    state.worktrees = state.worktrees.map((entry) => ({ ...entry, pane: 1 }));
+    state.stop = undefined;
+    agents.add(PANE);
+  };
+  const runs = columnRuns({
+    kept,
+    board: () => state.board,
+    worktrees: () => state.worktrees,
+    recordWorktree: (entry) => { state.worktrees = [entry]; return entry; },
+    dropDeadWorktrees: () => undefined,
+    makeWorktree: async () => { seen.made += 1; return { output: '', branch: made.branch, worktreePath: made.worktreePath }; },
+    uncommitted: async () => state.files,
+    baseBranch: async () => ({ remote: 'origin', branch: 'main' }),
+    recipe: () => '',
+    slotOf: () => 0,
+    agentIn: (pane) => agents.has(pane),
+    agentWorksIn: () => false,
+    pausedOn: () => null,
+    worktreeHeld: () => undefined,
+    stopOf: () => state.stop,
+    ask: (_pane, text) => { seen.asked.push(text); },
+    release: async (pane) => { agents.delete(pane); seen.released.push(pane); return { output: '' }; },
+    workerAgent: () => null,
+    startAgentOnCard: async (_projectPath, _cardId, prompt) => { seen.prompts.push(prompt); putAgent(); return { output: '' }; },
+    attachPane: async (_entry, _slot, prompt) => { seen.prompts.push(prompt); putAgent(); return { ok: true, entry: made, pane: PANE }; },
+    queue: (_projectPath, run) => run(),
+    forgetReview: () => undefined,
+    drain: () => undefined,
+    tellMain: (_projectPath, text) => { seen.told.push(text); },
+    marked: () => undefined,
+    now: () => state.now,
+    ...over,
+  });
+  const settled = () => new Promise((resolve) => { setImmediate(resolve); });
+  return {
+    runs, state, seen, agents, kept, settled,
+    begin: () => runs.begin(PROJECT, 'card', WORK),
+    // The agent's turn ends, and the pool drains once that has settled.
+    async stops() {
+      state.stop = { state: 'done', since: state.now + 1, byUser: false };
+      state.now += 1 + STOP_SETTLE_MS;
+      runs.look();
+      await settled();
+    },
+    marks: () => runs.marksOn(PROJECT, state.board),
+  };
+}
+
+describe('starting a run', () => {
+  it('makes the worktree the card has none of, and starts the agent on the instruction and the card with its comments', async () => {
+    const { begin, state, seen, runs } = project();
+    state.board = addComment(state.board, selectionOf(state.board, 'card')!, 'QA failed: the button is dead').board;
+    await expect(begin()).resolves.toEqual({ output: `QA runs on "Fix login" on fix-login in pane ${PANE}` });
+    expect(seen.made).toBe(1);
+    expect(seen.prompts).toHaveLength(1);
+    expect(seen.prompts[0]).toMatch(/^\/qa the card\n/);
+    for (const said of ['result card pass "<reason>"', 'result card fail "<reason>"', 'It logs you out', 'QA failed: the button is dead']) expect(seen.prompts[0]).toContain(said);
+    expect(runs.isOn('card')).toBe(true);
+  });
+
+  it('closes the agent of the run before it, and works in the same worktree', async () => {
+    const { begin, agents, seen } = project({}, [made]);
+    agents.add(PANE);
+    await begin();
+    expect(seen).toMatchObject({ made: 0, released: [PANE] });
+    expect(seen.prompts).toHaveLength(1);
+  });
+
+  it('starts an agent in the sandbox where the project\'s workers are, with the command it can run', async () => {
+    const { begin, seen } = project({ workerAgent: () => 'gemini', attachPane: () => { throw new Error('started outside the sandbox'); } });
+    await expect(begin()).resolves.toHaveProperty('output');
+    expect(seen.prompts[0]).toContain('board result card pass');
+    expect(seen.prompts[0]).not.toContain('$DASHBOARD_BOARD');
+  });
+
+  it('starts nothing for a card moved on while its worktree was made, and marks nothing', async () => {
+    const started = project({
+      makeWorktree: async () => {
+        started.state.board = moveCardById(started.state.board, 'card', columnNamed(started.state.board, 'Review'))!;
+        return { output: '', branch: made.branch, worktreePath: made.worktreePath };
+      },
+    });
+    await expect(started.begin()).resolves.toMatchObject({ refused: 'card card is not in QA any more', needless: true });
+    expect(started.seen.prompts).toEqual([]);
+    expect(started.runs.isOn('card')).toBe(false);
+  });
+
+  it('marks the card with why its run did not start', async () => {
+    const { begin, marks, runs } = project({ makeWorktree: async () => { throw new Error('no space left'); } });
+    await expect(begin()).resolves.toHaveProperty('refused');
+    expect(marks()).toMatchObject({ card: { column: 'QA', ended: 'not started', reason: expect.stringContaining('no space left') } });
+    expect(runs.isOn('card')).toBe(false);
+  });
+});
+
+describe('ending a run', () => {
+  it('takes one result, and closes the agent after the turn it reported in', async () => {
+    const { begin, runs, stops, seen, marks } = project();
+    await begin();
+    const run = runs.reporting('card');
+    if ('refused' in run) throw new Error(run.refused);
+    runs.reported(run, 'pass');
+    expect(runs.reporting('card')).toEqual({ refused: 'the run of QA has its result already, pass' });
+    runs.look();
+    expect(seen.released).toEqual([]);
+    await stops();
+    expect(seen).toMatchObject({ released: [PANE], asked: [], told: [] });
+    expect(runs.isOn('card')).toBe(false);
+    expect(marks()).toEqual({});
+  });
+
+  it('asks an agent that stopped without a result once, then ends the run, marks the card and tells main', async () => {
+    const { begin, runs, stops, seen, marks } = project();
+    await begin();
+    await stops();
+    expect(seen.asked).toEqual([expect.stringContaining('result card pass')]);
+    expect(runs.isOn('card')).toBe(true);
+    await stops();
+    expect(seen.asked).toHaveLength(1);
+    expect(seen.released).toEqual([PANE]);
+    expect(seen.told).toEqual([expect.stringContaining('ended without a result')]);
+    expect(marks()).toMatchObject({ card: { column: 'QA', ended: 'no result' } });
+    expect(runs.isOn('card')).toBe(false);
+  });
+
+  it('ends the run of an agent that is gone', async () => {
+    const { begin, runs, agents, marks } = project();
+    await begin();
+    agents.clear();
+    runs.look();
+    expect(marks()).toMatchObject({ card: { ended: 'no result', reason: 'its agent is gone' } });
+    expect(runs.reporting('card')).toHaveProperty('refused');
+  });
+
+  it('says once that a run ended, though its pane is let go of while it closes', async () => {
+    const started = project({
+      release: async (pane) => {
+        started.agents.delete(pane);
+        started.state.worktrees = started.state.worktrees.map((entry) => ({ ...entry, pane: null }));
+        // Every pane let go of has the pool look again.
+        started.runs.look();
+        return { output: '' };
+      },
+    });
+    await started.begin();
+    await started.stops();
+    await started.stops();
+    expect(started.seen.told).toEqual([expect.stringContaining('stopped again without reporting one')]);
+    expect(started.marks()).toMatchObject({ card: { reason: 'its agent stopped again without reporting one' } });
+  });
+
+  it('takes the result of a run started before a restart', async () => {
+    const before = project();
+    await before.begin();
+    const after = project({}, before.state.worktrees, before.kept);
+    expect(after.runs.reporting('card')).toMatchObject({ cardId: 'card', column: 'QA' });
+  });
+
+  it('drops the mark of a card that has left the column', () => {
+    const { runs, state, marks } = project();
+    runs.mark({ projectPath: PROJECT, cardId: 'card', column: 'QA' }, 'passed', 'it works');
+    expect(marks()).toMatchObject({ card: { ended: 'passed', reason: 'it works' } });
+    const inQa = state.board;
+    state.board = moveCardById(inQa, 'card', columnNamed(inQa, 'Review'))!;
+    expect(marks()).toEqual({});
+    state.board = inQa;
+    expect(marks()).toEqual({});
+  });
+});
+
+describe('holding the next run', () => {
+  it('waits while the worktree has uncommitted files, telling main once, and goes on once they are committed', async () => {
+    const { runs, state, seen } = project({}, [made]);
+    state.files = ['src/login.ts'];
+    await runs.checkFiles('card');
+    expect(runs.held(queued)).toContain('its files are not committed');
+    expect(runs.held(queued)).toContain('src/login.ts');
+    expect(seen.told).toEqual([expect.stringContaining('The next run of "Fix login" waits')]);
+    state.files = [];
+    state.now += FILES_ASKED_MS;
+    await runs.checkFiles('card');
+    expect(runs.held(queued)).toBeNull();
+  });
+
+  it('waits while an agent is at work on the card, and never for a card without a worktree', () => {
+    expect(project({ agentWorksIn: () => true }, [made]).runs.held(queued)).toContain('an agent is still at work on the card');
+    expect(project({ agentWorksIn: () => true, pausedOn: () => 'waiting on 1 background task (pnpm dev)' }, [made]).runs.held(queued)).toContain('waiting on 1 background task (pnpm dev): stop anything it left running');
+    expect(project().runs.held(queued)).toBeNull();
+  });
+});

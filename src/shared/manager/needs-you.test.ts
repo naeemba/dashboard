@@ -87,6 +87,13 @@ describe('needsYou', () => {
     expect(kinds([row([], [worktree('a', 0, { reviewing: true })])], review)).toEqual([]);
   });
 
+  it('lists a card its column\'s run left there, with how it ended', () => {
+    const runs = { a: { column: 'QA', ended: 'failed' as const, reason: 'the button is dead', since: minutesAgo(3) } };
+    expect(needsYou([row([])], () => board({ QA: [card('a')] }), new Set(), noPulls, quiet, () => runs)).toMatchObject([
+      { kind: 'run', subject: 'Card a · QA: failed', since: minutesAgo(3), target: { kind: 'card', cardId: 'a' } },
+    ]);
+  });
+
   it('lists a Done card whose worktree still holds uncommitted work, and not a clean one', () => {
     const done = board({ Done: [card('a', '2026-10-01T10:00:00Z')] });
     const rows = [row([], [worktree('a', null)])];

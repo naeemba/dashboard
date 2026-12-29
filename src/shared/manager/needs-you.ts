@@ -1,9 +1,10 @@
 import { timeOf } from '../app/age';
 import {
-  cardsInReview, isFinishedColumn, pullRequestLabel, type Board, type Card,
+  cardById, cardsInReview, isFinishedColumn, pullRequestLabel, type Board, type Card,
 } from '../board/board';
 import { isAlerting, takesAnswer, type ManagerRow, type PaneAnswers, type PaneSummary } from './manager';
 import type { WorktreeEntry } from '../app/bridge';
+import type { RunMarks } from '../board/column-run';
 import type { PullRequestShown } from '../board/pull-request-status';
 import { FAILED_JOB_MS, failedEnding } from '../jobs/job-result';
 import { shownCommand, type ListedJob } from '../jobs/listed-job';
@@ -14,7 +15,7 @@ import { nearCap } from '../processes/scope-memory';
 // every project is doing; this says what to do next, so it is the first thing on the page and the
 // thing the next-item key walks.
 
-export type NeedKind = 'asking' | 'exited' | 'stalled' | 'review' | 'leftover' | 'failed' | 'job' | 'memory';
+export type NeedKind = 'asking' | 'exited' | 'stalled' | 'review' | 'leftover' | 'failed' | 'job' | 'memory' | 'run';
 
 // Where Enter on the item takes you: a pane, a card on its project's board, a card's pull request (the
 // pane working the card when one does, else the pull request's page), or a failed job (the pane that
@@ -55,6 +56,7 @@ export const NEED_LABELS: Record<NeedKind, string> = {
   failed: 'checks failed',
   job: 'job failed',
   memory: 'near its memory cap',
+  run: 'its run ended here',
 };
 
 // What the manager knows of the machine rather than of a project's board: the job queue as the window
@@ -126,6 +128,15 @@ function reviewNeeds(row: ManagerRow, base: Base, board: Board | undefined): Nee
   }));
 }
 
+// A card left in its column by a run that ended (board-decision-23): passed or failed with no column to go
+// to, or ended without a result.
+function runNeeds(base: Base, board: Board | undefined, runs: RunMarks): Need[] {
+  return Object.entries(runs).flatMap(([cardId, { column, ended, since }]): Need[] => {
+    const card = board === undefined ? undefined : cardById(board, cardId);
+    return card === undefined ? [] : [{ ...base, kind: 'run', subject: `${cardSubject(card)} · ${column}: ${ended}`, since, target: { kind: 'card', cardId } }];
+  });
+}
+
 // Where Enter on a red pull request goes: the pane working its card when one does, else its page.
 // The away line's CI failed events ask this too, so the two rows for one pull request land alike.
 export function failedTarget(row: ManagerRow, cardId: string, url: string): NeedTarget {
@@ -192,6 +203,7 @@ export function needsYou(
   dirty: ReadonlySet<string>,
   pullRequestsOf: (projectPath: string) => Readonly<Record<string, PullRequestShown>>,
   machine: MachineReads,
+  runsOf: (projectPath: string) => RunMarks = () => ({}),
 ): Need[] {
   return rows.flatMap((row) => {
     const board = boardOf(row.path);
@@ -199,7 +211,7 @@ export function needsYou(
     return [
       ...paneNeeds(row, base), ...worktreeNeeds(row, base, board, dirty), ...reviewNeeds(row, base, board),
       ...failedChecksNeeds(row, base, board, pullRequestsOf(row.path)), ...failedJobNeeds(row, base, machine),
-      ...memoryNeeds(row, base, machine),
+      ...memoryNeeds(row, base, machine), ...runNeeds(base, board, runsOf(row.path)),
     ];
   }).sort((first, second) => first.since - second.since);
 }

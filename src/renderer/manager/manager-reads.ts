@@ -1,4 +1,5 @@
 import type { Board } from '../../shared/board/board';
+import type { RunMarks } from '../../shared/board/column-run';
 import type { PullRequestShown } from '../../shared/board/pull-request-status';
 import type { BoardPeek } from '../../shared/app/bridge';
 import type { ScannedWorktree } from '../../shared/ship/git-worktrees';
@@ -57,6 +58,8 @@ export type ManagerReads = {
   boardOf(projectPath: string): Board | undefined;
   // What main last heard of each card's pull request, by card id; empty before the first read.
   pullRequestsOf(projectPath: string): Readonly<Record<string, PullRequestShown>>;
+  // The marks of its cards whose run ended in the column they are in (column-run.ts).
+  runsOf(projectPath: string): RunMarks;
   dirtiness(): Dirtiness;
   // Undefined before the first answer has landed.
   budget(): BudgetReading | undefined;
@@ -75,8 +78,7 @@ export type ManagerReads = {
 };
 
 export function createManagerReads(ports: ManagerReadsPorts): ManagerReads {
-  const boards = new Map<string, Board>();
-  const pullRequests = new Map<string, Record<string, PullRequestShown>>();
+  const peeks = new Map<string, BoardPeek>();
   const readAt = new Map<string, number>();
   const reading = new Set<string>();
   // A change reported while a read of the same board was already running. That read may have got the
@@ -107,10 +109,8 @@ export function createManagerReads(ports: ManagerReadsPorts): ManagerReads {
         // Nothing to count keeps the last good answer rather than drawing the project as empty. The
         // board screen is where a broken or unreadable file is reported.
         if (answer === null) return;
-        changed = JSON.stringify(answer.board) !== JSON.stringify(boards.get(projectPath))
-          || JSON.stringify(answer.pullRequests) !== JSON.stringify(pullRequests.get(projectPath));
-        boards.set(projectPath, answer.board);
-        pullRequests.set(projectPath, answer.pullRequests);
+        changed = JSON.stringify(answer) !== JSON.stringify(peeks.get(projectPath));
+        peeks.set(projectPath, answer);
       })
       .catch(() => {})
       .finally(() => {
@@ -171,16 +171,16 @@ export function createManagerReads(ports: ManagerReadsPorts): ManagerReads {
   }
 
   return {
-    boardOf: (projectPath) => boards.get(projectPath),
-    pullRequestsOf: (projectPath) => pullRequests.get(projectPath) ?? {},
+    boardOf: (projectPath) => peeks.get(projectPath)?.board,
+    pullRequestsOf: (projectPath) => peeks.get(projectPath)?.pullRequests ?? {},
+    runsOf: (projectPath) => peeks.get(projectPath)?.runs ?? {},
     dirtiness: () => dirtiness,
     budget: () => budget,
     worktreesOf: (projectPath) => scanned.filter((worktree) => worktree.projectPath === projectPath),
     refresh(projectPaths, worktreePaths) {
-      for (const path of [...boards.keys()]) {
+      for (const path of [...peeks.keys()]) {
         if (projectPaths.includes(path)) continue;
-        boards.delete(path);
-        pullRequests.delete(path);
+        peeks.delete(path);
         readAt.delete(path);
       }
       const now = ports.now();

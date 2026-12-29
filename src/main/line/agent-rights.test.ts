@@ -150,4 +150,14 @@ describe('what an agent in the sandbox may ask', () => {
       comment({ ...worker, readOnly: true }, 'c1'), comment({ ...worker, switches: { ...FIRST_SWITCHES, pushing: false } }, 'c1'),
     ]).toEqual([refusal, refusal, refusal, refusal, refusal]);
   });
+
+  it('reports the result of its own card\'s run as a worker, keeping its words back when it may not push', () => {
+    const result = (who: AskingSession, id: string, ...words: string[]) => ask(who, BOARD_REQUEST, 'result', '/work/web', id, ...words);
+    expect(result(worker, 'c1', 'fail', 'It broke')).toEqual(allowed(BOARD_REQUEST, 'result', '/work/api', 'c1f2', 'fail', 'It broke'));
+    for (const who of [{ ...worker, readOnly: true }, { ...worker, switches: { ...FIRST_SWITCHES, pushing: false } }]) {
+      const said = result(who, 'c1', 'fail', 'It broke');
+      expect(said).toEqual({ ...said, args: [BOARD_REQUEST, 'result', '/work/api', 'c1f2', 'fail', expect.not.stringContaining('It broke')] });
+    }
+    expect([result(worker, 'd4', 'pass', 'Fine'), result(worker, 'c1', 'pass'), result(main, 'c1', 'pass', 'Fine')]).toEqual([refusal, refusal, refusal]);
+  });
 });

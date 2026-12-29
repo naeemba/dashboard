@@ -5,7 +5,7 @@ import type { WorkerCaps } from '../../../shared/settings/settings';
 import { capReached, columnsBack, inStartOrder, liveWaits, nextResume, nextToStart, NO_WAITS, ordinal, placed, queuedWork, queueRefusal, queueText, queueWaits, readiness, waitOf, withdrawnColumn, type NextStart, type QueueEntry, type QueueWaits, type Running } from '../../workers/pane-pool';
 import type { AskingAgent } from '../../workers/asking-agent';
 import type { SavedQueue } from '../../workers/pane-queue-store';
-import { action, bind, isNeedless, isRefused, type BoundAction } from '../action';
+import { action, bind, isNeedless, isRefused, needless, type BoundAction } from '../action';
 import { paneCiResume, paneCiWait } from './ci-wait';
 import { isFilledText, isFilledTextOrNull } from '../input';
 import type { FrictionDraft } from '../../../shared/friction/friction-entry';
@@ -80,6 +80,11 @@ export type PaneQueuePorts = {
   move(projectPath: string, cardId: string, column: string): Promise<{ output: string } | Refused>;
   // An entry taken out without starting, dropped or withdrawn, for what waited on its start.
   gone(entry: QueueEntry): void;
+  // Why a column's run waits though its card is ready, or null (column-runs.ts).
+  runHeld(entry: QueueEntry): string | null;
+  // The columns' runs looked at, at each drain asked for from outside: one may be over, or its agent have
+  // stopped without a result.
+  look(): void;
   // A notice to the main of that page, or to the agent that asked, behind whatever it is doing.
   tell(dispatcherPath: string, notice: MainNotice, asker?: AskingAgent): void;
   // A line on the status bar, kept there while `stays`; an empty one clears it.
@@ -119,13 +124,27 @@ function standing(ports: PaneQueuePorts): Parameters<typeof nextToStart> {
     return boards.get(projectPath) ?? null;
   };
   const budget = () => (ports.pool.budgetRead = ports.budget());
+  const running = taken(ports);
+  const caps = ports.cap();
+  // Asked only once a slot is free for it: the answer runs git, and a full pool drains every few seconds.
+  const runHeld = (entry: QueueEntry): string | null => startingOn(ports, entry) ?? (capReached(running, caps, entry.projectPath) === null ? ports.runHeld(entry) : null);
   return [
-    ports.pool.entries, taken(ports), ports.cap(), budget,
+    ports.pool.entries, running, caps, budget,
     (entry) => {
       const off = commandRefusal('pane', entry.projectPath);
-      return off === null ? readiness(entry, ports.open, () => boardOf(entry.projectPath)) : { state: 'wait', why: off };
+      if (off !== null) return { state: 'wait', why: off };
+      const read = readiness(entry, ports.open, () => boardOf(entry.projectPath));
+      const held = read.state === 'ready' && entry.work.kind === 'column' ? runHeld(entry) : null;
+      return held === null ? read : { state: 'wait', why: held };
     },
   ];
+}
+
+// Another start still under way on a run's card, as a reason to wait: a card moved on while its worktree
+// was being made for the column it left would otherwise be refused here as queued twice, and never run.
+function startingOn(ports: PaneQueuePorts, { cardId }: QueueEntry): string | null {
+  const other = [...ports.pool.starting.values()].find((each) => each.cardId === cardId);
+  return other === undefined ? null : `${other.id} is still starting on the card`;
 }
 
 // Why no start may go ahead until a restart is done, or null: until the panes it brings back are
@@ -189,7 +208,7 @@ function begin(ports: PaneQueuePorts, entry: QueueEntry, quiet: boolean): Promis
 function recordFailedStart(ports: PaneQueuePorts, entry: QueueEntry, refused: string): void {
   ports.friction({
     kind: 'start-failed', text: refused, command: `${entry.work.kind} ${entry.id}`, project: entry.projectPath,
-    ...(entry.cardId === null ? {} : { card: entry.cardId }), ...(entry.work.kind === 'ship' ? { cardTitle: entry.work.title } : {}),
+    ...(entry.cardId === null ? {} : { card: entry.cardId }), ...('title' in entry.work ? { cardTitle: entry.work.title } : {}),
   });
 }
 
@@ -282,8 +301,15 @@ const paneStart = action<PaneQueuePorts, PaneStartInput, { output: string }>('pa
       ports.pool.next += 1;
       return begin(ports, entry, true);
     }
-    const refusal = queueRefusal([...ports.pool.entries, ...ports.pool.starting.values()], entry, board);
-    if (refusal !== null) return { refused: refusal };
+    const twinned = () => queueRefusal([...ports.pool.entries, ...(entry.work.kind === 'column' ? [] : ports.pool.starting.values())], entry, board);
+    // A start queued for a column the card has left goes at the next drain, so that is made first.
+    if (twinned() !== null) drainQueue(ports);
+    const refusal = twinned();
+    if (refusal !== null) {
+      // Moved out of its column and back while its run waits: that run is still the one to come.
+      const isQueuedRun = entry.work.kind === 'column' && ports.pool.entries.some((each) => each.cardId === entry.cardId && each.work.kind === 'column');
+      return isQueuedRun ? needless(refusal) : { refused: refusal };
+    }
     ports.pool.next += 1;
     ports.pool.entries = placed(ports.pool.entries, entry, first);
     const { own, waits } = drainQueue(ports, entry.id, true);
@@ -396,7 +422,11 @@ export type PanePoolActions = {
 // before reviews went first starts its reviews first all the same), its actions bound on it.
 export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>): PanePoolActions {
   const ports: PaneQueuePorts = { ...main, pool: { ...saved, entries: inStartOrder(saved.entries), starting: new Map(), held: [], ready: false, ciWaits: new Map(), resuming: [], reasons: reasonsKey(NO_WAITS), settled: new Map(), budgetHeld: null, budgetHolds: new Set(), budgetRead: undefined } };
-  const drain = () => { drainQueue(ports); };
+  const drain = () => {
+    // Not before the panes a restart brings back are back, or every run would read as one whose agent is gone.
+    if (ports.pool.ready) ports.look();
+    drainQueue(ports);
+  };
   return {
     start: bind(paneStart, ports),
     queue: bind(paneQueue, ports),

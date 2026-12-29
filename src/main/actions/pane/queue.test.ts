@@ -43,6 +43,8 @@ function pool(over: Partial<Omit<PaneQueuePorts, 'pool'>> = {}, saved: SavedQueu
     begin: (entry: QueueEntry) => new Promise((resolve) => { begun.push(entry.id); pending.set(entry.id, resolve); }),
     friction: (draft) => { friction.push(draft); },
     status: () => undefined,
+    runHeld: () => null,
+    look: () => undefined,
     tell: (dispatcherPath, notice) => { told.push(`${dispatcherPath}: ${noticeText(notice)}${wakesMain(notice) ? '' : ' (held)'}`); },
     now: () => Date.parse('2026-11-26T12:00:00.000Z'),
     // card.move refuses while any card file does not parse, as move.ts does.
@@ -273,6 +275,41 @@ describe('pane.start', () => {
     await start({ cardId: 'a', returnTo: { from: 'Todo', into: 'Ship' }, work: { kind: 'review' } });
     await expect(actions.unqueue.call({ queueId: 'q1', dispatcherPath: '/work/api' })).resolves.toEqual({ output: 'withdrew q1; card a stays: board files do not parse, nothing was written' });
     expect(moves).toEqual([]);
+  });
+
+  it('holds a column\'s run while its worktree is not free, and starts it once it is', async () => {
+    let held: string | null = 'its files are not committed';
+    const { actions, start, begun } = pool({ runHeld: () => held });
+    actions.ready();
+    const qa = { cardId: 'a', work: { kind: 'column', title: 'a', column: 'QA' } };
+    await expect(start(qa)).resolves.toMatchObject({ output: expect.stringContaining('its files are not committed') });
+    await expect(start(qa)).resolves.toMatchObject({ needless: true });
+    expect(begun).toEqual([]);
+    held = null;
+    actions.drain();
+    expect(begun).toEqual(['q1']);
+  });
+
+  // Before then every run would read as one whose agent is gone.
+  it('looks at the columns\' runs only once the panes a restart brings back are back', () => {
+    let looks = 0;
+    const { actions } = pool({ look: () => { looks += 1; } });
+    actions.drain();
+    expect(looks).toBe(0);
+    actions.ready();
+    actions.drain();
+    expect(looks).toBeGreaterThan(0);
+  });
+
+  // The card was moved on while its worktree was being made for the column it left.
+  it('queues a column\'s run behind another start on its card, rather than refusing it', async () => {
+    const { actions, start, begun, finish } = pool();
+    actions.ready();
+    const run = (column: string) => start({ cardId: 'a', work: { kind: 'column', title: 'a', column } });
+    void run('QA');
+    await expect(run('Docs')).resolves.toMatchObject({ output: expect.stringContaining('q1 is still starting on the card') });
+    await finish('q1');
+    expect(begun).toEqual(['q1', 'q2']);
   });
 
   it('refuses what it cannot read', async () => {

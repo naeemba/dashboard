@@ -300,6 +300,19 @@
   color: var(--cyan);
 }
 
+/* How the card's last run ended, in full: the reason is what you read before you move it on. */
+.board-run {
+  display: flex;
+  gap: 5px;
+  margin: 8px 0;
+  color: var(--red);
+  font-size: 11px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.board-run.passed { color: var(--green); }
+.board-run > svg { flex-shrink: 0; }
+
 .board-progress {
   display: flex;
   gap: 2px;
@@ -439,6 +452,7 @@ textarea.board-edit {
 .board-top-left[hidden],
 .board-top-right[hidden],
 .board-milestone[hidden],
+.board-run[hidden],
 .board-control[hidden],
 .board-filter-reset[hidden],
 .board-parent[hidden],

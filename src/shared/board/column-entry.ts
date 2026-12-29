@@ -12,13 +12,13 @@ export function isMoveSource(value: unknown): value is MoveSource {
   return MOVE_SOURCES.some((source) => source === value);
 }
 
-// The action entering a column starts, or nothing.
-export type ColumnEntry = 'ship' | 'review' | 'nothing';
+// The action entering a column starts, or nothing. `run` is an agent on the column's own instruction.
+export type ColumnEntry = 'ship' | 'review' | 'run' | 'nothing';
 
 export type Entering = {
   // The column the card is now in, its name matched the way columnNamed matches. One the board does not
   // have (Column.unlisted) starts nothing, whatever its name.
-  column: Pick<Column, 'name' | 'unlisted'>;
+  column: Pick<Column, 'name' | 'unlisted' | 'instruction'>;
   source: MoveSource;
   // settings.review.autoLoop: whether a card that reaches Review on its own starts its review loop.
   autoLoop: boolean;
@@ -31,6 +31,8 @@ export type Entering = {
 // the sweep, asks it, so a column cannot mean one thing to a drag and another to `board move`.
 export function columnEntry({ column, source, autoLoop, projectBoard }: Entering): ColumnEntry {
   if (!projectBoard || column.unlisted === true) return 'nothing';
+  // Ahead of the names: a column named Ship or Review does what its instruction says (board-decision-23).
+  if (column.instruction !== undefined) return 'run';
   if (isColumnNamed(column.name, SHIP_COLUMN)) return 'ship';
   // A card that reached Review on its own waits there when the loop is off; one sent there by a
   // person always starts it, which is how a user with the setting off starts a loop by hand.

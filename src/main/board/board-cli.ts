@@ -53,20 +53,22 @@ export type CommandResult =
 // each is an action in main (src/main/actions/), which writes the move and starts what it means.
 // Every other verb is a file edit made here, and starts nothing.
 export const BOARD_REQUEST = 'board';
-export const APP_VERBS: readonly string[] = ['move', 'ship', 'review'];
+export const APP_VERBS: readonly string[] = ['move', 'ship', 'review', 'result'];
 
-// Whether the command asks the app or edits the files itself. ship and review are the app's alone; a
+// Whether the command asks the app or edits the files itself. ship, review and result are the app's alone; a
 // move only when entering its column can start something (column-entry.ts), so a move into Doing or
 // Done stays a file edit that works with the app closed, over SSH, or against an older running app.
-// On a worktree's board, or a checkout's run from one of its worktrees (onProjectBoard false), every
+// A column with an instruction starts its run whoever moves the card (board-decision-23), so `runs`, which
+// says whether the project's own board has one there, is asked wherever the command ran.
+// On a worktree's board, or a checkout's run from one of its worktrees (onProjectBoard false), any other
 // move is a file edit and asks the app nothing: the app has no ship or review to start for the
 // agent's working copy, and asking it anyway answered a worker's move into Review with exit 1 after
 // the move was written.
-export function asksApp(commandArguments: readonly string[], projectBoard: boolean): boolean {
+export function asksApp(commandArguments: readonly string[], projectBoard: boolean, runs: (column: string) => boolean = () => false): boolean {
   const [verb, , column] = commandArguments;
   if (verb === undefined || !APP_VERBS.includes(verb)) return false;
   if (verb !== 'move' || column === undefined) return true;
-  return columnEntry({ column: { name: column }, source: 'command', autoLoop: true, projectBoard }) !== 'nothing';
+  return columnEntry({ column: { name: column }, source: 'command', autoLoop: true, projectBoard }) !== 'nothing' || runs(column);
 }
 
 // Why a board with a card file that does not parse is not written. Both writers refuse it: the command

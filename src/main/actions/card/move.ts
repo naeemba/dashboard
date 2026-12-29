@@ -2,7 +2,7 @@ import { columnNamed, columnProblem, isColumnNamed, moveCardById, selectionOf, s
 import { columnEntry, isMoveSource, type MoveSource } from '../../../shared/board/column-entry';
 import type { CardMoveResult, Refused } from '../../../shared/app/bridge';
 import { brokenFilesRefusal, runBoardCommand } from '../../board/board-cli';
-import { action, isRefused, type CardIdPorts } from '../action';
+import { action, isNeedless, isRefused, needless, type CardIdPorts } from '../action';
 import type { ReturnTo } from '../../workers/pane-pool';
 import { askedFromInput, cardInput, type CardInput } from './card-input';
 import { workedByOtherRefusal } from './ship';
@@ -29,6 +29,8 @@ export type CardMovePorts = CardIdPorts & {
   // folder a `board move` ran in, whose main the start tells.
   ship(input: CardInput & { returnTo: ReturnTo | null; askedFrom: string | null }): Promise<{ output: string } | Refused>;
   review(input: CardInput & { returnTo: ReturnTo | null; askedFrom: string | null; source: MoveSource }): Promise<{ output: string } | Refused>;
+  // An agent on the instruction of the column the card went into.
+  run(input: CardInput & { returnTo: ReturnTo; askedFrom: string | null }): Promise<{ output: string } | Refused>;
 };
 
 // Every move of a card between columns, from the board, `dashboard board move` and the review sweep:
@@ -36,7 +38,8 @@ export type CardMovePorts = CardIdPorts & {
 //
 // A move into the column the card is already in writes nothing and still runs the entry. That is the
 // screen's case — it has written its own move already and asks for the rest — and it is how a ship that
-// stopped part way is picked up again, or a review loop started for a card waiting in Review.
+// stopped part way is picked up again, or a review loop started for a card waiting in Review. A column's
+// own instruction is the exception: only a card that came from another column has entered it.
 //
 // So the screen's move is never made here, only undone for a ship refused as another person's card. A
 // card the screen asks about that is no longer in that column was moved on by a later keystroke whose
@@ -64,13 +67,14 @@ export const cardMove = action<CardMovePorts, CardMoveInput, CardMoveResult>('ca
     const moved = runBoardCommand(board, ['move', id, column]);
     if (!moved.ok) return { refused: moved.message };
     const target = columnNamed(board, column);
-    const entry = columnEntry({
+    const back = returnTo(board, id, column, from ?? null);
+    const starts = columnEntry({
       column: board.columns[target],
       source,
       autoLoop: ports.autoLoop(),
       projectBoard: ports.projectBoard(projectPath),
     });
-    const back = returnTo(board, id, column, from ?? null);
+    const entry = starts === 'run' && back === null ? 'nothing' : starts;
     // Another person's card is refused before the move is written: the move itself is what changes it
     // under them on the shared board. The screen's own move to Ship is already saved, so it goes back,
     // last in the column it came from: the row it was dragged from is not restored.
@@ -90,10 +94,16 @@ export const cardMove = action<CardMovePorts, CardMoveInput, CardMoveResult>('ca
     // board on the branch (ship-decision-3).
     await ports.published(projectPath);
     const work = { projectPath, id, returnTo: back, askedFrom };
-    const started = await (entry === 'ship' ? ports.ship(work) : ports.review({ ...work, source }));
+    const started = await (
+      entry === 'run' && back !== null ? ports.run({ ...work, returnTo: back })
+        : entry === 'ship' ? ports.ship(work)
+          : ports.review({ ...work, source }));
     // The move stays written: a card refused a ship or a review is still where it was put, and the
     // refusal says why nothing started there.
-    if (isRefused(started)) return { refused: `${moved.output}; ${started.refused}` };
+    if (isRefused(started)) {
+      const refused = `${moved.output}; ${started.refused}`;
+      return isNeedless(started) ? needless(refused) : { refused };
+    }
     return { output: `${moved.output}\n${started.output}`, ran: entry, started: started.output };
   },
 });

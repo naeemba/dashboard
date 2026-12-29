@@ -10,18 +10,20 @@ import { callsOf, codeOf } from '../testing/source-files';
 const STARTS: { call: string; allowed: Record<string, number> }[] = [
   // attachPane's (a ship's and a review's), startWorker's (a run's), and pane.open's and pane.restore's.
   { call: 'dispatch.call', allowed: { 'src/main/ship/attach-pane.ts': 1, 'src/main/workers/session-request-ports.ts': 1, 'src/main/actions/pane/pane-actions.ts': 2 } },
-  // Its definition, the review's start in main, and the ship's port and its two calls in shipCard.
-  { call: 'attachPane(', allowed: { 'src/main/ship/attach-pane.ts': 1, 'src/main/core.ts': 1, 'src/main/ship/ship-flow.ts': 3 } },
+  // Its definition, the review's start in main, the ship's port and its two calls in shipCard, and the port and
+  // the call of a column's run.
+  { call: 'attachPane(', allowed: { 'src/main/ship/attach-pane.ts': 1, 'src/main/core.ts': 1, 'src/main/ship/ship-flow.ts': 3, 'src/main/columns/column-runs.ts': 2 } },
   // Called only by the card pool's `begin`, which pane.start's begin calls.
   { call: 'shipCard(', allowed: { 'src/main/ship/ship-flow.ts': 1, 'src/main/actions/card/card-actions.ts': 1 } },
+  { call: 'runs.begin(', allowed: { 'src/main/actions/card/card-actions.ts': 1 } },
   { call: 'reviews.review(', allowed: { 'src/main/actions/card/card-actions.ts': 1 } },
   // A run's start: in `run`, which startRun calls from `begin` and the `run` command from `hold`.
   { call: 'ports.startWorker(', allowed: { 'src/main/workers/worker-starts.ts': 1 } },
   // Its definition, and its calls from `begin` and from startAgentOnCard.
   { call: 'startRun(', allowed: { 'src/main/workers/worker-starts.ts': 1, 'src/main/workers/session-requests.ts': 2 } },
-  // A ship's agent of the runner's: its two port types, core.ts's wiring, and the one call, in shipCard, for
-  // which the pool holds the slot.
-  { call: 'startAgentOnCard(', allowed: { 'src/main/core.ts': 1, 'src/main/workers/session-requests.ts': 1, 'src/main/ship/ship-flow.ts': 2 } },
+  // A ship's or a column's run's agent of the runner's: the port types, core.ts's wiring, and one call each, in
+  // shipCard and in the run's start, for which the pool holds the slot.
+  { call: 'startAgentOnCard(', allowed: { 'src/main/core.ts': 1, 'src/main/workers/session-requests.ts': 1, 'src/main/ship/ship-flow.ts': 2, 'src/main/columns/column-runs.ts': 2 } },
 ];
 
 // `run` itself, a name too common to look for outside the files it is used in: its definition and the
