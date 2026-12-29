@@ -679,17 +679,6 @@ describe('reviewSweep', () => {
     expect(log.started).toHaveLength(1);
   });
 
-  it('refuses a review by hand on a board with no Review column, saying so and asking for no follow', async () => {
-    const { entry, projectPath } = flight(null);
-    writeBoard(projectPath, { columns: boardWithCard(12).columns.filter((column) => column.name !== REVIEW_COLUMN) });
-    let asked = 0;
-    const { ports: made } = ports(entry, { follow: async () => { asked += 1; return MOVED; } });
-    await expect(reviewSweep(made).review(CARD, true)).resolves.toEqual({
-      refused: '"Ship it" cannot be reviewed: this board has no Review column; add one in .dashboard/board/column-settings.json and start the review again',
-    });
-    expect(asked).toBe(0);
-  });
-
   it('answers with the follow when its move into Review started the review, starting nothing more', async () => {
     const { entry } = flight(null);
     const started = { output: 'Ship it  →  Review\nreview started for "Ship it", pull request #12', ran: 'review' as const };

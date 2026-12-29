@@ -607,9 +607,11 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     // one's; otherwise the start is tried once more on the board the follow left. The forge failing, or no
     // pull request yet, is the refusal.
     if (pullRequest === null) {
-      // Never, on a board without the column: the follow has nowhere to move the card to.
+      // Never, on a board without the column: the follow has nowhere to move the card to. Nor does it move
+      // the card once there is one: a pull request moves its card once for each state (followStep), and has
+      // said "opened" by then. So the person is told to move it.
       if (board !== null && reviewColumnIndex(board) === -1) {
-        return { refused: `"${entry.title}" cannot be reviewed: this board has no ${REVIEW_COLUMN} column; add one in ${BOARD_FOLDER_PATH}/${COLUMN_SETTINGS_FILE} and start the review again` };
+        return { refused: `"${entry.title}" cannot be reviewed: this board has no ${REVIEW_COLUMN} column; add one in ${BOARD_FOLDER_PATH}/${COLUMN_SETTINGS_FILE}, then move the card into ${REVIEW_COLUMN}` };
       }
       // Only while the follow below runs: left on, the app's own next start would pass for the person's.
       if (byHand && !followed) followedByHand.add(id);
