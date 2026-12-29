@@ -29,8 +29,8 @@ the person's board shows; when neither is said, ask which: \`board list --column
 Levels: ${PRIORITIES.join(', ')}. An empty --branch, --pull-request, --assignee or --agent clears
 the field. A ship or a pane given to a card's agent sets its assignee (this checkout's git user.name)
 and agent (the pane); a ship of a card someone else's name is on is refused unless it comes out of
-a finished or cancelled column. Every command takes --project <name|aka> to work on that project's board, from
-~/.dashboard/projects.yaml, instead of the board of the folder you are in.
+a finished or cancelled column. Every command takes --project <name|aka> to work on that project's
+board, from ~/.dashboard/projects.yaml, instead of the board of the folder you are in.
 
 ship, review and a move into Ship or Review ask the running app, starting it when none answers: a
 move into Ship ships the card to an agent in a worktree, and one into Review starts its review loop.

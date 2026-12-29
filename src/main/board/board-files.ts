@@ -17,8 +17,9 @@ import { ARCHIVE_FOLDER, CARDS_FOLDER, MARKDOWN_SUFFIX, cardFileName, cardFromFi
 // where the bytes go, and card-file.mjs what they say.
 //
 // A card is written as `cards/<id8>-<slug>.md`, or `archive/<YYYY-MM>/<id8>-<slug>.md` once it is
-// finished or cancelled, and read from those or an old `cards/<id>.json` (board-decision-11). Every write writes
-// every card at its path, so the first write by this build converts a whole board of JSON at once.
+// finished or cancelled, and read from those or an old `cards/<id>.json` (board-decision-11). Every
+// write writes every card at its path, so the first write by this build converts a whole board of JSON
+// at once.
 //
 // One file per card because one file for the whole board was in 82 of 115 conflicted merges: every
 // card branch rewrote it. Now a branch that adds a card adds a file, and one that moves a card rewrites
