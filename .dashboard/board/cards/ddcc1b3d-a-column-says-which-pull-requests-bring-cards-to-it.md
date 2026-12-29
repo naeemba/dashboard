@@ -1,0 +1,37 @@
+---
+id: ddcc1b3d-5e99-4f65-92be-d3c79856706b
+title: A column says which pull requests bring cards to it
+column: Backlog
+order: 123
+priority: high
+milestone: v3/column workflows
+parent: null
+createdAt: 2026-12-29T11:53:28.733Z
+updatedAt: 2026-12-29T11:53:28.733Z
+---
+
+Three optional settings on a column: cards come here when their pull request opens, when it merges, and when it is closed without merging.
+
+Words: an instruction is the text a column gives an agent; it can name a skill or say the work in plain words. A run is one agent working on one card for one column's instruction. A result is how a run ends: pass, fail or question, with a short reason. Numbers are the spec's.
+
+## Done when
+
+- 16. A column can say that cards come to it when their pull request opens, when it merges, and when it is closed without merging. At most one column has each. With none, a pull request moves nothing. Each moves the card once, so a card you move on afterwards stays there. The two exceptions of today stay: an open pull request always takes its card out of a finished column, and a closed one moves its card only from the column for open ones or a finished one. A cancelled card is not followed.
+- 17. A pull request that opens or closes during a run moves nothing until the run ends. If the result moves the card, that move is the only one. Example: Doing passes to QA, so the card goes to QA and not to Review, though its pull request is open.
+- 18. A merge ends the card's run and closes its worker, wherever the card goes. Cards that wait for this one start at the merge, or when it enters a finished or cancelled column without one.
+- 19. Example: merged cards go to Ready to release, which is in progress. A person moves them to Released, which is finished, after a release.
+- 8, the part on pull requests: with two apps on one board, the one that has the card's worktree starts the run.
+- A board where any column has one of these settings follows them alone. A board with none goes on moving cards to Review, Done and Doing by name, until the last card of this milestone.
+- 6: a card is in review when it is in the column open pull requests go to.
+
+## Not included
+
+- Taking out the moves by name.
+
+## Spec
+
+docs/board/column-workflows-spec.md, approved 2026-12-29. Its Approach and "Decided for you" parts hold too.
+
+## After
+
+52f39deb-d1ed-4228-aeac-45f3a3f3a259 (Moving a card while its agent works asks: stop it, or let it finish)
