@@ -212,7 +212,8 @@ from any build (updates-decision-2).
 
 ## When it starts the app
 
-`pane ...`, `board ship` and `review`, a `board move` into Ship or Review, and
+`pane ...`, `board ship`, `review` and `result`, a `board move` into Ship, Review
+or a column with an instruction, and
 `project open`, `close` and `focus` need the running app. They
 ask the app the pane belongs to (`DASHBOARD_SOCKET`), else the one whose socket
 path is in `session-socket` in the app's userData folder. When neither answers
@@ -270,7 +271,8 @@ until it gets a rule:
 | `feedback` | Yes | Yes |
 | `profile` | No: the app starts each agent to ask it, with whatever switches the request names | No |
 | `board comment` | It writes the board itself | A worker, on its own card, unless pushing is off |
-| `board ship`, `board review`, `board move` into Ship or Review | No: only the person starts these (for a review, workers-decision-26) | No |
+| `board result` | No | A worker a column started, on its own card. Where pushing is off or the board is read-only, the reason is left out |
+| `board ship`, `board review`, `board move` into Ship, Review or a column with an instruction | No: only the person starts these (for a review, workers-decision-26) | No |
 
 - **`pane start` starts only an agent in a sandbox**, and it may do no more than the one that asks:
   a switch closed for that one is closed for the worker. `--screen` and `--terminal` are refused.

@@ -744,3 +744,37 @@ edit of them not committed yet, in the checkout it runs in. Commit and push a ch
 or make it with this version open. A card a colleague on an older app moves into a column it put
 back keeps that column: the card is not lost, and the column is the board's again until it is taken
 off.
+
+## board-decision-23: A column's instruction starts one agent, and only its command ends the run
+
+**A column can say what an agent does with a card that enters it, and where the card goes on pass
+and on fail.** Ship and Review were the only columns that started anything, both by name. The owner
+approved it on 2026-12-29 ([spec](column-workflows-spec.md), requirements 4, 5, 7 to 11 and 13).
+`columnEntry` answers `run` for such a column before it looks at the name, so a Review with an
+instruction runs that and not the review loop.
+
+**Only `board result` moves the card.** An agent that ends its turn with "all tests pass" may have
+run none, or be quoting the card. So its messages are never read for a result, and one that stops
+without the command is asked for it once. Once, because a model that ignored it twice would be asked
+for ever, holding a place in the queue.
+
+**The run is started by the move, never by finding a card in the column.** A sweep that looked for
+cards without a run would start one for a card a colleague moved, on both machines, after a pull. A
+card is on a run because this app moved it.
+
+**The queue holds a run, not the runs themselves.** A run waits in the pane pool as a ship does, so
+one limit covers both. Two more things hold it: an agent at work on the card, and files nobody
+committed. A second agent would test the first one's half-written files and pass work that is on no
+branch.
+
+**The runs and the marks are kept on this machine, not on the card.** An agent runs here, and a mark
+on a card would put "QA passed" on a colleague's board for a run they cannot see. The comment is
+what travels. The mark goes when the card leaves the column.
+
+**An agent in the sandbox reports too, and its reason is dropped where it may not push.** The board
+is committed to origin, so the reason would carry text out of a sandbox that is closed. The card
+moves and says that a reason was left out.
+
+**A sandboxed branch is not given to an agent outside the sandbox.** Files a sandboxed agent wrote
+would run with the person's rights. The run is refused and the card marked, until a run can be put
+in the sandbox by itself (spec, requirement 28).

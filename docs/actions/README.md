@@ -10,6 +10,8 @@ Neither door holds any of the logic; each only asks.
   move through `board-store.ts`, then asks `columnEntry` in
   `src/shared/board/column-entry.ts` what entering that column starts, and runs
   it. The table:
+  - into a column with an instruction, from another column, whoever moved it: a
+    run of it, through the pane pool (board-decision-23). Ship and Review too
   - into Ship: card.ship
   - into Review, moved by a person (the board or the command): card.review
   - into Review, moved by the app (a shipped card's pull request appeared):
@@ -17,11 +19,14 @@ Neither door holds any of the logic; each only asks.
   - anything else, and any move on a worktree's or the manager's board: nothing
 
   A move into the column the card is already in writes nothing and still runs
-  the entry: the board has written its own move already when it asks, and it is
-  how a ship that stopped part way is picked up or a waiting card's loop started.
-  The board's ask never moves the card: one a later keystroke has moved on
-  starts nothing. A refused ship or review leaves the move written and answers
-  why.
+  the entry, but for an instruction's: the board has written its own move already when it asks, and
+  it is how a ship that stopped part way is picked up or a waiting card's loop started. The board's
+  ask never moves the card: one a later keystroke has moved on starts nothing. A refused ship or
+  review leaves the move written and answers why.
+- **card.result** (`dashboard board result <id> <pass|fail> "<reason>"`): the
+  end of a column's run. Writes the reason as a comment, then moves the card
+  with card.move, or marks it when no column is named. Refused for a card with
+  no run on it, and for a second result.
 - **card.ship** (`dashboard board ship <id>`): `shipFlow` in `ship-flow.ts`, for
   a card on a project open in the app.
 - **card.review** (`dashboard board review <id>`): the review start in
