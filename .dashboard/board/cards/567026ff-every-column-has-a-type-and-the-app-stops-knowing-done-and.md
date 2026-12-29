@@ -7,7 +7,7 @@ priority: high
 milestone: v3/column workflows
 parent: null
 createdAt: 2026-12-29T10:48:34.731Z
-updatedAt: 2026-12-29T11:51:54.031Z
+updatedAt: 2026-12-29T11:54:42.053Z
 ---
 
 Each column's type is saved with the board, and everything that asks for Done or Cancelled by name asks the type instead. Boards of today get their types from their names, with no hand edit.
@@ -39,3 +39,7 @@ Correct the workflow part of docs/research/v3-plan.md and v3-plan-details.md in 
 <!-- comment 2026-12-29T10:55:07.065Z -->
 
 Decided 2026-12-29: three types only (not started, in progress, finished), saved in the column's data. Where a pull request sends a card is an optional setting on a column: 'cards come here when a pull request opens' and '... when it merges'. With neither set, a pull request moves nothing. A merge does not mean finished: a board can have Ready to release (in progress) that merged cards go to, then Released (finished). Existing boards get today's behaviour filled in. This settles points 1 and 2; what a pull request closed unmerged does, and the Done lock and the d key, are still open.
+
+<!-- comment 2026-12-29T11:54:42.053Z -->
+
+Changed on 2026-12-29 with the approved spec: there are four types, not three; cancelled is a type of its own. The description above is the current one, and the pull request settings are in card ddcc1b3d.
