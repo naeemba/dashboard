@@ -263,6 +263,18 @@ describe('ending a run', () => {
     expect(runs.reporting('card')).toHaveProperty('refused');
   });
 
+  it('keeps the mark of a run that ended while the card could not be read, for when it can be again', async () => {
+    const { begin, runs, state, agents, marks } = project();
+    await begin();
+    const readable = state.board;
+    state.board = { columns: readable.columns.map((column) => ({ ...column, cards: [] })) };
+    agents.clear();
+    runs.look();
+    expect(marks()).toEqual({});
+    state.board = readable;
+    expect(marks()).toMatchObject({ card: { column: 'QA', ended: 'no result', reason: 'its agent is gone' } });
+  });
+
   it('says once that a run ended, though its pane is let go of while it closes', async () => {
     const started = project({
       release: async (pane) => {

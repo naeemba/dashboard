@@ -118,10 +118,11 @@ export function columnRuns(ports: ColumnRunPorts) {
 
   const save = () => ports.kept.write({ runs: [...runs.values()].filter((run) => run.startedAt !== null), marks: [...marks.values()], sandboxedBranches: [...sandboxedBranches] });
 
-  // A card has one mark. Only for a card still in the run's column: one moved on can have the mark of where it is now.
+  // A card has one mark. Not for a card moved on, which can have the mark of where it is now. One the board
+  // cannot read now gets it, and shows it once its file is mended.
   function mark(run: Pick<ColumnRun, 'projectPath' | 'cardId' | 'column'>, ended: RunMark['ended'], reason: string): void {
     const { projectPath, cardId, column } = run;
-    if (!isInColumn(ports.board(projectPath), cardId, column)) return;
+    if (isElsewhere(ports.board(projectPath), cardId, column)) return;
     marks.set(cardId, { projectPath, cardId, column, ended, reason, since: ports.now() });
     save();
     ports.marked(projectPath);
@@ -214,6 +215,11 @@ export function columnRuns(ports: ColumnRunPorts) {
   function isInColumn(board: Board, cardId: string, column: string): boolean {
     const at = selectionOf(board, cardId);
     return at !== null && at.column === listedColumn(board, column);
+  }
+
+  // Not the opposite of isInColumn: a card the board cannot find, as while its file does not parse, is in neither.
+  function isElsewhere(board: Board, cardId: string, column: string): boolean {
+    return selectionOf(board, cardId) !== null && !isInColumn(board, cardId, column);
   }
 
   // The column a run is of, as the board has it now, or why the run is over before it began.
