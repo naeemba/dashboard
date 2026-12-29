@@ -748,9 +748,9 @@ board there does not parse, and when it cannot tell which branch on the remote i
   the run is over, the card is marked and main is told once (`column-runs.test.ts`).
 - Given a run's worktree with uncommitted files, when the card's next run is queued, then it waits
   and names them (`column-runs.test.ts`).
-- Given you typed the last turn in the pane of a card's agent, when the card's next run or its ship
-  is queued, then it waits until that pane is released, and main is told once
-  (`column-runs.test.ts`).
+- Given you typed the last turn in the pane of a card's agent, when the card's next run is queued,
+  or its ship while a run is on the card, then it waits until that pane is released, and main is
+  told once (`column-runs.test.ts`).
 - Given a run that passed its card to Ship, when its agent is still in the turn it reported in, then
   the ship waits for the run to be over (`column-runs.test.ts`).
 - Given a run still starting, when its card is moved on to Ship or Review, then the ship or review
