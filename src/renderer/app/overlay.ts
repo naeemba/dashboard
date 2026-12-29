@@ -85,7 +85,7 @@ export function openOverlay(
 // Enter and Escape answer every small dialog here, and a modified one answers none: Cmd+Enter is not
 // an answer to a question about deleting a card and its whole family, and a capital typed with Shift
 // still reaches a box to type in. Nor does a key held down: the keyboard repeats it, and the press that
-// opened a dialog would answer it too. One copy, so a dialog cannot forget the guard.
+// opened a dialog would answer it too. One copy, so a dialog that answers through it cannot forget the guard.
 export function answerKeys(dialog: HTMLElement, answer: (key: 'Enter' | 'Escape') => void): void {
   dialog.addEventListener('keydown', (event) => {
     if (isModified(event)) return;
@@ -433,6 +433,12 @@ export function searchOverlay<Choice>(options: {
     });
     // On the frame, not the box: a click on the preview or the list's blank space focuses the body,
     // and the keys still have to reach the dialog from there.
+    answerKeys(frame, (key) => {
+      if (key === 'Escape') return finish(undefined);
+      // Nothing matched means nothing to take, and a dialog that closes on an Enter that chose
+      // nothing is a dialog you have to open again.
+      if (rows.length > 0) finish(rows[highlighted].choice);
+    });
     frame.addEventListener('keydown', (event) => {
       // Nothing else in the dialog is focusable, so Tab would drop focus into the pane behind the
       // overlay — and so would Shift+Tab, which is why this comes before the modified keys are
@@ -445,10 +451,6 @@ export function searchOverlay<Choice>(options: {
       const typed = key.length === 1 || key === 'Backspace' || key === 'Delete';
       if (typed && event.target !== box) return box.focus();
       switch (key) {
-        case 'Escape': return finish(undefined);
-        // Nothing matched means nothing to take, and a dialog that closes on an Enter that chose
-        // nothing is a dialog you have to open again.
-        case 'Enter': return rows.length === 0 ? undefined : finish(rows[highlighted].choice);
         case 'ArrowDown': event.preventDefault(); return move(1);
         case 'ArrowUp': event.preventDefault(); return move(-1);
       }
