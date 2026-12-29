@@ -1,12 +1,15 @@
 ---
 id: aefcc71b-01ed-4dda-bcc1-4ac17dd161be
 title: "[Bug] A card moved out of a column and back stays in the wrong column on origin while the checkout has uncommitted changes"
-column: Backlog
-order: 130
+column: Doing
+order: 1
 priority: high
 parent: null
+branch: bug-a-card-moved-out-of-a-column-and-back-s
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-29T16:57:06.054Z
-updatedAt: 2026-12-29T17:09:27.871Z
+updatedAt: 2026-12-29T21:51:59.260Z
 ---
 
 - What happens: a card moved out of a column and back stays in the wrong column on origin while the project's checkout has uncommitted code changes. The app shows Doing, but origin/main's board keeps Review, so `board list` and colleagues see Review. Once the checkout can be brought up to origin, the card may jump to Review on this machine too (this last step is not tried).
