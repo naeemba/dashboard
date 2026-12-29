@@ -1,16 +1,17 @@
 ---
 id: faf6ad7f-dd9e-4d25-a14d-49bbb4393903
 title: A board can have any columns, with any names
-column: Doing
+column: Review
 order: 0
 priority: high
 milestone: v3/column workflows
 parent: null
 branch: a-board-can-have-any-columns-with-any-names
+pullRequest: 838
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-29T11:52:03.921Z
-updatedAt: 2026-12-29T13:17:45.521Z
+updatedAt: 2026-12-29T13:49:47.147Z
 ---
 
 The app stops putting Ship, Review, Backlog and Cancelled back on a board that leaves them out, and what still goes by the names Todo and Review goes by type or setting.
@@ -45,3 +46,7 @@ Found while building 567026ff (#837): on a board git tracks, a column removed by
 <!-- comment 2026-12-29T13:17:07.363Z -->
 
 From the review of #837: an older app adds Ship, Review, Backlog and Cancelled back, empty, whenever it saves. #837 leaves out only an added-back Cancelled. This card must leave out the other three as well, or a person who removes Ship sees an empty Ship return after a teammate on the older app saves (31).
+
+<!-- comment 2026-12-29T13:49:47.006Z -->
+
+Pull request #838 opened: A board can have any columns, with any names https://github.com/naeemba/dashboard/pull/838
