@@ -274,4 +274,20 @@ describe('holding the next run', () => {
     await stops();
     expect(runs.held(ship)).toBeNull();
   });
+
+  it('says a ship waits for the person talking to the run\'s agent, telling main once', async () => {
+    const { begin, runs, state, seen, settled } = project();
+    const ship: QueueEntry = { ...queued, work: { kind: 'ship', title: 'Fix login', choice: NO_CHOICE } };
+    await begin();
+    const run = runs.reporting('card');
+    if ('refused' in run) throw new Error(run.refused);
+    runs.reported(run, 'pass');
+    state.stop = { state: 'done', since: state.now + 1, byUser: true };
+    state.now += 1 + STOP_SETTLE_MS;
+    runs.look();
+    await settled();
+    expect(runs.held(ship)).toContain('the person is talking to the card\'s agent');
+    runs.held(ship);
+    expect(seen.told).toEqual([expect.stringContaining(`once pane ${PANE} is released`)]);
+  });
 });

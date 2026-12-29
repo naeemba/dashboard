@@ -151,31 +151,39 @@ export function columnRuns(ports: ColumnRunPorts) {
     ports.tellMain(projectPath, text);
   }
 
+  // Why the card waits for the person, or null: on a turn they typed the agent is theirs (run-steps.ts),
+  // and only its pane being released goes on from there.
+  function heldByPerson(queued: QueueEntry, { title }: WorktreeEntry, pane: string | undefined): string | null {
+    if (pane === undefined || !ports.agentIn(pane) || ports.stopOf(pane)?.byUser !== true) return null;
+    const where = paneLabel(paneFromId(pane).index);
+    const start = queued.work.kind === 'ship' ? 'ship' : 'next run';
+    tellHeld(queued, 'person', `The ${start} of "${title}" waits: the person is talking to the card's agent in ${where}. It starts once pane ${pane} is released.`);
+    return `the person is talking to the card's agent in ${where}: release it to go on`;
+  }
+
   // Why the next run of a card waits though a slot is free, or null: two agents in one worktree would write
   // over each other, and a run on files nobody committed would report on work that is on no branch. A ship
   // waits only for the run to be over: begun in the turn that reported, it would be refused for that agent.
   function held(queued: QueueEntry): string | null {
     const { cardId, work } = queued;
+    const entry = cardId === null ? undefined : entryOf(cardId);
+    const pane = paneOf(entry);
     if (work.kind === 'ship') {
       const run = cardId === null ? undefined : runs.get(cardId);
-      return run === undefined ? null : `the run of ${run.column} on the card is not over`;
+      if (run === undefined) return null;
+      return (entry && heldByPerson(queued, entry, pane)) ?? `the run of ${run.column} on the card is not over`;
     }
-    const entry = cardId === null ? undefined : entryOf(cardId);
     if (entry === undefined) return null;
     const { worktreePath } = entry;
-    const pane = paneOf(entry);
     const atWork = pane !== undefined && isAtWork(pane) ? atWorkOn(pane) : undefined;
     const why = atWork ?? ports.worktreeHeld(worktreePath, pane)?.refused;
     if (why !== undefined) {
       files.delete(worktreePath);
       return why;
     }
-    // The start closes this pane, and on a turn the person typed the agent is theirs (run-steps.ts).
-    if (pane !== undefined && ports.agentIn(pane) && ports.stopOf(pane)?.byUser === true) {
-      const where = paneLabel(paneFromId(pane).index);
-      tellHeld(queued, 'person', `The next run of "${entry.title}" waits: the person is talking to the card's agent in ${where}. It starts once pane ${pane} is released.`);
-      return `the person is talking to the card's agent in ${where}: release it to go on`;
-    }
+    // The start would close this pane under them.
+    const talking = heldByPerson(queued, entry, pane);
+    if (talking !== null) return talking;
     const known = files.get(worktreePath);
     const isFresh = known !== undefined && ports.now() - known.at < FILES_ASKED_MS;
     if (!isFresh) void readFiles(worktreePath);
