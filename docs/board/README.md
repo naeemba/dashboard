@@ -499,9 +499,10 @@ write the project's board from its worktree: `board comment` on its own card is 
 which writes it (card.comment), and any other card is refused
 ([command](../command/README.md#from-the-sandbox)).
 
-Asked to start the Todo cards, main and a worker start those of the milestone named, or the one the
-person's board shows, and ask which when neither is said: the board command's usage says so. The
-command cannot read the shown milestone, which is kept in the window.
+Asked to start the next cards, main and a worker start those in the last `not started` column, Todo
+on a new board, of the milestone named, or the one the person's board shows, and ask which when
+neither is said: the board command's usage says so. The command cannot read the shown milestone,
+which is kept in the window.
 
 ## Files
 

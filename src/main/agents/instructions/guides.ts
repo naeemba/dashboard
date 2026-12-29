@@ -55,7 +55,7 @@ Put what belongs on another card in your last message.
 
 const WRITING_ON_BOARD = `Writing:
 
-    ${COMMAND} board add "<title>" --column Todo --priority high --notes "<text>"
+    ${COMMAND} board add "<title>" --column <name> --priority high --notes "<text>"
     ${COMMAND} board comment <id> "<text>"     what you found; it takes nothing away
     ${COMMAND} board set <id> --title "<text>" --priority low
     ${COMMAND} board move <id> <column>
