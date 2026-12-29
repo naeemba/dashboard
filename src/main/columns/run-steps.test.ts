@@ -24,9 +24,10 @@ describe('nextStep', () => {
     ['whatever it left running', { isAtWork: true }],
     ['though the person typed that turn', { stop: { state: 'done', since: STOPPED, byUser: true } }],
     ['before the next turn can begin', { now: STOPPED }],
+    ['though the person interrupted it, which leaves no stop', { stop: undefined }],
   ])('closes an agent once the turn it reported in is over, %s', (_state, look) => {
     const reported: RunSoFar = { ...run, result: 'pass' };
-    expect(nextStep(reported, { ...stopped, stop: undefined })).toBe('wait');
+    expect(nextStep(reported, { ...stopped, stop: undefined, isAtWork: true })).toBe('wait');
     expect(nextStep(reported, { ...stopped, ...look })).toBe('close');
   });
 

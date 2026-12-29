@@ -41,9 +41,12 @@ async function run(words: readonly string[]): Promise<number> {
   // Review is only a move (onProjectBoard), and one into a column with an instruction asks for the checkout's.
   // A prefix of a card's id goes as typed: the app makes it whole (wholeCardIds).
   const [verb, ...rest] = commandArguments;
-  // A worker in the sandbox cannot write the board, and the app writes its comment on its own card.
-  const isWorkersComment = verb === 'comment' && isOnLine() && commentsOnCard(readerOf(process.env[GUIDE_READER_VARIABLE]));
   const home = isLinkedWorktree(project) ? worktreeCheckoutOf(project) ?? project : project;
+  // A worker in the sandbox cannot write the board, and the app writes its comment on its own card. It writes
+  // one from a worktree too: sent to origin alone, it would miss the checkout's board, which the prompt of the
+  // card's next run is made from, whenever that checkout cannot be brought up to origin.
+  const isWorkersComment = verb === 'comment'
+    && (isOnLine() ? commentsOnCard(readerOf(process.env[GUIDE_READER_VARIABLE])) : home !== project && process.env.DASHBOARD_SOCKET !== undefined);
   const startsRun = (column: string): boolean => {
     const board = peekBoard(home);
     const entered = board?.columns[listedColumn(board, column)];
@@ -51,7 +54,7 @@ async function run(words: readonly string[]): Promise<number> {
   };
   const isOnProjectBoard = onProjectBoard(project, process.cwd());
   if (isWorkersComment || asksApp(commandArguments, isOnProjectBoard, startsRun)) {
-    return askRunningApp([BOARD_REQUEST, verb, verb === 'move' ? home : project, ...rest]);
+    return askRunningApp([BOARD_REQUEST, verb, verb === 'move' || verb === 'comment' ? home : project, ...rest]);
   }
   // Without salvage: a file that does not parse stays where it is under its own name, so every run
   // refuses until it is fixed. readBoard says why a rename here would commit the card as deleted.

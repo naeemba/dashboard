@@ -89,6 +89,24 @@ describe('the board command on a board git tracks', () => {
     expect(askRunningApp).toHaveBeenCalledExactlyOnceWith([BOARD_REQUEST, 'move', realPath(checkout), 'card', 'QA']);
   });
 
+  // Written to origin alone it would miss a checkout that cannot be brought up to it, and with that the
+  // prompt of the card's next run.
+  it('asks the app to comment on the checkout\'s board, for a worker in a worktree', async () => {
+    const checkout = join(realpathSync.native(temporaryFolder('board-program-')), 'api');
+    mkdirSync(checkout);
+    git(checkout, 'init', '--quiet');
+    writeBoard(checkout, addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
+    git(checkout, 'add', '-A');
+    git(checkout, 'commit', '--quiet', '-m', 'board');
+    const worktree = join(`${checkout}.worktrees`, 'card');
+    git(checkout, 'worktree', 'add', '--quiet', '-b', 'card', worktree);
+    vi.stubEnv('DASHBOARD_SOCKET', '/run/session.sock');
+    vi.spyOn(process, 'cwd').mockReturnValue(worktree);
+    vi.mocked(askRunningApp).mockClear();
+    expect(await runBoardProgram(['comment', 'card', 'hello'])).toBe(0);
+    expect(askRunningApp).toHaveBeenCalledExactlyOnceWith([BOARD_REQUEST, 'comment', realPath(checkout), 'card', 'hello']);
+  });
+
   // A checkout with code changes is left where it is, so the comment is written there too. The same
   // comment, timestamp and all: one written again would go up as a second on the next sync.
   it('writes the same change into a checkout it cannot move, and the next sync adds nothing', async () => {

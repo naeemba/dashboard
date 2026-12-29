@@ -4,8 +4,9 @@ import { action, isRefused, type CardIdPorts } from '../action';
 import { isFilledText } from '../input';
 import { cardInput, type CardInput } from './card-input';
 
-// A comment written by the app, for a worker in the sandbox, which cannot write the board itself. Everyone else's
-// `board comment` is the command's own write.
+// A comment written by the app: for a worker in the sandbox, which cannot write the board itself, and for one in
+// a card's worktree, whose own write can miss the checkout's board. Everyone else's `board comment` is the
+// command's own write.
 
 type CardCommentInput = CardInput & { text: string };
 type CardCommentPorts = CardIdPorts & {

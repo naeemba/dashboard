@@ -178,7 +178,8 @@ its own. What the agent writes in a message moves nothing.
 
 - All three fields are optional. With no `instruction` the column starts nothing. With no column
   named for a result the card stays, marked passed or failed, and is in what needs you.
-- An agent that stops without a result is asked for it once. If it stops again, or its pane is
+- An agent that stops without a result is asked for it once, unless you typed that turn: then it is
+  yours, and the run waits until it reports or its pane closes. If it stops again, or its pane is
   gone, the run has ended: the card stays, marked, and main is told.
 - The result is the agent's last step: its pane closes after the turn it reported in, even one you
   typed. The next agent sees nothing of that conversation, so the prompt has the agent first put on

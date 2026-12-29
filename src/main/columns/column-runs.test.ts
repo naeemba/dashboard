@@ -149,7 +149,8 @@ describe('starting a run', () => {
 
 describe('ending a run', () => {
   it('takes one result, and closes the agent after the turn it reported in', async () => {
-    const { begin, runs, stops, seen, marks } = project();
+    let isInTurn = true;
+    const { begin, runs, stops, seen, marks } = project({ agentWorksIn: () => isInTurn });
     await begin();
     const run = runs.reporting('card');
     if ('refused' in run) throw new Error(run.refused);
@@ -157,6 +158,7 @@ describe('ending a run', () => {
     expect(runs.reporting('card')).toEqual({ refused: 'the run of QA has its result already, pass' });
     runs.look();
     expect(seen.released).toEqual([]);
+    isInTurn = false;
     await stops();
     expect(seen).toMatchObject({ released: [PANE], asked: [], told: [] });
     expect(runs.isOn('card')).toBe(false);

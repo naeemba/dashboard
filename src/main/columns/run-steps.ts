@@ -27,9 +27,11 @@ export const ASKED_MS = 60_000;
 
 export function nextStep(run: RunSoFar, { hasAgent, isAtWork, stop, now }: RunLook): RunStep {
   if (!hasAgent) return run.result === undefined ? 'lost' : 'forget';
-  if (stop?.state !== 'done' || stop.since < run.startedAt) return 'wait';
-  // The result was its last step, so nothing the person typed or it left running holds the next run.
-  if (run.result !== undefined) return 'close';
+  const hasStopped = stop?.state === 'done' && stop.since >= run.startedAt;
+  // The result was its last step, so nothing the person typed or it left running holds the next run. A turn
+  // the person interrupts ends without a stop.
+  if (run.result !== undefined) return hasStopped || !isAtWork ? 'close' : 'wait';
+  if (!hasStopped) return 'wait';
   // A turn's end settles first, as it does before it frees a slot: the next turn can begin a moment later.
   // On a turn the person typed the agent is theirs, and is not asked.
   if (now - stop.since < STOP_SETTLE_MS || stop.byUser || isAtWork) return 'wait';

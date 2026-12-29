@@ -42,9 +42,10 @@ Neither door holds any of the logic; each only asks.
   written and the card into Doing, unless it is there or past it. No door of
   its own; every door that gives a card's agent a pane (`giveCardPane` in
   core.ts: a ship, the review, `pane run --card`, a restore) calls it.
-- **card.comment**: a comment from a worker in the sandbox, on the card its worktree was made for.
-  Asked over the worker's line only (`agent-rights.ts`); everyone else's `board comment` writes the
-  file itself.
+- **card.comment**: a comment from a worker. One in the sandbox asks over its line, for the card its
+  worktree was made for only (`agent-rights.ts`). One in a card's worktree asks over the socket, so
+  that the comment is on the checkout's board, which the card's next run reads
+  (board-decision-23). Everyone else's `board comment` writes the file itself.
 - **card.follow**: one card's column from its pull request, asked of `gh` from
   its branch (board-decision-6); the move goes through card.move as the app's
   own. Called by the sweep in `pull-request-sweep.ts`, and by the review start

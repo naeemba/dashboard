@@ -31,7 +31,9 @@ const resultCommands = (cardId: string, inSandbox: boolean): string =>
 // The next agent is a new one: what stayed in this one's conversation is lost when its pane closes.
 const handover = (cardId: string, inSandbox: boolean): string =>
   'The next agent on this card sees nothing of this conversation: the reason you report, with what you put on the card before it, is all it gets.'
-  + ` So first put on the card what you tried, what you saw and, on a fail, what has to change:\n\n    ${boardCommand(inSandbox)} comment ${cardId} "<text>"`;
+  + ` So first put on the card what you tried, what you saw and, on a fail, what has to change:\n\n    ${boardCommand(inSandbox)} comment ${cardId} "<text>"`
+  // Refused where the session may not push, since the board is.
+  + (inSandbox ? '\n\nIf that is refused, say it in your last message instead.' : '');
 
 export function runPrompt({ instruction, column, pass, fail, cardId, inSandbox, branch, base, recipe, card }: RunBrief): string {
   return [
