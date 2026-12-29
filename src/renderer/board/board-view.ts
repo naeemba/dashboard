@@ -668,8 +668,9 @@ export function createBoardView(options: BoardOptions): BoardView {
         // A notice, not a failure, because main has already logged a failed ship as the `ship` entry:
         // through onError the log would hold every failed ship twice.
         if ('refused' in answer) return sayInWindowToo(answer.refused);
-        // What entering Review or a column with an instruction started, said; a ship says so by walking the card home. Its first line
-        // only: a queued start's second line is the command's hint to main (QUEUED_NEXT in queue.ts).
+        // What entering Review or a column with an instruction started, said; a ship says so by walking
+        // the card home. Its first line only: a queued start's second line is the command's hint to main
+        // (QUEUED_NEXT in queue.ts).
         sayInWindowToo(answer.ran === 'review' || answer.ran === 'run' ? answer.started.split('\n')[0] : '');
         if (answer.ran !== 'ship') return;
         await bringHome({
