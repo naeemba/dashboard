@@ -44,6 +44,7 @@ function instructionDialog(column: string, instruction: string): Promise<boolean
     about.textContent = `An agent does this with each card that enters ${column}. Nobody at this computer has read it before: it came from git, an agent or an edit of the file.`;
     const text = document.createElement('pre');
     text.className = 'instruction-text';
+    text.dir = 'auto';
     text.textContent = shownInstruction(instruction);
     dialog.append(about, text);
     dialog.focus();
