@@ -552,9 +552,6 @@ export function deleteCardAndDescendants(board: Board, selection: Selection): Ch
   };
 }
 
-// The part dropCard's move to another column and moveCardToColumn both do, the only difference between them
-// being which row it lands on.
-//
 // A column is not a field of the card, but Todo to Doing is the change people most want a date for
 // — "when did this start" and "when did it ship" are both this move. So it ages the card. Moving a
 // card up and down within its column does not: that is reordering a list, not touching the work.
