@@ -1,6 +1,9 @@
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { readBoard, writeBoard } from '../board/board-store';
-import { CANCELLED_COLUMN, columnNamed, moveCardById, newColumn } from '../../shared/board/board';
+import { BOARD_FOLDER_PATH, readBoard, writeBoard } from '../board/board-store';
+import { CANCELLED_COLUMN, columnNamed, moveCardById, newColumn, reviewColumnIndex, REVIEW_COLUMN } from '../../shared/board/board';
+import { COLUMN_SETTINGS_FILE } from '../../shared/board/column-type';
 import { CARD, boardWithCard, columnOfCard, flight, inDone, ports, sweepWith } from './review-flow-fixture';
 
 // The review sweep's other half: a card past Review has its worktree removed, once nothing stands in
@@ -76,6 +79,29 @@ describe('reviewSweep clearing a finished worktree', () => {
     writeBoard(projectPath, settled('finished'));
     await sweep.run();
     expect(log.removed).toEqual([entry.worktreePath]);
+  });
+
+  // With the settings gone, Dropped reads as in progress and so past Review.
+  it('leaves a cancelled card alone while the settings file cannot be read', async () => {
+    const { entry, projectPath } = flight(12);
+    const board = boardWithCard(null);
+    const at = columnNamed(board, CANCELLED_COLUMN);
+    const moved = moveCardById(board, CARD, at) ?? board;
+    writeBoard(projectPath, { columns: moved.columns.with(at, newColumn('Dropped', moved.columns[at].cards, { type: 'cancelled' })) });
+    writeFileSync(join(projectPath, BOARD_FOLDER_PATH, COLUMN_SETTINGS_FILE), '{ "columns": { "Dropped": { "type": "cancelled" }, } }');
+    const { ports: made, log } = ports(entry);
+    await sweepWith(made).run();
+    expect(columnOfCard(projectPath)).toBe('Dropped');
+    expect([log.removed, log.started]).toEqual([[], []]);
+  });
+
+  it('leaves a finished card alone while Review\'s own settings hold a mistake', async () => {
+    const { entry, projectPath } = flight(12);
+    const board = inDone(12);
+    writeBoard(projectPath, { columns: board.columns.with(reviewColumnIndex(board), newColumn(REVIEW_COLUMN, [], { type: 'in progres' })) });
+    const { ports: made, log } = ports(entry);
+    await sweepWith(made).run();
+    expect([log.removed, log.started]).toEqual([[], []]);
   });
 
   // The review agent is still writing its summary when the card reaches Done. Taking the folder then
