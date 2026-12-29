@@ -236,8 +236,8 @@ export function cardActions(main: CardActionsMain): CardActions {
   });
 
   // Every card action is a board verb; only card.move has a channel, because it is the only one the bridge
-  // exposes. column.agree has only its channel: an agent that could agree would read its own text for the person. A screen that needs ship or review gets its channel in the same change.
-  // action.test.ts pins both lists against what is served here.
+  // exposes. column.agree has only its channel (board-decision-24). A screen that needs ship or review gets
+  // its channel in the same change. action.test.ts pins both lists against what is served here.
   registerActions(main.table, [move, bind(columnAgree, runs)]);
   const pool: CardPool = {
     beginCard: begin,
