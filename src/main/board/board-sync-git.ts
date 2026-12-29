@@ -9,11 +9,12 @@ import { baseBranch } from '../app/base-branch';
 import { realPath } from '../app/real-path';
 import { BROKEN_SUFFIX } from '../app/set-aside';
 import { readText } from '../app/missing-file';
-import { BOARD_PATHSPECS, SEEDED_FILES, peekBoard, readBoard, writeBoard } from './board-store';
+import { BOARD_FILE_PATH, BOARD_FOLDER_PATH, BOARD_PATHSPECS, SEEDED_FILES, peekBoard, readBoard, writeBoard } from './board-store';
 import { fastForwardFailure } from '../ship/ship';
 import { fastForwardWords } from '../command/fast-forward-checkout';
-import { checkoutStep, damagedBoardRefusal, publishesCheckout, syncCommitMessage, type CheckoutStep } from './board-sync';
+import { checkoutStep, damagedBoardRefusal, editsBase, publishesCheckout, syncCommitMessage, type CheckoutStep } from './board-sync';
 import { boardAt, publishBoard } from './board-publish-git';
+import { keepPublishedBoard, publishedBoard } from './published-board';
 
 // The board's git sync: every write to a board git tracks lands on the project's base branch on its
 // remote (base-branch.ts; origin below means that remote, whatever it is called), and the
@@ -35,7 +36,7 @@ export type BoardEdit = (board: Board) => Board;
 // What a write ends in. Synced: the board is on origin now, and `checkout` says where that leaves the
 // folder asked about: `current`, it holds that board on disk too (it was up to date or was
 // fast-forwarded); `stale`, it is the project's checkout but could not be moved (checkoutStep says
-// why), so a caller with an edit writes it there as well; `elsewhere`, it is a worktree, whose board is
+// why), and holds the edit on top of its own board; `elsewhere`, it is a worktree, whose board is
 // its branch's and is left alone. Not synced: the caller writes the board where it is, as before there
 // was a sync, or refuses (notSyncedRefusal), and says why when there is a reason: notSyncedWarning
 // words it. A board git does not track has no reason: there is nothing for it to be in step with.
@@ -55,19 +56,36 @@ export async function syncBoard(folder: string, edit: BoardEdit = (board) => boa
   if (base instanceof Error) return notSynced(base.message);
   const { remote, branch } = base;
 
-  const published = await publishBoard({
+  const published = await publishBoard<Replayed>({
     cwd: top, gitDirectory, remote, branch,
     edit: async ({ board, tip, reseeded, folder: scratch }) => {
       if (board === null) return { refusal: `${remote}/${branch} has no board` };
-      const pending = await checkoutPending(checkout, gitDirectory, branch, tip, board, scratch);
+      const pending = await checkoutPending(checkout, branch, tip, board, scratch);
       if (pending !== null && 'refusal' in pending) return pending;
-      const next = edit(pending === null ? board : rebaseBoardChange(pending.base, pending.local, board));
-      return { board: next, message: syncCommitMessage(board, next, reseeded), value: null };
+      const before = pending === null || sameBoard(pending.base, pending.local) ? board : rebaseBoardChange(pending.base, pending.local, board);
+      const after = edit(before);
+      return { board: after, message: syncCommitMessage(board, after, reseeded), value: { pending, before, after } };
     },
   });
   if ('refusal' in published) return notSynced(published.refusal);
-  return synced(checkout, top, await updateCheckout(checkout, branch, published.tip, published.trackedSeeds));
+  const { pending, before, after } = published.value;
+  const step = await updateCheckout(checkout, branch, published.tip, published.trackedSeeds, pending?.local ?? null);
+  if (typeof step === 'string') return synced(checkout, top, step);
+  // The same change, not the edit run again, whose new timestamps the next sync would publish as a second
+  // comment. Written before it is kept as published: kept and not written, it would read as taken back.
+  const editsHere = checkout === top && after !== before;
+  if (editsHere) writeBoard(top, rebaseBoardChange(before, after, readBoard(top, false).board));
+  if (pending !== null) {
+    keepPublishedBoard(pending.gitDirectory, pending.headBoard, editsHere ? rebaseBoardChange(before, after, pending.local) : pending.local);
+  }
+  return synced(checkout, top, step);
 }
+
+// The checkout's own board: `base`, what its edits are measured from (editsBase); `local`, what is in its
+// working tree; `headBoard`, git's name for the board at its HEAD; and git's own folder for it.
+type Pending = { base: Board; local: Board; headBoard: string; gitDirectory: string };
+// What a sync put up: origin's board with the checkout's edits on it, `before` the caller's edit and `after`.
+type Replayed = { pending: Pending | null; before: Board; after: Board };
 
 function synced(checkout: string, top: string, step: CheckoutStep): BoardSync {
   return { synced: true, checkout: checkout !== top ? 'elsewhere' : typeof step === 'string' ? 'current' : 'stale' };
@@ -92,18 +110,19 @@ async function checkoutOf(top: string): Promise<string> {
   return realPath(main) === realPath(top) ? top : main;
 }
 
-// The checkout's own board edits, as the base its board was edited from (the board at its HEAD) and the
-// board in its working tree; null when there are none or they are not the default branch's to publish.
+// The checkout's own board edits, as the base its board was edited from and the board in its working
+// tree; null when it has no board, or one that is not the default branch's to publish.
 // A refusal when a board file there does not parse: the card is missing from the board read, and
 // replaying that would push its deletion. updateCheckout has the same blind spot and needs no check
 // of its own: it only moves a checkout on the default branch, which this has already refused.
 async function checkoutPending(
-  checkout: string, gitDirectory: string, branch: string, tip: string, origin: Board, folder: string,
-): Promise<{ base: Board; local: Board } | { refusal: string } | null> {
-  const [onBranch, head, deleted] = await Promise.all([
+  checkout: string, branch: string, tip: string, origin: Board, folder: string,
+): Promise<Pending | { refusal: string } | null> {
+  const [onBranch, head, deleted, gitDirectory] = await Promise.all([
     answer(['symbolic-ref', '--short', '-q', 'HEAD'], checkout),
     answer(['rev-parse', 'HEAD'], checkout),
     answer(['ls-files', '--deleted', '--', ...BOARD_PATHSPECS], checkout),
+    git(['rev-parse', '--absolute-git-dir'], checkout),
   ]);
   if (!publishesCheckout(onBranch, branch)) return null;
   // Unparsable where it is, or renamed to `.broken` by the app's read, which git sees as a deletion.
@@ -113,9 +132,13 @@ async function checkoutPending(
   if (damaged.length > 0) return { refusal: damagedBoardRefusal("the project's checkout", damaged) };
   const local = peekBoard(checkout);
   if (local === null || head === null) return null;
-  const base = head === tip ? origin : await boardAt(gitDirectory, head, folder).then((at) => ('board' in at ? at.board : null));
-  if (base === null || sameBoard(base, local)) return null;
-  return { base, local };
+  const [headBoard, atHead] = await Promise.all([
+    git(['ls-tree', head, '--', BOARD_FOLDER_PATH, BOARD_FILE_PATH], checkout),
+    head === tip ? origin : boardAt(gitDirectory, head, folder).then((at) => ('board' in at ? at.board : null)),
+  ]);
+  if (atHead === null) return null;
+  const base = head === tip ? atHead : editsBase(atHead, publishedBoard(gitDirectory, headBoard), local);
+  return { base, local, headBoard, gitDirectory };
 }
 
 // The checkout brought up to `target`, when checkoutStep says it may be. What git says of it is asked
@@ -130,7 +153,13 @@ async function checkoutPending(
 // when the two changes are the same. The target holds that text, so the fast-forward brings it back.
 // Any other text there is someone's edit, and is left to the fast-forward: carried through when the
 // target did not change the file, a failed fast-forward when it did.
-async function updateCheckout(checkout: string, branch: string, target: string, trackedSeeds: readonly string[]): Promise<CheckoutStep> {
+//
+// `published` is the checkout's board as this sync published it, null when it did not: only an edit made
+// since is laid over the new HEAD. Measured from the old HEAD, a card this checkout moved long ago would
+// go back over the column origin has it in now.
+async function updateCheckout(
+  checkout: string, branch: string, target: string, trackedSeeds: readonly string[], published: Board | null,
+): Promise<CheckoutStep> {
   const [head, onBranch, porcelain, behind] = await Promise.all([
     answer(['rev-parse', 'HEAD'], checkout),
     answer(['symbolic-ref', '--short', '-q', 'HEAD'], checkout),
@@ -152,7 +181,7 @@ async function updateCheckout(checkout: string, branch: string, target: string, 
     const written = trackedSeeds.filter((file) => readText(join(checkout, file)) === SEEDED_FILES[file]);
     gitNow(['restore', '--source=HEAD', '--staged', '--worktree', '--', ...BOARD_PATHSPECS, ...written], checkout);
     gitNow(['clean', '-f', '-q', '--', ...BOARD_PATHSPECS], checkout);
-    const base = peekBoard(checkout);
+    const base = published ?? peekBoard(checkout);
     gitNow([...NO_HOOKS, ...fastForwardWords(target)], checkout);
     const landed = peekBoard(checkout);
     const merged = base === null || landed === null ? local : rebaseBoardChange(base, local, landed);

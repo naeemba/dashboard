@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { addCard, deleteCard, emptyBoard, moveCardToColumn, renameCard, selectionOf, newColumn } from '../../shared/board/board';
+import { addCard, columnNamed, deleteCard, emptyBoard, moveCardToColumn, renameCard, selectionOf, newColumn, unlistedColumn } from '../../shared/board/board';
+import { boardWith } from '../../shared/board/test-board';
 import { pushRefusal } from '../door/pushed-refs';
-import { checkoutStep, damagedBoardRefusal, droppedConnection, droppedPushReason, lostRace, notSyncedRefusal, publishesCheckout, RETRY_PAUSE, retryAfter, SYNC_ATTEMPTS, syncCommitMessage, type CheckoutState } from './board-sync';
+import { checkoutStep, damagedBoardRefusal, droppedConnection, droppedPushReason, editsBase, lostRace, notSyncedRefusal, publishesCheckout, RETRY_PAUSE, retryAfter, SYNC_ATTEMPTS, syncCommitMessage, type CheckoutState } from './board-sync';
+import { stampedChanges } from '../../shared/board/stamped-changes';
 
 const behind: CheckoutState = { branch: 'main', defaultBranch: 'main', current: false, behind: true, porcelain: '' };
 
@@ -80,6 +82,53 @@ describe('lostRace', () => {
     expect(lostRace("remote: error: cannot lock ref 'refs/heads/main': is at 1a2b3c but expected 4d5e6f")).toBe(true);
     expect(lostRace(' ! [remote rejected] HEAD -> main (pre-receive hook declined)')).toBe(false);
     expect(lostRace('remote: error: GH006: Protected branch update failed for refs/heads/main.')).toBe(false);
+  });
+});
+
+describe('editsBase', () => {
+  const atHead = boardWith('Doing', 'a', 'b');
+  const published = moveCardToColumn(atHead, selectionOf(atHead, 'a')!, columnNamed(atHead, 'Review')).board;
+
+  it('is the board at HEAD when nothing was published', () => {
+    expect(editsBase(atHead, null, published)).toBe(atHead);
+  });
+
+  it('is the published board for a card moved back since, which has a newer date', () => {
+    const back = moveCardToColumn(published, selectionOf(published, 'a')!, columnNamed(atHead, 'Doing')).board;
+    expect(editsBase(atHead, published, back)).toBe(published);
+    expect(editsBase(atHead, published, published)).toBe(published);
+  });
+
+  it('has a card git put back, or took away, as it is now', () => {
+    expect(editsBase(atHead, published, atHead)).toEqual(atHead);
+    expect(editsBase(atHead, addCard(atHead, selectionOf(atHead, 'a')!, 'c', 'c').board, atHead)).toEqual(atHead);
+  });
+
+  it('has a card git put back in a column taken off since', () => {
+    const without = { columns: published.columns.filter((column) => column.name !== 'Doing') };
+    expect(editsBase(atHead, without, atHead).columns.find((column) => column.name === 'Doing')?.cards.map((card) => card.id)).toEqual(['a', 'b']);
+  });
+
+  it('has a column git put back, took away or gave its old settings, as it is now', () => {
+    const [todo, ...others] = atHead.columns;
+    const typed = newColumn(todo.name, todo.cards, { type: 'finished' });
+    expect(editsBase(atHead, { columns: [typed, ...others] }, atHead)).toEqual(atHead);
+    expect(editsBase(atHead, { columns: others }, atHead).columns).toContainEqual(todo);
+    const added = editsBase(atHead, { columns: [...atHead.columns, newColumn('QA', [])] }, atHead);
+    expect(added.columns.at(-1)).toEqual(unlistedColumn('QA', []));
+  });
+
+  it('is the published board for a column changed again since', () => {
+    const withColumn = (settings: unknown) => ({ columns: [...atHead.columns, newColumn('QA', [], settings)] });
+    const sent = withColumn({ type: 'finished' });
+    expect(editsBase(atHead, sent, withColumn({ type: 'cancelled' }))).toBe(sent);
+  });
+
+  it('has a deleted card git put back, and not one brought back with a new date', () => {
+    const without = deleteCard(atHead, selectionOf(atHead, 'a')!).board;
+    expect(editsBase(atHead, without, atHead)).toEqual(atHead);
+    const broughtBack = stampedChanges(without, atHead, '2999-01-01T00:00:00.000Z');
+    expect(editsBase(atHead, without, broughtBack)).toBe(without);
   });
 });
 

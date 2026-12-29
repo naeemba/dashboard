@@ -162,3 +162,6 @@ One line per merged change: date and why.
 - 2026-12-29 — A card says which column's run it is in and what that waits for, Shift+R or a click
   runs its column again, and a run goes on after a restart: a run at work or in the queue showed
   nothing, and running it again took moving the card out and back (board-decision-26)
+- 2026-12-30 — A card moved out of a column and back is in that column on origin too while the
+  checkout has code changes: the sync measured from the checkout's old HEAD, where the card had
+  never moved. It measures from what the checkout last published (board-decision-5)
