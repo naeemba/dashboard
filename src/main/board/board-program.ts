@@ -91,8 +91,8 @@ async function run(words: readonly string[]): Promise<number> {
   return answer(await withLanded(project, commandArguments, writeHere(project, read.board, commandArguments, makeId, notSynced, read.reseeded ? docsBefore : null)));
 }
 
-// A move into Done or Cancelled, once written, releases the card's worker pane through the app, and
-// says so after the move's own line (workers-decision-1).
+// A move into a finished or cancelled column, once written, releases the card's worker pane through the
+// app, and says so after the move's own line (workers-decision-1).
 async function withLanded(project: string, commandArguments: readonly string[], result: CommandResult): Promise<CommandResult> {
   const card = finishedByMove(commandArguments, result);
   return card === null ? result : withLandedLine(result, await askLanded('card', card, project));

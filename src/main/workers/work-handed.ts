@@ -13,8 +13,8 @@ export function workHanded(finishedCard: (id: string) => string | null) {
     reportRead(id: string): void { reportsRead.add(id); },
     hasReported: (id: string): boolean => reportsRead.has(id),
     keepWithWorkIn(id: string): void { keptWithWorkIn.add(id); },
-    // Its card is Done or Cancelled, or `pane landed` kept it after its branch merged: `pane finish` is
-    // all that is left for it.
+    // Its card is finished or cancelled, or `pane landed` kept it after its branch merged:
+    // `pane finish` is all that is left for it.
     workIn: (id: string): boolean => keptWithWorkIn.has(id) || finishedCard(id) !== null,
   };
 }

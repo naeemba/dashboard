@@ -97,8 +97,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   pane to its worktree, branch or card (tested in `session-landed.test.ts` and
   `session-finish.test.ts`),
   asked by `pr land` (`../command/pull-request-cli.ts`) and a board move into
-  Done or Cancelled (`../board/board-cli.ts`), the keyboard's pane from
-  `../app/session-store.ts` (workers-decision-1)
+  a finished or cancelled column (`../board/board-cli.ts`), the keyboard's pane
+  from `../app/session-store.ts` (workers-decision-1)
 - A conflicting pull request's `/pr-conflicts` sent to the agent on its branch:
   `pane conflicted` in `session-worktrees.ts` (tested in `session-landed.test.ts`),
   asked by `pr land`
@@ -245,14 +245,15 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Given a worker whose background task finishes just as its turn ends, when the
   task's notification starts its next turn a moment later, then its slot was
   never free and nothing queued started in it (workers-decision-11).
-- Given a queued ship whose card is moved into Done or Cancelled, deleted, or
-  moved out of the Ship column its move queued it from, when the queue is next
-  looked at, then the entry is dropped and its main told `q7 dropped: card … is
-  Done` (`is not on the board`, `left Ship`). Given `board ship B --after A`,
-  then B waits, letting later entries go ahead, until A is Done or Cancelled.
-  Given a card file that does not parse (caught mid-write in a board sync),
-  then the queued ship or review waits, `the board of api cannot be read`,
-  never dropped; a withdrawal and the refusal of a start still read the board.
+- Given a queued ship whose card is moved into a finished or cancelled column,
+  deleted, or moved out of the Ship column its move queued it from, when the
+  queue is next looked at, then the entry is dropped and its main told
+  `q7 dropped: card … is Done` (`is not on the board`, `left Ship`). Given
+  `board ship B --after A`, then B waits, letting later entries go ahead, until A is
+  finished or cancelled. Given a card file that does not parse (caught mid-write
+  in a board sync), then the queued ship or review waits,
+  `the board of api cannot be read`, never dropped; a withdrawal and the refusal of a start still
+  read the board.
 - Given the manager runs `board ship <id> --project crm` and the ship is queued,
   when it starts, then the manager is told `q7 started: …`, and the manager's
   `pane unqueue q7` withdraws it. Given api's main queued `pane start --project
@@ -527,10 +528,10 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   main's `pr land 12` merges that branch, then the app releases the pane through
   pane.release, the status bar says `Closed pane 2:3: fix-it merged`, and a
   line before the verdict says `released 2:3`; with `--keep` nothing is asked.
-- Given a worker in a card's worktree, when main moves the card into Done or
-  Cancelled with the board command or its MCP tool, then the pane is released
-  the same way, the status bar says `Closed pane 2:3: card finished`, and the
-  move's output ends `released 2:3`.
+- Given a worker in a card's worktree, when main moves the card into a finished
+  or cancelled column with the board command or its MCP tool, then the pane is
+  released the same way, the status bar says `Closed pane 2:3: card finished`,
+  and the move's output ends `released 2:3`.
 - Given a review pane's own `pr land`, or a worker moving its own card into
   Done, when the app is asked `pane landed`, then the pane the command ran in
   (`--from`, its `DASHBOARD_PANE`) is never released: it is waiting on that
@@ -540,18 +541,18 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   or no main ever handed it work, then it stays open and the line says why:
   `kept 2:3: it has the keyboard`. One only paused on its own background work
   is released: its work is in.
-- Given a worker whose card is Done or Cancelled, or one `pane landed` kept,
+- Given a worker whose card is finished or cancelled, or one `pane landed` kept,
   when its turn has ended, then `pane list` says
   `done, work in: pane finish 2:3` until main sends it work. Nothing closes a
   pane on a timer.
-- Given a worker whose card is Done or Cancelled, or whose worktree's branch's
-  pull request (the open one if any, else the newest, as the follow reads it)
-  merged before the follow moved its card, when main runs `pane finish <id>`,
-  then the pane is released as `pane release` would, the board read off the
-  disk, so a `board move <id> Done` the moment before counts; otherwise it is refused
-  saying the work is not in and the pane stays open. A worker in the project's
-  own checkout is finished only by its card. A worktree already removed by the
-  merge is released without asking git.
+- Given a worker whose card is finished or cancelled, or whose worktree's
+  branch's pull request (the open one if any, else the newest, as the follow
+  reads it) merged before the follow moved its card, when main runs
+  `pane finish <id>`, then the pane is released as `pane release` would, the board read off
+  the disk, so a `board move <id> Done` the moment before counts; otherwise it
+  is refused saying the work is not in and the pane stays open. A worker in the
+  project's own checkout is finished only by its card. A worktree already
+  removed by the merge is released without asking git.
 - Given main is asked to work a card, when it reads its prompt and
   `pane --help`, then both send it to `board ship <id>`, which makes the worktree, the pane and the
   agent; there is no pane verb for it.

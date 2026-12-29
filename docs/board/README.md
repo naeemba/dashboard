@@ -45,8 +45,9 @@ reviewer is not who the card belongs to. a edits the person on the board;
 `board set <id> --assignee <person> --agent <name>` sets either, an empty one
 clears it, and an agent of main's own work writes `--agent main`. The name stays
 when the card lands, so Done says who did it. A ship of a card another person's
-name is on is refused unless it comes out of Done or Cancelled, saying whose it
-is and that clearing its assignee lets it ship (board-decision-12). The move to
+name is on is refused unless it comes out of a finished or cancelled column,
+saying whose it is and that clearing its assignee lets it ship
+(board-decision-12). The move to
 Ship is refused with it, before it is written; a card the board itself moved
 there goes back. `pane run --card` and a restore take another person's card
 over without asking.
@@ -300,12 +301,12 @@ One sort orders every column: own order, priority (urgent first), last changed o
 first, picked from the sort menu or with s. It orders the drawing only; the file keeps your own
 order, which a drag or Shift with an arrow makes. Shift with Up or Down says so, and a drag within
 its own column draws no line and the cursor says no, rather than reorder under another sort, or in
-Done and Cancelled (board-decision-15).
-Done and Cancelled always put the newest first and show only the cards that finished in the last 14
-days; a filter that is on, and / with the search box beside it, reach every finished card, archived
-ones too, and a card picked there stays drawn until you step off it (board-decision-16). A narrow
-row folds sort, filter and Display to their icons and the filter's count, then the search to its
-icon; the switcher never hides.
+a finished or cancelled column (board-decision-15).
+Finished and cancelled columns always put the newest first and show only the cards that finished
+in the last 14 days; a filter that is on, and / with the search box beside it, reach every finished
+card, archived ones too, and a card picked there stays drawn until you step off it
+(board-decision-16). A narrow row folds sort, filter and Display to their icons and the filter's
+count, then the search to its icon; the switcher never hides.
 
 The Display button, or v, opens a list of the fields a card can show: priority (the stripe down its
 edge), milestone, branch, pull request with its checks, who works it, age since it was written,
@@ -704,9 +705,9 @@ board there does not parse, and when it cannot tell which branch on the remote i
   `finishedAt`, and no JSON card is left (`board-files.test.ts`).
 - Given a card moved into Done, when the board writes, then its file is
   `archive/<YYYY-MM>/<id8>-<slug>.md` for the month of the move; an edit later leaves it in that
-  month; a move out of Done puts it back in `cards/` and a move into Done or Cancelled again files
-  it under the month of that move. A retitle renames the file, and a card that did not change is
-  never rewritten (`board-files.test.ts`).
+  month; a move out of Done puts it back in `cards/` and a move into a finished or cancelled column
+  again files it under the month of that move. A retitle renames the file, and a card that did not
+  change is never rewritten (`board-files.test.ts`).
 - Given two cards whose ids start with the same eight characters, when the board writes, then both
   files are named by the full id; given two cards whose names still come out the same, then the
   second is named by the full id alone, then the full id and `.2`, `.3` until one is free; given a

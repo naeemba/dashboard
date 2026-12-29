@@ -42,7 +42,7 @@ export type QueueEntry = {
   // The project the work is in, whose board its card and --after card are on.
   projectPath: string;
   cardId: string | null;
-  // A card that must be Done or Cancelled first (`--after`).
+  // A card that must be finished or cancelled first (`--after`).
   after: string | null;
   // The move into Ship or Review that queued it, for a withdrawal to undo, or null: a start no move
   // made (`board ship`, `pane start`), or one made on the board screen, which has saved its move
@@ -132,15 +132,15 @@ export function budgetHold(budget: Settings['budget'], verdict: () => BudgetVerd
 // `why` is empty for ready.
 export type Readiness = { state: 'ready' | 'wait' | 'drop'; why: string };
 
-// What an entry's start waits on, given the facts about it now. A card already Done or Cancelled is
-// dropped, so one cancelled while queued never starts an hour later, and so is a card deleted, or moved
-// out of the column whose move queued it: dragged back out of Ship, it is not shipped twenty minutes
-// later. A board that cannot be read drops nothing, and holds a ship or a review, which only starts
-// for a card it can find: a card file caught mid-write comes back once it parses. A closed project
-// waits, unless the start opens it (--project, as `pane claim --project` does), and so does a closed
-// page of the main that queued it, which is the one told how the start went. An --after card waits
-// until it is finished. A waiting entry never holds up the ones behind it. The board is read only for
-// an entry with a card or an --after card.
+// What an entry's start waits on, given the facts about it now. A card already finished or
+// cancelled is dropped, so one cancelled while queued never starts an hour later, and so is a card
+// deleted, or moved out of the column whose move queued it: dragged back out of Ship, it is not shipped
+// twenty minutes later. A board that cannot be read drops nothing, and holds a ship or a review, which
+// only starts for a card it can find: a card file caught mid-write comes back once it parses. A closed
+// project waits, unless the start opens it (--project, as `pane claim --project` does), and so does a
+// closed page of the main that queued it, which is the one told how the start went. An --after card
+// waits until it is finished. A waiting entry never holds up the ones behind it. The board is read only
+// for an entry with a card or an --after card.
 export function readiness(entry: QueueEntry, open: (path: string) => boolean, boardOf: () => Board | null): Readiness {
   const board = entry.cardId === null && entry.after === null ? null : boardOf();
   const gone = entry.cardId === null || board === null ? null : cardGone(board, entry.cardId, entry.returnTo);

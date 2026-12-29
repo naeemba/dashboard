@@ -42,7 +42,7 @@ export function workedByOtherRefusal(board: Board, id: string, from: string | nu
 
 // A card handed to an agent in a worktree of its own. card.move runs it for a card entering Ship, and
 // `dashboard board ship <id> [--first] [--after <card id>]` runs it directly: --first puts it at the
-// head of the pane pool's queue, --after holds it there until that card is Done or Cancelled, and
+// head of the pane pool's queue, --after holds it there until that card is finished or cancelled, and
 // --model, --effort and --mode are what its agent runs on, as with pane start (worker-choice.ts).
 export const cardShip = action<CardShipPorts, CardShipInput, { output: string }>('card.ship', {
   words: ['id'],
