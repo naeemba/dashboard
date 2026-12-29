@@ -60,10 +60,17 @@ describe('promptSources', () => {
     expect(prompts.prompted('2:1', 'user', false)).toBe(true);
   });
 
+  it('takes a Claude screen\'s prompt after the app\'s own words for the app\'s, and the next for yours', () => {
+    const prompts = started();
+    prompts.appPrompted('2:1');
+    expect(prompts.prompted('2:1', 'sdk', false)).toBe(false);
+    expect(prompts.prompted('2:1', 'sdk', false)).toBe(true);
+  });
+
   it('expects no words of the app\'s any more once the turn ended or the worker is gone', () => {
     const prompts = started();
     prompts.appPrompted('2:1');
-    prompts.turnEnded('2:1');
+    prompts.appPromptOver('2:1');
     expect(prompts.prompted('2:1', 'user', false)).toBe(true);
     prompts.appPrompted('2:1');
     prompts.forget('2:1');

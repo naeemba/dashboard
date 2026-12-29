@@ -278,8 +278,13 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (index === MAIN_INDEX) return void ports.tell(slot, text);
     const notSent = (why: string) => ports.log(id, `\`${oneLine(text).slice(0, 60)}\` not sent: ${why}`);
     if (!onMainsTurn(id)) {
+      prompts.appPrompted(id);
       const refusal = ports.prompt(id, text);
-      return refusal === null ? prompts.appPrompted(id) : notSent(refusal);
+      if (refusal !== null) {
+        prompts.appPromptOver(id);
+        notSent(refusal);
+      }
+      return;
     }
     const { path: dispatcherPath, asker } = hearerAfter(id, ports.projectPath(mainOf(id)) ?? '');
     ports.send(id, text, dispatcherPath, null, asker).then(
@@ -529,7 +534,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       states.began(id, prompts.fromUser(id));
     } else states.set(id, { state, waiting, left, since: Date.now(), byUser: prompts.fromUser(id) });
     if (state === 'done') {
-      prompts.turnEnded(id);
+      prompts.appPromptOver(id);
       pool.settle(id, waiting?.background ?? 0);
     }
     // Main's worker is marked finished by its notice's verdict (stopNotices' finished), any other
