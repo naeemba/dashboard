@@ -7,7 +7,7 @@ priority: high
 milestone: v3
 parent: null
 createdAt: 2026-12-10T17:19:59.551Z
-updatedAt: 2026-12-24T10:16:46.144Z
+updatedAt: 2026-12-29T11:54:58.487Z
 ---
 
 Research only: no code changes. Part of the next major version, with agent runtimes research and feature toggles 4b19fc41.
@@ -24,3 +24,7 @@ Deliver a report in docs/research/:
 7. The flaws and a staged plan with sizes.
 
 Note: on 2026-11-01 role agents (QA/designer personas) and a /ship pipeline were dropped; this one was asked for by the user on 2026-12-10. Say how column workflows avoid what made those not worth it: handoffs that add wait without speeding dispatch.
+
+<!-- comment 2026-12-29T11:54:58.487Z -->
+
+Replaced by the approved spec docs/board/column-workflows-spec.md and its 13 cards under the milestone v3/column workflows, starting with 567026ff.
