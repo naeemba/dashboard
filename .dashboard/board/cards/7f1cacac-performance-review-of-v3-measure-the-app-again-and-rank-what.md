@@ -10,7 +10,7 @@ branch: performance-review-of-v3-measure-the-app-ag
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-28T16:32:35.467Z
-updatedAt: 2026-12-29T21:52:08.613Z
+updatedAt: 2026-12-29T23:21:30.278Z
 ---
 
 Asked for by the person, 2026-12-28. Not to be started until they say so. Best run after 3e3dadd0 (main on the left), which rebuilds the project screen, and before the beta.
@@ -51,3 +51,7 @@ The person said to start it on 2025-12-30, beside the workflow cards, so other a
 - First: switching projects, on current main. Then: what main does so often when idle.
 - Test copies only. The running app is never touched, apart from reading ps. Never copy the person's sign-in into a test copy: scripts/performance/stage-screenshots.sh does that, so leave that script alone; a script can stand in for the model.
 - No fixes. Say plainly what was not measured.
+
+<!-- comment 2026-12-29T23:21:30.278Z -->
+
+Report: docs/performance/history.md, section 2026-12-30, in PR #847. Findings by what you notice: (1) main re-parses whole boards once more than 8 board folders are in use, and the window waits for it: one round 95 ms with 8 folders, 809 ms with 9 (small fix); (2) the same reads double the launch, 0.65 s to 1.4 s (medium); (3) the 5 s sweep reads every card file even within the limit (medium); (4) main reads every open project's whole conversation at launch, about 1 GB for ten projects (medium); (5) the manager starts a program per project and worktree every 15 s (small); (6) a disk sync per saved agent record (small). Main on the left did not change switching. Rust or Bun: not now. Raw results: ~/.cache/performance-review-7f1cacac/results.
