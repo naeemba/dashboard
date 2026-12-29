@@ -38,6 +38,7 @@ function fakePorts(over: Partial<CardMovePorts> = {}, start = boardWithCard()): 
       ship: async () => { seen.ran.push('ship'); return { output: 'shipped on fix-login' }; },
       review: async () => { seen.ran.push('review'); return { output: 'review started' }; },
       run: async () => { seen.ran.push('run'); return { output: 'QA runs' }; },
+      asking: new Set(),
       ...over,
     },
   };
@@ -305,6 +306,21 @@ describe('card.move as card-actions.ts writes it', () => {
     expect(asked).toHaveLength(2);
     expect(asked[1]).toMatchObject({ cardId: 'card', returnTo: null, work: { kind: 'column', column: 'QA' } });
     expect(marks()).toEqual({});
+  });
+
+  it('refuses to run the column again while the move into it waits for its write to be on origin', async () => {
+    const asked: unknown[] = [];
+    const pushed = Promise.withResolvers<undefined>();
+    const { enter, runAgain } = qaProject(true, {
+      boardSync: { sync: () => pushed.promise },
+      startWork: async (start) => { asked.push(start); return { output: 'queued q1, 1st' }; },
+    } as Partial<CardActionsMain>);
+    const entered = enter();
+    await expect(runAgain()).resolves.toEqual({ refused: 'the card\'s column is being started on it already' });
+    pushed.resolve(undefined);
+    await expect(entered).resolves.toMatchObject({ ran: 'run' });
+    expect(asked).toHaveLength(1);
+    await expect(runAgain()).resolves.toEqual({ output: 'queued q1, 1st' });
   });
 
   it('asks for a run on a sandboxed agent\'s branch as by hand for the person alone', async () => {

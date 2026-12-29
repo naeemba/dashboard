@@ -9,7 +9,7 @@ const qa = (over = {}): Board => ({ columns: [newColumn('QA', [card], { type: 'i
 function asked(board: Board, over: Partial<CardRunPorts> = {}) {
   const seen: unknown[] = [];
   const { call } = bind(cardRun, {
-    board: () => board, read: () => ({ board, brokenFiles: [] }), projectBoard: () => true, asking: new Set<string>(), underWay: () => null,
+    board: () => board, read: () => ({ board, brokenFiles: [] }), projectBoard: () => true, asking: new Set<{ id: string }>(), underWay: () => null,
     personMoved: (id) => { seen.push(`counts of ${id}`); },
     run: async (input) => { seen.push(input); return { output: 'QA runs' }; },
     ...over,

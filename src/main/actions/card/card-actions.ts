@@ -37,6 +37,7 @@ import { bind, isNeedless, isRefused, registerActions, type BoundAction } from '
 import { cardComment } from './comment';
 import { cardFollow } from './follow';
 import { cardMove, type CardMovePorts } from './move';
+import type { Asking } from './asking';
 import { cardRun } from './run';
 import { cardResult } from './result';
 import { cardReview } from './review';
@@ -152,6 +153,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     bumpsVersion: (projectPath) => bumpsVersion(readProjectsFile().text, projectPath, homedir(), realPath),
   });
 
+  const asking: Asking = new Set();
   const move = bind(cardMove, {
     read,
     board,
@@ -166,6 +168,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     ship: (input) => ship.call(input),
     review: (input) => review.call(input),
     run,
+    asking,
   });
   const comment = bind(cardComment, { read, board, write: (projectPath, commented) => writeAndSync(projectPath, commented, true) });
   // Both start through the pane pool, which calls `begin` below when a slot is free.
@@ -242,10 +245,10 @@ export function cardActions(main: CardActionsMain): CardActions {
     now: Date.now,
   });
 
-  // Every card action is a board verb; only card.move has a channel, because it is the only one the bridge
-  // exposes. column.agree and card.run have only theirs (board-decision-24, board-decision-26). A screen that needs ship or review gets
-  // its channel in the same change. action.test.ts pins both lists against what is served here.
-  const runAgain = bind(cardRun, { ...runs, read, board, projectBoard, run, asking: new Set<string>() });
+  // Every action here is a board verb but column.agree and card.run, which have only a channel
+  // (board-decision-24, board-decision-26). card.move has both. A screen that needs ship or
+  // review gets its channel in the same change. action.test.ts pins both lists against what is served here.
+  const runAgain = bind(cardRun, { ...runs, read, board, projectBoard, run, asking });
   registerActions(main.table, [move, runAgain, bind(columnAgree, runs)]);
   const pool: CardPool = {
     beginCard: begin,

@@ -216,7 +216,8 @@ its run works still shows that run.
 (`Run QA` on a card with nothing to say of a run). A click anywhere else on the card opens it. The
 run is a new one, through the same queue, and starts the counts of runs and fails over as your
 moving the card does. It is refused, with the reason, while the column's run is on or waits in the
-queue, while its agent waits for your answer, and in a column with no instruction.
+queue, while its agent waits for your answer, while a move of the card is still being finished, and
+in a column with no instruction.
 
 After a restart a run goes on. Its agent comes back in its pane, and when the restart ended its turn
 the app tells it to finish that work and then report. A run that waits in the queue still waits
