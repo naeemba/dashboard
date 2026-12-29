@@ -1,16 +1,17 @@
 ---
 id: 375033e5-9ced-41fd-a946-27a091bb0de1
 title: A card that enters a column with an instruction starts an agent, and its pass or fail moves the card
-column: Doing
+column: Review
 order: 0
 priority: high
 milestone: v3/column workflows
 parent: null
 branch: a-card-that-enters-a-column-with-an-instruc
+pullRequest: 839
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-29T11:52:16.678Z
-updatedAt: 2026-12-29T14:31:27.451Z
+updatedAt: 2026-12-29T15:24:50.909Z
 ---
 
 A column in the board's file can have an instruction, and where the card goes on pass and on fail. A card that enters it starts a fresh agent, which reports its result with one command, and the app moves the card.
@@ -48,3 +49,7 @@ faf6ad7f-dd9e-4d25-a14d-49bbb4393903 (A board can have any columns, with any nam
 <!-- comment 2026-12-29T14:30:51.319Z -->
 
 When you try the QA column in a test copy of the app (never the running one, and without copying the person's sign-in into it), also look at a board with only Ideas, Building and Shipped on screen: add, move and count cards there. #838 tried that only in tests. In the pull request, say what you saw.
+
+<!-- comment 2026-12-29T15:24:50.748Z -->
+
+Pull request #839 opened: A column's instruction starts an agent, and pass or fail moves the card https://github.com/naeemba/dashboard/pull/839
