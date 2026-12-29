@@ -15,7 +15,7 @@ import { nearCap } from '../processes/scope-memory';
 // every project is doing; this says what to do next, so it is the first thing on the page and the
 // thing the next-item key walks.
 
-export type NeedKind = 'asking' | 'exited' | 'stalled' | 'review' | 'leftover' | 'failed' | 'job' | 'memory' | 'run' | 'run-waits';
+export type NeedKind = 'asking' | 'exited' | 'stalled' | 'review' | 'leftover' | 'failed' | 'job' | 'memory' | 'run' | 'run-waits' | 'question';
 
 // Where Enter on the item takes you: a pane, a card on its project's board, a card's pull request (the
 // pane working the card when one does, else the pull request's page), or a failed job (the pane that
@@ -33,6 +33,8 @@ export type Need = {
   projectPath: string;
   // What the item is about: a pane's name, a card's title.
   subject: string;
+  // The whole of what it says, for the preview, where the subject is cut short.
+  said?: string;
   // When it started waiting on you, in milliseconds. The list is oldest first, so this is its order.
   since: number;
   target: NeedTarget;
@@ -58,6 +60,7 @@ export const NEED_LABELS: Record<NeedKind, string> = {
   memory: 'near its memory cap',
   run: 'its run ended here',
   'run-waits': 'its run waits for you',
+  question: 'its agent asks you',
 };
 
 // What the manager knows of the machine rather than of a project's board: the job queue as the window
@@ -130,19 +133,31 @@ function reviewNeeds(row: ManagerRow, base: Base, board: Board | undefined): Nee
 }
 
 // A card left in its column by a run that ended (board-decision-23): passed or failed with no column to go
-// to, or ended without a result; or one that waits there for you to start (board-decision-24).
-function runNeeds(base: Base, board: Board | undefined, runs: RunMarks): Need[] {
-  return Object.entries(runs).flatMap(([cardId, { column, ended, since }]): Need[] => {
+// to, or ended without a result; or one that waits there for you to start (board-decision-24). A question lands on the agent that asks it, where the
+// answer is typed (board-decision-25).
+function runNeeds(row: ManagerRow, base: Base, board: Board | undefined, runs: RunMarks): Need[] {
+  return Object.entries(runs).flatMap(([cardId, { column, ended, reason, since }]): Need[] => {
     const card = board === undefined ? undefined : cardById(board, cardId);
-    return card === undefined ? [] : [{ ...base, kind: isRunWait(ended) ? 'run-waits' : 'run', subject: `${cardSubject(card)} · ${column}: ${ended}`, since, target: { kind: 'card', cardId } }];
+    if (card === undefined) return [];
+    const isQuestion = ended === 'question';
+    const pane = isQuestion ? workingPane(row, cardId) : null;
+    return [{
+      ...base,
+      kind: isQuestion ? 'question' : isRunWait(ended) ? 'run-waits' : 'run',
+      subject: `${cardSubject(card)} · ${column}: ${isQuestion ? reason : ended}`,
+      said: reason,
+      since,
+      target: pane === null ? { kind: 'card', cardId } : { kind: 'pane', index: pane },
+    }];
   });
 }
+
+const workingPane = (row: ManagerRow, cardId: string): number | null => row.worktrees.find((entry) => entry.cardId === cardId && entry.pane !== null)?.pane ?? null;
 
 // Where Enter on a red pull request goes: the pane working its card when one does, else its page.
 // The away line's CI failed events ask this too, so the two rows for one pull request land alike.
 export function failedTarget(row: ManagerRow, cardId: string, url: string): NeedTarget {
-  const working = row.worktrees.find((entry) => entry.cardId === cardId && entry.pane !== null);
-  return { kind: 'pull-request', cardId, url, pane: working?.pane ?? null };
+  return { kind: 'pull-request', cardId, url, pane: workingPane(row, cardId) };
 }
 
 // A card's pull request whose checks failed, by what the pull request sweep last heard of it,
@@ -212,7 +227,7 @@ export function needsYou(
     return [
       ...paneNeeds(row, base), ...worktreeNeeds(row, base, board, dirty), ...reviewNeeds(row, base, board),
       ...failedChecksNeeds(row, base, board, pullRequestsOf(row.path)), ...failedJobNeeds(row, base, machine),
-      ...memoryNeeds(row, base, machine), ...runNeeds(base, board, runsOf(row.path)),
+      ...memoryNeeds(row, base, machine), ...runNeeds(row, base, board, runsOf(row.path)),
     ];
   }).sort((first, second) => first.since - second.since);
 }

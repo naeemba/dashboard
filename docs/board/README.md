@@ -172,15 +172,22 @@ A column can say what an agent does with each card that enters it, and where the
 
 A card that enters QA starts a run: a new agent, on the card's branch in its worktree, both made if
 missing. It gets the instruction, the card with its comments, and the command that reports its
-result. It reports once, with `board result <id> <pass|fail> "<reason>"`. The reason goes on the
-card as a comment, and the card goes to the column named for that result, which may start a run of
-its own. What the agent writes in a message moves nothing.
+result. It reports once, with `board result <id> <pass|fail|question> "<reason>"`. The reason goes
+on the card as a comment, and the card goes to the column named for that result, which may start a
+run of its own. What the agent writes in a message moves nothing.
 
 - All three fields are optional. With no `instruction` the column starts nothing. With no column
   named for a result the card stays, marked passed or failed, and is in what needs you.
-- An agent that stops without a result is asked for it once, unless you typed that turn: then it is
-  yours, and the run waits until it reports or its pane closes. If it stops again, or its pane is
-  gone, the run has ended: the card stays, marked, and main is told.
+- An agent that stops without a result is asked for it once, after a turn you typed too. If it stops
+  again, or its pane is gone, the run has ended: the card stays, marked, and main is told.
+- A question ends nothing (board-decision-25). The card stays, and the question is in what needs
+  you: Enter there goes to the agent's pane, where what you type is the answer. The same agent goes
+  on and reports again. It waits as long as you take, over a restart too, and also when you move the
+  card on, until a run of the new column takes its place.
+- On its second fail in a column the card stays there and waits for you, with both reasons. Before a
+  seventh run in a column it waits too, and nothing starts. A pass in that column, or your moving
+  the card on the board, starts both counts over. A `board move` does not: the app cannot tell yours
+  from an agent's. To run the column again, move the card out of it and back.
 - The result is the agent's last step: its pane closes after the turn it reported in, even one you
   typed. The next agent sees nothing of that conversation, so the prompt has the agent first put on
   the card what it tried, what it saw and, on a fail, what has to change.
@@ -580,7 +587,8 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   `src/renderer/board/board-problem.ts` (a mistake as the board shows it)
 - A column's run: `src/shared/board/column-entry.ts` (what entering a column starts),
   `src/main/columns/column-runs.ts` (the runs and the marks they leave), `run-steps.ts` (when an
-  agent is asked, closed or given up on), `run-prompt.ts` (what it is told),
+  agent is asked, closed or given up on), `run-counts.ts` (the runs and fails that make the app ask
+  you), `run-prompt.ts` (what it is told),
   `src/main/actions/card/result.ts` (`board result`), `src/shared/board/column-run.ts` (a mark, and
   its line on the card)
 - An instruction read before it runs: `src/main/columns/seen-instructions.ts` (what was read),
@@ -771,6 +779,14 @@ board there does not parse, and when it cannot tell which branch on the remote i
   (`result.test.ts`).
 - Given a run's agent that stops without a result, when it has been asked once and stops again, then
   the run is over, the card is marked and main is told once (`column-runs.test.ts`).
+- Given you typed to a run's agent, when it then stops without a result, then it is asked for it
+  once (`run-steps.test.ts`).
+- Given a run's agent that asks a question, when it stops, then the card stays and the question is
+  in what needs you; when you type in its pane, the question goes and the same agent's next result
+  moves the card (`result.test.ts`, `column-runs.test.ts`, `needs-you.test.ts`).
+- Given a card that failed in a column, when it fails there again, then it stays with both reasons;
+  when it ran there six times, a seventh run does not start; when it passed there or you moved it,
+  both counts start over (`result.test.ts`, `run-counts.test.ts`, `project-files-ipc.test.ts`).
 - Given a run's worktree with uncommitted files, when the card's next run is queued, then it waits
   and names them (`column-runs.test.ts`).
 - Given you typed the turn a run's agent reported its result in, when that turn ends, then its pane

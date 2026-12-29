@@ -42,6 +42,7 @@ function project(over: Partial<ColumnRunPorts> = {}, worktrees: WorktreeEntry[] 
   const runs = columnRuns({
     kept,
     keptSeen: readAlready(),
+    keptCounts: keptInMemory(),
     board: () => state.board,
     worktrees: () => state.worktrees,
     recordWorktree: (entry) => { state.worktrees = [entry]; return entry; },
@@ -204,7 +205,7 @@ describe('ending a run', () => {
     await begin();
     const run = runs.reporting('card');
     if ('refused' in run) throw new Error(run.refused);
-    runs.reported(run, 'pass');
+    runs.reported(run, 'pass', 'it works');
     expect(runs.reporting('card')).toEqual({ refused: 'the run of QA has its result already, pass' });
     runs.look();
     expect(seen.released).toEqual([]);
@@ -283,6 +284,85 @@ describe('ending a run', () => {
   });
 });
 
+describe('a question of a run', () => {
+  async function asking() {
+    const started = project();
+    await started.begin();
+    const run = started.runs.reporting('card');
+    if ('refused' in run) throw new Error(run.refused);
+    started.runs.asked(run, 'Which login page?');
+    return started;
+  }
+  const shown = { card: { column: 'QA', ended: 'question', reason: 'Which login page?' } };
+
+  it('is told to main, and shown until the person types in the pane of its agent', async () => {
+    const { runs, seen, marks } = await asking();
+    expect(seen.told).toEqual([expect.stringContaining('Which login page?')]);
+    runs.personTyped(terminalId(0, 2));
+    expect(marks()).toMatchObject(shown);
+    runs.personTyped(PANE);
+    expect(marks()).toEqual({});
+  });
+
+  it('leaves its agent to the answer once it is given, and asks for a result only when that turn ends without one', async () => {
+    const { runs, state, seen, stops } = await asking();
+    await stops();
+    state.now += 1;
+    runs.personTyped(PANE);
+    runs.look();
+    expect(seen.asked).toEqual([]);
+    await stops();
+    expect(seen.asked).toHaveLength(1);
+  });
+
+  it('is still shown, and its agent left waiting, after a restart and a move of the card', async () => {
+    const before = await asking();
+    const after = project({}, before.state.worktrees, before.kept);
+    after.agents.add(PANE);
+    after.state.board = moveCardById(after.state.board, 'card', columnNamed(after.state.board, 'Doing'))!;
+    await after.stops();
+    expect(after.marks()).toMatchObject(shown);
+    expect(after.seen).toMatchObject({ asked: [], released: [] });
+  });
+
+  it('is still shown once the marks of the card are gone, and gives way only while another column waits for the person', async () => {
+    const { runs, state, marks } = await asking();
+    runs.unmark('card');
+    expect(marks()).toMatchObject(shown);
+    state.board.columns[2] = newColumn('Review', [], { type: 'in progress', instruction: '/review the card' });
+    state.board = moveCardById(state.board, 'card', columnNamed(state.board, 'Review'))!;
+    expect(runs.held({ ...queued, work: { kind: 'column', title: 'Fix login', column: 'Review' } })).toContain('the instruction of Review');
+    expect(marks()).toMatchObject({ card: { column: 'Review', ended: 'instruction to read' } });
+    runs.agreed(PROJECT, '/review the card');
+    expect(marks()).toMatchObject(shown);
+  });
+
+  it('goes once a new run of the card begins', async () => {
+    const { begin, marks } = await asking();
+    await begin();
+    expect(marks()).toEqual({});
+  });
+
+  it('is not back after a restart when the run that replaced its own was moved on before it started', async () => {
+    const before = await asking();
+    before.state.board = moveCardById(before.state.board, 'card', columnNamed(before.state.board, 'Doing'))!;
+    await expect(before.begin()).resolves.toMatchObject({ needless: true });
+    expect(project({}, before.state.worktrees, before.kept).marks()).toEqual({});
+  });
+});
+
+describe('a second fail in the column', () => {
+  it('tells main that it is the second, with both reasons', async () => {
+    const { begin, runs, seen, marks } = project();
+    await begin();
+    const run = runs.reporting('card');
+    if ('refused' in run) throw new Error(run.refused);
+    runs.failedTwice(run, 'the button is dead', 'the page is blank');
+    expect(seen.told).toEqual([expect.stringMatching(/failed there twice: 1\. the button is dead 2\. the page is blank/)]);
+    expect(marks()).toMatchObject({ card: { column: 'QA', ended: 'failed twice' } });
+  });
+});
+
 describe('holding the next run', () => {
   it('waits until the person has read the instruction, telling main once, and asks again only for another text or project', () => {
     const keptSeen = keptInMemory();
@@ -342,7 +422,7 @@ describe('holding the next run', () => {
     await begin();
     const run = runs.reporting('card');
     if ('refused' in run) throw new Error(run.refused);
-    runs.reported(run, 'pass');
+    runs.reported(run, 'pass', 'it works');
     expect(runs.held(ship)).toBe('the run of QA on the card is not over');
     await stops();
     expect(runs.held(ship)).toBeNull();

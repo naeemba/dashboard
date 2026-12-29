@@ -87,7 +87,10 @@ function targetBody(source: Need | AwayEvent, takesDigit: boolean, reads: Previe
 function bodyOf(line: ManagerLine, reads: PreviewReads): Body {
   const takesDigit = answerTarget(line)?.answers === 'digit';
   switch (line.kind) {
-    case 'need': return targetBody(line.need, takesDigit, reads);
+    case 'need': {
+      const body = targetBody(line.need, takesDigit, reads);
+      return line.need.said ? { ...body, lines: [line.need.said, ...body.lines] } : body;
+    }
     case 'away-event': return targetBody(line.event, takesDigit, reads);
     case 'away': return NOTHING;
     case 'pane': return paneBody(line.pane, takesDigit);

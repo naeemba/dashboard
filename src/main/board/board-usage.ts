@@ -12,7 +12,7 @@ export const USAGE = `board — the Dashboard board of the project you are in
   board move <id> <column>
   board ship <id> [--first] [--after <card id>] [--model <name|alias>] [--effort <level>] [--mode <permission mode>]
   board review <id>
-  board result <id> <pass|fail> "<reason>"
+  board result <id> <pass|fail|question> "<reason>"
   board set <id> [--title "<text>"] [--branch <name>] [--pull-request <number>] [--assignee <person>] [--agent <name>] [--priority <level>] [--notes "<text>"] [--milestone <name>]
   board comment <id> "<text>"
   board guard            a PreToolUse hook: reads its input on stdin, refuses a hand edit of the board
@@ -53,6 +53,8 @@ anyone and from any folder, gets a new agent on that instruction, in the card's 
 is; the run waits until the person has read an instruction that is new on this computer. In a column named
 Ship or Review it runs in place of the ship or the review. That agent ends its run with result, once: the
 reason goes on the card, and the card to the column named for pass or for fail, or nowhere when none is.
+A question is shown to the person, whose answer goes to the same agent, and ends nothing. A card's second
+fail in a column keeps it there for the person, and so does a seventh run, until it passes or they move it.
 Everything else edits the board's files alone. add prints the new card's id: ship or move it once
 add has answered, with that id, never in the same batch of calls.
 

@@ -164,7 +164,10 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     reported: main.reported,
     limited: (id, state) => main.sendToRenderer('pane:limit', id, state),
     tell: main.mail.tell, tellProject: main.mail.tellProject, draft: main.mail.draftTo, tellDraft: main.mail.sendDraftTo, gaveReport: main.mail.reported,
-    personTyped: main.mail.personTyped,
+    personTyped(id) {
+      main.mail.personTyped(id);
+      main.pool.personTyped(id);
+    },
     withdraw: (slot, messageId) => { main.chats.withdraw(slot, messageId).catch(() => undefined); },
     cardWorktree(projectPath, cardId) {
       const entry = entryForCard(worktrees.entries(), cardId);

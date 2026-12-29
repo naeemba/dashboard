@@ -100,7 +100,7 @@ describe('the card actions on the pane pool', () => {
     const projectPath = temporaryFolder('dashboard-card-ship-');
     writeBoard(projectPath, boardWithCard());
     const built = cardActions({
-      table: channels(), columns: { kept: keptInMemory(), keptSeen: keptInMemory() }, worktrees: () => [], slotOf: () => slot, log: () => undefined,
+      table: channels(), columns: { kept: keptInMemory(), keptSeen: keptInMemory(), keptCounts: keptInMemory() }, worktrees: () => [], slotOf: () => slot, log: () => undefined,
       startWork: async (raw: Record<string, unknown>) => { started.push(raw); return { output: 'queued q1, 1st' }; },
       reviewQueued: () => false, tellMain: () => undefined, agentWorksIn: () => false, ...over,
     } as unknown as CardActionsMain);

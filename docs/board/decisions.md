@@ -755,8 +755,9 @@ instruction runs that and not the review loop.
 
 **Only `board result` moves the card.** An agent that ends its turn with "all tests pass" may have
 run none, or be quoting the card. So its messages are never read for a result, and one that stops
-without the command is asked for it once, unless the person typed that turn and has the agent. Once,
-because a model that ignored it twice would be asked for ever, holding a place in the queue.
+without the command is asked for it once, after a turn the person typed too: left alone then, the
+card waited and nobody was told. Once, because a model that ignored it twice would be asked for
+ever, holding a place in the queue.
 
 **The run is started by the move, never by finding a card in the column.** A sweep that looked for
 cards without a run would start one for a card a colleague moved, on both machines, after a pull. A
@@ -782,7 +783,8 @@ what travels. The mark goes when the card leaves the column.
 
 **An agent in the sandbox reports too, and its reason is dropped where it may not push.** The board
 is committed to origin, so the reason would carry text out of a sandbox that is closed. The card
-moves and says that a reason was left out.
+moves and says that a reason was left out. What stays on this computer has the real words: the line
+on the card, the question, and the two reasons of a second fail.
 
 **A sandboxed branch is not given to an agent outside the sandbox.** Files a sandboxed agent wrote
 would run with the person's rights. Such branches are remembered past their worktrees, or removing
@@ -822,3 +824,29 @@ Whether it would is asked before the start: with `bwrap` missing or the profile'
 agent still starts, only unheld. Your yes is a move into the column by hand, as for a review
 (workers-decision-26), and it is to the branch as it was when you moved the card. The agent is the
 one `pane start --agent` gives, so with no rule for workers it is the first that is ready.
+
+## board-decision-25: A question keeps its agent, and a card that keeps failing waits for you
+
+2026-12-29. The owner approved both ([spec](column-workflows-spec.md), requirements 12 and 14).
+
+**The answer is typed in the agent's pane.** Needs you shows the question and Enter goes there. A
+box for the answer on the manager would be a second place to talk to the same agent, without what it
+said before the question.
+
+**A question belongs to the run, not to the card's mark.** A mark goes when the card moves on, while
+the agent still waits. Where the card then waits for you in its new column, that is shown first: it
+is what holds the card.
+
+**Only what you type counts as the answer.** A finished job's result or a message from another agent
+starts a turn as well, and the question would be gone unread. A screen's message box says itself
+that you sent something: the prompt hook's `source`, which says so for a terminal, can be missing
+(in the SDK's own types: "Payloads may omit it while the field rolls out"). When main passes your
+words on with `pane send`, the agent goes on, but the question stays listed until it reports.
+
+**The counts are per card and column, and start over on a pass there or on your move.** Your move is
+one saved by the board on a screen. A `board move` does not count: an agent that moved its card back
+to QA itself would start its own limit over. A run you moved the card away from no longer counts,
+nor does its fail.
+
+**A run with no result counts as a run, not as a fail.** So a card whose agent dies each time is
+stopped by the six runs.

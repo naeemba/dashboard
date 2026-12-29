@@ -224,6 +224,13 @@ describe('sessionRequestPorts', () => {
     expect(ports.slotOf('/work/api')).toBe(-1);
   });
 
+  it('tells the pool of a prompt the person typed into a pane', () => {
+    const { main } = fakeMain();
+    const typed: string[] = [];
+    sessionRequestPorts({ ...main, pool: { ...main.pool, personTyped: (pane) => { typed.push(pane); } } }).personTyped(terminalId(0, 2));
+    expect(typed).toEqual([terminalId(0, 2)]);
+  });
+
   it("reads the card a pane's record names off the board", () => {
     const ports = sessionRequestPorts(fakeMain().main);
     expect(ports.finishedCard(terminalId(0, 2))).toBeNull();

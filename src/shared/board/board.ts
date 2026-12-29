@@ -1,6 +1,6 @@
 import { clampIndex } from '../app/clamp-index';
 import type { Refused } from '../app/bridge';
-import { RUN_RESULTS } from './column-run';
+import { RUN_VERDICTS } from './column-run';
 import { columnMeaning, columnMistake, type ColumnMeaning, type ColumnType } from './column-type';
 
 // Highest first: this is the order `p` cycles through, and the order a board sorted by priority draws.
@@ -82,7 +82,7 @@ export function ownProblem(board: Board, index: number): string | null {
   const column: Column | undefined = board.columns[index];
   if (column === undefined) return null;
   if (column.problem !== undefined) return column.problem;
-  const lost = RUN_RESULTS.filter((result) => {
+  const lost = RUN_VERDICTS.filter((result) => {
     const target = column[result];
     return target !== undefined && listedColumn(board, target) === -1;
   });

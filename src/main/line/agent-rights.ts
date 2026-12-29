@@ -152,12 +152,11 @@ function boardRights([word, verb, , id, text, ...more]: readonly string[], who: 
 // The result of its own card's run, which the app takes only while a column has one on it. The app moves the
 // card where the person said, so this is allowed whatever the session may do; its words go to the project's
 // remote with the board, and only with pushing on.
-const REASON_KEPT_BACK = 'its reason is in its last message, since its session may not push';
 function resultRights([id, result, reason, ...more]: readonly (string | undefined)[], who: AskingSession, ports: RightsPorts): readonly string[] | Refused {
   const card = ports.cardOf(who.folder);
   if (card === undefined || !id || !card.id.startsWith(id)) return no('You report the result of the card your worktree was made for, and of no other');
-  if (more.length > 0 || !isFilledText(reason)) return no('usage: board result <id> <pass|fail> "<reason>"');
-  return [BOARD_REQUEST, 'result', card.project, card.id, result ?? '', who.switches.pushing && !who.readOnly ? reason : REASON_KEPT_BACK];
+  if (more.length > 0 || !isFilledText(reason)) return no('usage: board result <id> <pass|fail|question> "<reason>"');
+  return [BOARD_REQUEST, 'result', card.project, card.id, result ?? '', reason, ...(who.switches.pushing && !who.readOnly ? [] : ['--private'])];
 }
 
 // The request names the switches the asked agent runs with, which could be looser than its own.
