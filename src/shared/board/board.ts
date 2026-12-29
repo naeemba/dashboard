@@ -552,20 +552,6 @@ export function deleteCardAndDescendants(board: Board, selection: Selection): Ch
   };
 }
 
-// Pulls a card out of its column and drops it into the target column at the given row, exactly as
-// given. relocateCard is this with the card aged.
-function placeCard(board: Board, selection: Selection, card: Card, target: number, row: number): Change {
-  const arriving = [...board.columns[target].cards];
-  arriving.splice(row, 0, card);
-  const leaving = board.columns[selection.column].cards.filter((_entry, at) => at !== selection.card);
-  const columns = board.columns.map((column, at) => {
-    if (at === selection.column) return { ...column, cards: leaving };
-    if (at === target) return { ...column, cards: arriving };
-    return column;
-  });
-  return { board: withColumns(board, columns), selection: { column: target, card: row } };
-}
-
 // The part dropCard's move to another column and moveCardToColumn both do, the only difference between them
 // being which row it lands on.
 //
@@ -573,7 +559,15 @@ function placeCard(board: Board, selection: Selection, card: Card, target: numbe
 // — "when did this start" and "when did it ship" are both this move. So it ages the card. Moving a
 // card up and down within its column does not: that is reordering a list, not touching the work.
 function relocateCard(board: Board, selection: Selection, card: Card, target: number, row: number): Change {
-  return placeCard(board, selection, { ...card, updatedAt: stamp() }, target, row);
+  const arriving = [...board.columns[target].cards];
+  arriving.splice(row, 0, { ...card, updatedAt: stamp() });
+  const leaving = board.columns[selection.column].cards.filter((_entry, at) => at !== selection.card);
+  const columns = board.columns.map((column, at) => {
+    if (at === selection.column) return { ...column, cards: leaving };
+    if (at === target) return { ...column, cards: arriving };
+    return column;
+  });
+  return { board: withColumns(board, columns), selection: { column: target, card: row } };
 }
 
 // The card named by its id, moved to a column — or null when there is nothing to do: no such card, no
@@ -649,34 +643,30 @@ function homeRow(ids: string[], home: ShipHome): number | undefined {
   return neighbourRow(ids, home.order, home.id);
 }
 
-// A ship that worked, undone on main's board: the card goes back to where it was shipped from. The
-// worktree's board is where the ship is recorded, and main's is what the next `git pull` merges into —
-// leave the round trip in it and every ship ends with board.json dirty and that pull in conflict.
+// A ship that worked, undone on main's board: the card goes back to where it was shipped from. A column on
+// main says what has been merged, and the ship is recorded on the worktree's board.
 //
 // It goes back beside its old neighbours in the column's home order, so ships from one column come back
 // in their own order whichever finishes first. Only when none of those neighbours is left does it fall
 // back to the row number, clamped to the column as it is now.
 //
-// `before` is the card as it was, `landed` the card the move into Ship made. Nothing touched since
-// the move puts `before` back, and a card edited while the ship ran keeps the edit and still goes home.
-// Either has a new date: with its old one, the git sync of a checkout it cannot move takes the card for one
-// git put back, and leaves it in Ship on origin (editsBase).
+// The card has a new date, and any edit made while the ship ran: with its old date, the git sync of a
+// checkout it cannot move takes the card for one git put back, and leaves it in Ship on origin (editsBase).
 //
 // A column that went with the card is shown again, unlisted.
 //
 // Null when there is nothing to do: the card has gone, or is already back in its column because you
 // put it there yourself while git ran.
-export function returnFromShip(board: Board, before: Card, landed: Card, home: ShipHome): Change | null {
-  const at = selectionOf(board, landed.id);
+export function returnFromShip(board: Board, home: ShipHome): Change | null {
+  const at = selectionOf(board, home.id);
   const named = columnNamed(board, home.column);
   if (!at || at.column === named) return null;
   const into = named === -1 ? withColumns(board, [...board.columns, unlistedColumn(home.column, [])]) : board;
   const column = named === -1 ? board.columns.length : named;
   const current = board.columns[at.column].cards[at.card];
-  const untouched = JSON.stringify(current) === JSON.stringify(landed);
   const cards = into.columns[column].cards;
   const row = homeRow(cards.map((entry) => entry.id), home) ?? clampIndex(home.card, cards.length);
-  return placeCard(into, at, { ...(untouched ? before : current), updatedAt: stamp() }, column, row);
+  return relocateCard(into, at, current, column, row);
 }
 
 // Where a pointer puts a card: a column, and a row in that column. A keystroke never needs to say the
