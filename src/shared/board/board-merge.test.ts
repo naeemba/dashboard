@@ -40,6 +40,22 @@ describe('the columns of a rebased save', () => {
       .toEqual([['Ideas', 'in progress'], ['Todo', 'not started'], ['Shipped', 'finished'], ['Done', 'finished']]);
   });
 
+  it('takes out a column the save took off the board', () => {
+    const latest = columns(['Ideas'], ['Todo'], ['Ship'], ['Done']);
+    const result = rebaseBoardChange(columns(['Todo'], ['Ship'], ['Done']), columns(['Todo'], ['Done']), latest);
+    expect(result.columns.map((column) => column.name)).toEqual(['Ideas', 'Todo', 'Done']);
+  });
+
+  it('keeps a card one side put in a column the other took off, in that column unlisted', () => {
+    const base = columns(['Todo'], ['Ship']);
+    const without = columns(['Todo']);
+    const withCard = addCard(base, { column: 1, card: 0 }, 'new', 'new').board;
+    for (const result of [rebaseBoardChange(base, without, withCard), rebaseBoardChange(base, withCard, without)]) {
+      expect(titles(result)).toEqual([[], ['new']]);
+      expect(result.columns[1]).toMatchObject({ name: 'Ship', type: 'in progress', unlisted: true });
+    }
+  });
+
   it('keeps an entry of null mended on disk since the save\'s board was read', () => {
     const latest = columns(['Shipped', { type: 'finished' }]);
     expect(rebaseBoardChange(columns(['Shipped', null]), columns(['Shipped', null]), latest)).toEqual(latest);

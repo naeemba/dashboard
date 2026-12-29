@@ -143,6 +143,16 @@ describe('the prompt a ship starts its agent on', () => {
     expect(commands(opening)).toEqual([opening]);
   });
 
+  it('promises no review on a board with no Review column, where none starts', async () => {
+    const projectPath = project();
+    const { shipCard, flowPorts, commands } = ports(projectPath, []);
+    const { columns } = flowPorts.board(projectPath);
+    flowPorts.board = () => ({ columns: columns.filter((column) => column.name !== 'Review') });
+    await shipCard(request(projectPath));
+    const opening = workPrompt('card', true, { remote: 'origin', branch: 'trunk' }, false);
+    expect(commands(opening)).toEqual([opening]);
+  });
+
   // Read by git at dispatch, so the agent neither lists Doing and Review nor diffs each branch itself.
   it('carries the card and the files each in-flight branch changes off the base, local or only on the remote', async () => {
     const projectPath = project();

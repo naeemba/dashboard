@@ -54,7 +54,8 @@ Run exactly one command:
   Do not invent detail.
 - \`--priority\` is one of ${PRIORITIES.map((priority) => `\`${priority}\``).join(', ')}. Judge it from how I said
   it; \`${DEFAULT_PRIORITY}\` when I gave no signal. It colours the card and sorts the column.
-- Add \`--column '<name>'\` only if I named a column. The default is Backlog.
+- Add \`--column '<name>'\` only if I named a column. The default is Backlog, or the first not started
+  column on a board without one.
 - Add \`--remote <name>\` only where the board lives on a remote other than the
   project's own (\`chosenRemote\` in the app: the one
   \`git config --get dashboard.remote\` prints when \`git remote\` lists it,

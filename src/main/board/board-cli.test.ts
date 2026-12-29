@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SET_FLAGS, asksApp, commandHelp, finishedByMove, withLandedLine, homeDirectoryRefusal, runBoardCommand, runBoardCommandOnLatest, formatList } from './board-cli';
 import { USAGE } from './board-usage';
 import { LONGEST_BASH_MS } from '../jobs/job-cli';
-import { allCards, emptyBoard, cardById, newColumn, type Board } from '../../shared/board/board';
+import { allCards, emptyBoard, cardById, newColumn, unlistedColumn, type Board } from '../../shared/board/board';
 
 // Ids are handed in rather than generated, so a test can name the card it just made.
 let counter = 0;
@@ -207,6 +207,21 @@ describe('add', () => {
     if (result.ok) return;
     expect(result.message).toContain('Todo');
     expect(result.message).toContain('Done');
+  });
+});
+
+describe('an unlisted column', () => {
+  const card = (id: string) => ({ id, title: id, notes: '', priority: 'medium' as const, parent: null });
+  const board: Board = { columns: [newColumn('Todo', [card('waiting')]), newColumn('Done', []), unlistedColumn('Old', [card('left')])] };
+  const refused = { ok: false, message: 'no column called Old; this board has Todo, Done' };
+
+  it('takes no card from add or move, and is not among the columns named', () => {
+    expect(run(board, 'add', 'Ship it', '--column', 'Old')).toEqual(refused);
+    expect(run(board, 'move', 'waiting', 'Old')).toEqual(refused);
+  });
+
+  it('keeps a card already there', () => {
+    expect(run(board, 'move', 'left', 'old')).toEqual({ ok: true, output: 'left is already in Old', board: null });
   });
 });
 

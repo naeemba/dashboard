@@ -507,7 +507,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     const written = apply(applyChange(state, next));
     const landed = cardAt(state.board, state.selection);
     if (!moving || !landed) return;
-    const column = state.board.columns[state.selection.column].name;
+    const column = state.board.columns[state.selection.column];
     const fromColumn = state.board.columns[from.column].name;
     // Which moves ask main at all, and what the screen does while main works: the notice and the home
     // a shipped card walks back to. Main still says no for a worktree's board.
@@ -515,7 +515,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     if (entry === 'nothing') return;
     const shipping = entry === 'ship';
     void written.then((saved) => {
-      if (saved) askMove(moving, landed, home, column, fromColumn, shipping);
+      if (saved) askMove(moving, landed, home, column.name, fromColumn, shipping);
     });
   }
 

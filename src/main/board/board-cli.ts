@@ -6,6 +6,8 @@ import {
   cardAt,
   backlogColumnIndex,
   columnNamed,
+  isColumnNamed,
+  listedColumn,
   isCommentBody,
   isFinishedColumn,
   isPriority,
@@ -64,7 +66,7 @@ export function asksApp(commandArguments: readonly string[], projectBoard: boole
   const [verb, , column] = commandArguments;
   if (verb === undefined || !APP_VERBS.includes(verb)) return false;
   if (verb !== 'move' || column === undefined) return true;
-  return columnEntry({ column, source: 'command', autoLoop: true, projectBoard }) !== 'nothing';
+  return columnEntry({ column: { name: column }, source: 'command', autoLoop: true, projectBoard }) !== 'nothing';
 }
 
 // Why a board with a card file that does not parse is not written. Both writers refuse it: the command
@@ -84,7 +86,7 @@ function readFlags(
 }
 
 function noSuchColumn(board: Board, name: string): string {
-  return `no column called ${name}; this board has ${board.columns.map((column) => column.name).join(', ')}`;
+  return `no column called ${name}; this board has ${board.columns.filter((column) => column.unlisted !== true).map((column) => column.name).join(', ')}`;
 }
 
 // What `set` takes, which board-cli.test.ts holds against its usage line, as mcp-tools.test.ts holds
@@ -329,7 +331,7 @@ export function runBoardCommand(
     const read = readFlags(flagArgs, ['column', 'priority', 'notes', 'milestone']);
     if ('message' in read) return { ok: false, message: read.message };
     const columnName = read.flags.get('column');
-    const column = columnName === undefined ? backlogColumnIndex(board) : columnNamed(board, columnName);
+    const column = columnName === undefined ? backlogColumnIndex(board) : listedColumn(board, columnName);
     if (columnName !== undefined && column === -1) return { ok: false, message: noSuchColumn(board, columnName) };
     const id = makeId();
     const added = addCard(board, { column, card: 0 }, id, title);
@@ -347,7 +349,10 @@ export function runBoardCommand(
     if (extra.length > 0) return { ok: false, message: 'move takes nothing after the column' };
     const selection = findCard(board, id);
     if ('message' in selection) return { ok: false, message: selection.message };
-    const column = columnNamed(board, columnName);
+    // A column off the board takes no new card, which would keep it on screen. One already there stays: the
+    // screen writes its move before it asks for this one.
+    const there = isColumnNamed(board.columns[selection.column].name, columnName);
+    const column = there ? selection.column : listedColumn(board, columnName);
     if (column === -1) return { ok: false, message: noSuchColumn(board, columnName) };
     // findCard just found it, so it is there.
     const title = board.columns[selection.column].cards[selection.card].title;

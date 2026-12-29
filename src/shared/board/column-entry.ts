@@ -1,4 +1,4 @@
-import { isColumnNamed, REVIEW_COLUMN, SHIP_COLUMN } from './board';
+import { isColumnNamed, REVIEW_COLUMN, SHIP_COLUMN, type Column } from './board';
 import { isManagerPath } from '../manager/manager';
 
 // What moved a card. `user` is a gesture on the board, `command` is `dashboard board move`, and
@@ -16,8 +16,9 @@ export function isMoveSource(value: unknown): value is MoveSource {
 export type ColumnEntry = 'ship' | 'review' | 'nothing';
 
 export type Entering = {
-  // The column the card is now in, as the board spells it; matched the way columnNamed matches.
-  column: string;
+  // The column the card is now in, its name matched the way columnNamed matches. One the board does not
+  // have (Column.unlisted) starts nothing, whatever its name.
+  column: Pick<Column, 'name' | 'unlisted'>;
   source: MoveSource;
   // settings.review.autoLoop: whether a card that reaches Review on its own starts its review loop.
   autoLoop: boolean;
@@ -29,11 +30,11 @@ export type Entering = {
 // The one table of what a move means (actions-decision-1). Every move, from the screen, the command or
 // the sweep, asks it, so a column cannot mean one thing to a drag and another to `board move`.
 export function columnEntry({ column, source, autoLoop, projectBoard }: Entering): ColumnEntry {
-  if (!projectBoard) return 'nothing';
-  if (isColumnNamed(column, SHIP_COLUMN)) return 'ship';
+  if (!projectBoard || column.unlisted === true) return 'nothing';
+  if (isColumnNamed(column.name, SHIP_COLUMN)) return 'ship';
   // A card that reached Review on its own waits there when the loop is off; one sent there by a
   // person always starts it, which is how a user with the setting off starts a loop by hand.
-  if (isColumnNamed(column, REVIEW_COLUMN)) return source !== 'automatic' || autoLoop ? 'review' : 'nothing';
+  if (isColumnNamed(column.name, REVIEW_COLUMN)) return source !== 'automatic' || autoLoop ? 'review' : 'nothing';
   // Every other column starts nothing, Cancelled among them: a cancelled card is kept, not worked
   // (board-decision-4).
   return 'nothing';
@@ -44,7 +45,7 @@ export function columnEntry({ column, source, autoLoop, projectBoard }: Entering
 // the edge of a board with Ship last. Any move into another column asks, in either direction, as the
 // agreed design has it (board-decision-2). The manager's board has no repository behind it.
 export function screenMoveEntry(
-  projectPath: string, column: string, from: number, to: number,
+  projectPath: string, column: Entering['column'], from: number, to: number,
 ): ColumnEntry {
   if (from === to) return 'nothing';
   return columnEntry({ column, source: 'user', autoLoop: true, projectBoard: !isManagerPath(projectPath) });

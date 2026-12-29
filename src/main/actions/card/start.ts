@@ -1,4 +1,4 @@
-import { columnNamed, DOING_COLUMN, moveCardById, selectionOf, setAgent, setAssignee, setBranch, type Board, type Card } from '../../../shared/board/board';
+import { DOING_COLUMN, isBefore, listedColumn, moveCardById, selectionOf, setAgent, setAssignee, setBranch, type Board, type Card } from '../../../shared/board/board';
 import { brokenFilesRefusal } from '../../board/board-cli';
 import { action, isRefused, type CardIdPorts } from '../action';
 import { isFilledTextOrNull } from '../input';
@@ -26,8 +26,8 @@ export function startedBoard(board: Board, id: string, branch: string, worker: W
   const card = board.columns[at.column].cards[at.card];
   let next = card.branch === undefined ? setBranch(board, at, branch).board : board;
   if (worker !== null) next = withWorker(next, card, at, worker);
-  const doing = columnNamed(next, DOING_COLUMN);
-  if (doing !== -1 && at.column < doing) next = moveCardById(next, id, doing) ?? next;
+  const doing = listedColumn(next, DOING_COLUMN);
+  if (doing !== -1 && isBefore(next, at.column, doing)) next = moveCardById(next, id, doing) ?? next;
   return next === board ? null : next;
 }
 

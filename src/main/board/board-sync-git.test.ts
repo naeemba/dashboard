@@ -265,7 +265,6 @@ describe('syncBoard', () => {
     expect(columns(boardOn(bare))).toEqual({ a: 'Todo', b: 'Todo' });
   });
 
-  // Origin's board is read with the typo still in it, so it has a Cancelled the app added.
   it('brings no second cancelled column when origin moved on before a misspelt type was mended', async () => {
     const { bare, checkout } = project();
     const names = ['Backlog', 'Todo', 'Ship', 'Doing', 'Review', 'Done', 'Dropped'];
@@ -285,6 +284,21 @@ describe('syncBoard', () => {
     expect(await syncBoard(checkout)).toMatchObject({ synced: true });
     expect(columns(boardOn(bare))).toEqual({ a: 'Todo', b: 'Doing' });
     expect(boardOn(bare)?.columns.map((column) => column.name)).toEqual(names);
+  });
+
+  it('leaves a column taken out by hand out, though origin moved on with it', async () => {
+    const { bare, checkout } = project();
+    const names = ['Backlog', 'Todo', 'Doing', 'Done'];
+    pushFromElsewhere(bare, command('move', 'b', 'Doing'));
+    writeFileSync(join(checkout, BOARD_FOLDER_PATH, COLUMNS_FILE), JSON.stringify({ columns: names }));
+    const settings = Object.fromEntries(emptyBoard().columns.filter(({ name }) => names.includes(name)).map(({ name, type }) => [name, { type }]));
+    writeFileSync(join(checkout, BOARD_FOLDER_PATH, COLUMN_SETTINGS_FILE), JSON.stringify({ columns: settings }));
+
+    expect(await syncBoard(checkout)).toMatchObject({ synced: true });
+    for (const board of [boardOn(bare), peekBoard(checkout)]) {
+      expect(board?.columns.map((column) => column.name)).toEqual(names);
+      expect(columns(board)).toEqual({ a: 'Todo', b: 'Doing' });
+    }
   });
 
   // git-lfs installs a post-checkout hook that fails where git-lfs is not on PATH.

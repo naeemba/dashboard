@@ -65,7 +65,7 @@ export const cardMove = action<CardMovePorts, CardMoveInput, CardMoveResult>('ca
     if (!moved.ok) return { refused: moved.message };
     const target = columnNamed(board, column);
     const entry = columnEntry({
-      column: board.columns[target].name,
+      column: board.columns[target],
       source,
       autoLoop: ports.autoLoop(),
       projectBoard: ports.projectBoard(projectPath),

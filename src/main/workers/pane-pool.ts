@@ -1,7 +1,7 @@
 import type { WorkerState } from '../../shared/app/bridge';
 import { relativeAge } from '../../shared/app/age';
 import { baseName } from '../../shared/app/base-name';
-import { cardById, isColumnNamed, selectionOf, type Board } from '../../shared/board/board';
+import { cardById, columnNamed, isColumnNamed, selectionOf, type Board } from '../../shared/board/board';
 import { columnEntry } from '../../shared/board/column-entry';
 import { isPaused, pausedOnlyOnCi, type HoldKind, type StopWaiting } from '../../shared/workers/worker-roster';
 import { paneTaskLabel, workerAbout } from '../../shared/panes/terminals';
@@ -269,7 +269,7 @@ export function withdrawnColumn(entry: QueueEntry, board: Board | null): { back:
   const at = selectionOf(board, entry.cardId);
   if (at === null || !isColumnNamed(board.columns[at.column].name, entry.returnTo.into)) return null;
   const { from, into } = entry.returnTo;
-  if (columnEntry({ column: from, source: 'command', autoLoop: false, projectBoard: true }) !== 'nothing') {
+  if (columnEntry({ column: board.columns[columnNamed(board, from)] ?? { name: from }, source: 'command', autoLoop: false, projectBoard: true }) !== 'nothing') {
     return { stays: `card ${entry.cardId} stays in ${into}: back in ${from} would start it again` };
   }
   return { back: from };
