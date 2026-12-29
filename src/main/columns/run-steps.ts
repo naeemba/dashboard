@@ -23,8 +23,8 @@ export type RunLook = {
 // person answered in a turn that never ended.
 export type RunStep = 'wait' | 'ask' | 'close' | 'lost' | 'forget' | 'reopen';
 
-// How long the app's question, or the person's answer, has to start a turn. One that never does, a prompt that could not be sent, must
-// not hold the run open for good.
+// How long the app's question, or the person's answer, has to start a turn. One that never does, a prompt that could not
+// be sent, must not hold the run open for good.
 export const ASKED_MS = 60_000;
 
 export function nextStep(run: RunSoFar, { hasAgent, isAtWork, stop, now }: RunLook): RunStep {
