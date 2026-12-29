@@ -34,6 +34,14 @@ Folder: `scripts/performance/`.
   `--user-data-dir`, and every pane process with the demo's HOME, since panes run in sessions of
   their own.
 - `measure.mjs`: one command per measurement, each printing a JSON line per step.
+- `day-measurements.mjs`: the ones that need a day's worth of projects and agents, `switch` to
+  `boards` below; `measure.mjs` runs them.
+- `stage-day.mjs`: makes the demo for them. It has ten projects with a remote, two of them with this
+  repository's whole board and three worktrees each, a long conversation for each transcript given,
+  and a `gh` and an `ssh` that never reach the network.
+- `stand-in-model.mjs`: the model's side of the Messages API, scripted, on this machine only. The
+  staged Claude sessions talk to it, so agents work with no sign-in and no call to anyone: a prompt
+  holding "work on" gets a paragraph and a file read, over and over, until it is stopped.
 - `calculations.mjs`: the parts that decide something (which process is the
   demo's, what a chord sends, quantiles, the source-map split), pinned by
   `calculations.test.mjs` in `pnpm test`.
@@ -104,12 +112,32 @@ instance:
 | `measure.mjs soak $D [minutes]` | Five streaming workers and a tab-and-board round every minute, with memory after a GC each minute |
 | `measure.mjs memory $D` | Private memory of every Electron process and every child of main |
 | `measure.mjs scrollback $D [lines]` | Four workers on alpha each print `lines` (12000) lines. The renderer before and after, then a heap snapshot's biggest kinds |
+| `measure.mjs switch $L [rounds] [chat-sessions-long.json]` | Each project opened for the first time, then rounds over all of them on their terminals, on their boards, and each to the manager and back. A line a press: the frame, when the page stopped changing, long tasks. The last round is profiled into `$L/switch-renderer.cpuprofile` |
+| `measure.mjs stale $L [rounds]` | Arriving on the manager after 6 s away, when it reads its boards again, beside every time main was held meanwhile. Main's profile goes into `$L/stale-main.cpuprofile` |
+| `measure.mjs work $L [agents] [seconds]` | What main does, counted from inside: processes started and how long each start held it, synchronous file calls, holds over 40 ms. On a project, on the manager, then with agents at work |
+| `measure.mjs cards $L [each] [seconds]` | The same with cards in flight whose agents have stopped, and after one comment on a card. It leaves the cards in flight: remove `$L/userdata/worktrees.json` before a run to compare with others |
+| `measure.mjs day $L [agents] [claude\|opencode]` | Agents at work: CPU with their page shown, then hidden, memory and CPU per program, main's profile, and switches meanwhile. `opencode` runs them on the runner, each in its sandbox |
+| `measure.mjs pages $L [charts]` | A manager page with charts: its first draw, coming back to it, idle CPU, memory |
+| `measure.mjs boards <folder> [count]...` | No instance. The app's own `peekBoard` on this repository's board from that many folders, once each, as the five-second sweep does. The folder holds the links it makes, and only while it runs |
 | `measure.mjs usage-sweep ~/.claude/projects` | No instance. The app's own `sweepUsage`, loaded through vite, on a real log folder, read-only: the first sweep, a later one, and the longest the thread was held. Then a launch's first sweep from the counts the first one handed back (`usage-counts.ts`), with its token total beside the full read's. Then the first sweep again on the built `usage-worker.js` thread, as the app runs it, with how long main was held and its token total beside the in-process one |
 | `measure.mjs bundle $D` | Minified renderer bytes per package, from a source-mapped build into `$D` |
 | `measure.mjs profile <file.cpuprofile> [n]` | Self time per function of a profile written by the others |
 
 All commands are run as `node scripts/performance/measure.mjs …` from the
 repository root.
+
+`$L` is the bigger demo. The port is any free one, for the stand-in model, and there are at most ten
+transcripts:
+
+    L=/tmp/dashboard-day
+    node scripts/performance/stage-day.mjs $L 48123 ~/.claude/projects/<slug>/<long>.jsonl ...
+
+- **Its size counts against you.** Where `/tmp` is held in memory, eight long conversations take
+  about 1 GB, and it counts towards the memory limit of the pane that staged it.
+- **`day $L 3 opencode` needs a demo outside `/tmp`**: a sandbox that is only asked for its models
+  hides `/tmp`, and the demo's home with it, so the agent finds no model.
+- **Take timings on a quiet machine**, below a load of about 4 on 16 cores, and compare two builds
+  in turns: old, new, old, new.
 
 To see the usage sweep inside the app, copy some large `.jsonl` files into
 `$D/home/.claude/projects/<any folder>/` before `lag`.
