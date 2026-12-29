@@ -1,8 +1,8 @@
 ---
 id: 375033e5-9ced-41fd-a946-27a091bb0de1
 title: A card that enters a column with an instruction starts an agent, and its pass or fail moves the card
-column: Review
-order: 0
+column: Done
+order: 826
 priority: high
 milestone: v3/column workflows
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 839
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-29T11:52:16.678Z
-updatedAt: 2026-12-29T17:12:43.542Z
+updatedAt: 2026-12-29T17:13:51.600Z
+finishedAt: 2026-12-29T17:13:51.600Z
 ---
 
 A column in the board's file can have an instruction, and where the card goes on pass and on fail. A card that enters it starts a fresh agent, which reports its result with one command, and the app moves the card.
@@ -65,3 +66,7 @@ Decided by the person on 2026-12-29: a run ends when its agent reports the resul
 <!-- comment 2026-12-29T17:12:43.542Z -->
 
 The waiting is out of #839, as decided: once a run's result is reported, its pane closes and the next run starts, even if you were typing to it. A ship still waits for a run that has not reported. The prompt has the agent put what it tried, what it saw and what has to change on the card first. Tried in a test copy on dc9c04594: pass, fail, typed to before reporting, and Escape after reporting. Re-review clean, no open threads, CI passes on dc9c04594. Ready to merge. Follow-up: aefcc71b, origin keeps a card's old column while the checkout has uncommitted changes.
+
+<!-- comment 2026-12-29T17:13:51.442Z -->
+
+Pull request #839 merged: A column's instruction starts an agent, and pass or fail moves the card https://github.com/naeemba/dashboard/pull/839
