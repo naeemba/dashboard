@@ -9,8 +9,7 @@ import { budgetLine, type BudgetReading } from '../../shared/manager/budget-line
 // nothing on it to press — so it is drawn from what it is handed and holds no selection of its own.
 // Out of manager-view.ts, which is the list and its keys.
 
-// A type of column as a small pill with its count in front, the type on the element too, for the
-// stylesheet's colour.
+// The type goes on the element for the stylesheet's colour.
 function typeChip({ type, count }: TypeCount): HTMLElement {
   const chip = document.createElement('span');
   chip.className = 'manager-chip';

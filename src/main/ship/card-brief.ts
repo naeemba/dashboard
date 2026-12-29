@@ -20,9 +20,9 @@ export const BRIEF_LIMIT = 12_000;
 
 export type InFlight = { column: string; card: Card; branch: string };
 
-// The cards in progress with a branch, not those of a column taken off the board, which can be all of a
-// Done's, other than the one being shipped: the ones whose files
-// can conflict with it. A card with no branch has no files yet.
+// The other cards in progress with a branch: the ones whose files can conflict with the one being
+// shipped. Not an unlisted column's: that can be a whole Done taken off the board. A card with no branch
+// has no files yet.
 export function inFlightBranches(board: Board, cardId: string): InFlight[] {
   return board.columns
     .filter(({ type, unlisted }) => type === 'in progress' && unlisted !== true)
