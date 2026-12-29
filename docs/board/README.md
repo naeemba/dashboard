@@ -201,9 +201,11 @@ An instruction runs only once you have read it on this computer (board-decision-
 here, from git, from an agent or from your own edit of the file, is shown once:
 
 - The first card that enters the column waits in the queue. The card says so, main is told, and the
-  card is in what needs you. If you moved it yourself on the board, the text opens at once.
+  card is in what needs you. If you moved it yourself on the board, the text opens by itself, unless
+  you pressed another key since: that key was meant for the board.
 - `I` on the card, or a click on that line, opens the text. Enter lets it run on this computer from
-  then on, for every card. Escape starts nothing, and the card goes on waiting.
+  then on, for every card. While there is more below, Enter shows that first. Escape starts
+  nothing, and the card goes on waiting.
 - A changed text is a new one, and so is the same text in another project.
 - A character that draws nothing is written out, like `⟨U+200B⟩`, so what you read is what the agent
   gets.
@@ -583,7 +585,8 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   its line on the card)
 - An instruction read before it runs: `src/main/columns/seen-instructions.ts` (what was read),
   `src/main/actions/column/agree.ts`, `src/renderer/board/instruction-dialog.ts`,
-  `shown-instruction.ts` (hidden characters written out)
+  `shown-instruction.ts` (hidden characters written out), `instruction-enter.ts` (when Enter
+  agrees), `after-move.ts` (when the text opens by itself)
 - Milestones: `src/shared/board/milestones.ts` (the name, the switcher, the status line),
   `milestone-lists.ts` (the two lists' rows), `milestone-row.ts` (the top row and its storage),
   `card-item.ts` (one card as the board draws it), `waiting-cards.ts` (which cards are reviewed

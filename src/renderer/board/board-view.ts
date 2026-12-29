@@ -79,7 +79,7 @@ import type { DashboardBridge, WorktreeEntry } from '../../shared/app/bridge';
 import { cardRows } from './card-search';
 import type { DisplayField } from './card-display';
 import { cardItem } from './card-item';
-import { moveOutcome } from './after-move';
+import { moveOutcome, opensByItself, untouchedSince } from './after-move';
 import { askToRead, waitsToBeRead } from './instruction-dialog';
 import { createMilestoneRow, pickMilestoneName } from './milestone-row';
 import { ALL_CARDS, inMilestone, viewLabel, viewShowing, type MilestoneView } from '../../shared/board/milestones';
@@ -520,8 +520,9 @@ export function createBoardView(options: BoardOptions): BoardView {
     // a shipped card walks back to. Main still says no for a worktree's board.
     const entry = screenMoveEntry(options.projectPath, column, from.column, next.selection.column);
     if (entry === 'nothing') return;
+    const isUntouched = untouchedSince(window);
     void written.then((saved) => {
-      if (saved) askMove(moving, landed, home, column.name, fromColumn, entry);
+      if (saved) askMove(moving, landed, home, column.name, fromColumn, entry, isUntouched);
     });
   }
 
@@ -662,7 +663,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     detail?.say(message);
   }
 
-  function askMove(before: Card, landed: Card, home: ShipHome, column: string, from: string, entry: ColumnEntry): void {
+  function askMove(before: Card, landed: Card, home: ShipHome, column: string, from: string, entry: ColumnEntry, isUntouched: () => boolean): void {
     if (entry === 'ship') sayInWindowToo(`shipping "${before.title}"…`);
     const forgetHome = entry === 'ship' ? shipsAway.leave(options.projectPath, home) : () => undefined;
     options.bridge.moveCard({ projectPath: options.projectPath, id: before.id, column, from }).then(
@@ -672,8 +673,9 @@ export function createBoardView(options: BoardOptions): BoardView {
         // through onError the log would hold every failed ship twice.
         const { said, ran } = moveOutcome(answer, entry);
         sayInWindowToo(said);
-        // Shown at once to whoever moved the card, while the board still has the keyboard to give.
-        if (ran === 'run' && await readAgain(false) && waitsToBeRead(cardMarks.runs[before.id]) && editing === null && element.contains(document.activeElement)) readInstruction(before);
+        if (ran === 'run' && await readAgain(false) && opensByItself({
+          isWaiting: waitsToBeRead(cardMarks.runs[before.id]), isUntouched: isUntouched(), isEditing: editing !== null, hasKeyboard: element.contains(document.activeElement),
+        })) readInstruction(before);
         if (ran !== 'ship') return;
         await bringHome({
           read: () => readAgain(false),

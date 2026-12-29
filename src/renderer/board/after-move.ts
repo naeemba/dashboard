@@ -11,3 +11,16 @@ export function moveOutcome(answer: CardMoveAnswer, entry: ColumnEntry): { said:
   if ('refused' in answer) return { said: answer.refused, ran: entry === 'run' ? 'run' : 'nothing' };
   return { said: answer.ran === 'review' || answer.ran === 'run' ? answer.started.split('\n')[0] : '', ran: answer.ran };
 }
+
+// Answers whether no key was pressed since it was called.
+export function untouchedSince(keys: EventTarget): () => boolean {
+  let isUntouched = true;
+  // In the capture phase, or a key that a dialog keeps to itself would not count.
+  keys.addEventListener('keydown', () => { isUntouched = false; }, { capture: true, once: true });
+  return () => isUntouched;
+}
+
+// Whether the instruction a moved card waits on opens without being asked for. Not once a key was pressed since
+// the move: the next one is meant for the board, and an Enter would agree to a text nobody read.
+export const opensByItself = (at: { isWaiting: boolean; isUntouched: boolean; isEditing: boolean; hasKeyboard: boolean }): boolean =>
+  at.isWaiting && at.isUntouched && !at.isEditing && at.hasKeyboard;

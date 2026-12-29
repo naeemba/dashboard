@@ -3,6 +3,7 @@ import type { DashboardBridge } from '../../shared/app/bridge';
 import { instructionOf, type Board } from '../../shared/board/board';
 import type { RunMark } from '../../shared/board/column-run';
 import { failureText } from '../../shared/errors/failure';
+import { enterDoes, hasMoreBelow, instructionKeys } from './instruction-enter';
 import { shownInstruction } from './shown-instruction';
 
 export const waitsToBeRead = (mark: RunMark | undefined): mark is RunMark => mark?.ended === 'instruction to read';
@@ -35,9 +36,8 @@ function instructionDialog(column: string, instruction: string): Promise<boolean
       remove();
       resolve(agreed);
     }
-    const { dialog, remove } = openOverlay('instruction', () => close(false), {
+    const { dialog, keys, remove } = openOverlay('instruction', () => close(false), {
       size: 'medium', title: ['board', `The instruction of ${column}`],
-      keys: 'Enter lets it run on this computer from now on. Escape starts nothing.',
     });
     const about = document.createElement('p');
     about.className = 'confirm-question';
@@ -48,6 +48,18 @@ function instructionDialog(column: string, instruction: string): Promise<boolean
     text.textContent = shownInstruction(instruction);
     dialog.append(about, text);
     dialog.focus();
-    answerKeys(dialog, (key) => close(key === 'Enter'));
+    const sayKeys = (): void => { keys.textContent = instructionKeys(hasMoreBelow(dialog)); };
+    sayKeys();
+    dialog.addEventListener('scroll', sayKeys);
+    let shownAt = performance.now();
+    answerKeys(dialog, (key) => {
+      if (key === 'Escape') return close(false);
+      const does = enterDoes(hasMoreBelow(dialog), performance.now() - shownAt);
+      if (does === 'agrees') return close(true);
+      if (does === 'nothing') return;
+      // Less than what is shown, so no line is passed over.
+      dialog.scrollBy({ top: dialog.clientHeight * 0.8 });
+      shownAt = performance.now();
+    });
   });
 }
