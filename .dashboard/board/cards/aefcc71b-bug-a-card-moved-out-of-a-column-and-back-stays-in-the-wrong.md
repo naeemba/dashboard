@@ -6,7 +6,7 @@ order: 130
 priority: high
 parent: null
 createdAt: 2026-12-29T16:57:06.054Z
-updatedAt: 2026-12-29T16:57:06.054Z
+updatedAt: 2026-12-29T17:09:27.871Z
 ---
 
 - What happens: a card moved out of a column and back stays in the wrong column on origin while the project's checkout has uncommitted code changes. The app shows Doing, but origin/main's board keeps Review, so `board list` and colleagues see Review. Once the checkout can be brought up to origin, the card may jump to Review on this machine too (this last step is not tried).
@@ -17,3 +17,7 @@ updatedAt: 2026-12-29T16:57:06.054Z
 - Where: `src/main/board/board-sync-git.ts`, `checkoutPending` (its result goes to `rebaseBoardChange` in `src/shared/board/board-merge.ts`). Older than #839, which does not change these two files.
 - Done when: after a move there and back with a changed file in the checkout, origin's board has the card in the column it went back to, with a test; and a stale checkout still never puts back a column it did not change (board-decision-5).
 - Found in: the hands-on try of card 375033e5-9ced-41fd-a946-27a091bb0de1, https://github.com/naeemba/dashboard/pull/839
+
+<!-- comment 2026-12-29T17:09:27.871Z -->
+
+A second way to see it, reproduced in the re-review of #839 and the same before that pull request: with an uncommitted code edit in the checkout, move a card to Doing there, let a worker move it to Review from its worktree, then run board comment on it in the checkout. After the next sync origin has it back in Doing. From reading the code the cause looks the same, checkoutPending merging from the checkout's old HEAD.
