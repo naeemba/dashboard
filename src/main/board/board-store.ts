@@ -312,7 +312,7 @@ function folderBoard(stored: StoredBoard, legacy: Board | null): Board {
   const columns = listed.map((name) => newColumn(name, [], settingsFor(stored.settings, name)));
   const unplaced = columns[backlogColumnIndex({ columns })];
   function columnFor(written: string): Column {
-    const name = spelledIn(listed, written);
+    const name = spelledIn(columns.map((column) => column.name), written);
     const found = columns.find((column) => column.name === name);
     if (found !== undefined) return found;
     const unlisted = unlistedColumn(name, []);

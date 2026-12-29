@@ -50,18 +50,19 @@ const OLDER_APP_COLUMNS = [BACKLOG_COLUMN, SHIP_COLUMN, REVIEW_COLUMN, CANCELLED
 // neighbours there, so a column can be added by hand in that file alone; the default ones when neither
 // names any.
 //
-// An older app's four are left out while empty and without settings, once it can only be that app that
-// listed them: all four are there, as after each of its saves, and most of the other columns have
-// settings, as after any save of this app's. A settings file somebody began by hand names a few columns
-// and says nothing of the rest, which stay.
+// An older app's four are left out while empty and without settings, once that app looks to have listed
+// them: all four are there, as after each of its saves, and every other column has settings, as after any
+// save of this app's. In a settings file somebody began by hand one column without an entry is enough for
+// the four to stay.
 export function boardColumnNames(stored: readonly string[], settings: ColumnSettings | null, holdsCards: ReadonlySet<unknown>): string[] {
   const listed = [...new Set(stored)];
   const isOlderApps = (name: string): boolean => OLDER_APP_COLUMNS.some((each) => isColumnNamed(name, each));
   const isSet = (name: string): boolean => settingsFor(settings, name) !== undefined;
   const others = listed.filter((name) => !isOlderApps(name));
   const olderAppSaved = OLDER_APP_COLUMNS.every((each) => listed.some((name) => isColumnNamed(name, each)))
-    && others.filter(isSet).length * 2 > others.length;
-  const names = listed.filter((name) => !olderAppSaved || !isOlderApps(name) || isSet(name) || holdsCards.has(name));
+    && others.length > 0 && others.every(isSet);
+  const isHeld = (name: string): boolean => [...holdsCards].some((column) => typeof column === 'string' && isColumnNamed(name, column));
+  const names = listed.filter((name) => !olderAppSaved || !isOlderApps(name) || isSet(name) || isHeld(name));
   const order = Object.keys(settings ?? {});
   for (const name of order) {
     if (!names.some((each) => isColumnNamed(each, name))) names.splice(neighbourRow(names, order, name) ?? names.length, 0, name);

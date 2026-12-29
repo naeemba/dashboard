@@ -192,6 +192,22 @@ describe('a board that leaves out columns of the default ones', () => {
     expect(read(path, ARCHIVED)).toContain(`finishedAt: ${NOVEMBER}`);
   });
 
+  it.each([
+    [['Backlog', 'Ideas', 'Ship', 'Building', 'Review', 'Shipped', 'Cancelled'], { Building: OWN.Building, Shipped: OWN.Shipped }],
+    [['Backlog', 'Todo', 'Ship', 'Doing', 'Review', 'Done', 'Cancelled'], { Todo: { type: 'not started' }, Done: { type: 'finished' } }],
+  ])('keeps all of %j when a settings file begun by hand names two', (listed, columns) => {
+    const path = project();
+    put(path, COLUMNS_FILE, { columns: listed });
+    put(path, COLUMN_SETTINGS_FILE, { columns });
+    expect(names(readBoard(path).board)).toEqual(listed);
+  });
+
+  it('shows cards naming a column off the board in two spellings in one column', () => {
+    const path = ownProject();
+    for (const [id, column] of [['old00001', 'Old'], ['old00002', 'old']]) put(path, `cards/${id}-old.md`, cardToMarkdown({ ...shipped, id, column, order: 1 }));
+    expect(readBoard(path).board.columns.slice(3).map((each) => each.cards.length)).toEqual([2]);
+  });
+
   it('does not get Backlog, Ship, Review and Cancelled from an older app that saved it', () => {
     const path = ownProject();
     put(path, COLUMNS_FILE, { columns: ['Backlog', 'Ideas', 'Ship', 'Building', 'Review', 'Shipped', 'Cancelled'] });
@@ -236,7 +252,7 @@ describe('a board an app from before column types has saved', () => {
   it('shows one put back that holds a card by now, where that app put it', () => {
     const path = customProject();
     put(path, COLUMNS_FILE, { columns: ['Cancelled', ...Object.keys(CUSTOM)] });
-    put(path, 'cards/dropped0-dropped.md', cardToMarkdown({ ...shipped, id: 'dropped0', title: 'dropped', column: 'Cancelled', order: 1 }));
+    put(path, 'cards/dropped0-dropped.md', cardToMarkdown({ ...shipped, id: 'dropped0', title: 'dropped', column: 'cancelled', order: 1 }));
     expect(readBoard(path).board.columns[0]).toMatchObject({ name: 'Cancelled', type: 'cancelled', cards: [{ title: 'dropped' }] });
   });
 });
