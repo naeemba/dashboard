@@ -6,10 +6,10 @@ order: 130
 priority: high
 parent: null
 createdAt: 2026-12-29T22:01:17.256Z
-updatedAt: 2026-12-29T22:01:17.256Z
+updatedAt: 2026-12-29T22:01:40.394Z
 ---
 
-from the board that is queued walks its card home at once, and is then dropped, so it never happens.
+A ship from the board that is queued walks its card home at once, and is then dropped, so it never happens.
 
 `card.move` answers `ran: 'ship'` for a ship that has only been queued (`queued q7, 1st: …`), and `moveOutcome` in `src/renderer/board/after-move.ts` does not tell that from one that started. So `bringHome` puts the card back in the column it came from, and the next drain finds it out of Ship and drops the entry: `cardGone` in `src/main/workers/pane-pool.ts` answers `card … left Ship`. The board says nothing, since `said` is empty for a ship.
 
