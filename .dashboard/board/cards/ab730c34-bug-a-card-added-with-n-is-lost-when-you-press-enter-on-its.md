@@ -1,12 +1,15 @@
 ---
 id: ab730c34-c8fd-4cc9-b14e-b71981a86d66
 title: "[Bug] A card added with n is lost when you press Enter on its title"
-column: Backlog
-order: 129
+column: Doing
+order: 0
 priority: high
 parent: null
+branch: bug-a-card-added-with-n-is-lost-when-you-pr
+assignee: Naeem Baghi
+agent: terminal 4
 createdAt: 2026-12-29T15:12:23.480Z
-updatedAt: 2026-12-29T15:12:23.480Z
+updatedAt: 2026-12-29T15:34:25.860Z
 ---
 
 - What happens: on any board, press `n`, type a title and press Enter, and the card is lost: it is never in the board's files. It should be saved in the column you added it to.
