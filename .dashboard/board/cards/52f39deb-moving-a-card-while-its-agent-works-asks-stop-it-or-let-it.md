@@ -11,7 +11,7 @@ pullRequest: 844
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:53:06.051Z
-updatedAt: 2026-12-29T21:53:58.579Z
+updatedAt: 2026-12-29T22:23:34.431Z
 ---
 
 Today the card moves and its agent carries on unasked.
@@ -34,3 +34,7 @@ cf6a94ce-7259-4c7c-9786-9d9d9a061f5b (A card shows its run, and can run its colu
 <!-- comment 2026-12-29T21:53:58.345Z -->
 
 Pull request #844 opened: Ask to stop a card's run or let it finish when the card is moved https://github.com/naeemba/dashboard/pull/844
+
+<!-- comment 2026-12-29T22:23:34.431Z -->
+
+Converged, ready to merge: #844. Review loop ran 2 rounds (floor-addressed): 9 findings, 8 fixed, 1 rejected. CI passed on the head commit dda6d1a09. Rejected, tagged high: a queued ship walks its card home and is dropped; it was there before this pull request and is tracked in issue #845. One behaviour the review added: a card moved while its run is still starting is not asked about; the run does not start, or if it is too late to call off, it is left to finish (e3526c838, board-decision-27).
