@@ -218,6 +218,10 @@ padding only in `dialogs.css` (app-decision-3):
 Each is at most 80% of the window tall (full: 90%), and only the body scrolls, so the title and
 the keys stay in sight. A search puts its box in the title row.
 
+A question, a prompt, a viewer, a popup and a search take Enter and Escape through `answerKeys` in
+`overlay.ts`: only a new press answers, and a key held down answers nothing. Help, settings, the
+board's filter, worktrees and the card read these keys themselves, without that rule.
+
 ## One app at a time
 
 The app takes Electron's single-instance lock in `launch-gate.ts`, which

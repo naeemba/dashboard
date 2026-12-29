@@ -40,6 +40,7 @@ import { cardResult } from './result';
 import { cardReview } from './review';
 import { cardShip } from './ship';
 import { cardStart } from './start';
+import { columnAgree } from '../column/agree';
 
 // What only core.ts holds, handed over once. Main-process wiring (workflow-rule-2's exemption): every
 // decision is in the actions, ship-flow.ts and review-flow.ts.
@@ -59,7 +60,7 @@ export type CardActionsMain = Omit<ShipPorts, 'forgetReview' | 'bumpsVersion' | 
     // pane.start (actions/pane/queue.ts): a ship's or a review's start, now or once a worker slot frees.
     startWork(start: CardStart): Promise<{ output: string } | Refused>;
     // What the columns' runs are made on beside the above (column-runs.ts).
-    columns: Pick<ColumnRunPorts, 'kept' | 'agentIn' | 'marked' | 'makeWorktree'> & {
+    columns: Pick<ColumnRunPorts, 'kept' | 'keptSeen' | 'sandboxRefusal' | 'agentIn' | 'marked' | 'makeWorktree'> & {
       // Made after the card actions, so asked for at each use.
       workers(): Pick<SessionAnswers, 'stopOf' | 'ask' | 'release' | 'pool'>;
     };
@@ -177,12 +178,16 @@ export function cardActions(main: CardActionsMain): CardActions {
     },
   });
   // A card entered a column with an instruction. What was said of its last run goes as this one is asked for.
-  async function run({ projectPath, id, returnTo, askedFrom }: Parameters<CardMovePorts['run']>[0]): Promise<{ output: string } | Refused> {
+  async function run({ projectPath, id, returnTo, askedFrom, source }: Parameters<CardMovePorts['run']>[0]): Promise<{ output: string } | Refused> {
     const column = returnTo.into;
     runs.unmark(id);
     await runs.checkFiles(id);
     const title = cardById(board(projectPath), id)?.title ?? id;
-    const started = await main.startWork({ askedFrom, projectPath, cardId: id, after: null, first: false, returnTo, work: { kind: 'column', title, column } });
+    // Said now, as the queue looks at it only once a slot is free.
+    runs.unreadHold(projectPath, id, { title, column });
+    // The yes is to the branch as it is now, so a move made before an agent in the sandbox came to it is none.
+    const byHand = source !== 'automatic' && runs.isOnSandboxedBranch(projectPath, id);
+    const started = await main.startWork({ askedFrom, projectPath, cardId: id, after: null, first: false, returnTo, work: { kind: 'column', title, column, ...(byHand && { byHand }) } });
     if (isRefused(started) && !isNeedless(started)) runs.mark({ projectPath, cardId: id, column }, 'not started', started.refused);
     return started;
   }
@@ -230,14 +235,18 @@ export function cardActions(main: CardActionsMain): CardActions {
     now: Date.now,
   });
 
-  // Every action is a board verb; only card.move has a channel, because it is the only one the bridge
-  // exposes. A screen that needs ship or review gets its channel in the same change.
-  // action.test.ts pins both lists against what is served here.
-  registerActions(main.table, [move]);
+  // Every card action is a board verb; only card.move has a channel, because it is the only one the bridge
+  // exposes. column.agree has only its channel (board-decision-24). A screen that needs ship or review gets
+  // its channel in the same change. action.test.ts pins both lists against what is served here.
+  registerActions(main.table, [move, bind(columnAgree, runs)]);
   const pool: CardPool = {
     beginCard: begin,
     move: (projectPath, id, column) => move.call({ projectPath, id, column, source: 'automatic' }),
-    gone: ({ cardId, work }) => { if (cardId !== null && work.kind === 'review') reviews.unqueued(cardId); },
+    gone: ({ cardId, work }) => {
+      if (cardId === null) return;
+      if (work.kind === 'review') reviews.unqueued(cardId);
+      if (work.kind === 'column') runs.unmark(cardId, work.column);
+    },
     runHeld: runs.held,
     look: runs.look,
   };

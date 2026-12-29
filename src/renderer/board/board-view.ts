@@ -6,7 +6,6 @@ import {
   cardById,
   cyclePriority,
   deleteCardAndDescendants,
-  descendantsOf,
   detachCard,
   dropCard,
   hasSubtasks,
@@ -54,9 +53,9 @@ import { cardEditor, MULTILINE, type EditableField } from './card-editor';
 import { putEditBack, takeEdit } from '../app/carried-edit';
 import { bringHome, shipsAway } from '../ship/ships-away';
 import { failureText } from '../../shared/errors/failure';
-import { screenMoveEntry } from '../../shared/board/column-entry';
+import { screenMoveEntry, type ColumnEntry } from '../../shared/board/column-entry';
 import { columnProblemLines, problemLines } from './board-problem';
-import { deleteKeyOutcome } from './card-delete';
+import { deleteKeyOutcome, deleteQuestion } from './card-delete';
 import { keyboardMoveRefusal } from './done-lock';
 import {
   addBlankCard,
@@ -80,6 +79,8 @@ import type { DashboardBridge, WorktreeEntry } from '../../shared/app/bridge';
 import { cardRows } from './card-search';
 import type { DisplayField } from './card-display';
 import { cardItem } from './card-item';
+import { moveOutcome, opensByItself, untouchedSince } from './after-move';
+import { askToRead, waitsToBeRead } from './instruction-dialog';
 import { createMilestoneRow, pickMilestoneName } from './milestone-row';
 import { ALL_CARDS, inMilestone, viewLabel, viewShowing, type MilestoneView } from '../../shared/board/milestones';
 import { confirmOverlay, searchOverlay } from '../app/overlay';
@@ -445,6 +446,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       editing,
       flying: inFlight.get(card.id),
       run: cardMarks.runs[card.id],
+      instructionKey: options.binding('board-instruction'),
       pullRequestStatus: cardMarks.pullRequests[card.id]?.status,
       shown: fields,
       editor: renderEditor,
@@ -465,7 +467,9 @@ export function createBoardView(options: BoardOptions): BoardView {
       const onThisCard = pressed === card.id;
       pressed = null;
       if (event.button !== 0 || !onThisCard) return;
-      clickCard(card, event.target instanceof Element && event.target.closest('.board-comments') !== null);
+      const onLine = (line: string): boolean => event.target instanceof Element && event.target.closest(line) !== null;
+      if (!(onLine('.board-run') && waitsToBeRead(cardMarks.runs[card.id]))) clickCard(card, onLine('.board-comments'));
+      else if (selectCard(card)) readInstruction(card);
     });
     return item;
   }
@@ -516,9 +520,9 @@ export function createBoardView(options: BoardOptions): BoardView {
     // a shipped card walks back to. Main still says no for a worktree's board.
     const entry = screenMoveEntry(options.projectPath, column, from.column, next.selection.column);
     if (entry === 'nothing') return;
-    const shipping = entry === 'ship';
+    const isUntouched = untouchedSince(window);
     void written.then((saved) => {
-      if (saved) askMove(moving, landed, home, column.name, fromColumn, shipping);
+      if (saved) askMove(moving, landed, home, column.name, fromColumn, entry, isUntouched);
     });
   }
 
@@ -599,9 +603,8 @@ export function createBoardView(options: BoardOptions): BoardView {
   // and undone like one (card-delete.ts says why). In those columns it deletes for good, after
   // the confirm.
   //
-  // The count is descendants, not direct children, because that is how many cards vanish — and most
-  // of them are in columns you are not looking at. A leaf card gets the same dialog without the
-  // second clause: one key that always behaves the same way is worth more than a saved keystroke.
+  // A leaf card gets the same dialog without the count: one key that always behaves the same way is
+  // worth more than a saved keystroke.
   function confirmDelete(): void {
     const outcome = deleteKeyOutcome(state.board, state.selection);
     const card = cardAt(state.board, state.selection);
@@ -609,11 +612,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     if (outcome.kind === 'cancel') {
       return moveThenAsk(state.selection, moveCardToColumn(state.board, state.selection, outcome.column));
     }
-    const family = descendantsOf(state.board, card.id).length;
-    const question = family === 0
-      ? `Delete "${card.title}"?`
-      : `Delete "${card.title}" and its ${family} subtask${family === 1 ? '' : 's'}?`;
-    confirmOverlay(question, 'Enter deletes. Escape keeps it.').then((confirmed) => {
+    confirmOverlay(deleteQuestion(state.board, card), 'Enter deletes. Escape keeps it.').then((confirmed) => {
       element.focus();
       if (!confirmed) return;
       // Found again rather than remembered, the same as ship(): a write that lands while the question
@@ -622,6 +621,11 @@ export function createBoardView(options: BoardOptions): BoardView {
       const at = selectionOf(state.board, card.id);
       if (at) change(deleteCardAndDescendants(state.board, at));
     });
+  }
+
+  function readInstruction(card: Card | undefined): void {
+    render();
+    void askToRead(options, state.board, card && cardMarks.runs[card.id], () => element.focus({ preventScroll: true }));
   }
 
   // A card that has landed in Ship: `before` is the card as it was a keystroke ago, `landed` the card
@@ -659,20 +663,20 @@ export function createBoardView(options: BoardOptions): BoardView {
     detail?.say(message);
   }
 
-  function askMove(before: Card, landed: Card, home: ShipHome, column: string, from: string, shipping: boolean): void {
-    if (shipping) sayInWindowToo(`shipping "${before.title}"…`);
-    const forgetHome = shipping ? shipsAway.leave(options.projectPath, home) : () => undefined;
+  function askMove(before: Card, landed: Card, home: ShipHome, column: string, from: string, entry: ColumnEntry, isUntouched: () => boolean): void {
+    if (entry === 'ship') sayInWindowToo(`shipping "${before.title}"…`);
+    const forgetHome = entry === 'ship' ? shipsAway.leave(options.projectPath, home) : () => undefined;
     options.bridge.moveCard({ projectPath: options.projectPath, id: before.id, column, from }).then(
       async (answer) => {
         forgetHome();
         // A notice, not a failure, because main has already logged a failed ship as the `ship` entry:
         // through onError the log would hold every failed ship twice.
-        if ('refused' in answer) return sayInWindowToo(answer.refused);
-        // What entering Review or a column with an instruction started, said; a ship says so by walking
-        // the card home. Its first line only: a queued start's second line is the command's hint to main
-        // (QUEUED_NEXT in queue.ts).
-        sayInWindowToo(answer.ran === 'review' || answer.ran === 'run' ? answer.started.split('\n')[0] : '');
-        if (answer.ran !== 'ship') return;
+        const { said, ran } = moveOutcome(answer, entry);
+        sayInWindowToo(said);
+        if (ran === 'run' && await readAgain(false) && opensByItself({
+          isWaiting: waitsToBeRead(cardMarks.runs[before.id]), isUntouched: isUntouched(), isEditing: editing !== null, hasKeyboard: element.contains(document.activeElement),
+        })) readInstruction(before);
+        if (ran !== 'ship') return;
         await bringHome({
           read: () => readAgain(false),
           // Found again by returnFromShip rather than remembered: a ship takes as long as git does, and
@@ -857,6 +861,7 @@ export function createBoardView(options: BoardOptions): BoardView {
           return startEditing('title');
         case 'board-delete': return confirmDelete();
         case 'board-open': return openDetail();
+        case 'board-instruction': return readInstruction(cardAt(state.board, state.selection));
         case 'board-search': return openSearch();
         case 'board-undo': return void apply(undoChange(state));
         case 'board-milestone-next':

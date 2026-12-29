@@ -108,6 +108,7 @@ const bridge: DashboardBridge = {
   onSettingsChange: (listener) => ipcRenderer.on('settings:change', (_event, loaded) => listener(loaded)),
   setZoom: (factor) => webFrame.setZoomFactor(factor),
   moveCard: (request) => ipcRenderer.invoke('card:move', request),
+  agreeToInstruction: (shown) => ipcRenderer.invoke('column:agree', shown),
   listWorktrees: () => ipcRenderer.invoke('worktree:list'),
   onWorktreeChange: (listener) =>
     ipcRenderer.on('worktree:change', (_event, list) => listener(list)),

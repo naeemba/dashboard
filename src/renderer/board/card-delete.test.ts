@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { addCard, CANCELLED_COLUMN, columnNamed, DONE_COLUMN, emptyBoard, newColumn } from '../../shared/board/board';
-import { deleteKeyOutcome } from './card-delete';
+import { deleteKeyOutcome, deleteQuestion } from './card-delete';
 
 const empty = emptyBoard();
 const cancelled = columnNamed(empty, CANCELLED_COLUMN);
+
+describe('deleteQuestion', () => {
+  it('counts every card that would go with this one', () => {
+    const card = (id: string, parent: string | null) => ({ id, title: id, notes: '', priority: 'medium' as const, parent });
+    const cards = [card('a', null), card('b', 'a'), card('c', 'b')];
+    const board = { columns: [newColumn('Todo', cards)] };
+    expect(cards.map((each) => deleteQuestion(board, each))).toEqual(['Delete "a" and its 2 subtasks?', 'Delete "b" and its 1 subtask?', 'Delete "c"?']);
+  });
+});
 
 describe('deleteKeyOutcome', () => {
   it('moves a card outside Cancelled there', () => {

@@ -197,8 +197,24 @@ its own. What the agent writes in a message moves nothing.
 - A start from Ship, from the review or by `pane start --card` moves the card to Doing without
   running Doing's instruction: an agent is on the card already.
 
-An instruction that came from git is not shown to you before its first run yet, so read
-`column-settings.json` after a pull on a board others write to.
+An instruction runs only once you have read it on this computer (board-decision-24). One that is new
+here, from git, from an agent or from your own edit of the file, is shown once:
+
+- The first card that enters the column waits in the queue. The card says so, main is told, and the
+  card is in what needs you. If you moved it yourself on the board, the text opens by itself, unless
+  you pressed another key since: that key was meant for the board.
+- `I` on the card, or a click on that line, opens the text. Enter lets it run on this computer from
+  then on, for every card. While there is more below, Enter shows that first. Escape starts
+  nothing, and the card goes on waiting.
+- A changed text is a new one, and so is the same text in another project.
+- A character that draws nothing is written out, like `⟨U+200B⟩`, so what you read is what the agent
+  gets.
+
+A run on a branch that an agent in the sandbox worked on is in the sandbox too, whatever the
+project's workers run on. If the sandbox can't hold it, for example with `bwrap` not installed, the
+card waits and says why. Move it out of the column and back into it, on the board or with
+`board move`, to start it all the same, outside the sandbox. A card another run or a pull request
+moved there always waits.
 
 ### A card that will not be done
 
@@ -567,6 +583,10 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   agent is asked, closed or given up on), `run-prompt.ts` (what it is told),
   `src/main/actions/card/result.ts` (`board result`), `src/shared/board/column-run.ts` (a mark, and
   its line on the card)
+- An instruction read before it runs: `src/main/columns/seen-instructions.ts` (what was read),
+  `src/main/actions/column/agree.ts`, `src/renderer/board/instruction-dialog.ts`,
+  `shown-instruction.ts` (hidden characters written out), `instruction-enter.ts` (when Enter
+  agrees), `after-move.ts` (when the text opens by itself)
 - Milestones: `src/shared/board/milestones.ts` (the name, the switcher, the status line),
   `milestone-lists.ts` (the two lists' rows), `milestone-row.ts` (the top row and its storage),
   `card-item.ts` (one card as the board draws it), `waiting-cards.ts` (which cards are reviewed
@@ -759,6 +779,14 @@ board there does not parse, and when it cannot tell which branch on the remote i
   the ship waits for the run to be over (`column-runs.test.ts`).
 - Given a run still starting, when its card is moved on to Ship or Review, then the ship or review
   is queued behind that start, not refused (`queue.test.ts`).
+- Given an instruction nobody here has read, when a card enters its column, then the run waits and
+  the card is marked; when you agree, it goes on, also after a restart; when the text changes, it
+  waits again (`column-runs.test.ts`, `move.test.ts`).
+- Given an instruction rewritten while it was on your screen, when you agree, then that is refused
+  (`agree.test.ts`).
+- Given a branch an agent in the sandbox worked on, when a run starts on it, then it is in the
+  sandbox; when the sandbox can't hold it, it waits until a person moves the card in again
+  (`column-runs.test.ts`, `move.test.ts`, `start-choice.test.ts`).
 - Given Ship or Review with an instruction, when a card enters it, then that runs in place of a ship
   or a review (`column-entry.test.ts`).
 - Given a board without a Review column, when a card's pull request opens, then the card stays where

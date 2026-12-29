@@ -291,6 +291,8 @@ describe('queuedWork', () => {
   it('keeps a column\'s run, and reads one of no column as no entry', () => {
     const run = { kind: 'column', title: 'A', column: 'QA' };
     expect(queuedWork(run)).toEqual(run);
+    expect(queuedWork({ ...run, byHand: true })).toEqual({ ...run, byHand: true });
+    expect(queuedWork({ ...run, byHand: 'yes' })).toEqual(run);
     expect(queuedWork({ ...run, column: '' })).toBeUndefined();
   });
 

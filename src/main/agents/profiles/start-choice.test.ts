@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AgentOffer } from './agent-offer';
 import { readChoices, unreadChoices } from './profile';
-import { looserMistakes, mistakeRefusal, nameMistakes, pickedChoice, ruledFor, startChoice, type Asked, type StartPorts } from './start-choice';
+import { looserMistakes, mistakeRefusal, nameMistakes, pickedChoice, ruledFor, startChoice, unheldReason, type Asked, type StartPorts } from './start-choice';
 
 const OFFER: AgentOffer = { models: ['small', 'large'], efforts: ['low', 'high'], usedUp: null };
 type Offers = Record<string, Partial<AgentOffer> | string>;
@@ -349,6 +349,16 @@ it('starts nothing where a mistake in the rules leads to a profile with its sand
   // The agent the person picked is held as the rules say.
   const given = { project: null, personHere: null, person: readChoices('settings.json', person) };
   expect(await pickedChoice('worker', { agent: 'one', model: null }, undefined, given, ports({}))).toEqual(refused);
+});
+
+it('says why a start would not be held in the sandbox, and nothing of one that would', async () => {
+  const reason = (sandbox: object, given = ports({})) => unheldReason({ purpose: 'worker' }, {
+    project: null, personHere: null, person: readChoices('settings.json', { profiles: { mine: { agent: 'one', sandbox } }, rules: { worker: 'mine' } }),
+  }, given);
+  expect(await reason({})).toBeNull();
+  expect(await reason({ sandbox: false })).toBe('its sandbox is switched off');
+  expect(await reason({}, ports({}, { noSandbox: 'bubblewrap is not installed' }))).toBe('bubblewrap is not installed');
+  expect(await reason({}, ports({ one: 'signed out' }))).toEqual({ refused: expect.stringContaining('signed out') as string });
 });
 
 it('tells each mistake once', () => {

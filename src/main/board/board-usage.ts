@@ -50,9 +50,9 @@ a move into Ship or Review is only a move.
 
 A column can have an instruction, in the board's column-settings.json: a card that enters it, moved by
 anyone and from any folder, gets a new agent on that instruction, in the card's worktree, queued as a ship
-is. In a column named Ship or Review it runs in place of the ship or the review. That agent ends its run
-with result, once: the reason goes on the card, and the card to the column named for pass or for fail, or
-nowhere when none is.
+is; the run waits until the person has read an instruction that is new on this computer. In a column named
+Ship or Review it runs in place of the ship or the review. That agent ends its run with result, once: the
+reason goes on the card, and the card to the column named for pass or for fail, or nowhere when none is.
 Everything else edits the board's files alone. add prints the new card's id: ship or move it once
 add has answered, with that id, never in the same batch of calls.
 

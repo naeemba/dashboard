@@ -6,6 +6,7 @@ import { paneLabel } from '../../shared/panes/terminals';
 import { labelled } from '../app/icons';
 import { DISPLAY_GLYPHS, drawnFields, type DisplayField } from './card-display';
 import type { EditableField } from './card-editor';
+import { waitsToBeRead } from './instruction-dialog';
 
 // One card as the board draws it, DOM only: the view adds the drag and the click.
 export type CardItemContext = {
@@ -15,6 +16,8 @@ export type CardItemContext = {
   flying: WorktreeEntry | undefined;
   // How the card's last run ended, when it left the card in its column.
   run: RunMark | undefined;
+  // The key that shows the instruction a card waits on.
+  instructionKey: string;
   pullRequestStatus: PullRequestShown['status'] | undefined;
   // The fields every card on the board draws. A box open on one is drawn whatever this says.
   shown: readonly DisplayField[];
@@ -49,7 +52,8 @@ export function cardItem(card: Card, selected: boolean, context: CardItemContext
   const { run } = context;
   if (run !== undefined) {
     const passed = run.ended === 'passed';
-    item.append(labelled('p', `board-run${passed ? ' passed' : ''}`, passed ? 'done' : 'warn', runMarkText(run)));
+    item.append(labelled('p', `board-run${passed ? ' passed' : ''}`, passed ? 'done' : 'warn',
+      `${runMarkText(run)}${waitsToBeRead(run) ? ` — ${context.instructionKey} shows it` : ''}`));
   }
   item.append(selected && context.editing === 'title' ? context.editor('title', card.title) : card.title);
   // A description shows on the card rather than behind a keystroke: the point of writing one down is

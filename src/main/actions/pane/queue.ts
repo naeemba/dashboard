@@ -81,7 +81,7 @@ export type PaneQueuePorts = {
   // An entry taken out without starting, dropped or withdrawn, for what waited on its start.
   gone(entry: QueueEntry): void;
   // Why a column's run, or a ship, waits though its card is ready, or null (column-runs.ts).
-  runHeld(entry: QueueEntry): string | null;
+  runHeld(entry: QueueEntry, board?: Board): string | null;
   // The columns' runs looked at, at each drain asked for from outside: one may be over, or its agent have
   // stopped without a result.
   look(): void;
@@ -127,7 +127,7 @@ function standing(ports: PaneQueuePorts): Parameters<typeof nextToStart> {
   const running = taken(ports);
   const caps = ports.cap();
   // Asked only once a slot is free for it: the answer runs git, and a full pool drains every few seconds.
-  const runHeld = (entry: QueueEntry): string | null => (capReached(running, caps, entry.projectPath) === null ? ports.runHeld(entry) : null);
+  const runHeld = (entry: QueueEntry): string | null => (capReached(running, caps, entry.projectPath) === null ? ports.runHeld(entry, boardOf(entry.projectPath) ?? undefined) : null);
   return [
     ports.pool.entries, running, caps, budget,
     (entry) => {
