@@ -1,16 +1,17 @@
 ---
 id: 567026ff-68dd-4dec-b0e4-9f8334d7f9d8
 title: Every column has a type, and the app stops knowing Done and Cancelled by name
-column: Doing
+column: Review
 order: 0
 priority: high
 milestone: v3/column workflows
 parent: null
 branch: every-column-has-a-type-and-the-app-stops-k
+pullRequest: 837
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T10:48:34.731Z
-updatedAt: 2026-12-29T11:55:22.177Z
+updatedAt: 2026-12-29T12:30:45.548Z
 ---
 
 Each column's type is saved with the board, and everything that asks for Done or Cancelled by name asks the type instead. Boards of today get their types from their names, with no hand edit.
@@ -46,3 +47,7 @@ Decided 2026-12-29: three types only (not started, in progress, finished), saved
 <!-- comment 2026-12-29T11:54:42.053Z -->
 
 Changed on 2026-12-29 with the approved spec: there are four types, not three; cancelled is a type of its own. The description above is the current one, and the pull request settings are in card ddcc1b3d.
+
+<!-- comment 2026-12-29T12:30:45.365Z -->
+
+Pull request #837 opened: feat(board): give every column a type and stop asking for Done by name https://github.com/naeemba/dashboard/pull/837
