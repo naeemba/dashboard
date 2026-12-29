@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moveCardToColumn, renameCard, type Board } from './board';
+import { deleteCard, moveCardToColumn, renameCard, type Board } from './board';
 import { board } from './test-board';
 import { stampedChanges } from './stamped-changes';
 
@@ -21,8 +21,12 @@ describe('stampedChanges', () => {
     expect(dates(stampedChanges(renameCard(start, first, 'renamed').board, start, LATER))).toEqual({ a: LATER, b: undefined });
   });
 
-  it('dates nothing for a dated change, a new card, a reorder or nothing', () => {
-    for (const saved of [moveCardToColumn(start, first, 1).board, board(['a', 'b', 'new'], []), board(['b', 'a'], []), start]) {
+  it('dates a deleted card an undo brought back', () => {
+    expect(dates(stampedChanges(deleteCard(start, first).board, start, LATER))).toEqual({ a: LATER, b: undefined });
+  });
+
+  it('dates nothing for a dated change, a reorder or nothing', () => {
+    for (const saved of [moveCardToColumn(start, first, 1).board, board(['b', 'a'], []), start]) {
       expect(stampedChanges(start, saved, LATER)).toEqual(saved);
     }
   });

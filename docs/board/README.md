@@ -634,7 +634,7 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
 - The git sync: `board-sync.ts` (its decisions), `board-sync-git.ts` (the git),
   `board-publish-git.ts` (the fetch, commit and push it shares with `/create-task`),
   `published-board.ts` (what a checkout that cannot be moved last published),
-  `src/shared/board/stamped-changes.ts` (the new date on a card an undo put back),
+  `src/shared/board/stamped-changes.ts` (the new date on a card an undo changed or brought back),
   `board-sync-queue.ts` (the app's one sync per project), each beside its `.test.ts`
 - The `board` command: `board-cli.ts`, `board-cli-entry.ts`, `board-program.ts`, `board-usage.ts`,
   `board-target.ts` (which project, `--project`), `linked-worktree.ts` (a worktree's board, or a
@@ -800,8 +800,9 @@ board there does not parse, and when it cannot tell which branch on the remote i
   move or an undo, then origin has it in the column it went back to (`board-sync-git.test.ts`).
 - Given such a checkout and a card a worker moved on from its worktree, when the card is commented
   on in the checkout, then origin keeps the worker's column (`board-sync-git.test.ts`).
-- Given such a checkout, when git puts its board files back, then nothing published from it is
-  undone on origin (`board-sync-git.test.ts`).
+- Given such a checkout, when git puts its board files back, then no card moved, added or deleted
+  there, and no column added there, is undone on origin (`board-sync-git.test.ts`). The order of
+  the cards in a column is (board-decision-5).
 - Given a card whose column the board does not have, when the board is read, then the card is in a
   column of that name, last, and a move into it starts nothing, whatever its name
   (`column-files.test.ts`, `column-entry.test.ts`).

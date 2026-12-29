@@ -1,5 +1,5 @@
-import { neighbourRow, type Board } from '../../shared/board/board';
-import { cardsById, same, sameBoard } from '../../shared/board/board-merge';
+import { unlistedColumn, type Board, type Column } from '../../shared/board/board';
+import { cardsById, insertInOrder, same, sameBoard } from '../../shared/board/board-merge';
 import { isPushRefusal } from '../door/pushed-refs';
 import { blockingChanges } from '../ship/ship';
 import { namedFiles } from '../../shared/ship/named-files';
@@ -107,31 +107,49 @@ export function publishesCheckout(branch: string | null, defaultBranch: string):
 // one at its HEAD when there is none. HEAD alone is not enough in a checkout that cannot be moved: a card
 // taken to Review and back to Doing is as HEAD has it, and reads as never moved.
 //
-// Except for a card it published a change to that is as HEAD has it, date included, or is gone and was
-// never at HEAD: `git stash` or `git checkout .` did that, not a person, whose every change has a new
-// date. It is measured from where it is now, so nothing is replayed of it. Measured from what was
-// published, those changes would be undone on origin and the cards added since deleted.
+// Except for a card or a column whose published change is gone and which is as HEAD has it, a card's date
+// included: `git stash` or `git checkout .` did that, not a person, whose every change to a card has a new
+// date. It is measured from how it is now, so nothing is replayed of it. Measured from what was published,
+// the changes made here since HEAD would be undone on origin.
 //
-// ponytail: a card added and then deleted in such a checkout stays on origin, since git and a person take
-// it away alike. A record of the deletions made here when that is met.
+// ponytail: some of what a person does looks the same as git's doing, and is not replayed: a card or column
+// added and then taken off again, a column's settings put back. And the order of cards in a column has no
+// date, so git putting the old order back is replayed. A record of the changes made here when that is met.
 export function editsBase(atHead: Board, published: Board | null, local: Board): Board {
   if (published === null) return atHead;
-  const [head, here] = [cardsById(atHead), cardsById(local)];
-  const putBack = new Set([...cardsById(published)]
-    .filter(([id, sent]) => !same(sent, head.get(id)) && same(here.get(id), head.get(id))).map(([id]) => id));
-  if (putBack.size === 0) return published;
-  const columns = published.columns.map((column) => ({ ...column, cards: column.cards.filter((card) => !putBack.has(card.id)) }));
+  const cards = putBack(cardsById(atHead), cardsById(published), cardsById(local));
+  const names = putBack(settingsByName(atHead), settingsByName(published), settingsByName(local));
+  if (cards.size === 0 && names.size === 0) return published;
+  const listed = listedColumns(local);
+  const columns = published.columns.map((column) => {
+    const kept = column.cards.filter((card) => !cards.has(card.id));
+    if (!names.has(column.name)) return { ...column, cards: kept };
+    const here = listed.find((each) => each.name === column.name);
+    return here === undefined ? unlistedColumn(column.name, kept) : { ...here, cards: kept };
+  });
+  for (const column of listed) {
+    if (names.has(column.name) && !columns.some((each) => each.name === column.name)) columns.push({ ...column, cards: [] });
+  }
   for (const column of local.columns) {
     const order = column.cards.map((card) => card.id);
-    for (const [index, card] of column.cards.entries()) {
-      if (!putBack.has(card.id)) continue;
-      let target = columns.find((entry) => entry.name === column.name);
-      if (target === undefined) columns.push(target = { ...column, cards: [] });
-      const ids = target.cards.map((entry) => entry.id);
-      target.cards.splice(neighbourRow(ids, order, card.id) ?? Math.min(index, ids.length), 0, card);
-    }
+    for (const card of column.cards) if (cards.has(card.id)) insertInOrder(columns, column.name, card, order);
   }
   return { ...published, columns };
+}
+
+// The keys whose value was published as something other than HEAD's and is HEAD's again, or absent again.
+function putBack(atHead: ReadonlyMap<string, unknown>, published: ReadonlyMap<string, unknown>, local: ReadonlyMap<string, unknown>): Set<string> {
+  return new Set([...atHead.keys(), ...published.keys()]
+    .filter((key) => !same(published.get(key), atHead.get(key)) && same(local.get(key), atHead.get(key))));
+}
+
+function listedColumns(board: Board): Column[] {
+  return board.columns.filter((column) => column.unlisted !== true);
+}
+
+// A column without settings has the type its name says, which the app's next save writes down: no change.
+function settingsByName(board: Board): Map<string, unknown> {
+  return new Map(listedColumns(board).map(({ name, settings, type }) => [name, settings === undefined ? { type } : settings]));
 }
 
 // Why a board is not published: a file in `where` (the project's checkout, or origin's branch) that

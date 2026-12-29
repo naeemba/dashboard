@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { addCard, columnNamed, deleteCard, emptyBoard, moveCardToColumn, renameCard, selectionOf, newColumn } from '../../shared/board/board';
+import { addCard, columnNamed, deleteCard, emptyBoard, moveCardToColumn, renameCard, selectionOf, newColumn, unlistedColumn } from '../../shared/board/board';
 import { boardWith } from '../../shared/board/test-board';
 import { pushRefusal } from '../door/pushed-refs';
 import { checkoutStep, damagedBoardRefusal, droppedConnection, droppedPushReason, editsBase, lostRace, notSyncedRefusal, publishesCheckout, RETRY_PAUSE, retryAfter, SYNC_ATTEMPTS, syncCommitMessage, type CheckoutState } from './board-sync';
+import { stampedChanges } from '../../shared/board/stamped-changes';
 
 const behind: CheckoutState = { branch: 'main', defaultBranch: 'main', current: false, behind: true, porcelain: '' };
 
@@ -105,12 +106,29 @@ describe('editsBase', () => {
 
   it('has a card git put back in a column taken off since', () => {
     const without = { columns: published.columns.filter((column) => column.name !== 'Doing') };
-    expect(editsBase(atHead, without, atHead).columns.find((column) => column.name === 'Doing')?.cards.map((card) => card.id)).toEqual(['a']);
+    expect(editsBase(atHead, without, atHead).columns.find((column) => column.name === 'Doing')?.cards.map((card) => card.id)).toEqual(['a', 'b']);
   });
 
-  it('is the published board for a deleted card brought back, so origin gets it again', () => {
+  it('has a column git put back, took away or gave its old settings, as it is now', () => {
+    const [todo, ...others] = atHead.columns;
+    const typed = newColumn(todo.name, todo.cards, { type: 'finished' });
+    expect(editsBase(atHead, { columns: [typed, ...others] }, atHead)).toEqual(atHead);
+    expect(editsBase(atHead, { columns: others }, atHead).columns).toContainEqual(todo);
+    const added = editsBase(atHead, { columns: [...atHead.columns, newColumn('QA', [])] }, atHead);
+    expect(added.columns.at(-1)).toEqual(unlistedColumn('QA', []));
+  });
+
+  it('is the published board for a column changed again since', () => {
+    const withColumn = (settings: unknown) => ({ columns: [...atHead.columns, newColumn('QA', [], settings)] });
+    const sent = withColumn({ type: 'finished' });
+    expect(editsBase(atHead, sent, withColumn({ type: 'cancelled' }))).toBe(sent);
+  });
+
+  it('has a deleted card git put back, and not one brought back with a new date', () => {
     const without = deleteCard(atHead, selectionOf(atHead, 'a')!).board;
-    expect(editsBase(atHead, without, atHead)).toBe(without);
+    expect(editsBase(atHead, without, atHead)).toEqual(atHead);
+    const broughtBack = stampedChanges(without, atHead, '2999-01-01T00:00:00.000Z');
+    expect(editsBase(atHead, without, broughtBack)).toBe(without);
   });
 });
 

@@ -214,11 +214,20 @@ the board at HEAD is the one it was published from.
 
 **A card git put back is not a move.** After `git stash` or `git checkout .` a card
 is as HEAD has it, to the date, and measuring from the published board would undo
-on origin every move made here since and delete the cards added. Nothing is
-replayed of such a card. So a person's change has a new date every time, an undo
-and a card coming home from Ship included. A card
-added and then deleted while the checkout cannot be moved still stays on origin:
-git and a person take it away alike, and a card too many is the smaller loss.
+on origin every move and deletion made here since and delete the cards added.
+Nothing is replayed of such a card. So a person's change has a new date every
+time, an undo and a card coming home from Ship included. The cost is where main
+refuses pushes: the board stays in the checkout there, so every finished ship
+leaves its card's file modified, and a `git pull` that changes that card is
+refused.
+
+A column has no date. One that is as HEAD has it, its settings included, is taken
+for git's doing, so a column added here is not taken off origin by a stash. The
+same reading makes three things a person does stay as they were on origin while
+the checkout cannot be moved: a card or a column added and then taken off again,
+and a column's settings changed and put back. One too many is the smaller loss.
+The order of the cards in a column has no date either and is left as it is: a
+stash puts the old order back on origin too, and no card is lost by it.
 
 **The commit is made with a scratch index and work tree of origin's tip, not a
 `git worktree`.** It is the temporary worktree the card asked for in every way

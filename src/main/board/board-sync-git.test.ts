@@ -329,6 +329,30 @@ describe('syncBoard', () => {
       await save(checkout, (board) => board);
       expect(columns(boardOn(bare))).toEqual({ a: 'Review', b: 'Todo', added: 'Doing' });
     });
+
+    it('leaves a deleted card deleted on origin when git puts its file back', async () => {
+      const { bare, checkout } = stale();
+      await save(checkout, (board) => deleteCard(board, selectionOf(board, 'a')!).board);
+      expect(columns(boardOn(bare))).toEqual({ b: 'Todo' });
+      git(checkout, 'stash', '--quiet', '--include-untracked');
+      writeFileSync(join(checkout, 'code.txt'), 'three\n');
+      await save(checkout, (board) => board);
+      expect(columns(boardOn(bare))).toEqual({ b: 'Todo' });
+    });
+
+    it('leaves an added column on origin when git puts the column list back', async () => {
+      const { bare, checkout } = stale();
+      const names = [...peekBoard(checkout)!.columns.map((column) => column.name), 'QA'];
+      writeFileSync(join(checkout, BOARD_FOLDER_PATH, COLUMNS_FILE), JSON.stringify({ columns: names }));
+      await save(checkout, (board) => board);
+      pushFromElsewhere(bare, command('move', 'b', 'QA'));
+      const published = boardOn(bare)!.columns;
+      expect(published.map((column) => column.name)).toEqual(names);
+      git(checkout, 'stash', '--quiet', '--include-untracked');
+      writeFileSync(join(checkout, 'code.txt'), 'three\n');
+      await save(checkout, (board) => board);
+      expect(boardOn(bare)?.columns).toEqual(published);
+    });
   });
 
   // kamandsystem's untracked .claude/ left every board write uncommitted there, and `git pull` refused.
