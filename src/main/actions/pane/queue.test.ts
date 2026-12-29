@@ -347,6 +347,22 @@ describe('pane.start', () => {
     expect(told).toEqual([expect.stringContaining('q1 dropped: card a left QA')]);
   });
 
+  it.each([
+    ['ship', 'Ship', { kind: 'ship', title: 'a', choice: NO_CHOICE }],
+    ['review', 'Review', { kind: 'review' }],
+  ])('queues a %s behind the run still starting for the column its card left, rather than refusing it', async (_kind, into, work) => {
+    const { cards } = boardWith(BACKLOG_COLUMN, 'a').columns[0];
+    const boardIn = (column: string) => ({ columns: ['QA', into].map((name) => newColumn(name, name === column ? cards : [])) });
+    let board = boardIn('QA');
+    const { actions, start, begun, finish } = pool({ board: () => board, drainBoard: () => board });
+    actions.ready();
+    void start({ cardId: 'a', returnTo: { from: 'Doing', into: 'QA' }, work: { kind: 'column', title: 'a', column: 'QA' } });
+    board = boardIn(into);
+    await expect(start({ cardId: 'a', returnTo: { from: 'QA', into }, work })).resolves.toMatchObject({ output: expect.stringContaining('q1 is still starting on the card') });
+    await finish('q1', needless('card a is not in QA any more'));
+    expect(begun).toEqual(['q1', 'q2']);
+  });
+
   it('refuses what it cannot read', async () => {
     const { actions } = pool();
     await expect(actions.start.call({ dispatcherPath: '', projectPath: '/work/api' })).resolves.toEqual({ refused: 'no project was given' });

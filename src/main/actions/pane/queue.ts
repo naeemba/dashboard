@@ -127,22 +127,24 @@ function standing(ports: PaneQueuePorts): Parameters<typeof nextToStart> {
   const running = taken(ports);
   const caps = ports.cap();
   // Asked only once a slot is free for it: the answer runs git, and a full pool drains every few seconds.
-  const runHeld = (entry: QueueEntry): string | null => startingOn(ports, entry) ?? (capReached(running, caps, entry.projectPath) === null ? ports.runHeld(entry) : null);
+  const runHeld = (entry: QueueEntry): string | null => (capReached(running, caps, entry.projectPath) === null ? ports.runHeld(entry) : null);
   return [
     ports.pool.entries, running, caps, budget,
     (entry) => {
       const off = commandRefusal('pane', entry.projectPath);
       if (off !== null) return { state: 'wait', why: off };
       const read = readiness(entry, ports.open, () => boardOf(entry.projectPath));
-      const held = read.state === 'ready' && (entry.work.kind === 'column' || entry.work.kind === 'ship') ? runHeld(entry) : null;
+      if (read.state !== 'ready') return read;
+      const held = startingOn(ports, entry) ?? (entry.work.kind === 'column' || entry.work.kind === 'ship' ? runHeld(entry) : null);
       return held === null ? read : { state: 'wait', why: held };
     },
   ];
 }
 
-// Another start still under way on a run's card, as a reason to wait: a card moved on while its worktree
+// Another start still under way on an entry's card, as a reason to wait: a card moved on while its worktree
 // was being made for the column it left would otherwise be refused here as queued twice, and never run.
 function startingOn(ports: PaneQueuePorts, { cardId }: QueueEntry): string | null {
+  if (cardId === null) return null;
   const other = [...ports.pool.starting.values()].find((each) => each.cardId === cardId);
   return other === undefined ? null : `${other.id} is still starting on the card`;
 }
@@ -302,9 +304,12 @@ const paneStart = action<PaneQueuePorts, PaneStartInput, { output: string }>('pa
       return begin(ports, entry, true);
     }
     // A start queued for a column the card has left is no twin: a drain drops it, and none does while a
-    // restart is not done.
-    const queued = ports.pool.entries.filter((each) => board === null || cardGone(board, each) === null);
-    const refusal = queueRefusal([...queued, ...(entry.work.kind === 'column' ? [] : ports.pool.starting.values())], entry, board);
+    // restart is not done. Nor is a column's run still starting there, which ends without its agent. A
+    // ship under way stays one: its own start moves the card out of Ship.
+    const isStillOn = (each: QueueEntry) => board === null || cardGone(board, each) === null;
+    const queued = ports.pool.entries.filter(isStillOn);
+    const starting = entry.work.kind === 'column' ? [] : [...ports.pool.starting.values()].filter((each) => each.work.kind !== 'column' || isStillOn(each));
+    const refusal = queueRefusal([...queued, ...starting], entry, board);
     if (refusal !== null) {
       // Moved out of its column and back while its run waits: that run is still the one to come.
       const isQueuedRun = entry.work.kind === 'column' && queued.some((each) => each.cardId === entry.cardId && each.work.kind === 'column');
