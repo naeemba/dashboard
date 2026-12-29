@@ -136,7 +136,7 @@ describe('awayEvents', () => {
 describe('the words', () => {
   it('says each part the way the line reads', () => {
     expect(['merged', 'failed', 'asked'].map((part) => awayPartText(part as 'merged', 3))).toEqual(['3 merged', '3 CI failed', '3 asked']);
-    expect([awayPartText('done', 1), awayPartText('done', 4)]).toEqual(['1 card Done', '4 cards Done']);
+    expect([awayPartText('done', 1), awayPartText('done', 4)]).toEqual(['1 card finished', '4 cards finished']);
   });
 
   it('names the time of the mark, and its day when that was not today', () => {

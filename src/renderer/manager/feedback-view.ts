@@ -72,7 +72,7 @@ function filterChip(name: FilterName, key: string, value: string | null, walk: (
 // the triage filter says otherwise. What a row says and what a filter keeps are friction-list.ts's, how
 // entries group and what counts as new friction-triage.ts's. Read on each arrival, and while the section
 // is showing on each change to the log or its triage file (main watches them: the hook and the command
-// write them from other processes) or to a board, where a linked card may have moved to Done.
+// write them from other processes) or to a board, where a linked card may have finished.
 export function createFeedbackView(options: FeedbackOptions): FeedbackView {
   const view = element('div', 'view view-feedback');
   view.tabIndex = -1;

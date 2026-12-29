@@ -124,7 +124,7 @@ export function cardMatches(board: Board, card: Card, filter: BoardFilter, now: 
     && aged(filter.updated, card.updatedAt, now);
 }
 
-// How long Done and Cancelled show a card after it finished, while no filter is on
+// How long a finished or cancelled column shows a card after it finished, while no filter is on
 // (board-decision-16). Seven hundred finished cards buried the few you came for.
 export const FINISHED_SHOWN_DAYS = 14;
 

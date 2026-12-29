@@ -22,7 +22,7 @@ export const FEEDBACK_USAGE = `feedback — what got in an agent's way, kept in 
       Kinds: ${FRICTION_KINDS.join(', ')}.
   feedback link <entry>... <card id> [--project <name>]
       links each entry, and every entry of the same kind and call, to a card on the board of the
-      folder you are in or of --project; its card moved to Done, the entries count as handled.
+      folder you are in or of --project; once the card is finished, the entries count as handled.
   feedback handled <entry>...
       ticks each entry, and every entry of the same kind and call, as handled.
       Either changes nothing when one of the ids is not in the log.`;

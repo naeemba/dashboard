@@ -23,9 +23,10 @@ const STAMPS: Record<'updated' | 'created', (card: Card) => string | undefined> 
   created: (card) => card.createdAt,
 };
 
-// One column's drawn rows in the order the board draws them. Done and Cancelled always put the card
-// that finished last on top, whatever the sort: the one you are looking for there is a recent one.
-// The sort is stable, so cards that tie keep their own order, and a card with no date goes last.
+// One column's drawn rows in the order the board draws them. A finished or cancelled column always
+// puts the card that finished last on top, whatever the sort: the one you are looking for there is a
+// recent one. The sort is stable, so cards that tie keep their own order, and a card with no date
+// goes last.
 export function sortedRows(board: Board, column: number, rows: readonly number[], sort: BoardSort): number[] {
   const cards = board.columns[column]?.cards ?? [];
   const stamp = isFinishedColumn(board, column) ? finishedStamp : sort === 'updated' || sort === 'created' ? STAMPS[sort] : null;

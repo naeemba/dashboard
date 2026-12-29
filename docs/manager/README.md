@@ -32,9 +32,9 @@ At the top, Needs you is everything across the open projects that is waiting on
 you, the longest-waiting first: a pane asking a question, a pane that has died,
 an agent working a card that main calls stalled, a card in Review that no pane
 here is reviewing, a card's pull request whose checks failed, a job that failed
-in the last hour, a pane near its memory cap, and a Done or Cancelled card whose
-worktree git would not remove because it holds uncommitted work. A failed pull
-request is read from what the pull request sweep last heard
+in the last hour, a pane near its memory cap, and a finished or cancelled card
+whose worktree git would not remove because it holds uncommitted work. A failed
+pull request is read from what the pull request sweep last heard
 (board-decision-9), with no `gh` call of its own, aged from when the app first
 saw it red since it started, and it leaves once the checks pass or run again or
 the pull request closes. One ready to merge is not listed: main lands those.
@@ -104,7 +104,7 @@ The cells are redrawn with the timer, so a worker changing state moves its
 glyph without the list being rebuilt.
 
 Under the projects, one line says what happened since you last looked: `While
-you were away (since 13:05): 3 merged · 1 CI failed · 2 asked · 4 cards Done`
+you were away (since 13:05): 3 merged · 1 CI failed · 2 asked · 4 cards finished`
 (manager-decision-6, `away.ts`). It counts from the end of the last time the
 page was on screen for five minutes or more, with the window not minimised;
 a glance does not move it, and the mark is kept across a restart. Before the
@@ -404,7 +404,7 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
 - Given the manager page was on screen for ten minutes until 13:05, and a card
   merged and a worker asked since, when you come back to it, then the line
   under the projects says `While you were away (since 13:05): 1 merged · 1
-  asked · 1 card Done`; Enter on `1 asked` lists the pane, and Enter on that
+  asked · 1 card finished`; Enter on `1 asked` lists the pane, and Enter on that
   goes to it.
 - Given the manager's board, when you move a card in a project's board there,
   then that project's `board.json` changes.

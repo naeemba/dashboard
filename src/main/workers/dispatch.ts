@@ -54,8 +54,9 @@ const BOARD_INSTRUCTIONS = [
   'A card with a branch has its column moved by the app from its pull request: Doing when its agent starts,'
     + ' Review when the pull request opens, Done when it merges, Doing again when it closes unmerged. Do not'
     + ' move one yourself or record its pull request; the app finds it from the branch. A card with no'
-    + ' branch, such as research, is moved by whoever works it; a move into Done by main releases its'
-    + ' worker\'s pane, and a worker\'s own move leaves its pane for main to finish.',
+    + ' branch, such as research, is moved by whoever works it; a move into a finished or'
+    + ' cancelled column by main releases its worker\'s pane, and a worker\'s own move leaves its pane for'
+    + ' main to finish.',
 ].join('\n');
 
 // What every worker is told, on a Claude screen or in a terminal: the board, which browser to use

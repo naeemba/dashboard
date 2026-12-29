@@ -65,7 +65,7 @@ export function awayPartText(part: AwayPart, count: number): string {
   if (part === 'merged') return `${count} merged`;
   if (part === 'failed') return `${count} CI failed`;
   if (part === 'asked') return `${count} asked`;
-  return `${count} ${count === 1 ? 'card' : 'cards'} Done`;
+  return `${count} ${count === 1 ? 'card' : 'cards'} finished`;
 }
 
 // One thing that happened, and where Enter on it goes: the same targets a Needs you row has.
