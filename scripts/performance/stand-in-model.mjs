@@ -20,8 +20,10 @@ createServer(async (request, response) => {
   if (request.url.includes('count_tokens')) return response.end(JSON.stringify({ input_tokens: 1200 }));
   if (!request.url.includes('/v1/messages')) { response.statusCode = 404; return response.end('{}'); }
   const id = `msg_${++sent}`;
-  const reads = (asked.tools ?? []).some((tool) => tool.name === 'Read');
-  const works = reads && (asked.messages ?? []).some((message) => message.role === 'user' && /\bwork on\b/.test(textOf(message)));
+  // Claude's Read(file_path) or OpenCode's read(filePath).
+  const read = (asked.tools ?? []).find((tool) => tool.name.toLowerCase() === 'read');
+  const file = Object.keys(read?.input_schema?.properties ?? {}).find((name) => /^file_?path$/i.test(name)) ?? 'file_path';
+  const works = read !== undefined && (asked.messages ?? []).some((message) => message.role === 'user' && /\bwork on\b/.test(textOf(message)));
   const message = { id, type: 'message', role: 'assistant', model: asked.model, content: [], stop_reason: null, stop_sequence: null, usage };
   if (!asked.stream) return response.end(JSON.stringify({ ...message, content: [{ type: 'text', text: 'Done.' }], stop_reason: 'end_turn' }));
   response.writeHead(200, { 'content-type': 'text/event-stream' });
@@ -35,9 +37,9 @@ createServer(async (request, response) => {
   }
   send('content_block_stop', { index: 0 });
   if (works) {
-    const folder = /Primary working directory: (\S+)/.exec(body)?.[1]?.replace(/\\n.*/, '') ?? '.';
-    send('content_block_start', { index: 1, content_block: { type: 'tool_use', id: `toolu_${sent}`, name: 'Read', input: {} } });
-    send('content_block_delta', { index: 1, delta: { type: 'input_json_delta', partial_json: JSON.stringify({ file_path: `${folder}/README.md`, offset: (sent * 20) % 200 + 1, limit: 20 }) } });
+    const folder = /[Ww]orking directory: (\S+)/.exec(body)?.[1]?.replace(/\\n.*/, '') ?? '.';
+    send('content_block_start', { index: 1, content_block: { type: 'tool_use', id: `toolu_${sent}`, name: read.name, input: {} } });
+    send('content_block_delta', { index: 1, delta: { type: 'input_json_delta', partial_json: JSON.stringify({ [file]: `${folder}/README.md`, offset: (sent * 20) % 200 + 1, limit: 20 }) } });
     send('content_block_stop', { index: 1 });
   }
   send('message_delta', { delta: { stop_reason: works ? 'tool_use' : 'end_turn', stop_sequence: null }, usage });

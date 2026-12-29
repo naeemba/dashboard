@@ -1,25 +1,35 @@
 // The measurements of measure.mjs that need a day's worth of projects and agents: stage-day.mjs stages the demo
 // they run on. Kept apart from measure.mjs, whose measurements run on the small demo of stage-demo.sh.
-/* global process, URL */
+/* global process, performance, URL */
 import { spawn } from 'node:child_process';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { arrival, connectMain, cpuWindow, keys, press, run, wait, withInstance } from './demo-instance.mjs';
+import { arrival, connectMain, cpuWindow, keys, memory, press, programs, run, wait, withInstance } from './demo-instance.mjs';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
 
 // The model the staged sessions talk to, up for as long as `measure` runs. Its port is the one stage-day.mjs
 // wrote into the demo's settings.
-async function withModel(demo, measure) {
+async function withModel(demo, measure, agent = 'claude') {
   const settings = JSON.parse(readFileSync(path.join(demo, 'home', '.claude', 'settings.json'), 'utf8'));
   const model = spawn(process.execPath, [path.join(here, 'stand-in-model.mjs'), new URL(settings.env.ANTHROPIC_BASE_URL).port], { stdio: 'ignore' });
-  try { return await measure(); } finally { model.kill(); }
+  const appSettings = path.join(demo, 'home', '.config', 'dashboard', 'settings.json');
+  if (agent === 'opencode') writeOpenCode(demo, appSettings, settings.env.ANTHROPIC_BASE_URL);
+  try { return await measure(); } finally { model.kill(); rmSync(appSettings, { force: true }); }
+}
+
+// The person's settings that send every worker to OpenCode, and OpenCode's that send it to the stand-in model.
+function writeOpenCode(demo, appSettings, address) {
+  const folder = path.join(demo, 'home', '.config', 'opencode');
+  for (const each of [folder, path.dirname(appSettings)]) mkdirSync(each, { recursive: true });
+  writeFileSync(path.join(folder, 'opencode.json'), JSON.stringify({ autoupdate: false, provider: { stand: { npm: '@ai-sdk/anthropic', name: 'Stand-in', options: { baseURL: `${address}/v1`, apiKey: 'stand-in' }, models: { in: { name: 'Stand-in' } } } } }));
+  writeFileSync(appSettings, JSON.stringify({ profiles: { stand: { agent: 'opencode', model: 'stand/in' } }, rules: { worker: 'stand' } }));
 }
 
 // <count> agents at work on the page in front, started by the `pane start` a main would use.
-async function startAgents(page, count) {
+async function startAgents(page, count, words = '') {
   await keys(page, 'Ctrl+Shift+T'); await wait(1200); await keys(page, 'Alt+2');
-  await run(page, `for i in $(seq ${count}); do node "$DASHBOARD_COMMAND" pane start --name "agent $i" "work on part $i"; done`);
+  await run(page, `for i in $(seq ${count}); do node "$DASHBOARD_COMMAND" pane start --name "agent $i" ${words} "work on part $i"; done`);
   await wait(5000);
 }
 
@@ -82,12 +92,32 @@ export function dayMeasurements(demo, print) {
     print('page', { projects: count, nodes: await page.evaluate('document.querySelectorAll("*").length'), entries: await page.evaluate('document.querySelectorAll(".chat-entry").length'), terminals: await page.evaluate('document.querySelectorAll(".xterm").length') });
   }),
 
+  // Arriving on the manager once its boards have gone stale (BOARD_STALE_MS), beside every time main was held
+  // meanwhile: a window's frame waits for main, so a hold is a switch that hangs. Profiled into stale-main.
+  stale: (rounds = '4') => withInstance(demo, { settle: 9000 }, async ({ page }) => {
+    const main = await connectMain();
+    await main.evaluate(`(() => { globalThis.__holds = []; let last = Date.now(); setInterval(() => { const now = Date.now(); if (now - last > 40) globalThis.__holds.push([last, now - last]); last = now; }, 5); return true; })()`);
+    await page.send('Performance.enable'); await main.send('Profiler.enable'); await main.send('Profiler.start');
+    for (let round = 0; round < Number(rounds); round++) {
+      await press(page, `Ctrl+${2 + round}`); await wait(6000);
+      const at = Date.now();
+      const cost = await arrival(page, 'Ctrl+1', 2500);
+      print('manager-stale', { chord: 'Ctrl+1', ...cost, mainHolds: await main.evaluate(`globalThis.__holds.filter(([start, held]) => start + held > ${at} && start < ${at} + 2500).map(([start, held]) => [start - ${at}, held])`) });
+    }
+    writeFileSync(path.join(demo, 'stale-main.cpuprofile'), JSON.stringify((await main.send('Profiler.stop')).profile));
+    main.close();
+  }),
+
   // Agents at work: CPU with their page shown, then hidden behind another project, a main and a renderer
-  // profile, then switches between projects while they work.
-  day: (agents = '3') => withModel(demo, () => withInstance(demo, { settle: 6000 }, async ({ page }) => {
+  // profile, then switches between projects while they work. With `opencode` for <agent> they are OpenCode's,
+  // on the runner and each in its sandbox, instead of Claude's screens.
+  day: (agents = '3', agent = 'claude') => withModel(demo, () => withInstance(demo, { settle: 6000 }, async ({ page }) => {
     await page.send('Performance.enable');
-    await startAgents(page, agents);
+    // In a worktree each: a sandbox that only reads hides /tmp, and with it this demo's home.
+    await startAgents(page, agents, agent === 'opencode' ? `--worktree agent-${Date.now()}-$i` : '');
+    print('working', { screens: await page.evaluate(`[...document.querySelectorAll('.page:not([hidden]) .workers .chat-log')].map((log) => log.childElementCount)`) });
     print('agents-shown', await cpuWindow(8));
+    print('programs', await programs(demo, 8));
     await press(page, 'Ctrl+5'); await wait(1500);
     print('agents-hidden', await cpuWindow(8));
     const main = await connectMain();
@@ -96,7 +126,7 @@ export function dayMeasurements(demo, print) {
     writeFileSync(path.join(demo, 'day-main.cpuprofile'), JSON.stringify((await main.send('Profiler.stop')).profile));
     main.close();
     for (const chord of ['Ctrl+2', 'Ctrl+5', 'Ctrl+2', 'Ctrl+6', 'Ctrl+1', 'Ctrl+2']) print('switch-while-working', { chord, ...(await arrival(page, chord, 800)) });
-  })),
+  }), agent),
 
   // What main does, counted: idle on a project, idle on the manager, then on a project while agents work there.
   work: (agents = '3', seconds = '11') => withModel(demo, () => withInstance(demo, { settle: 6000 }, async ({ page }) => {
@@ -142,5 +172,47 @@ export function dayMeasurements(demo, print) {
     for (const chord of ['Ctrl+6', 'Ctrl+7', 'Ctrl+6', 'Ctrl+7']) print('switch-after-comment', { chord, ...(await arrival(page, chord, 350)) });
     main.close();
   })),
+
+  // A manager page with charts: demo-page.mdoc with <charts> copies of its chart, each with data of its own.
+  // Its first draw, which loads vega, then project to page and back.
+  pages: async (charts = '6') => {
+    const folder = path.join(demo, 'home', '.dashboard', 'pages');
+    const [before, chart, after] = readFileSync(path.join(here, 'demo-page.mdoc'), 'utf8').split(/(```vega-lite[^]*?```)/);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(path.join(folder, 'general.md'), [before, ...Array.from({ length: Number(charts) }, (_, index) => `${chart.replace('"merged": 3', `"merged": ${index + 1}`)}\n\n`), after].join(''));
+    try {
+      await withInstance(demo, { settle: 6000 }, async ({ page }) => {
+        const heldMB = async () => (await memory()).electron.find((entry) => entry.type === 'Tab')?.privateMB;
+        await page.send('Performance.enable');
+        await keys(page, 'Ctrl+1'); await wait(1500);
+        await page.evaluate(`[...document.querySelectorAll('.section-strip > .section-name')].find((name) => /browser/i.test(name.textContent)).click()`);
+        await wait(500);
+        const heldBefore = await heldMB();
+        print('page-first', await arrival(page, 'Alt+L', 2500));
+        print('page', { charts: await page.evaluate(`document.querySelectorAll('.page-chart svg, .page-chart canvas').length`), rendererMB: [heldBefore, await heldMB()] });
+        for (let round = 0; round < 3; round++) { await press(page, 'Ctrl+2'); await wait(400); print('page-again', await arrival(page, 'Ctrl+1', 600)); }
+        print('page-idle', await cpuWindow(6));
+      });
+    } finally { rmSync(folder, { recursive: true }); }
+  },
+
+  // No demo instance: what the five-second sweep pays to read this repository's board from <count> folders,
+  // the app's own peekBoard loaded through vite. Every folder is a link to the one board, so nothing is
+  // copied; <demo> is where the links go.
+  boards: async (...counts) => {
+    const { createServer } = await import('vite');
+    const root = path.join(here, '..', '..');
+    const server = await createServer({ configFile: false, root, logLevel: 'error', server: { middlewareMode: true, hmr: false } });
+    const { peekBoard } = await server.ssrLoadModule('/src/main/board/board-store.ts');
+    await server.close();
+    for (const count of counts.length === 0 ? [1, 4, 8, 9, 12, 16] : counts.map(Number)) {
+      const folders = Array.from({ length: count }, () => mkdtempSync(path.join(demo, 'board-')));
+      try {
+        for (const folder of folders) { symlinkSync(path.join(root, '.dashboard'), path.join(folder, '.dashboard')); peekBoard(folder); }
+        const rounds = Array.from({ length: 7 }, () => { const at = performance.now(); for (const folder of folders) peekBoard(folder); return performance.now() - at; }).sort((one, other) => one - other);
+        print('boards', { folders: count, cards: peekBoard(folders[0]).columns.reduce((sum, column) => sum + column.cards.length, 0), oneSweepMs: Math.round(rounds[3]), msPerFolder: +(rounds[3] / count).toFixed(1), percentOfACore: +(rounds[3] / 50).toFixed(1) });
+      } finally { for (const folder of folders) rmSync(folder, { recursive: true }); }
+    }
+  },
   };
 }

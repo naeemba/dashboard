@@ -76,7 +76,7 @@ export async function retry(attempt, timeoutMs = 30000, everyMs = 20) {
 // both its command line and its environment, so only the group finds it), anything carrying
 // `--user-data-dir=<demo>/userdata`, and the panes, which run in sessions of their own (setsid) but inherit
 // the HOME launch-demo.sh set. No unrelated process has that HOME.
-function demoProcesses(demo, group) {
+export function demoProcesses(demo, group) {
   const marks = { group, home: path.resolve(demo, 'home'), userData: path.resolve(demo, 'userdata') };
   const read = (pid, file) => { try { return readFileSync(`/proc/${pid}/${file}`, 'utf8'); } catch { return ''; } };
   return readdirSync('/proc').filter((entry) => /^\d+$/.test(entry) && Number(entry) !== process.pid)
@@ -246,6 +246,32 @@ export async function memory() {
   const electron = (await electronPids()).map((entry) => ({ ...entry, ...privateMemory(entry.pid) }));
   const main = electron.find((entry) => entry.type === 'Browser');
   return { electron, children: childProcesses(main.pid, new Set(electron.map((entry) => entry.pid))) };
+}
+
+// Every process of the demo by program, its workers and the runner's agents too, which are no children of
+// main: how many, their private memory, and their CPU % over <seconds>.
+export async function programs(demo, seconds) {
+  const main = await connectMain();
+  const mainPid = await main.evaluate('process.pid');
+  main.close();
+  const pids = [...new Set([mainPid, ...demoProcesses(demo, -1)])];
+  const ticks = (pid) => { try { return cpuTicks(pid); } catch { return undefined; } };
+  const before = new Map(pids.map((pid) => [pid, ticks(pid)]));
+  await wait(seconds * 1000);
+  const groups = {};
+  for (const [pid, at] of before) {
+    const after = ticks(pid);
+    if (at === undefined || after === undefined) continue;
+    let words;
+    try { words = readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0'); } catch { continue; }
+    const script = words.find((word) => /-entry\.m?js$|\.mjs$/.test(word));
+    const name = pid === mainPid ? 'main' : /--type=(\S+)/.exec(words.join(' '))?.[1] ?? path.basename(script ?? words[0] ?? '');
+    const group = groups[name] ??= { count: 0, privateMB: 0, cpuPercent: 0 };
+    group.count++;
+    group.privateMB = Math.round(group.privateMB + privateMemory(pid).privateMB);
+    group.cpuPercent = +(group.cpuPercent + 100 * (after - at) / CLOCK_TICKS / seconds).toFixed(1);
+  }
+  return groups;
 }
 
 // The folder the demo's pane host listens in: src/main/panes/pane-host-protocol.ts's paneHostSocket.
