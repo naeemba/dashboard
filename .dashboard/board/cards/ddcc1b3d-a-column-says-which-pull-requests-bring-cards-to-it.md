@@ -10,7 +10,7 @@ branch: a-column-says-which-pull-requests-bring-car
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:53:28.733Z
-updatedAt: 2026-12-29T22:57:14.028Z
+updatedAt: 2026-12-29T23:26:03.809Z
 ---
 
 Three optional settings on a column: cards come here when their pull request opens, when it merges, and when it is closed without merging.
@@ -44,3 +44,7 @@ docs/board/column-workflows-spec.md, approved 2026-12-29. Its Approach and "Deci
 For whoever builds this:
 - Never copy the person's sign-in into a test copy of the app. scripts/performance/stage-screenshots.sh does that, so don't run it as it is. Use a script standing in for the model, with a dummy key.
 - Disk and memory are short: /home has about 4 GB free, and /tmp is held in memory and counts toward the pane's 4 GB limit. Run one test copy at a time and remove your own when done.
+
+<!-- comment 2026-12-29T23:26:03.809Z -->
+
+Built and pushed at 215571e6d on a-column-says-which-pull-requests-bring-car; no pull request yet, held on purpose until after the laptop's restart. pnpm check had two failures, a test pinning an old refusal text and a docs line over 100 wide; both are fixed, the test file and the commit hook pass, and the whole suite was not run again. Left to do: open the pull request against main with the spec table (6, 8, 16-19), after docs next-id board decision still answers 28. To say in it: the app was not run by hand, and taking out the moves by name is a later card.
