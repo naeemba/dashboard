@@ -103,17 +103,16 @@ Done card, a duplicate say, and every action must be reachable by key
 unasked. Drag a Done card to Cancelled to keep it as cancelled.
 
 **A cancelled card does not wait for review, wherever Cancelled sits.**
-`awaitsReview` answers false for it by name, so a board that already had a
+`awaitsReview` answers false for it by its type, so a board that already had a
 Cancelled column in front of Review does not pull the card back into Review. The
 sweep leaves a cancelled card's worktree alone, unlike a Done card's: the card
 may be taken back up, and the worktree dialog removes it when it will not.
 
-**Finished is decided by name, not position.** `isFinishedColumn` counts Done
-and Cancelled; the subtask bar used to count the last column, so that renaming a
-column did not change it. With two finished columns, last no longer says
-finished, so a board whose finished column has another name (`Shipped`) shows
-its subtasks as under way. That is the price of one rule the bar, the manager's
-counts and its stalled panes all share.
+**Finished is decided by type, not position (board-decision-21).**
+`isFinishedColumn` counts the columns of the types `finished` and `cancelled`;
+the subtask bar used to count the last column. With two such columns, last no
+longer says finished. The bar, the manager's counts and its stalled panes all
+share this one rule.
 
 ## board-decision-9: A card's pull request glyph is read with its column and held in memory
 
