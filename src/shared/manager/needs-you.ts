@@ -133,8 +133,8 @@ function reviewNeeds(row: ManagerRow, base: Base, board: Board | undefined): Nee
 }
 
 // A card left in its column by a run that ended (board-decision-23): passed or failed with no column to go
-// to, or ended without a result; or one that waits there for you to start (board-decision-24). A question lands on the agent that asks it, where the
-// answer is typed (board-decision-25).
+// to, or ended without a result; or one that waits there for you to start (board-decision-24). A question
+// lands on the agent that asks it, where the answer is typed (board-decision-25).
 function runNeeds(row: ManagerRow, base: Base, board: Board | undefined, runs: RunMarks): Need[] {
   return Object.entries(runs).flatMap(([cardId, { column, ended, reason, since }]): Need[] => {
     const card = board === undefined ? undefined : cardById(board, cardId);

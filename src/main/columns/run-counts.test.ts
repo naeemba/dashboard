@@ -23,4 +23,16 @@ describe('runCounts', () => {
     counts.began(run);
     expect(counts.ended(run, 'fail', 'the page is blank')).toBeUndefined();
   });
+
+  it("starts over every column of the card the person moved, and no other card's", () => {
+    const counts = runCounts(keptInMemory());
+    const [review, other] = [{ ...run, column: 'Review' }, { ...run, cardId: 'other' }];
+    for (const each of [run, review, other]) {
+      counts.began(each);
+      counts.ended(each, 'fail', 'the button is dead');
+    }
+    counts.startOver('card');
+    for (const each of [run, review, other]) counts.began(each);
+    expect([run, review, other].map((each) => counts.ended(each, 'fail', 'the page is blank'))).toEqual([undefined, undefined, 'the button is dead']);
+  });
 });
