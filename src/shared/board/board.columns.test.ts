@@ -19,6 +19,7 @@ import {
   shipHome,
   unlistedColumn,
   withoutEmptyShipColumn,
+  withoutEmptyUnlisted,
   type Board,
   type Card,
   type ShipHome,
@@ -179,6 +180,17 @@ describe('returnFromShip', () => {
   it('answers null for a card that is no longer on the board', () => {
     const gone = deleteCard(shipped, { column: 1, card: 0 }).board;
     expect(returnFromShip(gone, card('b'), landed, home)).toBeNull();
+  });
+
+  it('shows an unlisted column again for the card whose leaving took it off the board', () => {
+    const older = unlistedColumn('Older', [card('c')]);
+    const unlisted: Board = { columns: [newColumn('Todo', []), newColumn(SHIP_COLUMN, []), unlistedColumn('Old', [card('b')]), older] };
+    const from = { column: 2, card: 0 };
+    const away = withoutEmptyUnlisted(moveCardToColumn(unlisted, from, 1).board);
+    expect(away.columns.map((column) => column.name)).toEqual(['Todo', SHIP_COLUMN, 'Older']);
+    const back = returnFromShip(away, card('b'), away.columns[1].cards[0], shipHome(unlisted, from));
+    expect(back?.board.columns.slice(2)).toEqual([older, unlistedColumn('Old', [card('b')])]);
+    expect(back?.selection).toEqual({ column: 3, card: 0 });
   });
 
   // Ship one card, then another from the same column while the first is still out, and let them come

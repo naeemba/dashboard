@@ -576,19 +576,23 @@ export function moveCardToColumn(board: Board, selection: Selection, target: num
 // same column shifts every row under the first. The cards around it alone are not enough either: the
 // second card leaves a column the first has already left, so it knows nothing about the first, and
 // one of the two finish orders puts them back swapped.
-export type ShipHome = Selection & { id: string; order: string[] };
+//
+// The column is its name, not its index: an unlisted column goes with its last card, and the index is
+// then the next column's.
+export type ShipHome = { column: string; card: number; id: string; order: string[] };
 
 // Taken at the moment of the move, before the card leaves its column. `inFlight` is every ship not
 // yet back; the ones from this column are put back into the order where they stood, so every card
 // shipped from one column shares one picture of it.
 export function shipHome(board: Board, selection: Selection, inFlight: ShipHome[] = []): ShipHome {
+  const column = board.columns[selection.column]?.name ?? '';
   const cards = board.columns[selection.column]?.cards ?? [];
   const order = cards.map((entry) => entry.id);
   for (const away of inFlight) {
-    if (away.column !== selection.column || order.includes(away.id)) continue;
+    if (away.column !== column || order.includes(away.id)) continue;
     order.splice(homeRow(order, away) ?? clampIndex(away.card, order.length), 0, away.id);
   }
-  return { ...selection, id: cards[selection.card]?.id ?? '', order };
+  return { column, card: selection.card, id: cards[selection.card]?.id ?? '', order };
 }
 
 // The row card `id` goes to in a column holding `ids`, given the column `order` it stood in: after the
@@ -623,16 +627,21 @@ function homeRow(ids: string[], home: ShipHome): number | undefined {
 // the move puts `before` back, stamp and all, so the file comes out exactly as it went in. A card
 // edited while the ship ran keeps the edit and still goes home.
 //
+// A column that went with the card is shown again, unlisted.
+//
 // Null when there is nothing to do: the card has gone, or is already back in its column because you
 // put it there yourself while git ran.
 export function returnFromShip(board: Board, before: Card, landed: Card, home: ShipHome): Change | null {
   const at = selectionOf(board, landed.id);
-  if (!at || at.column === home.column || !board.columns[home.column]) return null;
+  const named = columnNamed(board, home.column);
+  if (!at || at.column === named) return null;
+  const into = named === -1 ? withColumns(board, [...board.columns, unlistedColumn(home.column, [])]) : board;
+  const column = named === -1 ? board.columns.length : named;
   const current = board.columns[at.column].cards[at.card];
   const untouched = JSON.stringify(current) === JSON.stringify(landed);
-  const cards = board.columns[home.column].cards;
+  const cards = into.columns[column].cards;
   const row = homeRow(cards.map((entry) => entry.id), home) ?? clampIndex(home.card, cards.length);
-  return placeCard(board, at, untouched ? before : current, home.column, row);
+  return placeCard(into, at, untouched ? before : current, column, row);
 }
 
 // Where a pointer puts a card: a column, and a row in that column. A keystroke never needs to say the
