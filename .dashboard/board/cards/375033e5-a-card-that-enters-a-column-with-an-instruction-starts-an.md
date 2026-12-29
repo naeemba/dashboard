@@ -1,13 +1,16 @@
 ---
 id: 375033e5-9ced-41fd-a946-27a091bb0de1
 title: A card that enters a column with an instruction starts an agent, and its pass or fail moves the card
-column: Backlog
-order: 118
+column: Doing
+order: 0
 priority: high
 milestone: v3/column workflows
 parent: null
+branch: a-card-that-enters-a-column-with-an-instruc
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-29T11:52:16.678Z
-updatedAt: 2026-12-29T14:30:51.319Z
+updatedAt: 2026-12-29T14:31:27.451Z
 ---
 
 A column in the board's file can have an instruction, and where the card goes on pass and on fail. A card that enters it starts a fresh agent, which reports its result with one command, and the app moves the card.
