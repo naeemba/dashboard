@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { cardById, columnNamed, moveCardById, newColumn, selectionOf, type Board, type Card } from '../../shared/board/board';
 import type { RunProgress } from '../../shared/board/column-run';
-import { moveNow, runAnswers, runToAskAbout } from './moved-run';
+import { moveNow, runAnswers, runQuestion, runToAskAbout } from './moved-run';
 
 const card = (id: string): Card => ({ id, title: id, notes: '', priority: 'medium', parent: null });
 const board: Board = { columns: [newColumn('Doing', [card('other')]), newColumn('QA', [card('login'), card('logout')]), newColumn('Review', [])] };
 const working: RunProgress = { column: 'QA', stage: 'working', reason: '' };
-const moved = { id: 'login', from: 'QA', to: 'Doing' };
+const moved = { id: 'login', title: 'login', from: 'QA', to: 'Doing' };
 
 describe('the question before a move', () => {
   it('is about the run at work on the card that moves, and about no other', () => {
@@ -21,6 +21,10 @@ describe('the question before a move', () => {
     const underWay = { login: working, new: working };
     expect(runToAskAbout(board, { columns: [doing, { ...qa, cards: [card('logout'), card('login'), card('new')] }, review] }, underWay)).toBeUndefined();
     expect(runToAskAbout(board, { columns: [doing, { ...qa, cards: [] }, review] }, underWay)).toBeUndefined();
+  });
+
+  it('names the card, which an undo can move without the highlight on it', () => {
+    expect(runQuestion('QA', 'Fix login')).toBe('QA is at work on "Fix login": stop it, or let it finish?');
   });
 
   it('offers to let the run finish first', () => {

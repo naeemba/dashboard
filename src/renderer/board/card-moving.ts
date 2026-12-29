@@ -7,7 +7,7 @@ import { searchOverlay } from '../app/overlay';
 import { bringHome, shipsAway } from '../ship/ships-away';
 import { moveOutcome, untouchedSince } from './after-move';
 import { applyAutomaticChange, applyChange, undoChange, type BoardState } from './board-state';
-import { moveNow, runAnswers, runToAskAbout, type RunAnswer } from './moved-run';
+import { moveNow, runAnswers, runQuestion, runToAskAbout, type RunAnswer } from './moved-run';
 
 export type CardMovingPorts = {
   projectPath: string;
@@ -32,17 +32,18 @@ export type CardMovingPorts = {
 // A card moved to another column on this board: the move written, main asked what it starts, and a shipped
 // card brought home.
 export function createCardMoving(ports: CardMovingPorts) {
+  type Asked = NonNullable<ReturnType<typeof runToAskAbout>>;
+
   // What becomes of a run at work whose card is being moved, or undefined for the card to stay.
-  async function askAboutRun({ column }: RunProgress): Promise<RunAnswer | undefined> {
+  async function askAboutRun({ card, run }: Asked): Promise<RunAnswer | undefined> {
     const answer = await searchOverlay<RunAnswer>({
-      name: 'moved-run', placeholder: `${column} is at work on this card: stop it, or let it finish?`,
+      name: 'moved-run', placeholder: runQuestion(run.column, card.title),
       rows: runAnswers, empty: 'Stop it, or let it finish; Escape leaves the card where it is.', glyph: () => 'claude',
     });
     ports.view.focus({ preventScroll: true });
     return answer;
   }
 
-  type Asked = NonNullable<ReturnType<typeof runToAskAbout>>;
   const runToAskAboutIn = (after: Board): Asked | undefined => runToAskAbout(ports.state().board, after, ports.underWay());
 
   // The answered move written, and only then its run stopped: a write that fails leaves the run at work.
@@ -62,7 +63,7 @@ export function createCardMoving(ports: CardMovingPorts) {
   function move(from: Selection, next: Change): void {
     const asked = runToAskAboutIn(next.board);
     if (asked === undefined) return moveThenAsk(from, next);
-    void askAboutRun(asked.run).then((answer) => {
+    void askAboutRun(asked).then((answer) => {
       if (answer === undefined) return;
       const now = moveNow(ports.state().board, asked.card, next.selection.card);
       if (now === null) return ports.say(`The card left ${asked.card.from} meanwhile, so it was not moved`);
@@ -76,7 +77,7 @@ export function createCardMoving(ports: CardMovingPorts) {
     const undone = undoChange(ports.state());
     const asked = runToAskAboutIn(undone.board);
     if (asked === undefined) return void ports.apply(undone);
-    void askAboutRun(asked.run).then((answer) => {
+    void askAboutRun(asked).then((answer) => {
       if (answer === undefined) return;
       const now = undoChange(ports.state());
       if (now === ports.state()) return ports.say('The board changed meanwhile, so nothing was undone');

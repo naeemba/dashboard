@@ -1,4 +1,4 @@
-import { columnNamed, dropCard, selectionOf, type Board, type Change, type Selection } from '../../shared/board/board';
+import { cardById, columnNamed, dropCard, selectionOf, type Board, type Change, type Selection } from '../../shared/board/board';
 import type { RunProgress } from '../../shared/board/column-run';
 import { markedRows, type SearchRow } from '../../shared/app/fuzzy';
 
@@ -16,7 +16,10 @@ const ANSWERS: Record<RunAnswer, { name: string; detail: string }> = {
 export const runAnswers = (query: string): SearchRow<RunAnswer>[] =>
   markedRows<RunAnswer>(['finish', 'stop'], undefined, (answer) => ANSWERS[answer].name, query, (answer) => ANSWERS[answer].detail);
 
-export type MovedCard = { id: string; from: string; to: string };
+// Names the card: an undo can move one the highlight is not on.
+export const runQuestion = (column: string, title: string): string => `${column} is at work on "${title}": stop it, or let it finish?`;
+
+export type MovedCard = { id: string; title: string; from: string; to: string };
 
 const columnOf = (board: Board, id: string): string | undefined => {
   const at = selectionOf(board, id);
@@ -28,9 +31,10 @@ const columnOf = (board: Board, id: string): string | undefined => {
 export function runToAskAbout(before: Board, after: Board, underWay: Record<string, RunProgress>): { card: MovedCard; run: RunProgress } | undefined {
   for (const [id, run] of Object.entries(underWay)) {
     if (run.stage !== 'working') continue;
+    const title = cardById(before, id)?.title;
     const from = columnOf(before, id);
     const to = columnOf(after, id);
-    if (from !== undefined && to !== undefined && from !== to) return { card: { id, from, to }, run };
+    if (title !== undefined && from !== undefined && to !== undefined && from !== to) return { card: { id, title, from, to }, run };
   }
   return undefined;
 }
