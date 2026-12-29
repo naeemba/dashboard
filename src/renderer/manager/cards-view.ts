@@ -23,6 +23,8 @@ export type CardsOptions = {
   // Handed straight to every stacked board, so all of them draw their badges from the renderer's one
   // copy of the record.
   worktrees(): readonly WorktreeEntry[];
+  // The panes of an open project asking you something.
+  askingPanes(projectPath: string): ReadonlySet<number>;
   binding(actionName: string): string;
 };
 
@@ -70,6 +72,7 @@ export function createCardsView(options: CardsOptions): BoardView {
       onError: (message) => options.onError(page.slot, message),
       onNotice: (message) => options.onNotice(page.slot, message),
       worktrees: options.worktrees,
+      askingPanes: () => options.askingPanes(page.project.path),
       binding: options.binding,
     });
     const section = document.createElement('section');

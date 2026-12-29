@@ -105,8 +105,7 @@ export type BoardOptions = {
   // card on the board behind it still reading `shipped · <branch> · terminal 3`.
   worktrees(): readonly WorktreeEntry[];
   // The panes of this project asking you something, for the status line's count of what needs you.
-  // The manager's stacked boards have none to give.
-  askingPanes?(): ReadonlySet<number>;
+  askingPanes(): ReadonlySet<number>;
   // The key an action has in the settings, for the words on screen that name one.
   binding(actionName: string): string;
 };
@@ -546,7 +545,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       .filter((entry) => entry.projectPath === options.projectPath)
       .map((entry) => [entry.cardId, entry]));
     shown = milestones.view(state.board);
-    const asked = waitingCards([...inFlight.values()], options.askingPanes?.() ?? new Set(), cardMarks);
+    const asked = waitingCards([...inFlight.values()], options.askingPanes(), cardMarks);
     asking = asked.asking;
     showing = { view: shown, facts: cardFacts(state.board, asked, [...inFlight.values()]), sort: toolbar.sort() };
     const filter = toolbar.filter();
@@ -773,7 +772,8 @@ export function createBoardView(options: BoardOptions): BoardView {
 
   const view: BoardView = {
     element,
-    redraw: () => render(false),
+    // Not under an open box, whose half-typed text would go: closing it draws the board anyway.
+    redraw: () => { if (editing === null) render(false); },
     async open(): Promise<void> {
       marked.clear();
       await readAgain(true);

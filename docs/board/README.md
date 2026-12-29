@@ -618,7 +618,8 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
 - Milestones: `src/shared/board/milestones.ts` (the name, the switcher, the status line),
   `milestone-lists.ts` (the two lists' rows), `milestone-row.ts` (the top row and its storage),
   `card-item.ts` (one card as the board draws it), `waiting-cards.ts` (which cards are reviewed
-  here, asking, failing or ended), the keys in `src/shared/keys/board-actions.ts`
+  here, asking, failing or ended), `src/renderer/app/asking-panes.ts` (which panes ask, and when the
+  board in front is drawn again for one), the keys in `src/shared/keys/board-actions.ts`
 - The column from the pull request: `pull-request-column.ts` (its decisions),
   `merge-request.ts` (gh or glab, by `src/main/app/forge.ts`), `pull-request-sweep.ts` (when),
   the card.follow and card.start actions in
@@ -823,6 +824,10 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given a card in a column with an instruction and no run on it, when you press Shift+R, then the
   column runs on it once, however long the key is held, and its counts start over (`run.test.ts`,
   `move.test.ts`).
+- Given a card you just moved into such a column, when you press Shift+R before the move has started
+  its run, then that is refused and the column runs once (`move.test.ts`).
+- Given the board in front, when a card's agent starts or stops asking in its pane, then the card
+  says so without a key pressed (`asking-panes.test.ts`).
 - Given a run the app closed on, when the app is back, then one still starting is started
   again (`queue.test.ts`), and an agent whose turn was cut off is told to finish its work
   (`column-runs.test.ts`).
