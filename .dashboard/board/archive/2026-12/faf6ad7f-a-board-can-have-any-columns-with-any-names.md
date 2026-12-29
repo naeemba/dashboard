@@ -1,8 +1,8 @@
 ---
 id: faf6ad7f-dd9e-4d25-a14d-49bbb4393903
 title: A board can have any columns, with any names
-column: Review
-order: 0
+column: Done
+order: 824
 priority: high
 milestone: v3/column workflows
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 838
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-29T11:52:03.921Z
-updatedAt: 2026-12-29T14:30:15.737Z
+updatedAt: 2026-12-29T14:31:49.343Z
+finishedAt: 2026-12-29T14:31:49.343Z
 ---
 
 The app stops putting Ship, Review, Backlog and Cancelled back on a board that leaves them out, and what still goes by the names Todo and Review goes by type or setting.
@@ -54,3 +55,7 @@ Pull request #838 opened: A board can have any columns, with any names https://g
 <!-- comment 2026-12-29T14:30:15.737Z -->
 
 Review loop on #838 converged, ready to merge: 3 rounds, 14 findings fixed, none rejected or open, CI passed on 83d0e4ebb. One design detail changed in review: the empty Ship, Review, Backlog and Cancelled an older app adds back are left out only when every other column has an entry in column-settings.json (was: more than half).
+
+<!-- comment 2026-12-29T14:31:49.192Z -->
+
+Pull request #838 merged: A board can have any columns, with any names https://github.com/naeemba/dashboard/pull/838
