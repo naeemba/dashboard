@@ -1,0 +1,32 @@
+---
+id: 421a718a-e240-4fdd-b83b-ec17dc028779
+title: A column chooses its agent and model, and where the card sits while it works
+column: Backlog
+order: 124
+priority: high
+milestone: v3/column workflows
+parent: null
+createdAt: 2026-12-29T11:53:39.400Z
+updatedAt: 2026-12-29T11:53:39.401Z
+---
+
+A column can name the agent and model its runs use, so one agent builds and another does the QA. It can also name a column the card sits in while the run works, as a card dropped in Ship sits in Doing.
+
+Words: an instruction is the text a column gives an agent; it can name a skill or say the work in plain words. A run is one agent working on one card for one column's instruction. A result is how a run ends: pass, fail or question, with a short reason. Numbers are the spec's.
+
+## Done when
+
+- 4, the last two fields: where the card sits while the run works, and the agent and model. Both optional. With no agent named, the project's default runs.
+- Moving to the column it sits in does not start that column's own instruction, and the result still goes by the column whose run it is.
+
+## Not included
+
+- The form.
+
+## Spec
+
+docs/board/column-workflows-spec.md, approved 2026-12-29. Its Approach and "Decided for you" parts hold too.
+
+## After
+
+ddcc1b3d-5e99-4f65-92be-d3c79856706b (A column says which pull requests bring cards to it)
