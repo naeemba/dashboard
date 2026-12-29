@@ -1,16 +1,17 @@
 ---
 id: 454d6d24-fd99-464b-b7ec-db2e666d30f0
 title: An instruction you have not seen is shown to you before it runs
-column: Doing
+column: Review
 order: 0
 priority: high
 milestone: v3/column workflows
 parent: null
 branch: an-instruction-you-have-not-seen-is-shown-t
+pullRequest: 841
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:52:28.219Z
-updatedAt: 2026-12-29T17:13:41.713Z
+updatedAt: 2026-12-29T17:37:53.545Z
 ---
 
 Text that came from git or from an agent runs only after the person at this computer has seen it. A run after a sandboxed agent stays in the sandbox.
@@ -35,3 +36,7 @@ docs/board/column-workflows-spec.md, approved 2026-12-29. Its Approach and "Deci
 ## After
 
 375033e5-9ced-41fd-a946-27a091bb0de1 (A card that enters a column with an instruction starts an agent, and its pass or fail moves the card)
+
+<!-- comment 2026-12-29T17:37:53.331Z -->
+
+Pull request #841 opened: feat(board): run a column's instruction only once you have read it https://github.com/naeemba/dashboard/pull/841
