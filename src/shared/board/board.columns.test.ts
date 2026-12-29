@@ -4,6 +4,8 @@ import {
   REVIEW_COLUMN,
   SHIP_COLUMN,
   backlogColumnIndex,
+  cardsInReview,
+  columnProblem,
   deleteCard,
   dropCard,
   emptyBoard,
@@ -67,6 +69,24 @@ describe('the Review column', () => {
   it('finds Review whatever case it is written in', () => {
     expect(reviewColumnIndex({ columns: [newColumn('review', [])] })).toBe(0);
     expect(reviewColumnIndex({ columns: [newColumn('Todo', [])] })).toBe(-1);
+  });
+
+  it('has no cards waiting for the app\'s own review once it has an instruction', () => {
+    const cards = board(['a']).columns[0].cards;
+    expect(cardsInReview({ columns: [newColumn('Review', cards)] })).toEqual(cards);
+    expect(cardsInReview({ columns: [newColumn('Review', cards, { type: 'in progress', instruction: '/review' })] })).toEqual([]);
+  });
+});
+
+describe('columnProblem', () => {
+  it('names a column a pass or a fail goes to that the board does not have', () => {
+    const qa = (pass: string) => ({ columns: [newColumn('QA', [], { type: 'in progress', instruction: '/qa', pass }), newColumn('Review', [])] });
+    expect(columnProblem(qa('review'), 0)).toBeNull();
+    expect(columnProblem(qa('Reveiw'), 0)).toBe('.dashboard/board/column-settings.json: columns.QA.pass names "Reveiw", which is not a column of this board');
+  });
+
+  it('finds nothing wrong with a column the board does not have, whatever is wrong with its last one', () => {
+    expect(columnProblem({ columns: [newColumn('Shipped', [], { type: 'finishd' })] }, -1)).toBeNull();
   });
 });
 

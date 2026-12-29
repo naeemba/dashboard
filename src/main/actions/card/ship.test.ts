@@ -3,6 +3,7 @@ import { NO_CHOICE } from '../../../shared/workers/worker-choice';
 import { addCard, emptyBoard, type Board } from '../../../shared/board/board';
 import { channels } from '../../app/channels';
 import { writeBoard } from '../../board/board-store';
+import { keptInMemory } from '../../testing/kept-state';
 import { temporaryFolder } from '../../testing/temporary-folder';
 import { bind } from '../action';
 import { cardActions, type CardActionsMain } from './card-actions';
@@ -99,7 +100,7 @@ describe('the card actions on the pane pool', () => {
     const projectPath = temporaryFolder('dashboard-card-ship-');
     writeBoard(projectPath, boardWithCard());
     const built = cardActions({
-      table: channels(), worktrees: () => [], slotOf: () => slot, log: () => undefined,
+      table: channels(), columns: { kept: keptInMemory() }, worktrees: () => [], slotOf: () => slot, log: () => undefined,
       startWork: async (raw: Record<string, unknown>) => { started.push(raw); return { output: 'queued q1, 1st' }; },
       reviewQueued: () => false, tellMain: () => undefined, agentWorksIn: () => false, ...over,
     } as unknown as CardActionsMain);

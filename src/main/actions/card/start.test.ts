@@ -36,6 +36,12 @@ describe('startedBoard', () => {
     expect(startedBoard(boardOnBranch('Todo'), 'gone', 'fix-login')).toBeNull();
   });
 
+  it('leaves a card on a run in its column, with its branch', () => {
+    const started = startedBoard(boardOnBranch('Todo'), 'card', 'fix-login', null, true);
+    expect(columnOf(started)).toBe('Todo');
+    expect(cardById(started!, 'card')?.branch).toBe('fix-login');
+  });
+
   it('writes the worker over whoever was on the card, clearing a person it does not know', () => {
     const started = startedBoard(boardOnBranch('Ship'), 'card', 'fix-login', { person: 'Benyamin', agent: 'terminal 3' });
     expect(cardById(started!, 'card')).toMatchObject({ assignee: 'Benyamin', agent: 'terminal 3' });
@@ -52,7 +58,7 @@ describe('card.start', () => {
     let board = boardOnBranch('Ship');
     const ports = {
       read: () => ({ board, brokenFiles: [] }), board: () => board,
-      write: (_projectPath: string, next: Board) => { board = next; writes.push(next); }, person: async () => 'naeemba',
+      write: (_projectPath: string, next: Board) => { board = next; writes.push(next); }, person: async () => 'naeemba', stays: () => false,
     };
     const input = { projectPath: '/work/api', id: 'card', branch: 'fix-login', agent: null };
     await expect(cardStart.run(ports, input)).resolves.toEqual({ output: 'card card is in Doing on fix-login' });
@@ -66,7 +72,7 @@ describe('card.start', () => {
 
   it('names this Dashboard\'s person and the pane on a ship', async () => {
     let board = boardOnBranch('Ship');
-    const ports = { read: () => ({ board, brokenFiles: [] }), board: () => board, write: (_projectPath: string, next: Board) => { board = next; }, person: async () => 'naeemba' };
+    const ports = { read: () => ({ board, brokenFiles: [] }), board: () => board, write: (_projectPath: string, next: Board) => { board = next; }, person: async () => 'naeemba', stays: () => false };
     await cardStart.run(ports, { projectPath: '/work/api', id: 'card', branch: 'fix-login', agent: 'terminal 2' });
     expect(cardById(board, 'card')).toMatchObject({ assignee: 'naeemba', agent: 'terminal 2' });
     expect(cardStart.input({ projectPath: '/work/api', id: 'card', branch: 'b' })).toMatchObject({ agent: null });

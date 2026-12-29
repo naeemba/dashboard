@@ -5,7 +5,7 @@ import { HEAVY_RUNS } from '../jobs/job-cli';
 import { NO_KNOWN_CHECKS } from '../jobs/known-checks';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { LONG_RUNS } from '../skills/background-runs';
-import { BACKLOG_COLUMN, CANCELLED_COLUMN, columnNamed, moveCardById, type Board, newColumn, unlistedColumn } from '../../shared/board/board';
+import { BACKLOG_COLUMN, CANCELLED_COLUMN, columnNamed, moveCardById, type Board, newColumn, REVIEW_COLUMN, unlistedColumn } from '../../shared/board/board';
 import { boardWith } from '../../shared/board/test-board';
 import { awaitsReview, columnUnclear, followedPullRequest, intoReview, reviewPrompt, reviewRefused } from './review';
 import type { DraftMark } from './review-mark';
@@ -62,6 +62,13 @@ describe('a card in an unlisted column', () => {
     const { columns } = boardWithCard();
     const board = { columns: [...columns.slice(1), unlistedColumn('Building', columns[0].cards)] };
     expect([awaitsReview(board, CARD), columnUnclear(board, CARD)]).toEqual([true, true]);
+  });
+
+  // Else a typo in Review's `pass` would keep the worktree of every finished card on disk.
+  it('is told apart from a pass to a column the board does not have', () => {
+    const board = boardWithCard();
+    const columns = board.columns.map((column) => (column.name === REVIEW_COLUMN ? { ...column, instruction: '/review', pass: 'Shiped' } : column));
+    expect(columnUnclear({ columns }, CARD)).toBe(false);
   });
 });
 

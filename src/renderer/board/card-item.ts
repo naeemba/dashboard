@@ -1,5 +1,6 @@
 import { cardById, isFinishedColumn, isWaitingColumn, type Board, type Card } from '../../shared/board/board';
 import type { WorktreeEntry } from '../../shared/app/bridge';
+import { runMarkText, type RunMark } from '../../shared/board/column-run';
 import type { PullRequestShown } from '../../shared/board/pull-request-status';
 import { paneLabel } from '../../shared/panes/terminals';
 import { labelled } from '../app/icons';
@@ -12,6 +13,8 @@ export type CardItemContext = {
   // The box open on the selected card, or null.
   editing: EditableField | null;
   flying: WorktreeEntry | undefined;
+  // How the card's last run ended, when it left the card in its column.
+  run: RunMark | undefined;
   pullRequestStatus: PullRequestShown['status'] | undefined;
   // The fields every card on the board draws. A box open on one is drawn whatever this says.
   shown: readonly DisplayField[];
@@ -42,6 +45,11 @@ export function cardItem(card: Card, selected: boolean, context: CardItemContext
     const pane = flying.pane === null ? 'no pane' : paneLabel(flying.pane);
     item.append(labelled('p', 'board-shipped', flying.reviewing ? 'review' : 'ship',
       `${flying.reviewing ? 'reviewing' : 'shipped'} · ${flying.branch} · ${pane}`));
+  }
+  const { run } = context;
+  if (run !== undefined) {
+    const passed = run.ended === 'passed';
+    item.append(labelled('p', `board-run${passed ? ' passed' : ''}`, passed ? 'done' : 'warn', runMarkText(run)));
   }
   item.append(selected && context.editing === 'title' ? context.editor('title', card.title) : card.title);
   // A description shows on the card rather than behind a keystroke: the point of writing one down is

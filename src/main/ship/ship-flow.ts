@@ -17,7 +17,7 @@ import { namedFiles } from '../../shared/ship/named-files';
 import { entryForCard } from './worktree-store';
 import { cardBrief, inFlightBranches } from './card-brief';
 import { previewRecipe } from '../workers/project-brief';
-import { reviewColumnIndex, type Board } from '../../shared/board/board';
+import { reviewsByName, type Board } from '../../shared/board/board';
 import { fetchOnce, fetchFailure, type ShipWorktree, type ShipWorktreeRequest } from '../actions/worktree/make';
 
 // A card moved into Ship: the worktree, the branch and the pane. Out of main.ts because
@@ -68,7 +68,7 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
       .then((withFiles) => {
         const brief = [cardBrief(board, cardId, base, withFiles), previewRecipe(projectPath)].filter((part) => part !== '').join('\n\n');
         const bumps = ports.bumpsVersion(projectPath);
-        return inSandbox ? agentWorkPrompt(bumps, base, brief) : workPrompt(cardId, bumps, base, ports.autoLoop() && reviewColumnIndex(board) !== -1, brief);
+        return inSandbox ? agentWorkPrompt(bumps, base, brief) : workPrompt(cardId, bumps, base, ports.autoLoop() && reviewsByName(board), brief);
       });
   }
 

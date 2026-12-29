@@ -2,6 +2,7 @@ import { workerSessionName } from './dispatch';
 import type { SessionPorts } from './session-ports';
 import type { Address } from '../messages/message-store';
 import type { AskingAgent } from './asking-agent';
+import type { WorkerStop } from './worker-stops';
 import { sessionWorktrees } from './session-worktrees';
 import { sessionLines } from './session-lines';
 import { failureText } from '../../shared/errors/failure';
@@ -73,6 +74,11 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // The main in `slot` wrote to the pane with `message send`: work, as `pane send` is, for a worker of
   // its own, and nothing to any other.
   gaveWork(id: string, slot: number): void;
+  // What the pane's hooks last said, undefined while its agent works; the app's own words to that agent,
+  // as its next turn; and `pane release`. All three for the columns' runs (columns/column-runs.ts).
+  stopOf(id: string): WorkerStop | undefined;
+  ask(id: string, text: string): void;
+  release(id: string): Promise<{ output: string } | Refused>;
   // The page whose main hears the worker's report: the one that dispatched it, else its own.
   mainOf(id: string): number;
   // The main session in `slot` began a turn, or ended one after its result was read: a worker's stop
@@ -693,6 +699,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       return said?.waiting !== undefined && stillPausedAtWork(id, now) ? waitingText(said.waiting) : null;
     },
     mainOf,
+    stopOf: states.get,
+    ask: resumeWith,
+    release: (id: string) => release.call({ id }),
     gaveWork(id: string, slot: number) { if (mainsWorker(id) && mainOf(id) === slot) putToWork(id); },
     pool,
     startCard({ askedFrom, ...start }: CardStart) {

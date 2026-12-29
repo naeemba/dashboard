@@ -141,6 +141,11 @@ describe('readiness', () => {
     expect(readiness(shipped, open, () => board())).toEqual({ state: 'drop', why: 'card a left Ship' });
     expect(readiness(shipped, open, () => board({ a: 2 }))).toEqual(ready);
   });
+
+  it('starts the run of a finished column that has an instruction', () => {
+    const run = entry('q1', { cardId: 'a', returnTo: { from: 'Backlog', into: 'Done' }, work: { kind: 'column', title: 'a', column: 'Done' } });
+    expect(readiness(run, open, () => board({ a: DONE }))).toEqual(ready);
+  });
 });
 
 describe('nextToStart', () => {
@@ -281,6 +286,12 @@ describe('queuedWork', () => {
     expect(queuedWork({ kind: 'run', project: null, prompt: 'p', card: null, worktree: false, folder: null, as: null, choice }))
       .toMatchObject({ choice });
     expect(queuedWork({ kind: 'ship', title: 'A', choice: { effort: 'huge' } })).toBeUndefined();
+  });
+
+  it('keeps a column\'s run, and reads one of no column as no entry', () => {
+    const run = { kind: 'column', title: 'A', column: 'QA' };
+    expect(queuedWork(run)).toEqual(run);
+    expect(queuedWork({ ...run, column: '' })).toBeUndefined();
   });
 
   it('keeps a run\'s --from, and reads one that is no ref as no entry', () => {

@@ -25,6 +25,14 @@ describe('columnMeaning', () => {
     });
   });
 
+  it('reads the instruction and where a pass and a fail go, and says which of them is no text', () => {
+    const settings = { type: 'in progress', instruction: ' /qa ', pass: 'Review', fail: 'Doing' };
+    expect(columnMeaning('QA', settings)).toEqual({ type: 'in progress', settings, instruction: '/qa', pass: 'Review', fail: 'Doing' });
+    expect(columnMeaning('QA', { ...settings, pass: 3 })).toMatchObject({
+      instruction: '/qa', problem: '.dashboard/board/column-settings.json: columns.QA.pass must be text',
+    });
+  });
+
   it('names a field it does not know, and still takes the type beside it', () => {
     expect(columnMeaning('Shipped', { type: 'finished', colour: 'red' })).toMatchObject({
       type: 'finished', problem: '.dashboard/board/column-settings.json: columns.Shipped.colour is not a setting of a column',

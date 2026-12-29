@@ -1,12 +1,15 @@
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { addCard, emptyBoard } from '../../shared/board/board';
+import { addCard, emptyBoard, newColumn, type Board } from '../../shared/board/board';
 import { BOARD_FOLDER_PATH, EXPLANATION_FOR_AGENTS, readBoard, seedBoardDirectory, writeBoard } from './board-store';
+import { BOARD_REQUEST } from './board-cli';
 import { runBoardFile, runBoardProgram } from './board-program';
 import { FEATURES_VARIABLE } from '../features/switches';
 import { ALL_ON } from '../../shared/features/feature-switches';
 import { setFeatureSwitches } from '../../shared/features/is-feature-on';
+import { askRunningApp } from '../workers/session-socket';
+import { realPath } from '../app/real-path';
 import { runGuardProgram } from '../workflow/guard-program';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { syncBoard } from './board-sync-git';
@@ -16,6 +19,7 @@ import { boardOn, clone, git, remote, useGitTestEnvironment } from './create-tas
 // second run a clean board, and the next `git add -A` would commit the card as deleted.
 
 vi.mock('../workflow/guard-program', () => ({ runGuardProgram: vi.fn(async () => 0) }));
+vi.mock('../workers/session-socket', async (original) => ({ ...await original<typeof import('../workers/session-socket')>(), askRunningApp: vi.fn(async () => 0) }));
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -65,6 +69,63 @@ describe('the board command on a board git tracks', () => {
     expect(onOrigin?.columns.find((column) => column.name === 'Doing')?.cards.map((card) => card.id)).toEqual(['card']);
     expect(git(worktree, 'status', '--porcelain')).toBe('');
     expect(git(worktree, 'log', '-1', '--format=%s')).toBe('board');
+  });
+
+  // The instruction is on the checkout's board alone: the worktree's is its branch's, and may be older.
+  it('asks the app, about the checkout\'s board, for a move from a worktree into a column with an instruction', async () => {
+    // Git's own name for it: a Windows temporary folder can be a short one (`RUNNER~1`), which git spells out.
+    const checkout = join(realpathSync.native(temporaryFolder('board-program-')), 'api');
+    mkdirSync(checkout);
+    git(checkout, 'init', '--quiet');
+    const board = addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'the card').board;
+    writeBoard(checkout, { columns: [...board.columns, newColumn('QA', [])] });
+    git(checkout, 'add', '-A');
+    git(checkout, 'commit', '--quiet', '-m', 'board');
+    const worktree = join(`${checkout}.worktrees`, 'card');
+    git(checkout, 'worktree', 'add', '--quiet', '-b', 'card', worktree);
+    writeBoard(checkout, { columns: [...board.columns, newColumn('QA', [], { type: 'in progress', instruction: '/qa' })] });
+    vi.spyOn(process, 'cwd').mockReturnValue(worktree);
+    expect(await runBoardProgram(['move', 'card', 'QA'])).toBe(0);
+    expect(askRunningApp).toHaveBeenCalledExactlyOnceWith([BOARD_REQUEST, 'move', realPath(checkout), 'card', 'QA']);
+  });
+
+  // The prompt of a card's next run is made from the checkout's board.
+  it('puts a comment from a worktree on origin and once in a checkout it cannot move, and leaves its column to origin', async () => {
+    const bare = remote();
+    const checkout = join(realpathSync.native(temporaryFolder('board-program-')), 'api');
+    git(bare, 'clone', '--quiet', bare, checkout);
+    git(checkout, 'checkout', '--quiet', '-B', 'main');
+    seedBoardDirectory(checkout);
+    writeBoard(checkout, addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
+    writeFileSync(join(checkout, 'code.txt'), 'one\n');
+    git(checkout, 'add', '-A');
+    git(checkout, 'commit', '--quiet', '-m', 'board');
+    git(checkout, 'push', '--quiet', 'origin', 'main');
+    const worktree = join(`${checkout}.worktrees`, 'card');
+    git(checkout, 'worktree', 'add', '--quiet', '-b', 'card', worktree);
+    writeFileSync(join(checkout, 'code.txt'), 'two\n');
+    vi.spyOn(process, 'cwd').mockReturnValue(worktree);
+    const stdout = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    const commentsOn = (board: Board | null, id: string) => board?.columns.flatMap((column) => column.cards).find((card) => card.id === id)?.comments?.map((comment) => comment.body);
+    expect(await runBoardProgram(['comment', 'card', 'hello'])).toBe(0);
+    expect(commentsOn(readBoard(checkout, false).board, 'card')).toEqual(['hello']);
+    await syncBoard(checkout);
+    expect(commentsOn(boardOn(bare), 'card')).toEqual(['hello']);
+    expect(git(worktree, 'status', '--porcelain')).toBe('');
+    // The checkout holds a move of its own that is older than origin's, and must not win over it.
+    vi.spyOn(process, 'cwd').mockReturnValue(checkout);
+    expect(await runBoardProgram(['move', 'card', 'Doing'])).toBe(0);
+    vi.spyOn(process, 'cwd').mockReturnValue(worktree);
+    expect(await runBoardProgram(['move', 'card', 'Backlog'])).toBe(0);
+    expect(await runBoardProgram(['comment', 'card', 'moved'])).toBe(0);
+    await syncBoard(checkout);
+    expect(boardOn(bare)?.columns.find((column) => column.name === 'Backlog')?.cards.map((card) => card.id)).toEqual(['card']);
+    expect(commentsOn(boardOn(bare), 'card')).toEqual(['hello', 'moved']);
+    expect(await runBoardProgram(['add', 'another'])).toBe(0);
+    const id = /[0-9a-f-]{36}/.exec(String(stdout.mock.calls.at(-1)?.[0]))?.[0] ?? '';
+    expect(await runBoardProgram(['comment', id, 'found'])).toBe(0);
+    expect(commentsOn(boardOn(bare), id)).toEqual(['found']);
   });
 
   // A checkout with code changes is left where it is, so the comment is written there too. The same

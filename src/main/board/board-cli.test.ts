@@ -548,6 +548,12 @@ describe('asksApp', () => {
     expect(asksApp(['move', 'card', 'Ship'], false)).toBe(false);
   });
 
+  it('asks the app for a result, and for a move into a column with an instruction from any folder', () => {
+    expect(asksApp(['result', 'card', 'pass', 'it works'], false)).toBe(true);
+    expect(asksApp(['move', 'card', 'QA'], false, (column) => column === 'QA')).toBe(true);
+    expect(asksApp(['move', 'card', 'Doing'], true, (column) => column === 'QA')).toBe(false);
+  });
+
   it('edits the files for a move that starts nothing, and for every other verb', () => {
     expect(asksApp(['move', 'card', 'Doing'], true)).toBe(false);
     expect(asksApp(['move', 'card', 'Done'], true)).toBe(false);

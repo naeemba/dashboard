@@ -158,6 +158,50 @@ this file or `columns.json` cannot be read at all, one line above the columns sa
 starts anything. Neither is ever written over in that state, and the `board` command refuses to
 change the board.
 
+### A column with an instruction
+
+A column can say what an agent does with each card that enters it, and where the card goes after
+(board-decision-23):
+
+    "QA": {
+      "type": "in progress",
+      "instruction": "/qa Check that the change does what the card says.",
+      "pass": "Review",
+      "fail": "Doing"
+    }
+
+A card that enters QA starts a run: a new agent, on the card's branch in its worktree, both made if
+missing. It gets the instruction, the card with its comments, and the command that reports its
+result. It reports once, with `board result <id> <pass|fail> "<reason>"`. The reason goes on the
+card as a comment, and the card goes to the column named for that result, which may start a run of
+its own. What the agent writes in a message moves nothing.
+
+- All three fields are optional. With no `instruction` the column starts nothing. With no column
+  named for a result the card stays, marked passed or failed, and is in what needs you.
+- An agent that stops without a result is asked for it once, unless you typed that turn: then it is
+  yours, and the run waits until it reports or its pane closes. If it stops again, or its pane is
+  gone, the run has ended: the card stays, marked, and main is told.
+- The result is the agent's last step: its pane closes after the turn it reported in, even one you
+  typed. The next agent sees nothing of that conversation, so the prompt has the agent first put on
+  the card what it tried, what it saw and, on a fail, what has to change.
+- The card's next run waits in the queue while an agent is at work on the card, or while its
+  worktree has uncommitted files. A ship waits for the run to be over. `pane queue` says which it
+  is.
+- Any move made in this app starts a run: yours, an agent's `board move`, a pull request's, another
+  run's result. Reordering inside the column starts none, and neither does a move that came from
+  git, so on a shared board only the app the move was made in starts one.
+- A run counts towards the worker limits and waits in the queue like any start
+  ([workers](../workers/README.md)).
+- Ship and Review run their instruction when they have one, in place of what their names start.
+  A pull request that opens still moves its card to Review.
+- A start from Ship, from the review or by `pane start --card` moves the card to Doing without
+  running Doing's instruction: an agent is on the card already.
+
+An instruction that came from git is not shown to you before its first run yet, so read
+`column-settings.json` after a pull on a board others write to.
+
+### A card that will not be done
+
 A card that will not be done is kept, in the cancelled column. `d` on a card moves it there, a move
 like any other that undo takes back; only `d` on a card already in one, or on a board with no column
 of that type, deletes it, with its subtasks, after the confirm. Its
@@ -518,9 +562,15 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   `src/main/board/column-files.ts` (the text of the two column files, and which columns they name),
   the schema in `column-settings.schema.json` beside this page,
   `src/renderer/board/board-problem.ts` (a mistake as the board shows it)
+- A column's run: `src/shared/board/column-entry.ts` (what entering a column starts),
+  `src/main/columns/column-runs.ts` (the runs and the marks they leave), `run-steps.ts` (when an
+  agent is asked, closed or given up on), `run-prompt.ts` (what it is told),
+  `src/main/actions/card/result.ts` (`board result`), `src/shared/board/column-run.ts` (a mark, and
+  its line on the card)
 - Milestones: `src/shared/board/milestones.ts` (the name, the switcher, the status line),
   `milestone-lists.ts` (the two lists' rows), `milestone-row.ts` (the top row and its storage),
-  `card-item.ts` (one card as the board draws it), the keys in `src/shared/keys/board-actions.ts`
+  `card-item.ts` (one card as the board draws it), `waiting-cards.ts` (which cards are reviewed
+  here, asking, failing or ended), the keys in `src/shared/keys/board-actions.ts`
 - The column from the pull request: `pull-request-column.ts` (its decisions),
   `merge-request.ts` (gh or glab, by `src/main/app/forge.ts`), `pull-request-sweep.ts` (when),
   the card.follow and card.start actions in
@@ -694,6 +744,23 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given a card whose column the board does not have, when the board is read, then the card is in a
   column of that name, last, and a move into it starts nothing, whatever its name
   (`column-files.test.ts`, `column-entry.test.ts`).
+- Given a column with an instruction, when a card enters it from another column, then an agent
+  starts on it; when the card is only reordered there, none does (`move.test.ts`).
+- Given a run on a card, when its agent reports pass or fail, then the reason is a comment on the
+  card and the card is in the column named for that result, or stays marked when none is
+  (`result.test.ts`).
+- Given a run's agent that stops without a result, when it has been asked once and stops again, then
+  the run is over, the card is marked and main is told once (`column-runs.test.ts`).
+- Given a run's worktree with uncommitted files, when the card's next run is queued, then it waits
+  and names them (`column-runs.test.ts`).
+- Given you typed the turn a run's agent reported its result in, when that turn ends, then its pane
+  closes as it does after any other (`run-steps.test.ts`).
+- Given a run that passed its card to Ship, when its agent is still in the turn it reported in, then
+  the ship waits for the run to be over (`column-runs.test.ts`).
+- Given a run still starting, when its card is moved on to Ship or Review, then the ship or review
+  is queued behind that start, not refused (`queue.test.ts`).
+- Given Ship or Review with an instruction, when a card enters it, then that runs in place of a ship
+  or a review (`column-entry.test.ts`).
 - Given a board without a Review column, when a card's pull request opens, then the card stays where
   it is and carries the number and the line (`pull-request-column.test.ts`).
 - Given the board's first read failed, when you press a key, then the board refuses it instead of

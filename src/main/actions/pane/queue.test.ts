@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { NO_CHOICE } from '../../../shared/workers/worker-choice';
 import type { Refused } from '../../../shared/app/bridge';
-import { addCard, BACKLOG_COLUMN, emptyBoard } from '../../../shared/board/board';
+import { addCard, BACKLOG_COLUMN, emptyBoard, newColumn } from '../../../shared/board/board';
 import { boardWith } from '../../../shared/board/test-board';
 import type { QueueEntry } from '../../workers/pane-pool';
 import type { SavedQueue } from '../../workers/pane-queue-store';
@@ -43,6 +43,8 @@ function pool(over: Partial<Omit<PaneQueuePorts, 'pool'>> = {}, saved: SavedQueu
     begin: (entry: QueueEntry) => new Promise((resolve) => { begun.push(entry.id); pending.set(entry.id, resolve); }),
     friction: (draft) => { friction.push(draft); },
     status: () => undefined,
+    runHeld: () => null,
+    look: () => undefined,
     tell: (dispatcherPath, notice) => { told.push(`${dispatcherPath}: ${noticeText(notice)}${wakesMain(notice) ? '' : ' (held)'}`); },
     now: () => Date.parse('2026-11-26T12:00:00.000Z'),
     // card.move refuses while any card file does not parse, as move.ts does.
@@ -273,6 +275,106 @@ describe('pane.start', () => {
     await start({ cardId: 'a', returnTo: { from: 'Todo', into: 'Ship' }, work: { kind: 'review' } });
     await expect(actions.unqueue.call({ queueId: 'q1', dispatcherPath: '/work/api' })).resolves.toEqual({ output: 'withdrew q1; card a stays: board files do not parse, nothing was written' });
     expect(moves).toEqual([]);
+  });
+
+  it('holds a ship while a run is on its card, and never a review', async () => {
+    let held: string | null = 'the run of QA on the card is not over';
+    const { actions, start, begun, finish } = pool({ runHeld: () => held });
+    actions.ready();
+    void start({ cardId: 'a', work: { kind: 'review' } });
+    await finish('q1');
+    await start({ cardId: 'a', work: { kind: 'ship', title: 'A' } });
+    expect(begun).toEqual(['q1']);
+    held = null;
+    actions.drain();
+    expect(begun).toEqual(['q1', 'q2']);
+  });
+
+  it('holds a column\'s run while its worktree is not free, and starts it once it is', async () => {
+    let held: string | null = 'its files are not committed';
+    const { actions, start, begun } = pool({ runHeld: () => held });
+    actions.ready();
+    const qa = { cardId: 'a', work: { kind: 'column', title: 'a', column: 'QA' } };
+    await expect(start(qa)).resolves.toMatchObject({ output: expect.stringContaining('its files are not committed') });
+    await expect(start(qa)).resolves.toMatchObject({ needless: true });
+    expect(begun).toEqual([]);
+    held = null;
+    actions.drain();
+    expect(begun).toEqual(['q1']);
+  });
+
+  // Before then every run would read as one whose agent is gone.
+  it('looks at the columns\' runs only once the panes a restart brings back are back', () => {
+    let looks = 0;
+    const { actions } = pool({ look: () => { looks += 1; } });
+    actions.drain();
+    expect(looks).toBe(0);
+    actions.ready();
+    actions.drain();
+    expect(looks).toBeGreaterThan(0);
+  });
+
+  // The card was moved on while its worktree was being made for the column it left.
+  it('queues a column\'s run behind another start on its card, rather than refusing it', async () => {
+    const { actions, start, begun, finish } = pool();
+    actions.ready();
+    const run = (column: string) => start({ cardId: 'a', work: { kind: 'column', title: 'a', column } });
+    void run('QA');
+    await expect(run('Docs')).resolves.toMatchObject({ output: expect.stringContaining('q1 is still starting on the card') });
+    await finish('q1');
+    expect(begun).toEqual(['q1', 'q2']);
+  });
+
+  it.each([
+    ['while the panes come back after a restart', false],
+    ['while it was held', true],
+  ])('starts the run of the column a card moved on to, the run of the one it left queued %s', async (_when, isReady) => {
+    const { cards } = boardWith(BACKLOG_COLUMN, 'a').columns[0];
+    const boardIn = (column: string) => ({ columns: ['QA', 'Docs'].map((name) => newColumn(name, name === column ? cards : [])) });
+    let board = boardIn('QA');
+    const { actions, start, begun, told } = pool({
+      board: () => board,
+      drainBoard: () => board,
+      runHeld: ({ work }) => (work.kind === 'column' && work.column === 'QA' ? 'its files are not committed' : null),
+    });
+    if (isReady) actions.ready();
+    const run = (from: string, into: string) => start({ cardId: 'a', returnTo: { from, into }, work: { kind: 'column', title: 'a', column: into } });
+    await run('Doing', 'QA');
+    board = boardIn('Docs');
+    void run('QA', 'Docs');
+    actions.ready();
+    expect(begun).toEqual(['q2']);
+    expect(told).toEqual([expect.stringContaining('q1 dropped: card a left QA')]);
+  });
+
+  it.each([
+    ['ship', 'Ship', { kind: 'ship', title: 'a', choice: NO_CHOICE }],
+    ['review', 'Review', { kind: 'review' }],
+  ])('queues a %s behind the run still starting for the column its card left, rather than refusing it', async (_kind, into, work) => {
+    const { cards } = boardWith(BACKLOG_COLUMN, 'a').columns[0];
+    const boardIn = (column: string) => ({ columns: ['QA', into].map((name) => newColumn(name, name === column ? cards : [])) });
+    let board = boardIn('QA');
+    const { actions, start, begun, finish } = pool({ board: () => board, drainBoard: () => board });
+    actions.ready();
+    void start({ cardId: 'a', returnTo: { from: 'Doing', into: 'QA' }, work: { kind: 'column', title: 'a', column: 'QA' } });
+    board = boardIn(into);
+    await expect(start({ cardId: 'a', returnTo: { from: 'QA', into }, work })).resolves.toMatchObject({ output: expect.stringContaining('q1 is still starting on the card') });
+    await finish('q1', needless('card a is not in QA any more'));
+    expect(begun).toEqual(['q1', 'q2']);
+  });
+
+  // A ship's own start moves its card to Doing, out of the Ship column it was queued for.
+  it('refuses a second ship while the first is under way, its card already in Doing', async () => {
+    const { cards } = boardWith(BACKLOG_COLUMN, 'a').columns[0];
+    const boardIn = (column: string) => ({ columns: ['Ship', 'Doing'].map((name) => newColumn(name, name === column ? cards : [])) });
+    let board = boardIn('Ship');
+    const { actions, start, begun } = pool({ board: () => board, drainBoard: () => board });
+    actions.ready();
+    const ship = { cardId: 'a', returnTo: { from: 'Todo', into: 'Ship' }, work: { kind: 'ship', title: 'a', choice: NO_CHOICE } };
+    void start(ship);
+    board = boardIn('Doing');
+    await expect(start({ ...ship, returnTo: null })).resolves.toEqual({ refused: 'card a is already queued as q1' });
+    expect(begun).toEqual(['q1']);
   });
 
   it('refuses what it cannot read', async () => {

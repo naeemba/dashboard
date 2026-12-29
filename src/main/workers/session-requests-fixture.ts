@@ -156,6 +156,8 @@ export function project(overrides: Partial<SessionPorts> = {}, kept = keptInMemo
       beginCard: async () => ({ refused: 'no card starts here' }),
       move: async () => ({ refused: 'no card moves here' }),
       gone: () => undefined,
+      runHeld: () => null,
+      look: () => undefined,
       alive: () => true,
     },
     stallMinutes: () => 20,

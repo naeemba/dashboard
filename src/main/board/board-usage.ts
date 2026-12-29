@@ -12,6 +12,7 @@ export const USAGE = `board — the Dashboard board of the project you are in
   board move <id> <column>
   board ship <id> [--first] [--after <card id>] [--model <name|alias>] [--effort <level>] [--mode <permission mode>]
   board review <id>
+  board result <id> <pass|fail> "<reason>"
   board set <id> [--title "<text>"] [--branch <name>] [--pull-request <number>] [--assignee <person>] [--agent <name>] [--priority <level>] [--notes "<text>"] [--milestone <name>]
   board comment <id> "<text>"
   board guard            a PreToolUse hook: reads its input on stdin, refuses a hand edit of the board
@@ -45,7 +46,13 @@ that starts answers with its branch and pane: \`"<title>" shipped on <branch> in
 ship --first puts it at the head of the queue, behind any queued review; --after holds it, letting
 later ones go ahead, until that card is finished or cancelled. --model, --effort and --mode are what the
 card's agent runs on, as \`pane start\` takes them (\`pane\` prints the values). On a worktree's board
-a move is only a move.
+a move into Ship or Review is only a move.
+
+A column can have an instruction, in the board's column-settings.json: a card that enters it, moved by
+anyone and from any folder, gets a new agent on that instruction, in the card's worktree, queued as a ship
+is. In a column named Ship or Review it runs in place of the ship or the review. That agent ends its run
+with result, once: the reason goes on the card, and the card to the column named for pass or for fail, or
+nowhere when none is.
 Everything else edits the board's files alone. add prints the new card's id: ship or move it once
 add has answered, with that id, never in the same batch of calls.
 

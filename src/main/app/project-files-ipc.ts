@@ -1,6 +1,7 @@
 import type { Channels } from './channels';
 import type { Board } from '../../shared/board/board';
 import type { PullRequestShown } from '../../shared/board/pull-request-status';
+import type { RunMarks } from '../../shared/board/column-run';
 import { openBoard, peekBoard, writeBoard } from '../board/board-store';
 import { rebaseBoardChange } from '../../shared/board/board-merge';
 import type { BoardChanges } from '../board/board-changes';
@@ -21,13 +22,15 @@ export function registerProjectFiles(
   shown: (projectPath: string) => void,
   // Each card's pull request glyph and address, held in main (pull-request-status.ts).
   pullRequests: (projectPath: string, board: Board) => Record<string, PullRequestShown>,
+  // Each card's ended run, held in main too (columns/column-runs.ts).
+  runs: (projectPath: string, board: Board) => RunMarks,
 ): void {
   // Reading also seeds the folder, so the first Ctrl+B on a project is what creates .dashboard. Seeding
   // is a convenience — writing the two explanation files — so a read-only project folder must not cost
   // the user a board.json that is sitting right there and perfectly readable.
   table.handle('board:peek', (_screen, projectPath: string) => {
     const board = peekBoard(projectPath);
-    return board && { board, pullRequests: pullRequests(projectPath, board) };
+    return board && { board, pullRequests: pullRequests(projectPath, board), runs: runs(projectPath, board) };
   });
   table.handle('board:read', (_screen, projectPath: string) => {
     try {
@@ -37,7 +40,7 @@ export function registerProjectFiles(
       // A rewritten explanation file in a project that commits .dashboard/ goes to origin the way a
       // card write does, so the checkout is not left with a change nobody made (board-decision-8).
       if (reseeded) void boardSync.sync(projectPath);
-      return { ...read, pullRequests: pullRequests(projectPath, read.board) };
+      return { ...read, pullRequests: pullRequests(projectPath, read.board), runs: runs(projectPath, read.board) };
     } finally {
       // After the read, which is what creates .dashboard on a project that has never had a board — and
       // in a finally, because a read that throws still leaves a folder worth watching. Skip it there and

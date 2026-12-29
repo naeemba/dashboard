@@ -118,7 +118,9 @@ right](docs/screenshots/terminals.png)
   A card says who works it, the person and their agent, and another person's card is not shipped. A
   column says in `column-settings.json` whether its cards are not started, in progress, finished or
   cancelled, so a board can have any columns: one with Ideas, Building and Shipped counts the same,
-  and the app adds none to it. Today's columns need nothing written. Agents edit the board only
+  and the app adds none to it. Today's columns need nothing written. A column can also have an
+  instruction there: a card that enters it starts an agent on it, whose pass or fail moves the card
+  on or back with the reason as a comment. Agents edit the board only
   through the `board` command. Enter or a click opens a card's window, with its subtasks and
   comments, where a click or Enter on a field edits it. / finds a card: the live ones first, each
   with its column, priority, age and pull request, and its description beside the list. The top row

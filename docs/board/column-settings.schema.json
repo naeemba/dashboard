@@ -18,6 +18,21 @@
           "type": {
             "description": "What a card in it is: waiting, under way, done, or not to be done. A cancelled card counts in no milestone total.",
             "enum": ["not started", "in progress", "finished", "cancelled"]
+          },
+          "instruction": {
+            "description": "What an agent is told to do with each card that enters the column: a skill to run, or the work in plain words. A column without one starts nothing.",
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "pass": {
+            "description": "The column a card goes to when the agent reports pass. Without one the card stays.",
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "fail": {
+            "description": "The column a card goes to when the agent reports fail. Without one the card stays.",
+            "type": "string",
+            "pattern": "\\S"
           }
         }
       }

@@ -27,7 +27,9 @@ export type QueuedWork =
   // `choice` is board ship's --model, --effort and --mode, kept until the agent starts.
   | { kind: 'ship'; title: string; choice: WorkerChoice }
   // `byHand` when a person or a session with their rights asked for it, not the app itself.
-  | { kind: 'review'; byHand?: true };
+  | { kind: 'review'; byHand?: true }
+  // A column's instruction on a card that entered it (columns/column-runs.ts).
+  | { kind: 'column'; title: string; column: string };
 
 export type ReturnTo = { from: string; into: string };
 
@@ -44,9 +46,9 @@ export type QueueEntry = {
   cardId: string | null;
   // A card that must be finished or cancelled first (`--after`).
   after: string | null;
-  // The move into Ship or Review that queued it, for a withdrawal to undo, or null: a start no move
-  // made (`board ship`, `pane start`), or one made on the board screen, which has saved its move
-  // already when the app hears of it.
+  // The move into Ship, Review or a column with an instruction that queued it, for a withdrawal to
+  // undo, or null: a start no move made (`board ship`, `pane start`), or one made on the board screen,
+  // which has saved its move already when the app hears of it.
   returnTo: ReturnTo | null;
   queuedAt: string;
   work: QueuedWork;
@@ -63,6 +65,7 @@ export function columnsBack(stored: unknown): ReturnTo | null | undefined {
 export function queuedWork(stored: unknown): QueuedWork | undefined {
   if (!isRecord(stored)) return undefined;
   if (stored.kind === 'review') return { kind: 'review', ...(stored.byHand === true && { byHand: true }) };
+  if (stored.kind === 'column') return isFilledText(stored.title) && isFilledText(stored.column) ? { kind: 'column', title: stored.title, column: stored.column } : undefined;
   const choice = workerChoiceOf(stored.choice);
   if (choice === undefined) return undefined;
   if (stored.kind === 'ship') return isFilledText(stored.title) ? { kind: 'ship', title: stored.title, choice } : undefined;
@@ -133,17 +136,17 @@ export function budgetHold(budget: Settings['budget'], verdict: () => BudgetVerd
 export type Readiness = { state: 'ready' | 'wait' | 'drop'; why: string };
 
 // What an entry's start waits on, given the facts about it now. A card already finished or
-// cancelled is dropped, so one cancelled while queued never starts an hour later, and so is a card
-// deleted, or moved out of the column whose move queued it: dragged back out of Ship, it is not shipped
-// twenty minutes later. A board that cannot be read drops nothing, and holds a ship or a review, which
-// only starts for a card it can find: a card file caught mid-write comes back once it parses. A closed
-// project waits, unless the start opens it (--project, as `pane claim --project` does), and so does a
-// closed page of the main that queued it, which is the one told how the start went. An --after card
-// waits until it is finished. A waiting entry never holds up the ones behind it. The board is read only
-// for an entry with a card or an --after card.
+// cancelled is dropped, unless the start is that column's own run, so one cancelled while queued never
+// starts an hour later, and so is a card deleted, or moved out of the column whose move queued it:
+// dragged back out of Ship, it is not shipped twenty minutes later. A board that cannot be read drops
+// nothing, and holds a ship or a review, which only starts for a card it can find: a card file caught
+// mid-write comes back once it parses. A closed project waits, unless the start opens it (--project,
+// as `pane claim --project` does), and so does a closed page of the main that queued it, which is the
+// one told how the start went. An --after card waits until it is finished. A waiting entry never
+// holds up the ones behind it. The board is read only for an entry with a card or an --after card.
 export function readiness(entry: QueueEntry, open: (path: string) => boolean, boardOf: () => Board | null): Readiness {
   const board = entry.cardId === null && entry.after === null ? null : boardOf();
-  const gone = entry.cardId === null || board === null ? null : cardGone(board, entry.cardId, entry.returnTo);
+  const gone = board === null ? null : cardGone(board, entry);
   if (gone !== null) return { state: 'drop', why: gone };
   const opensItself = entry.work.kind === 'run' && entry.work.project !== null;
   if (!open(entry.projectPath) && !opensItself) return { state: 'wait', why: `${baseName(entry.projectPath)} is not open` };
@@ -159,9 +162,11 @@ function cardNamed(board: Board | null, cardId: string): string {
   return title === undefined ? `card ${cardId}` : `"${title}"`;
 }
 
-// Why a queued card's start is over before it began, or null.
-function cardGone(board: Board, cardId: string, returnTo: ReturnTo | null): string | null {
-  const finished = finishedColumnOf(board, cardId);
+// Why a queued card's start is over before it began, or null. A finished column can have an instruction of
+// its own, which a column's run is on: that card is where it should be.
+export function cardGone(board: Board, { cardId, returnTo, work }: QueueEntry): string | null {
+  if (cardId === null) return null;
+  const finished = work.kind === 'column' ? null : finishedColumnOf(board, cardId);
   if (finished !== null) return `card ${cardId} is ${finished}`;
   const at = selectionOf(board, cardId);
   if (at === null) return `card ${cardId} is not on the board`;
@@ -310,6 +315,7 @@ export function ordinal(position: number): string {
 // of the prompt. A review's card is named by id: the queue keeps no title for it.
 export function entryTitle(entry: QueueEntry): string {
   if (entry.work.kind === 'ship') return entry.work.title;
+  if (entry.work.kind === 'column') return `${entry.work.column}: ${entry.work.title}`;
   if (entry.work.kind === 'review') return `review of card ${entry.cardId}`;
   return paneTaskLabel(entry.work.name) ?? workerAbout(entry.work.prompt);
 }
@@ -318,6 +324,7 @@ export function entryTitle(entry: QueueEntry): string {
 export function entryAbout(entry: QueueEntry): string {
   if (entry.work.kind === 'ship') return `ship ${entry.cardId} "${entry.work.title}"`;
   if (entry.work.kind === 'review') return `review ${entry.cardId}`;
+  if (entry.work.kind === 'column') return `${entry.work.column} ${entry.cardId} "${entry.work.title}"`;
   return `run ${entryTitle(entry)}`;
 }
 

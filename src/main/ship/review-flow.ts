@@ -2,7 +2,7 @@ import { BOARD_FOLDER_PATH, boardFolderPath, peekBoard, readBoard } from '../boa
 import { isCardSetAside } from '../board/board-files';
 import { awaitsReview, columnUnclear, followedPullRequest, intoReview, isCancelled, reviewHeldBack, reviewPrompt, reviewRefused, worktreeKept } from './review';
 import { failureText } from '../../shared/errors/failure';
-import { allCards, cardById, REVIEW_COLUMN, reviewColumnIndex, type Board } from '../../shared/board/board';
+import { allCards, cardById, REVIEW_COLUMN, reviewColumnIndex, reviewsByName, type Board } from '../../shared/board/board';
 import { COLUMN_SETTINGS_FILE } from '../../shared/board/column-type';
 import type { CardMoveAnswer, Refused, ShipResult, WorktreeRemoval, WorktreeEntry } from '../../shared/app/bridge';
 import type { WorktreeHeld } from '../workers/worktree-held';
@@ -98,6 +98,8 @@ export type ReviewPorts = {
   pullRequestEnded: (projectPath: string, pullRequest: number) => Promise<Ended | null>;
   // The branch the pull request is on, asked with it. Null when the forge cannot say.
   pullRequestBranch: (projectPath: string, pullRequest: number) => Promise<string | null>;
+  // Whether the card is on a run of its column (column-runs.ts), whose worktree and agent are not the sweep's.
+  runOn: (cardId: string) => boolean;
   // Whether the card's review waits in the pane pool's queue: one the person asked for is not held.
   reviewQueued: (cardId: string) => boolean;
   // GitHub or GitLab (forge.ts), for which loop the prompt runs and how it waits and lands.
@@ -364,7 +366,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
   // without two of them starting the same card.
   // `boardOf` is the run's one read of each project's board, shared by every worktree in it.
   async function sweepOne(entry: WorktreeEntry, boardOf: (projectPath: string) => Board | null): Promise<void> {
-    if (settled.has(entry.cardId)) return;
+    if (settled.has(entry.cardId) || ports.runOn(entry.cardId)) return;
     // Panes belong to an open project. A project closed right now is not a refusal: nothing is marked,
     // and the sweep finds the card again the moment it is opened.
     const slot = ports.slotOf(entry.projectPath);
@@ -388,7 +390,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       if (held.said(entry.cardId, reason)) return;
       const board = boardOf(entry.projectPath);
       const pullRequest = finishedIn(entry, board);
-      if (pullRequest !== null && board !== null && awaitsReview(board, entry.cardId) === true) tellHeld(entry, pullRequest, reason, true);
+      if (pullRequest !== null && board !== null && reviewsByName(board) && awaitsReview(board, entry.cardId) === true) tellHeld(entry, pullRequest, reason, true);
       return;
     }
     const board = boardOf(entry.projectPath);

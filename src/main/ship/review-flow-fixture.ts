@@ -75,6 +75,7 @@ export function ports(entry: WorktreeEntry, over: Partial<ReviewPorts> = {}): { 
     ports: {
       worktrees: () => [entry],
       slotOf: () => 0,
+      runOn: () => false,
       agentWorksIn: () => false,
       pausedOn: () => null,
       worktreeHeld: () => undefined,
