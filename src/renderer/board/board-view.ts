@@ -53,7 +53,7 @@ import { cardEditor, MULTILINE, type EditableField } from './card-editor';
 import { putEditBack, takeEdit } from '../app/carried-edit';
 import { bringHome, shipsAway } from '../ship/ships-away';
 import { failureText } from '../../shared/errors/failure';
-import { screenMoveEntry } from '../../shared/board/column-entry';
+import { screenMoveEntry, type ColumnEntry } from '../../shared/board/column-entry';
 import { columnProblemLines, problemLines } from './board-problem';
 import { deleteKeyOutcome, deleteQuestion } from './card-delete';
 import { keyboardMoveRefusal } from './done-lock';
@@ -79,6 +79,7 @@ import type { DashboardBridge, WorktreeEntry } from '../../shared/app/bridge';
 import { cardRows } from './card-search';
 import type { DisplayField } from './card-display';
 import { cardItem } from './card-item';
+import { moveOutcome } from './after-move';
 import { askToRead, waitsToBeRead } from './instruction-dialog';
 import { createMilestoneRow, pickMilestoneName } from './milestone-row';
 import { ALL_CARDS, inMilestone, viewLabel, viewShowing, type MilestoneView } from '../../shared/board/milestones';
@@ -519,9 +520,8 @@ export function createBoardView(options: BoardOptions): BoardView {
     // a shipped card walks back to. Main still says no for a worktree's board.
     const entry = screenMoveEntry(options.projectPath, column, from.column, next.selection.column);
     if (entry === 'nothing') return;
-    const shipping = entry === 'ship';
     void written.then((saved) => {
-      if (saved) askMove(moving, landed, home, column.name, fromColumn, shipping);
+      if (saved) askMove(moving, landed, home, column.name, fromColumn, entry);
     });
   }
 
@@ -662,25 +662,19 @@ export function createBoardView(options: BoardOptions): BoardView {
     detail?.say(message);
   }
 
-  function askMove(before: Card, landed: Card, home: ShipHome, column: string, from: string, shipping: boolean): void {
-    if (shipping) sayInWindowToo(`shipping "${before.title}"…`);
-    const forgetHome = shipping ? shipsAway.leave(options.projectPath, home) : () => undefined;
+  function askMove(before: Card, landed: Card, home: ShipHome, column: string, from: string, entry: ColumnEntry): void {
+    if (entry === 'ship') sayInWindowToo(`shipping "${before.title}"…`);
+    const forgetHome = entry === 'ship' ? shipsAway.leave(options.projectPath, home) : () => undefined;
     options.bridge.moveCard({ projectPath: options.projectPath, id: before.id, column, from }).then(
       async (answer) => {
         forgetHome();
         // A notice, not a failure, because main has already logged a failed ship as the `ship` entry:
         // through onError the log would hold every failed ship twice.
-        if ('refused' in answer) return sayInWindowToo(answer.refused);
-        // What entering Review or a column with an instruction started, said; a ship says so by walking
-        // the card home. Its first line only: a queued start's second line is the command's hint to main
-        // (QUEUED_NEXT in queue.ts).
-        sayInWindowToo(answer.ran === 'review' || answer.ran === 'run' ? answer.started.split('\n')[0] : '');
-        if (answer.ran === 'run') {
-          await readAgain(false);
-          // Shown at once to whoever moved the card, while the board still has the keyboard to give.
-          if (waitsToBeRead(cardMarks.runs[before.id]) && editing === null && element.contains(document.activeElement)) readInstruction(before);
-        }
-        if (answer.ran !== 'ship') return;
+        const { said, ran } = moveOutcome(answer, entry);
+        sayInWindowToo(said);
+        // Shown at once to whoever moved the card, while the board still has the keyboard to give.
+        if (ran === 'run' && await readAgain(false) && waitsToBeRead(cardMarks.runs[before.id]) && editing === null && element.contains(document.activeElement)) readInstruction(before);
+        if (ran !== 'ship') return;
         await bringHome({
           read: () => readAgain(false),
           // Found again by returnFromShip rather than remembered: a ship takes as long as git does, and
