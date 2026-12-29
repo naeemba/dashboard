@@ -11,7 +11,7 @@ pullRequest: 839
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-29T11:52:16.678Z
-updatedAt: 2026-12-29T16:21:11.924Z
+updatedAt: 2026-12-29T16:41:46.129Z
 ---
 
 A column in the board's file can have an instruction, and where the card goes on pass and on fail. A card that enters it starts a fresh agent, which reports its result with one command, and the app moves the card.
@@ -57,3 +57,7 @@ Pull request #839 opened: A column's instruction starts an agent, and pass or fa
 <!-- comment 2026-12-29T16:21:11.924Z -->
 
 Review of #839 converged, ready to merge. 3 rounds, 14 findings fixed, 0 rejected, nothing open. CI passes on b54b7a513, after merging main in and fixing a new test that failed on Windows only. Added by the review, not in the card: a card's next run, or its ship while a run is on the card, waits while you are talking to that card's agent, until you release its pane.
+
+<!-- comment 2026-12-29T16:41:46.129Z -->
+
+Decided by the person on 2026-12-29: a run ends when its agent reports the result; that is the agent's last step. Everything the next agent needs goes on the card as the comment, before or with the result. So the next run, and a ship, never wait for a conversation with the last agent: its pane closes and the next one starts. This replaces the waiting added in the review of #839.
