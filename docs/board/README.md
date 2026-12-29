@@ -103,16 +103,20 @@ file is still a column. The next sync takes it off for everyone.
 A card whose column the board does not have is shown all the same, in a column of that name after
 the others. That column is in progress and starts nothing, even one named Ship or Review, is written
 to neither file, and is gone once its last card has moved. So a column renamed by hand keeps its old
-name beside it until its cards are moved over.
+name beside it until its cards are moved over. The `board` command puts no card in such a column. On
+the screen you can, and it then stays until that card has moved too.
 
 What the app does by a column's name works on a board with that column, and not on one without:
 moving a card into Ship starts an agent, a card in Review is reviewed, and a pull request moves its
 card to Review, Done or Doing. On a board with Ideas, Building and Shipped a pull request moves
-nothing.
+nothing: every agent is told so, and main moves the card into Shipped once it has merged.
+`board review` refuses there, naming the missing column.
 
 An app from before column types puts Backlog, Ship, Review and Cancelled back, empty, whenever it
-saves. This one leaves them out again. To add a column of one of those four names by hand, write it
-in `column-settings.json`: written in `columns.json` alone, it can be taken for the older app's.
+saves. This one leaves them out again once every other column has an entry in
+`column-settings.json`, as after any save of its own. So when you write an entry for each of your
+own columns by hand, write one for each of those four you want to keep as well: listed in
+`columns.json` alone, all four there and empty, they are taken for the older app's.
 
 ### What a column is
 
@@ -142,7 +146,7 @@ The types are in `.dashboard/board/column-settings.json`, by the column's name:
 
 Nobody has to write it: a column with no entry has the type its name says, Backlog and Todo
 `not started`, Done `finished`, Cancelled `cancelled` and any other `in progress`, and the next
-write of the board saves that, unless a column has a mistake. A column written only here is on the
+write of the board saves that. A column written only here is on the
 board too, beside the ones it stands between here. An editor that knows JSON schemas marks a mistake
 as you type it.
 

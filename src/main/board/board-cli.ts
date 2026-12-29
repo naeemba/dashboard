@@ -349,8 +349,8 @@ export function runBoardCommand(
     if (extra.length > 0) return { ok: false, message: 'move takes nothing after the column' };
     const selection = findCard(board, id);
     if ('message' in selection) return { ok: false, message: selection.message };
-    // A column off the board takes no new card, which would keep it on screen. One already there stays: the
-    // screen writes its move before it asks for this one.
+    // A column off the board takes no new card from a command (board-decision-22). One already there stays:
+    // the screen writes its move before it asks for this one.
     const there = isColumnNamed(board.columns[selection.column].name, columnName);
     const column = there ? selection.column : listedColumn(board, columnName);
     if (column === -1) return { ok: false, message: noSuchColumn(board, columnName) };

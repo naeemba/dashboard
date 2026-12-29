@@ -714,7 +714,10 @@ names no column at all still gets the default ones: there is nothing to respect 
 **A card naming a column the board does not have is in an unlisted column: shown, in progress,
 starting nothing.** `Column.unlisted` marks it, and neither column file is given its name. Written
 down, a Ship taken off the board while one card was in it would be a Ship that starts agents from
-the next save on. No command moves or adds a card into one, or it would never go. Its type is not
+the next save on. No command moves or adds a card into one, or it would never go: an agent has only
+the name, perhaps from a brief written while that Ship still started work, and is told the columns
+there are. The screen takes the card. A person sees the column they put it in, and undo takes it
+out again, so a refusal there would only be one more thing to explain. Its type is not
 read from its name either. A finished card in one keeps its place in the archive: take Done off with
 700 cards in it and their files stay where they are, dates and all.
 
@@ -725,14 +728,16 @@ column the board does not hold, or that entry would bring the column back at the
 
 **An older app's four columns are told by three signs together** (`boardColumnNames`
 in `column-files.ts`): all four are listed, as after each of its saves; the one left out has no
-settings and no card; and more than half of the other columns do have settings, as after any save of
-this app's. Any sign alone is wrong for somebody. A settings file begun by hand on an ordinary board
-names QA and nothing else, and its empty Ship must stay. A Review added by hand to `columns.json` on
-a board with no Ship is a wish, not a leftover. The one case it gets wrong: a Review added in
-`columns.json` alone to a board that has the other three. The README says to write it in
-`column-settings.json`. A mark of our own in the file would settle that too, but every save by an
-older app would strip it from `columns.json`, and adding it to the settings file rewrites one laid
-out by hand.
+settings and no card; and every other column does have settings, as after any save of this app's.
+Any sign alone is wrong for somebody. A settings file begun by hand names Building and Shipped, as
+the README's example does, and says nothing of Ideas: its empty Ship must stay. A Review added by
+hand to `columns.json` on a board with no Ship is a wish, not a leftover. Two cases it gets wrong: a
+Review added in `columns.json` alone to a board that has the other three, and a settings file
+written by hand with an entry for every column but these four. The README says to give each one an
+entry. The other way round, a column added by hand to `columns.json` beside the older app's four
+shows all four until each is taken off: empty columns to remove, never one lost. A mark of our own
+in the file would settle that too, but every save by an older app would strip it from
+`columns.json`, and adding it to the settings file rewrites one laid out by hand.
 
 **What an older app cannot be stopped from.** Its own sync puts origin's column files back over an
 edit of them not committed yet, in the checkout it runs in. Commit and push a change made by hand,
