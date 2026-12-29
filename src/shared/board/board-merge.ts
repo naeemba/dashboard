@@ -24,7 +24,7 @@ import { isRecord } from '../app/is-record';
 // ponytail: field-level, newest card wins, with no lock between the read and the write. A card deleted
 // on one side and edited on the other stays deleted.
 export function rebaseBoardChange(baseRead: Board, saved: Board, latest: Board | null): Board {
-  if (latest === null || sameBoard(baseRead, latest)) return saved;
+  if (latest === null || sameBoard(baseRead, latest)) return withoutEmptyUnlisted(saved);
   const base = spelledAs(latest, baseRead);
   const next = spelledAs(latest, saved);
   const result: Board = { ...latest, columns: mergedColumns(base, next, latest) };
@@ -70,7 +70,14 @@ export function rebaseBoardChange(baseRead: Board, saved: Board, latest: Board |
       target.cards.splice(neighbourRow(ids, order, card.id) ?? Math.min(index, ids.length), 0, edited);
     }
   }
-  return { ...result, columns: result.columns.filter((column) => column.unlisted !== true || column.cards.length > 0) };
+  return withoutEmptyUnlisted(result);
+}
+
+// The same board when there is nothing to drop: board:write answers the screen only for a board that is
+// not the one it sent.
+function withoutEmptyUnlisted(board: Board): Board {
+  const columns = board.columns.filter((column) => column.unlisted !== true || column.cards.length > 0);
+  return columns.length === board.columns.length ? board : { ...board, columns };
 }
 
 // The board with its columns named as `latest` spells them. A name is one column whatever its case
