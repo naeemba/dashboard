@@ -247,6 +247,7 @@ describe('syncBoard', () => {
       await save(checkout, command('move', 'a', 'Todo'));
       expect(columns(boardOn(bare))).toEqual({ a: 'Todo', b: 'Todo' });
       expect(await syncBoard(checkout, command('move', 'b', 'Doing'))).toMatchObject({ checkout: 'stale' });
+      expect(columns(peekBoard(checkout))).toEqual({ a: 'Todo', b: 'Doing' });
       expect(await syncBoard(checkout, command('move', 'b', 'Todo'))).toMatchObject({ checkout: 'stale' });
       await save(checkout, (board) => board);
       expect(columns(boardOn(bare))).toEqual({ a: 'Todo', b: 'Todo' });
@@ -273,6 +274,16 @@ describe('syncBoard', () => {
       expect(columns(boardOn(bare))).toEqual({ a: 'Review', b: 'Todo' });
       expect(columns(peekBoard(checkout))).toEqual({ a: 'Review', b: 'Todo' });
       expect(clean(checkout)).toBe(true);
+    });
+
+    it('has a comment made by the command once, there and on origin, after another sync', async () => {
+      const { bare, checkout } = stale();
+      await syncBoard(checkout, command('comment', 'a', 'tests pass'));
+      await save(checkout, (board) => board);
+      for (const board of [peekBoard(checkout), boardOn(bare)]) {
+        const card = board?.columns.flatMap((column) => column.cards).find((each) => each.id === 'a');
+        expect(card?.comments?.map((comment) => comment.body)).toEqual(['tests pass']);
+      }
     });
 
     // `u` puts the card back as it was, date and all, which is as HEAD has it.
