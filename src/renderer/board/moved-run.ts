@@ -29,7 +29,7 @@ const columnOf = (board: Board, id: string): string | undefined => {
 };
 
 // The run to ask about before `before` becomes `after`: one at work on a card that changes column, or undefined.
-// One only starting has done nothing yet: it finds its card gone and does not start.
+// One only starting has done nothing yet: it finds its card gone and does not start, or is left to finish.
 export function runToAskAbout(before: Board, after: Board, underWay: Record<string, RunProgress>): { card: MovedCard; run: RunProgress } | undefined {
   for (const [id, run] of Object.entries(underWay)) {
     if (run.stage !== 'working') continue;

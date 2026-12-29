@@ -80,8 +80,8 @@ export type ColumnRunPorts = {
 // `inSandbox` is absent on one started by a version that did not write it. `question` is what its agent waits
 // for the person to answer (board-decision-25), kept but not shown from `answeredAt` until that turn ends.
 // Not a mark: those go when the card moves on, and the agent waits all the same.
-// `isLeft` is of a run whose card the person moved while it worked, left to finish: its result moves the card no
-// more, and the card's next run waits for it (board-decision-27).
+// `isLeft` is of a run left to finish, whose card was moved as its agent came up, or by the person while it
+// worked: its result moves the card no more, and the card's next run waits for it (board-decision-27).
 export type ColumnRun = { projectPath: string; cardId: string; title: string; column: string; startedAt: number | null; inSandbox?: boolean; askedAt?: number; question?: { text: string; since: number; answeredAt?: number }; result?: RunVerdict; isLeft?: boolean };
 type KeptMark = RunMark & { projectPath: string; cardId: string };
 
@@ -340,6 +340,9 @@ export function columnRuns(ports: ColumnRunPorts) {
       // Queued as a ship is, so two starts of one project never pick the same free pane.
       // Asked again there: another agent may have come to the worktree during the waits, one in the sandbox too.
       const started = await ports.queue(projectPath, async () => {
+        // The project's queue can hold this start for minutes, behind a ship that installs packages.
+        const still = columnOf(projectPath, cardId, name);
+        if (isRefused(still)) return still;
         const now = entryOf(cardId) ?? entry;
         // What the person said yes to was the branch as it was when they asked.
         const refused = !byHand && isSandboxedBranch(projectPath, now.branch) ? leftForPerson(run, 'that agent came to it while the run was starting') : ports.worktreeHeld(now.worktreePath);
@@ -372,6 +375,8 @@ export function columnRuns(ports: ColumnRunPorts) {
       return answer;
     }
     run.startedAt = ports.now();
+    // Moved while its agent came up, too late to call that off, and nobody was asked (personMoved).
+    if (isElsewhere(ports.board(projectPath), cardId, column)) run.isLeft = true;
     save();
     counts.began(run);
     ports.marked(projectPath);

@@ -229,9 +229,10 @@ The arrows and Enter, or a click, take an answer, and Escape leaves the card whe
 - **Stop it**: the card moves and the agent closes. Files it has not committed stay in the card's
   worktree, and the next run waits for them as it does for any.
 
-A run that waits in the queue, is only starting or asks you something is not asked about. A
-`board move` is refused while a run is starting or at work, and says so: its result moves the card,
-or you do.
+A run that waits in the queue, is only starting or asks you something is not asked about. One that
+is starting gets no agent once its card has left, and one whose agent was already on its way is left
+to finish. A `board move` is refused while a run is starting or at work, and says so: its result
+moves the card, or you do.
 
 After a restart a run goes on. Its agent comes back in its pane, and when the restart ended its turn
 the app tells it to finish that work and then report. A run that waits in the queue still waits
@@ -853,6 +854,8 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given a run you stop, when its agent is closed, then the next run may start; when the agent did
   not close, the run goes on and you are told why, in front of what the move started
   (`moved-runs.test.ts`, `stop.test.ts`, `moved-run.test.ts`).
+- Given a run that is starting, when its card is moved away, then it gets no agent; when that agent
+  was already on its way, the run is left to finish (`moved-runs.test.ts`).
 - Given a run on a card, when a `board move` names the card, then it is refused into any column,
   also from a worktree; with the app closed the move is made (`move.test.ts`,
   `board-program.test.ts`).

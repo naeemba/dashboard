@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { columnNamed, moveCardById } from '../../shared/board/board';
 import type { ColumnRunPorts } from './column-runs';
-import { PANE, project, queued } from './column-runs-fixture';
+import { made as worktree, PANE, project, queued } from './column-runs-fixture';
 
 // The person moves a card while its run works (board-decision-27).
+
+type Project = ReturnType<typeof project>;
+
+function personMoves({ state, runs }: Project, column: string): void {
+  state.board = moveCardById(state.board, 'card', columnNamed(state.board, column))!;
+  runs.personMoved('card');
+}
 
 async function atWork(over: Partial<ColumnRunPorts> = {}) {
   const made = project(over);
@@ -13,10 +20,7 @@ async function atWork(over: Partial<ColumnRunPorts> = {}) {
   return {
     ...made,
     run,
-    personMoves(column: string) {
-      made.state.board = moveCardById(made.state.board, 'card', columnNamed(made.state.board, column))!;
-      made.runs.personMoved('card');
-    },
+    personMoves: (column: string) => personMoves(made, column),
   };
 }
 const nextRun = { ...queued, returnTo: null };
@@ -63,6 +67,32 @@ describe('a run left to finish', () => {
     waiting.pop();
     runs.mark(run, 'passed', 'it works');
     expect(marks()).toMatchObject({ card: { ended: 'passed' } });
+  });
+});
+
+describe('a card moved while its run is starting', () => {
+  it('gets no agent when it left as the start waited for its turn', async () => {
+    const starting: Project = project({
+      queue: async (_projectPath, run) => {
+        personMoves(starting, 'Doing');
+        return run();
+      },
+    });
+    await expect(starting.begin()).resolves.toHaveProperty('refused', 'card card is not in QA any more');
+    expect(starting.seen.prompts).toEqual([]);
+    expect(starting.runs.isOn('card')).toBe(false);
+  });
+
+  it('leaves the run to finish when its agent was already on its way', async () => {
+    const starting: Project = project({
+      attachPane: async () => {
+        personMoves(starting, 'Doing');
+        return { ok: true, entry: worktree, pane: PANE };
+      },
+    });
+    await starting.begin();
+    expect(starting.runs.reporting('card')).toMatchObject({ column: 'QA', isLeft: true });
+    expect(starting.runs.held(nextRun)).toBe('the run of QA on the card is not over');
   });
 });
 

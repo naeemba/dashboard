@@ -911,8 +911,9 @@ asked, and the result would still have moved a card you put elsewhere and back.
 new run would close it. If you no longer want the answer, move the card again: that lets go of it,
 as moving a card past an open question always did (board-decision-25).
 
-**A run that only starts is not asked about.** It finds its card gone and never gets an agent, so
-there is nothing to stop.
+**A run that only starts is not asked about.** It looks for its card up to the moment its agent is
+put in a pane, and finding it gone gets none, so there is nothing to stop. An agent already on its
+way by then cannot be called off: that run is left to finish.
 
 **A command is refused, not asked.** An agent has nobody to ask, and one that moved its own card
 would take it from under its run. Most `board move`s edit the files themselves and work with the app
