@@ -1,0 +1,43 @@
+---
+id: 375033e5-9ced-41fd-a946-27a091bb0de1
+title: A card that enters a column with an instruction starts an agent, and its pass or fail moves the card
+column: Backlog
+order: 118
+priority: high
+milestone: v3/column workflows
+parent: null
+createdAt: 2026-12-29T11:52:16.678Z
+updatedAt: 2026-12-29T11:52:16.678Z
+---
+
+A column in the board's file can have an instruction, and where the card goes on pass and on fail. A card that enters it starts a fresh agent, which reports its result with one command, and the app moves the card.
+
+Words: an instruction is the text a column gives an agent; it can name a skill or say the work in plain words. A run is one agent working on one card for one column's instruction. A result is how a run ends: pass, fail or question, with a short reason. Numbers are the spec's.
+
+## Done when
+
+- 4. All else on a column is optional: an instruction, where to go on pass, where to go on fail, where the card sits while the run works, the agent and model, and the three pull request settings (16).
+- 5. A column with only a name and a type starts nothing. Cards move there by hand.
+- 7. A card that enters a column with an instruction starts a run, whoever moved it: a person, an agent's command, a pull request or another run's result. Reordering inside the column starts nothing, and neither does a move that arrived from git.
+- 8. With two people's apps on one board, only one starts the run: the app the move was made in, or for a pull request, the one that has the card's worktree.
+- 9. Each run is a fresh agent in the card's worktree, on the card's branch. The app makes both if they are missing. The agent gets the card with its comments, the instruction, and how to report its result. It gets nothing of an earlier run's conversation.
+- 10. The agent reports its result with one command. The app acts on that alone, never on what the agent wrote. A skill needs no rule of its own for this. An agent in the sandbox can report too.
+- 11. **Pass** moves the card to the column named for pass. **Fail** moves it to the one named for fail. The reason goes on the card as a comment, so the next agent reads it. With no column named, the card stays, marked passed or failed, and is in what needs you.
+- 13. An agent that stops without a result is asked for it once. Without one after that, the run has ended, the card stays and the app tells you.
+- Tried from start to end on a QA column between Doing and Review: one card passes, one fails and goes back with its reason.
+- The agent of a run closes when the run ends, and the next run waits, and says so, while its files are not committed (from 15).
+- Runs use the same queue and limits as any worker (from 15).
+- A column named Ship or Review that has an instruction runs it instead of what it does today. Without one it goes on as today.
+- Of 4, only the instruction and the two columns for pass and fail are in this card. Of 8, the part on pull requests comes with a later card.
+
+## Not included
+
+- The question result, the limits on fails, showing the run on the card, agent and model, pull request settings, and the form. Until the question result is built, only pass and fail can be reported.
+
+## Spec
+
+docs/board/column-workflows-spec.md, approved 2026-12-29. Its Approach and "Decided for you" parts hold too.
+
+## After
+
+faf6ad7f-dd9e-4d25-a14d-49bbb4393903 (A board can have any columns, with any names)
