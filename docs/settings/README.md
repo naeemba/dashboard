@@ -208,7 +208,7 @@ bar raises a desktop notification while the window is not in front. Enter turns
 it over (docs/errors).
 
 The Sound row, under Advanced's Notices (`notices.sound`, default on), says whether a pane, worker
-or main newly needing you plays a short sound with the notice at the right end of the title row.
+or main newly needing you plays a short sound with the notice in the title row.
 Enter turns it over (docs/panes).
 
 `browser.idleMinutes` (default 30, written in the file by hand only, `null` for

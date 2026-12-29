@@ -14,12 +14,12 @@ blurb for it; this is where the rest lives.
 
 A project is shown six ways and remembers which one you left it on, so jumping
 to it lands you back in the same view. The six, less the browser where it is
-turned off ([features](../features/README.md#turning-one-off)), are named along the foot of a
-project's page, the one you are on lit, and a click on a name goes there the way
-its key does. The manager has tabs of its own, named along the top: its terminals,
-its browser, the person's pages and More, which lists its other screens
-([manager](../manager/README.md)). The terminals, browser and board keys land on the
-manager's own; the nvim, notes and files keys do nothing there.
+turned off ([features](../features/README.md#turning-one-off)), are icons at the right end of the
+title row, the one you are on lit. The pointer on an icon shows the view's name and its key, and a
+click goes there the way its key does. The manager has tabs of its own, named along the top: its
+terminals, its browser, the person's pages and More, which lists its other screens
+([manager](../manager/README.md)). The terminals, browser and board keys land on the manager's own;
+the nvim, notes and files keys do nothing there.
 
 Main stays on the left of every view of a project
 ([app](../app/README.md#main-and-the-view)). A view's key shows it and puts the keyboard in it.

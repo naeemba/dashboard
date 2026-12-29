@@ -1,6 +1,6 @@
 import { NO_NOTICES, askingTop, noticeText, noticeTop, stepNotices, type Notice, type NoticeState, type Standing } from './needs-notice';
 
-// The notice at the right end of the title row naming a pane that needs you, and the short
+// The notice in the title row naming a pane that needs you, and the short
 // sound when one starts to. needs-notice.ts decides both; this draws the answer and plays it.
 //
 // In the title row rather than floating over the app, so the browser's web page, a native view that

@@ -1,4 +1,4 @@
-import { iconOnlyButton } from '../app/icons';
+import { iconOnlyButton, titleWithKey } from '../app/icons';
 import { mainReading, type Page } from '../app/page';
 import { hasCollapsibleMain } from '../app/page-keyboard';
 import { paneState } from '../panes/pane-state';
@@ -8,7 +8,7 @@ import { paneState } from '../panes/pane-state';
 // main does not collapse, nor on a project whose folder has gone.
 
 export function mainButtonTitle(word: string, isCollapsed: boolean, key: string | null): string {
-  return `Main: ${word} · ${isCollapsed ? 'bring it back' : 'collapse it'}${key === null ? '' : ` (${key})`}`;
+  return titleWithKey(`Main: ${word} · ${isCollapsed ? 'bring it back' : 'collapse it'}`, key);
 }
 
 export function createMainButton(toggle: () => void, binding: () => string | null): { element: HTMLElement; render(page: Page | undefined): void } {

@@ -91,8 +91,8 @@ right](docs/screenshots/terminals.png)
   project goes to that project's main: `project open <name>` names it, and main sends it the task.
   Before `dashboard project init` writes `~/.dashboard/projects.yaml`, a project open or recent
   in the app is named by its folder. A pane, worker or main that needs you (a question, a
-  permission, a finished worker's report) plays a short sound once and is named at the right end of
-  the title row; a click, or Ctrl+Shift+J, goes there, and its project's tab carries a red dot
+  permission, a finished worker's report) plays a short sound once and is named in the title row;
+  a click, or Ctrl+Shift+J, goes there, and its project's tab carries a red dot
   while it asks or a green one once a worker is done. The settings' Sound row turns the sound off.
   [Workers](docs/workers/README.md), [Processes](docs/processes/README.md)
 - **Jobs.** Every whole test suite, build, typecheck or lint an agent would run goes through one
@@ -415,13 +415,14 @@ setting.
 ## Modes
 
 Each project remembers its own mode, so Ctrl+2 lands on project 2 in whatever view you left it in:
-terminals, nvim, board, notes, browser or files. Main stays on the left of all six, with its place
-in the conversation and what you were typing; drag the line beside it, or press Alt+= and Alt+- in
-it, and the width is the project's in every view. Ctrl+Shift+Space moves the keyboard between main
-and the view, and a view's key pressed in main goes into that view. Ctrl+Shift+\, or main's button
-at the top of the icon strip on the left, collapses main so the view has the full width. Main goes
-on working, its dot on the button says how it stands, and going to it brings it back. The project
-keys work from all six.
+terminals, nvim, board, notes, browser or files. The six are icons at the right end of the title
+row, each with its name and key on hover. Main stays on the left of all six, with its place in the
+conversation and what you were typing; drag the line beside it, or press Alt+= and Alt+- in it, and
+the width is the project's in every view. Ctrl+Shift+Space moves the keyboard between main and the
+view, and a view's key pressed in main goes into that view. Ctrl+Shift+\, or main's button at the
+top of the icon strip on the left, collapses main so the view has the full width. Main goes on
+working, its dot on the button says how it stands, and going to it brings it back. The project keys
+work from all six.
 
 Inside a view, the key naming it is passed through to whatever is running there, so Ctrl+N
 still completes a word inside nvim and Ctrl+T still transposes characters in a shell. You leave a

@@ -1,7 +1,7 @@
 import type { NewPane } from '../../shared/panes/pane-kind';
 import { MODE_NAMES } from '../keys/help';
 import { isViewOn } from '../../shared/features/features';
-import { iconButton, iconOnlyButton, MODE_GLYPHS } from './icons';
+import { iconButton, iconOnlyButton, MODE_GLYPHS, titleWithKey } from './icons';
 import { PROJECT_MODES, type ProjectMode } from '../../shared/keys/modes';
 import { projectPosition } from '../../shared/manager/manager';
 import { dropRow } from './drop-row';
@@ -10,8 +10,8 @@ import { chooseOption, type SelectOption } from '../parts/select';
 import type { NeedOfYou } from '../../shared/panes/waiting';
 import type { Page } from './page';
 
-// The two bars around the pages: the open projects as tabs along the title row, and a project's views
-// as a switch along the foot. Like the manager's section strip they hold no state — which tab is open
+// The title row over the pages: the open projects as tabs, what opens a new pane, and a project's views
+// as icons at its right end. Like the manager's section strip they hold no state — which tab is open
 // and which view is showing are the renderer's, handed over on every redraw — and a click does what
 // the key does, so the pointer and the keyboard always land in the same place.
 
@@ -130,22 +130,29 @@ const TAB_NEED_TITLES: Record<NeedOfYou | 'none', string> = {
   asking: 'A pane here is asking for you', done: 'A worker here has finished', none: '',
 };
 
-// Shown on a project's page only: the manager's own screens are named by its section strip.
-export function createModeSwitch(onPick: (mode: ProjectMode) => void): {
+// Shown on a project's page only: the manager's own screens are named by its section strip. Last in the
+// row, so an icon stays where it is when the notice or the + button comes and goes.
+export function createModeSwitch(onPick: (mode: ProjectMode) => void, binding: (mode: ProjectMode) => string | null): {
   element: HTMLElement; render(mode: string, shown: boolean, project: string): void;
 } {
   const element = document.createElement('nav');
   element.className = 'mode-switch';
   const buttons = PROJECT_MODES.map((mode) =>
-    iconButton('mode-option', MODE_GLYPHS[mode], MODE_NAMES[mode], () => onPick(mode)));
+    iconOnlyButton('mode-option', MODE_GLYPHS[mode], MODE_NAMES[mode], () => onPick(mode)));
   element.append(...buttons);
   return {
     element,
     render(mode, shown, project) {
       element.hidden = !shown;
+      if (!shown) return;
       buttons.forEach((button, index) => {
-        button.classList.toggle('current', PROJECT_MODES[index] === mode);
-        button.hidden = !isViewOn(PROJECT_MODES[index], project);
+        const view = PROJECT_MODES[index];
+        button.classList.toggle('current', view === mode);
+        button.setAttribute('aria-pressed', String(view === mode));
+        button.hidden = !isViewOn(view, project);
+        // On every redraw: a rebind in the settings changes the key.
+        button.title = titleWithKey(MODE_NAMES[view], binding(view));
+        button.setAttribute('aria-label', button.title);
       });
     },
   };
@@ -172,7 +179,7 @@ export type NewPaneControlPorts = {
   closed(): void;
 };
 
-// At the right end of the title row: in the worker list it would cost the list a row of its own. No part
+// In the title row, before the views: in the worker list it would cost the list a row of its own. No part
 // takes the keyboard, so a click leaves it where it was until the menu or the new pane takes it.
 export function createNewPaneControl({ page, pick, closed }: NewPaneControlPorts): {
   element: HTMLElement; render(control: ReturnType<typeof newPaneControl>): void;

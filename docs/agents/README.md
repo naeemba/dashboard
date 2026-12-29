@@ -251,7 +251,7 @@ Today's Claude screens keep the texts they have (`workers/dispatch.ts`,
 
 ## The screen
 
-New Agent, under the + button at the right end of the title row, or
+New Agent, under the + button in the title row, or
 Ctrl+Shift+Y, opens a worker pane with an agent of yours in the project's folder.
 Which one, and its model, is what the [rules](#profiles-and-rules) give main; the
 Agent row under New chats in the [settings](../settings/README.md) sets it with no file to write.

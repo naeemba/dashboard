@@ -84,3 +84,6 @@ One line per merged change: date and why.
   (app-decision-5): beside main a board or a diff has half the window, and main is not always needed
 - 2026-12-29 — A click on the empty space under the workers leaves the keyboard where it is: it took
   the caret out of main's box while the status bar still named main
+- 2026-12-29 — The six views are icons at the right end of the title row, name and key on hover, and
+  the names at the foot are gone: the row is over both sides of the page, and the foot keeps to
+  status

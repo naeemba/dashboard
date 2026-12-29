@@ -125,10 +125,8 @@ publishAppearance(settings);
 // Only macOS overlays traffic lights on the title row, so only there does the title indent for them.
 document.documentElement.classList.toggle('mac', isMac);
 const statusElement = document.getElementById('status') as HTMLElement;
-// The open projects are tabs along the title row; the foot bar holds a project's views on the left and
-// the focused pane on the right, so the two are never read as one list.
 const tabStrip = createTabStrip((index) => showPage(index), (from, to) => moveProject(to, from));
-const modeSwitch = createModeSwitch((mode) => setMode(mode));
+const modeSwitch = createModeSwitch((mode) => setMode(mode), (mode) => settings.keys[`mode-${mode}`] ?? null);
 const statusTerminal = document.createElement('span');
 statusTerminal.className = 'terminal';
 // The shipped settings stand in until start() reads the file; a banner waits for the real answer.
@@ -142,7 +140,7 @@ const statusVoices = (owner: string): HandoverVoices => (
 );
 watchUpdates(bridge, (message, options) => showNotice('update', message, options), () => bindingName(settings, 'updates'));
 const usageBar = createUsageBar({ bridge, say: (message) => showNotice('usage', message), page: () => pages[activeIndex], closed: () => showPage(activeIndex) });
-statusElement.append(modeSwitch.element, statusError.element, usageBar.element, statusTerminal);
+statusElement.append(statusError.element, usageBar.element, statusTerminal);
 // The job queue every Claude screen's job cards draw from (chat-job-view.ts).
 followJobs(bridge, (message) => showError('jobs', message), redrawJobCards);
 
@@ -173,7 +171,7 @@ const drawer = createDrawer({
   closed: () => showPage(activeIndex),
   resumed: (page, index, open) => { if (open) applyProjects(open); if (pages[activeIndex] === page) { setMode('terminals'); focusTerminal(index); } },
 });
-document.getElementById('title')?.append(drawer.button, tabStrip.element, needsNotice.element, newPane.element);
+document.getElementById('title')?.append(drawer.button, tabStrip.element, needsNotice.element, newPane.element, modeSwitch.element);
 // A worker's changes, right of the terminals.
 const diffPanel = createDiffPanel({
   bridge, page: () => pages[activeIndex], viewFile, openCode, showTerminals: () => showView('terminals'), resized: fitAllPages,
@@ -350,7 +348,7 @@ function focusTerminal(index: number | undefined): void {
   renderStatus();
 }
 
-// A view's key, or its name clicked: the view on screen, and the keyboard in it. The manager's strip and
+// A view's key, or its icon clicked: the view on screen, and the keyboard in it. The manager's strip and
 // keys go back to whichever of its panes had it.
 function setMode(mode: Mode): void {
   const page = pages[activeIndex];

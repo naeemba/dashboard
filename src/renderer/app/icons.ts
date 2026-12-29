@@ -152,6 +152,10 @@ export function iconOnlyButton(className: string, glyph: IconName, text: string,
   return button;
 }
 
+export function titleWithKey(text: string, key: string | null): string {
+  return key === null ? text : `${text} (${key})`;
+}
+
 // A board column's glyph, by what the column means rather than where it sits. Column names are free
 // text, so a column this list does not know gets the plain board icon.
 const COLUMN_GLYPHS: Record<string, IconName> = {
