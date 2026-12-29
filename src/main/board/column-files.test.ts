@@ -124,6 +124,31 @@ describe('a settings file written by hand', () => {
     // A typo is not a reopening: the card finished in November stays filed there.
     expect(read(path, ARCHIVED)).toContain(`finishedAt: ${NOVEMBER}`);
   });
+
+  it('gets no second cancelled column from a save made while the type of its own is misspelt', () => {
+    const path = customProject();
+    put(path, COLUMN_SETTINGS_FILE, { columns: { ...CUSTOM_SETTINGS, Dropped: { type: 'canceled' } } });
+    writeBoard(path, readBoard(path).board);
+    put(path, COLUMN_SETTINGS_FILE, { columns: { ...savedSettings(path), Dropped: { type: 'cancelled' } } });
+    expect(names(readBoard(path).board)).toEqual(Object.keys(CUSTOM));
+  });
+
+  it('keeps an entry of null, and its mistake, through a save', () => {
+    const path = customProject();
+    const wrong = { ...CUSTOM_SETTINGS, Shipped: null };
+    put(path, COLUMN_SETTINGS_FILE, { columns: wrong });
+    writeBoard(path, { columns: [...readBoard(path).board.columns, newColumn('Later', [])] });
+    expect(savedSettings(path)).toEqual(wrong);
+    expect(column(readBoard(path).board, 'Shipped')?.problem).toContain('must be an object');
+  });
+
+  it('leaves an empty column it does not name where columns.json has it', () => {
+    const path = project();
+    const listed = ['Backlog', 'Todo', 'Ship', 'Doing', 'Review', 'QA', 'Shipped', 'Cancelled', 'Parked'];
+    put(path, COLUMNS_FILE, { columns: listed });
+    put(path, COLUMN_SETTINGS_FILE, { columns: { Shipped: { type: 'finished' } } });
+    expect(names(readBoard(path).board)).toEqual(listed);
+  });
 });
 
 describe('a column file that cannot be read', () => {

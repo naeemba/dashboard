@@ -12,12 +12,11 @@ import { TEMPORARY_SUFFIX } from '../app/replace-file';
 import { rewritesStaleSeededDocsAt } from './seeded-docs-checkout';
 import { worktreeCheckoutOf } from './linked-worktree';
 import { isRecord } from '../../shared/app/is-record';
+import { columnMeaning } from '../../shared/board/column-type';
 import {
   BACKLOG_COLUMN,
   CANCELLED_COLUMN,
   DEFAULT_PRIORITY,
-  REVIEW_COLUMN,
-  SHIP_COLUMN,
   emptyBoard,
   isCommentBody,
   isPriority,
@@ -340,19 +339,18 @@ function folderBoard(stored: StoredBoard, legacy: Board | null): Board {
   return stored.problem === undefined ? board : { ...board, problem: stored.problem };
 }
 
-// What an app from before column types puts back, empty, on a board that has no column of the name.
-const PUT_BACK_BY_OLDER_APPS = [BACKLOG_COLUMN, SHIP_COLUMN, REVIEW_COLUMN, CANCELLED_COLUMN];
-
 // The columns in order: columns.json's, then one only the settings file names, beside its neighbours
-// there, so a column can be added by hand in that file alone. One an older app put back is left out: it
-// has no settings, which every column this version writes has, and no card.
+// there, so a column can be added by hand in that file alone. An empty Cancelled with no settings is
+// left out beside another column of its type: an app from before column types put it back, or this one
+// added it while that type was misspelt.
 function columnNames(stored: StoredBoard, legacy: Board | null): string[] {
   const listed = [...new Set(stored.columns ?? legacy?.columns.map((column) => column.name) ?? [])];
   const { settings } = stored;
   if (settings === null) return listed;
   const holdsCards = new Set(stored.cards.map((card) => card.column));
-  const names = listed.filter((name) => settingsFor(settings, name) !== undefined || holdsCards.has(name)
-    || !PUT_BACK_BY_OLDER_APPS.some((each) => isColumnNamed(name, each)));
+  const cancelledIsSet = Object.entries(settings).some(([name, entry]) => columnMeaning(name, entry).type === 'cancelled');
+  const names = listed.filter((name) => !cancelledIsSet || !isColumnNamed(name, CANCELLED_COLUMN)
+    || settingsFor(settings, name) !== undefined || holdsCards.has(name));
   const order = Object.keys(settings);
   for (const name of order) {
     if (!names.some((each) => isColumnNamed(each, name))) names.splice(neighbourRow(names, order, name) ?? names.length, 0, name);

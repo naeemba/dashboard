@@ -57,12 +57,21 @@ export function columnNamesText(columns: readonly Column[], onDisk: string | nul
 // Every column with its settings, in the board's order; one with none gets the type its name says. A
 // column the board does not hold (the manager's empty Ship) keeps its entry. The text already there is
 // kept when it says the same, so a file laid out by hand stays so.
+//
+// While any column has a mistake no type is filled in: with the cancelled column's type misspelt the
+// board gets a Cancelled of its own, and an entry for it would keep both once the word is mended.
 export function columnSettingsText(columns: readonly Column[], onDisk: string | null): string {
   const read = onDisk === null ? null : parsedOrNull(settingsFile, onDisk);
   if (onDisk !== null && read === null) return onDisk;
   const { file, columns: stored } = read ?? { file: {}, columns: {} };
+  const unclear = columns.some((column) => column.problem !== undefined);
+  // Asked of undefined, never `??`: an entry of null is a mistake somebody has yet to mend.
+  const entryOf = ({ name, type, settings }: Column): unknown => {
+    const written = settings === undefined ? settingsFor(stored, name) : settings;
+    return written === undefined && !unclear ? { type } : written;
+  };
   const wanted = Object.fromEntries([
-    ...columns.map(({ name, type, settings }) => [name, settings ?? settingsFor(stored, name) ?? { type }] as const),
+    ...columns.map((column) => [column.name, entryOf(column)] as const).filter(([, entry]) => entry !== undefined),
     ...Object.entries(stored).filter(([name]) => !columns.some((column) => isColumnNamed(column.name, name))),
   ]);
   if (onDisk !== null && JSON.stringify(wanted) === JSON.stringify(stored)) return onDisk;
