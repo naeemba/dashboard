@@ -11,7 +11,7 @@ pullRequest: 842
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:52:40.524Z
-updatedAt: 2026-12-29T19:01:53.759Z
+updatedAt: 2026-12-29T20:18:06.381Z
 ---
 
 An agent can end with a question, which you answer and it goes on. A card that fails twice in a column, or keeps coming back to it, stops and waits for you.
@@ -42,3 +42,7 @@ Two things to take along. (1) The dialog that shows an unseen instruction (#841)
 <!-- comment 2026-12-29T19:01:53.545Z -->
 
 Pull request #842 opened: feat(board): ask the person when an agent asks or a card keeps failing https://github.com/naeemba/dashboard/pull/842
+
+<!-- comment 2026-12-29T20:18:06.381Z -->
+
+Review of #842 converged, ready to merge. 4 rounds, 12 findings fixed, 0 rejected, nothing open; CI passed on f29e7a716. To confirm when merging: the pull request changes requirement 14 of the spec. A pass in a column clears its fails but still counts toward the six runs; this card says a pass starts both counts again. That was in the pull request before the review. The review's fixes were not tried in a test copy of the app, only by tests.
