@@ -70,7 +70,7 @@ export type CardActions = {
   reviews: ReviewSweep;
   // Every card's column set from its pull request: the app's to run, so no verb of the command.
   pullRequests: PullRequestSweep;
-  // The marks of the ended runs, for the board as it is shown.
+  // What each card's run shows, for the board as it is shown.
   marks(projectPath: string, board: Board): RunMarks;
   // The person moved the card on the board: what its columns counted of it starts over.
   personMoved(cardId: string): void;

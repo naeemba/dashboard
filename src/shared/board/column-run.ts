@@ -1,5 +1,5 @@
-// What the board shows of a column's run (board-decision-23) that ended and left its card in the column, or
-// that waits for the person before it starts (board-decision-24).
+// What the board shows of a column's run (board-decision-23) that ended and left its card in the column, that
+// waits for the person before it starts (board-decision-24), or whose agent asks the person (board-decision-25).
 
 // The results that end a run. A question leaves its agent waiting for the answer (board-decision-25).
 export const RUN_VERDICTS = ['pass', 'fail'] as const;

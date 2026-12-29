@@ -23,7 +23,7 @@ export function registerProjectFiles(
   shown: (projectPath: string) => void,
   // Each card's pull request glyph and address, held in main (pull-request-status.ts).
   pullRequests: (projectPath: string, board: Board) => Record<string, PullRequestShown>,
-  // Each card's ended run, held in main too (columns/column-runs.ts).
+  // What each card's run shows, held in main too (columns/column-runs.ts).
   runs: (projectPath: string, board: Board) => RunMarks,
   // The person moved the card: a screen saves nobody else's moves.
   personMoved: (cardId: string) => void,

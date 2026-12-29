@@ -23,7 +23,8 @@ import { seenInstructions } from './seen-instructions';
 
 // The runs of the columns that have an instruction (board-decision-23): one agent on one card, started by
 // the pane pool, that reports pass or fail with `board result` (actions/card/result.ts) and is closed once
-// it has, or asks the person a question first and waits for the answer (board-decision-25). Looked at on every drain of the pool, which every hook, every pane let go of and a timer ask for.
+// it has, or asks the person a question first and waits for the answer (board-decision-25). Looked at on
+// every drain of the pool, which every hook, every pane let go of and a timer ask for.
 
 export type ColumnRunPorts = {
   kept: KeptValue;
