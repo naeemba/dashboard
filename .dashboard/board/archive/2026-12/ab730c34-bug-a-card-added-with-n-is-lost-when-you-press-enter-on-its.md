@@ -1,8 +1,8 @@
 ---
 id: ab730c34-c8fd-4cc9-b14e-b71981a86d66
 title: "[Bug] A card added with n is lost when you press Enter on its title"
-column: Review
-order: 1
+column: Done
+order: 825
 priority: high
 parent: null
 branch: bug-a-card-added-with-n-is-lost-when-you-pr
@@ -10,7 +10,8 @@ pullRequest: 840
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-29T15:12:23.480Z
-updatedAt: 2026-12-29T15:56:33.600Z
+updatedAt: 2026-12-29T15:57:49.936Z
+finishedAt: 2026-12-29T15:57:49.936Z
 ---
 
 - What happens: on any board, press `n`, type a title and press Enter, and the card is lost: it is never in the board's files. It should be saved in the column you added it to.
@@ -27,3 +28,7 @@ Pull request #840 opened: fix(board): keep a card added with n when Enter saves 
 <!-- comment 2026-12-29T15:56:33.600Z -->
 
 Review of #840 converged, ready to merge: 1 round, 1 nit (a wrong test comment) fixed in 17727d0b9, nothing open, CI passed on the head commit.
+
+<!-- comment 2026-12-29T15:57:49.803Z -->
+
+Pull request #840 merged: fix(board): keep a card added with n when Enter saves its title https://github.com/naeemba/dashboard/pull/840
