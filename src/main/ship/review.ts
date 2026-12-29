@@ -1,4 +1,4 @@
-import { addComment, cardAt, cardById, columnProblem, isBefore, isFinishedColumn, moveCardById, reviewColumnIndex, selectionOf, type Board } from '../../shared/board/board';
+import { addComment, cardAt, cardById, typeProblem, isBefore, isFinishedColumn, moveCardById, reviewColumnIndex, selectionOf, type Board } from '../../shared/board/board';
 import { posixQuoted } from '../../shared/panes/shell';
 import { guideLines } from '../../shared/features/features';
 import type { Forge } from '../app/forge';
@@ -57,7 +57,7 @@ export function isCancelled(board: Board, cardId: string): boolean {
 export function columnUnclear(board: Board, cardId: string): boolean {
   const at = selectionOf(board, cardId);
   return at !== null && (board.columns[at.column].unlisted === true
-    || (columnProblem(board, at.column) ?? columnProblem(board, reviewColumnIndex(board))) !== null);
+    || (typeProblem(board, at.column) ?? typeProblem(board, reviewColumnIndex(board))) !== null);
 }
 
 // Whether this card still wants reviewing, asked of the project's board. Its column is the only record

@@ -1,4 +1,5 @@
 import { isRecord } from '../app/is-record';
+import { RUN_RESULTS } from './column-run';
 
 // What a column means (board-decision-21): the app asks a column's type, never its name. `not started`
 // waits, `in progress` is under way, `finished` is done, and `cancelled` will not be done and counts in
@@ -31,23 +32,48 @@ export type ColumnMeaning = {
   settings?: unknown;
   // What is wrong with that entry, naming the file and the field. Such a column starts nothing.
   problem?: string;
+  // The text given to an agent for each card that enters the column (board-decision-23). There even when
+  // the settings have a mistake, so a column asked to start something says why it does not.
+  instruction?: string;
+  // The columns a card goes to when that agent reports pass and fail. The card stays without one.
+  pass?: string;
+  fail?: string;
 };
+
+const TEXT_SETTINGS = ['instruction', ...RUN_RESULTS] as const;
+const SETTINGS: ReadonlySet<string> = new Set(['type', ...TEXT_SETTINGS]);
+
+function hasWords(value: unknown): value is string {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
+// The board's own mistake is worded here too, so the two name the file and the field one way.
+export function columnMistake(name: string, mistakes: readonly string[]): string {
+  return `${COLUMN_SETTINGS_PATH}: ${mistakes.map((mistake) => `columns.${name}${mistake}`).join('; ')}`;
+}
 
 // A field this version does not know is a mistake too: a misspelt one would otherwise do nothing in
 // silence, and one from a newer version asks for something this one cannot do.
 function mistakesIn(settings: unknown): string[] {
   if (!isRecord(settings)) return [' must be an object, like { "type": "finished" }'];
-  const unknown = Object.keys(settings).filter((field) => field !== 'type').map((field) => `.${field} is not a setting of a column`);
-  if (isColumnType(settings.type)) return unknown;
+  const others = [
+    ...TEXT_SETTINGS.filter((field) => settings[field] !== undefined && !hasWords(settings[field])).map((field) => `.${field} must be text`),
+    ...Object.keys(settings).filter((field) => !SETTINGS.has(field)).map((field) => `.${field} is not a setting of a column`),
+  ];
+  if (isColumnType(settings.type)) return others;
   const found = settings.type === undefined ? 'and is missing' : `not ${JSON.stringify(settings.type)}`;
-  return [`.type must be one of ${COLUMN_TYPES.map((type) => `"${type}"`).join(', ')}, ${found}`, ...unknown];
+  return [`.type must be one of ${COLUMN_TYPES.map((type) => `"${type}"`).join(', ')}, ${found}`, ...others];
 }
 
 // A column whose type cannot be read has the one its name says until it is mended.
 export function columnMeaning(name: string, settings?: unknown): ColumnMeaning {
   if (settings === undefined) return { type: typeFromName(name) };
-  const type = isRecord(settings) && isColumnType(settings.type) ? settings.type : typeFromName(name);
+  const read = isRecord(settings) ? settings : {};
+  const meaning: ColumnMeaning = { type: isColumnType(read.type) ? read.type : typeFromName(name), settings };
+  for (const field of TEXT_SETTINGS) {
+    const value = read[field];
+    if (hasWords(value)) meaning[field] = value.trim();
+  }
   const mistakes = mistakesIn(settings);
-  if (mistakes.length === 0) return { type, settings };
-  return { type, settings, problem: `${COLUMN_SETTINGS_PATH}: ${mistakes.map((mistake) => `columns.${name}${mistake}`).join('; ')}` };
+  return mistakes.length === 0 ? meaning : { ...meaning, problem: columnMistake(name, mistakes) };
 }

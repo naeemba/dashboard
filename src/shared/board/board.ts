@@ -1,6 +1,7 @@
 import { clampIndex } from '../app/clamp-index';
 import type { Refused } from '../app/bridge';
-import { columnMeaning, type ColumnMeaning, type ColumnType } from './column-type';
+import { RUN_RESULTS } from './column-run';
+import { columnMeaning, columnMistake, type ColumnMeaning, type ColumnType } from './column-type';
 
 // Highest first: this is the order `p` cycles through, and the order a board sorted by priority draws.
 export const PRIORITIES = ['urgent', 'high', 'medium', 'low'] as const;
@@ -65,7 +66,27 @@ export type Board = { columns: Column[]; problem?: string };
 // Why nothing may start from this column: its own settings or a whole file of the board's needs mending,
 // and what the column is cannot be told until then. Null for a sound one.
 export function columnProblem(board: Board, index: number): string | null {
-  return board.problem ?? board.columns[index]?.problem ?? null;
+  return board.problem ?? ownProblem(board, index);
+}
+
+// Why this column's type cannot be told, which a pass or a fail to nowhere leaves plain.
+export function typeProblem(board: Board, index: number): string | null {
+  const column: Column | undefined = board.columns[index];
+  return board.problem ?? column?.problem ?? null;
+}
+
+// The column's own mistake, as the board screen draws it in the column. One that sends a card to a
+// column the board does not have is a mistake here, where the other columns are known.
+export function ownProblem(board: Board, index: number): string | null {
+  // Not `.at`: -1 is a column the board does not have, never its last one.
+  const column: Column | undefined = board.columns[index];
+  if (column === undefined) return null;
+  if (column.problem !== undefined) return column.problem;
+  const lost = RUN_RESULTS.filter((result) => {
+    const target = column[result];
+    return target !== undefined && listedColumn(board, target) === -1;
+  });
+  return lost.length === 0 ? null : columnMistake(column.name, lost.map((result) => `.${result} names "${column[result]}", which is not a column of this board`));
 }
 
 // Every column is made here, so its type always comes from its settings, or its name without any.
@@ -185,8 +206,15 @@ export function reviewColumnIndex(board: Board): number {
   return listedColumn(board, REVIEW_COLUMN);
 }
 
+// Whether a card in Review gets the app's own review: not on a board without the column, nor once the
+// column has an instruction, which runs in its place (board-decision-23).
+export function reviewsByName(board: Board): boolean {
+  const review = reviewColumnIndex(board);
+  return review !== -1 && board.columns[review].instruction === undefined;
+}
+
 export function cardsInReview(board: Board | undefined): Card[] {
-  return board?.columns[reviewColumnIndex(board)]?.cards ?? [];
+  return board !== undefined && reviewsByName(board) ? board.columns[reviewColumnIndex(board)].cards : [];
 }
 
 // Where the next card to start is read from: the last not started column, or -1.
