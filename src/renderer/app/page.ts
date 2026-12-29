@@ -43,6 +43,7 @@ import type { PaneReading } from '../panes/pane-state';
 import { paneLimits } from '../panes/pane-limits';
 import { allWorkers, followRoster } from '../chat/chat-workers-view';
 import { needSaying } from './needs-notice';
+import { askingPanes } from './asking-panes';
 import { bellAfterAnswer, isRinging, looksBusy, markAfterReport, markRings, marksWaiting, raisesNotification, redrawsForBell } from '../../shared/panes/waiting';
 import type { FileLink, LinkSpan } from '../../shared/panes/links';
 import { screenKey, sessionKey } from '../../shared/workers/screen-key';
@@ -746,7 +747,7 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
       onError: (message) => options.onError(`board:${slot}`, message),
       onNotice: (message) => options.onNotice(`board:${slot}`, message),
       worktrees: options.worktrees,
-      askingPanes: () => new Set(page.panes.filter((pane) => isRinging(pane.bell) || pane.mark === 'blocked').map((pane) => pane.index)),
+      askingPanes: () => askingPanes(page),
       binding: (actionName) => bindingName(options.settings(), actionName),
     });
     views.board.append(page.board.element);

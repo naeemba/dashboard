@@ -77,6 +77,7 @@ import {
 import {
   enterPane, focusTerminals, focusedChat, focusedPane, keyboardSide, leaveMainForView, mainHasKeyboard, openIndices, screenOf, showMain, takeSide, typedPane,
 } from './app/page-keyboard';
+import { askingPanes, createAskingChange } from './app/asking-panes';
 import { createPageLanding } from './app/page-landing';
 import { neighborPane, paneAtPosition, stepPane } from '../shared/panes/pane-layout';
 import { closePane, runLayoutAction, runPaneAction, type PanePorts } from './panes/pane-actions';
@@ -196,6 +197,7 @@ function projectPages(): Page[] {
 // stack of boards lands in a project whose own board may never have been opened, and its pane would
 // then sit in a worktree with the status bar calling it "terminal 2".
 let worktrees: WorktreeEntry[] = [];
+const hasAskingChanged = createAskingChange();
 // The folder each pane's shell was started in, keyed by terminal id, which is what says whether a pane
 // is in a worktree. Main's copy, never a second one kept here, and it rides along with the records
 // because only main knows where a pane is. When a message carries it is `set`'s to say — see
@@ -275,6 +277,8 @@ function currentManagerRows(): ManagerRow[] {
 // function has always drawn.
 function renderStatus(rowsOnly = false): void {
   const page = pages[activeIndex];
+  // Only the board in front: arriving at any other draws it again.
+  if (hasAskingChanged(projectPages())) page.board?.redraw();
   // Before the status bar reads its label off the selection. The rows are the pages themselves, so a
   // bell, an exit or a project opening all reach the manager through the redraw they already cause —
   // and only while you are looking at it, since arriving redraws too and typing a card title on a
@@ -778,6 +782,7 @@ async function start(): Promise<void> {
     bridge, rows: currentManagerRows,
     projects: projectPages,
     worktrees: () => worktrees,
+    askingPanes: (projectPath) => askingPanes(projectPages().find((page) => page.project.path === projectPath)),
     binding: (actionName) => bindingName(settings, actionName),
     onChanged: renderStatus,
     onError: showError,

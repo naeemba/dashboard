@@ -50,6 +50,8 @@ export type ManagerPageOptions = {
   projects(): readonly CardsPage[];
   // A ship leaves a new worktree behind, and the board's badges are drawn from the list of them.
   worktrees(): readonly WorktreeEntry[];
+  // The panes of an open project asking you something, for the board of it stacked here.
+  askingPanes(projectPath: string): ReadonlySet<number>;
   // What a key is bound to now, so a screen's hint names the key in force rather than a copy
   // taken when the page was built.
   binding(actionName: string): string;
@@ -129,6 +131,7 @@ export function createManagerPage(options: ManagerPageOptions): Page {
     onError: (slot, message) => options.onError(`cards:${slot}`, message),
     onNotice: (slot, message) => options.onNotice(`cards:${slot}`, message),
     worktrees: options.worktrees,
+    askingPanes: options.askingPanes,
     binding: options.binding,
   });
   const log = createLogView({

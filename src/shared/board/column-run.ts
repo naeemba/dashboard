@@ -33,6 +33,12 @@ export type RunMark = { column: string; ended: RunEnd | RunWait | 'question'; re
 // By the card's id.
 export type RunMarks = Record<string, RunMark>;
 
+// A run that has not ended and asks nothing: its agent at work or starting, or the start waiting in the queue
+// for a place, or held there for another reason. Shown on the card, and in nothing that needs the person.
+export type RunProgress = { column: string; stage: 'queued' | 'held' | 'starting' | 'working'; reason: string };
+// What the board shows of its cards' runs, each by the card's id.
+export type RunsShown = { runs: RunMarks; underWay: Record<string, RunProgress> };
+
 const SAID: Record<RunMark['ended'], string> = {
   passed: 'passed, and moves nowhere from here',
   failed: 'failed, and moves nowhere from here',
@@ -44,5 +50,11 @@ const SAID: Record<RunMark['ended'], string> = {
   'failed twice': 'failed twice, and waits for you',
   'too many runs': 'waits for you before it runs again',
 };
+
+export function runProgressText({ column, stage, reason }: RunProgress): string {
+  if (stage === 'queued') return `${column} waits for a place${reason === '' ? '' : `: ${reason}`}`;
+  if (stage === 'held') return `${column} waits: ${reason}`;
+  return stage === 'starting' ? `${column} is starting` : `${column} is at work`;
+}
 
 export const runMarkText = ({ column, ended, reason }: RunMark): string => `${column} ${SAID[ended]}: ${reason}`;

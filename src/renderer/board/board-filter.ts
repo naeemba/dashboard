@@ -281,7 +281,7 @@ export function sideRow(visible: number[][], selection: Selection, target: numbe
 // renaming, deleting a card the filter hides would be acting on a card you cannot see.
 const CARD_ACTIONS: readonly Action['kind'][] = [
   'board-move', 'board-attach', 'board-detach', 'board-edit', 'board-priority', 'board-delete', 'board-open',
-  'board-mark', 'board-milestone-set', 'board-instruction',
+  'board-mark', 'board-milestone-set', 'board-instruction', 'board-run',
 ];
 
 // Whether this key would land on a card the filter or the milestone shown is hiding. Only happens in

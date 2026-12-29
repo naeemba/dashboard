@@ -159,3 +159,6 @@ One line per merged change: date and why.
 - 2026-12-29 — A run's agent can ask you a question and go on with your answer, a card that fails
   twice in a column or would run there a seventh time waits for you, and an agent you typed to is
   asked for its result as well: such a card used to wait with nobody told (board-decision-25)
+- 2026-12-29 — A card says which column's run it is in and what that waits for, Shift+R or a click
+  runs its column again, and a run goes on after a restart: a run at work or in the queue showed
+  nothing, and running it again took moving the card out and back (board-decision-26)

@@ -4,6 +4,7 @@ import type { CardMoveResult, Refused } from '../../../shared/app/bridge';
 import { brokenFilesRefusal, runBoardCommand } from '../../board/board-cli';
 import { action, isNeedless, isRefused, needless, type CardIdPorts } from '../action';
 import type { ReturnTo } from '../../workers/pane-pool';
+import { whileAsked, type Asking } from './asking';
 import { askedFromInput, cardInput, type CardInput } from './card-input';
 import { workedByOtherRefusal } from './ship';
 
@@ -29,8 +30,11 @@ export type CardMovePorts = CardIdPorts & {
   // folder a `board move` ran in, whose main the start tells.
   ship(input: CardInput & { returnTo: ReturnTo | null; askedFrom: string | null }): Promise<{ output: string } | Refused>;
   review(input: CardInput & { returnTo: ReturnTo | null; askedFrom: string | null; source: MoveSource }): Promise<{ output: string } | Refused>;
-  // An agent on the instruction of the column the card went into.
-  run(input: CardInput & { returnTo: ReturnTo; askedFrom: string | null; source: MoveSource }): Promise<{ output: string } | Refused>;
+  // An agent on the instruction of the column the card is in.
+  run(input: CardInput & { column: string; returnTo: ReturnTo | null; askedFrom: string | null; source: MoveSource }): Promise<{ output: string } | Refused>;
+  // Held for the whole move: the card is in its new column before its run is asked for, and card.run would run
+  // the column too.
+  asking: Asking;
 };
 
 // Every move of a card between columns, from the board, `dashboard board move` and the review sweep:
@@ -57,56 +61,58 @@ export const cardMove = action<CardMovePorts, CardMoveInput, CardMoveResult>('ca
     if (from !== undefined && typeof from !== 'string') return { refused: 'a move\'s from must be a column name' };
     return { ...card, column, source, from, askedFrom: askedFromInput(raw) };
   },
-  async run(ports, { projectPath, id, column, source, from, askedFrom }) {
-    // Asked before the read, so the read and the write below stay one synchronous stretch: a board write
-    // landing while git answered would otherwise be overwritten with the cards read before it.
-    const person = await ports.person(projectPath);
-    const { board, brokenFiles } = ports.read(projectPath);
-    if (brokenFiles.length > 0) return { refused: brokenFilesRefusal(brokenFiles) };
-    if (source === 'user' && movedOn(board, id, column)) return { output: `card ${id} has moved on from ${column}`, ran: 'nothing', started: '' };
-    const moved = runBoardCommand(board, ['move', id, column]);
-    if (!moved.ok) return { refused: moved.message };
-    const target = columnNamed(board, column);
-    const back = returnTo(board, id, column, from ?? null);
-    const starts = columnEntry({
-      column: board.columns[target],
-      source,
-      autoLoop: ports.autoLoop(),
-      projectBoard: ports.projectBoard(projectPath),
-    });
-    const entry = starts === 'run' && back === null ? 'nothing' : starts;
-    // Another person's card is refused before the move is written: the move itself is what changes it
-    // under them on the shared board. The screen's own move to Ship is already saved, so it goes back,
-    // last in the column it came from: the row it was dragged from is not restored.
-    const other = entry === 'ship' ? workedByOtherRefusal(board, id, back?.from ?? null, person) : null;
-    if (other !== null) {
-      const undone = back === null || moved.board !== null ? null : movedBack(board, id, back.from);
-      if (undone !== null) ports.write(projectPath, undone, source);
-      return { refused: other };
-    }
-    if (moved.board !== null) ports.write(projectPath, moved.board, source);
-    if (entry === 'nothing') return { output: moved.output, ran: entry, started: '' };
-    // What the column is to do cannot be told until its settings are mended (board-decision-21).
-    const problem = columnProblem(board, target);
-    if (problem !== null) return { refused: `${moved.output}; nothing started: ${problem}` };
-    // A ship cuts its branch off origin, so the Ship move is on origin first, the screen's own save of it
-    // included: the worktree's board then shows the card where main has it. The ship itself writes no
-    // board on the branch (ship-decision-3).
-    await ports.published(projectPath);
-    const work = { projectPath, id, returnTo: back, askedFrom };
-    const started = await (
-      entry === 'run' && back !== null ? ports.run({ ...work, returnTo: back, source })
-        : entry === 'ship' ? ports.ship(work)
-          : ports.review({ ...work, source }));
-    // The move stays written: a card refused a ship or a review is still where it was put, and the
-    // refusal says why nothing started there.
-    if (isRefused(started)) {
-      const refused = `${moved.output}; ${started.refused}`;
-      return isNeedless(started) ? needless(refused) : { refused };
-    }
-    return { output: `${moved.output}\n${started.output}`, ran: entry, started: started.output };
-  },
+  run: (ports, input) => whileAsked(ports.asking, input.id, () => moveAndStart(ports, input)),
 });
+
+async function moveAndStart(ports: CardMovePorts, { projectPath, id, column, source, from, askedFrom }: CardMoveInput): Promise<CardMoveResult | Refused> {
+  // Asked before the read, so the read and the write below stay one synchronous stretch: a board write
+  // landing while git answered would otherwise be overwritten with the cards read before it.
+  const person = await ports.person(projectPath);
+  const { board, brokenFiles } = ports.read(projectPath);
+  if (brokenFiles.length > 0) return { refused: brokenFilesRefusal(brokenFiles) };
+  if (source === 'user' && movedOn(board, id, column)) return { output: `card ${id} has moved on from ${column}`, ran: 'nothing', started: '' };
+  const moved = runBoardCommand(board, ['move', id, column]);
+  if (!moved.ok) return { refused: moved.message };
+  const target = columnNamed(board, column);
+  const back = returnTo(board, id, column, from ?? null);
+  const starts = columnEntry({
+    column: board.columns[target],
+    source,
+    autoLoop: ports.autoLoop(),
+    projectBoard: ports.projectBoard(projectPath),
+  });
+  const entry = starts === 'run' && back === null ? 'nothing' : starts;
+  // Another person's card is refused before the move is written: the move itself is what changes it
+  // under them on the shared board. The screen's own move to Ship is already saved, so it goes back,
+  // last in the column it came from: the row it was dragged from is not restored.
+  const other = entry === 'ship' ? workedByOtherRefusal(board, id, back?.from ?? null, person) : null;
+  if (other !== null) {
+    const undone = back === null || moved.board !== null ? null : movedBack(board, id, back.from);
+    if (undone !== null) ports.write(projectPath, undone, source);
+    return { refused: other };
+  }
+  if (moved.board !== null) ports.write(projectPath, moved.board, source);
+  if (entry === 'nothing') return { output: moved.output, ran: entry, started: '' };
+  // What the column is to do cannot be told until its settings are mended (board-decision-21).
+  const problem = columnProblem(board, target);
+  if (problem !== null) return { refused: `${moved.output}; nothing started: ${problem}` };
+  // A ship cuts its branch off origin, so the Ship move is on origin first, the screen's own save of it
+  // included: the worktree's board then shows the card where main has it. The ship itself writes no
+  // board on the branch (ship-decision-3).
+  await ports.published(projectPath);
+  const work = { projectPath, id, returnTo: back, askedFrom };
+  const started = await (
+    entry === 'run' && back !== null ? ports.run({ ...work, column: back.into, source })
+      : entry === 'ship' ? ports.ship(work)
+        : ports.review({ ...work, source }));
+  // The move stays written: a card refused a ship or a review is still where it was put, and the
+  // refusal says why nothing started there.
+  if (isRefused(started)) {
+    const refused = `${moved.output}; ${started.refused}`;
+    return isNeedless(started) ? needless(refused) : { refused };
+  }
+  return { output: `${moved.output}\n${started.output}`, ran: entry, started: started.output };
+}
 
 // A card on the board that is not in the named column. An unknown card or column is not this:
 // runBoardCommand refuses those with its own words.

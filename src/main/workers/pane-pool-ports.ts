@@ -21,6 +21,8 @@ export type PoolPorts = Pick<PaneQueuePorts, 'save' | 'cap' | 'budget' | 'board'
   beginCard(entry: QueueEntry, work: CardWork): Promise<{ output: string } | Refused>;
   // The person typed a prompt into the pane: the answer to a question its run asked.
   personTyped(pane: string): void;
+  // The queue changed, or why something in it waits: the cards that wait in it say so.
+  queueChanged(): void;
 };
 
 // A ship's or a review's start as card-actions.ts asks for it. `askedFrom` is the folder the `board`
@@ -30,7 +32,7 @@ export type CardStart = Omit<PaneStartInput, 'dispatcherPath'> & { askedFrom: st
 
 // What card-actions.ts gives the pool: a card's start, card.move for a withdrawn card, the review sweep
 // told of a review that will not start, and the columns' runs (columns/column-runs.ts).
-export type CardPool = Pick<PoolPorts, 'beginCard' | 'move' | 'gone' | 'runHeld' | 'look' | 'personTyped'>;
+export type CardPool = Pick<PoolPorts, 'beginCard' | 'move' | 'gone' | 'runHeld' | 'look' | 'personTyped' | 'queueChanged'>;
 
 // The budget the queue is held to and the manager's status line draws: no limit while usage, whose
 // setting it is, is turned off.
@@ -43,6 +45,7 @@ export function poolPorts(kept: KeptValue, userData: string, settings: () => Set
     save(saved) {
       kept.write(saved);
       changed();
+      cards.queueChanged();
     },
     cap: () => workerCaps(settings()),
     budget() {

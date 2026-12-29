@@ -3,8 +3,9 @@ import type { RunVerdict } from '../../shared/board/column-run';
 import { isFilledText } from '../actions/input';
 import type { KeptValue } from '../records/state';
 
-// How often each card ran in each column since the person last moved it, and why it failed there last since
-// it passed there (board-decision-25). Kept over a restart, or a restart would start a card in a loop over.
+// How often each card ran in each column since the person last moved it or ran it again, and why it
+// failed there last since it passed there (board-decision-25). Kept over a restart, or a restart would start a
+// card in a loop over.
 // ponytail: a card deleted or finished with a count left keeps it, a line each; drop them by the board if that shows.
 
 export const MOST_RUNS = 6;

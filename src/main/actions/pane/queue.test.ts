@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { NO_CHOICE } from '../../../shared/workers/worker-choice';
 import type { Refused } from '../../../shared/app/bridge';
-import { addCard, BACKLOG_COLUMN, emptyBoard, newColumn } from '../../../shared/board/board';
+import { addCard, BACKLOG_COLUMN, emptyBoard, newColumn, type Board } from '../../../shared/board/board';
 import { boardWith } from '../../../shared/board/test-board';
 import type { QueueEntry } from '../../workers/pane-pool';
 import type { SavedQueue } from '../../workers/pane-queue-store';
@@ -16,6 +16,12 @@ vi.mock('../../../shared/features/is-feature-on', () => import('../../../shared/
 
 // A total cap of `total`, no cap per project.
 const total = (cap: number) => () => ({ project: null, total: cap });
+
+// The card a, in a column of this name.
+function cardIn(name: string): Board {
+  const { columns } = boardWith(BACKLOG_COLUMN, 'a');
+  return { columns: columns.map((column) => (column.name === BACKLOG_COLUMN ? { ...column, name } : column)) };
+}
 
 // One open project, api, with `running` workers holding slots under a total cap of 2. A start settles
 // when the test says: `finish(id)` resolves the start of that queue id.
@@ -292,7 +298,7 @@ describe('pane.start', () => {
 
   it('holds a column\'s run while its worktree is not free, and starts it once it is', async () => {
     let held: string | null = 'its files are not committed';
-    const { actions, start, begun } = pool({ runHeld: () => held });
+    const { actions, start, begun } = pool({ runHeld: () => held, board: () => cardIn('QA'), drainBoard: () => cardIn('QA') });
     actions.ready();
     const qa = { cardId: 'a', work: { kind: 'column', title: 'a', column: 'QA' } };
     await expect(start(qa)).resolves.toMatchObject({ output: expect.stringContaining('its files are not committed') });
@@ -301,6 +307,24 @@ describe('pane.start', () => {
     held = null;
     actions.drain();
     expect(begun).toEqual(['q1']);
+  });
+
+  // The save has the cards read why each run waits: a reason set after it would show on them only at the next change.
+  it('says the new reason a run waits by the time it saves the queue', async () => {
+    const shown: unknown[] = [];
+    const { actions, counts, start } = pool({
+      board: () => cardIn('QA'),
+      drainBoard: () => cardIn('QA'),
+      runHeld: () => 'its files are not committed',
+      save: () => { shown.push(actions.waiting().map(({ entry, wait }) => [entry.id, wait])); },
+    });
+    actions.ready();
+    counts.running = 2;
+    await start({ cardId: 'a', work: { kind: 'column', title: 'a', column: 'QA' } });
+    expect(shown.at(-1)).toEqual([['q1', { isForPlace: true, why: '2 running, the total cap is 2' }]]);
+    counts.running = 0;
+    actions.drain();
+    expect(shown.at(-1)).toEqual([['q1', { isForPlace: false, why: 'its files are not committed' }]]);
   });
 
   // Before then every run would read as one whose agent is gone.
@@ -316,13 +340,27 @@ describe('pane.start', () => {
 
   // The card was moved on while its worktree was being made for the column it left.
   it('queues a column\'s run behind another start on its card, rather than refusing it', async () => {
-    const { actions, start, begun, finish } = pool();
+    let into = 'QA';
+    const { actions, start, begun, finish } = pool({ board: () => cardIn(into), drainBoard: () => cardIn(into) });
     actions.ready();
     const run = (column: string) => start({ cardId: 'a', work: { kind: 'column', title: 'a', column } });
     void run('QA');
+    into = 'Docs';
     await expect(run('Docs')).resolves.toMatchObject({ output: expect.stringContaining('q1 is still starting on the card') });
     await finish('q1');
     expect(begun).toEqual(['q1', 'q2']);
+  });
+
+  // Its worktree can take minutes, and an app closed on it left the card with nothing on it.
+  it('keeps a column\'s run that is still starting for a restart, and no other start', async () => {
+    const { actions, start, saves, finish } = pool({ board: () => cardIn('QA'), drainBoard: () => cardIn('QA') });
+    actions.ready();
+    void start({ cardId: 'a', work: { kind: 'column', title: 'a', column: 'QA' } });
+    expect(saves.at(-1)?.entries).toMatchObject([{ id: 'q1', work: { column: 'QA' } }]);
+    await finish('q1');
+    expect(saves.at(-1)?.entries).toEqual([]);
+    void start({ cardId: 'a', work: { kind: 'ship', title: 'a' } });
+    expect(saves.at(-1)?.entries).toEqual([]);
   });
 
   it.each([

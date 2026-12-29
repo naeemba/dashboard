@@ -2,7 +2,7 @@ import type { Refused } from '../../../shared/app/bridge';
 import type { Board } from '../../../shared/board/board';
 import { failureText } from '../../../shared/errors/failure';
 import type { WorkerCaps } from '../../../shared/settings/settings';
-import { capReached, cardGone, columnsBack, inStartOrder, liveWaits, nextResume, nextToStart, NO_WAITS, ordinal, placed, queuedWork, queueRefusal, queueText, queueWaits, readiness, waitOf, withdrawnColumn, type NextStart, type QueueEntry, type QueueWaits, type Running } from '../../workers/pane-pool';
+import { capReached, cardGone, columnsBack, gateOf, inStartOrder, liveWaits, nextResume, nextToStart, NO_WAITS, ordinal, placed, queuedWork, queueRefusal, queueText, queueWaits, readiness, startWait, waitOf, withdrawnColumn, type NextStart, type QueueEntry, type QueueWaits, type Running, type StartWait } from '../../workers/pane-pool';
 import type { AskingAgent } from '../../workers/asking-agent';
 import type { SavedQueue } from '../../workers/pane-queue-store';
 import { action, bind, isNeedless, isRefused, needless, type BoundAction } from '../action';
@@ -10,7 +10,6 @@ import { paneCiResume, paneCiWait } from './ci-wait';
 import { isFilledText, isFilledTextOrNull } from '../input';
 import type { FrictionDraft } from '../../../shared/friction/friction-entry';
 import { budgetNotices, type BudgetHeld } from '../../workers/budget-hold';
-import { isLimitHold } from '../../workers/usage-limit';
 import type { HoldKind } from '../../../shared/workers/worker-roster';
 import { commandRefusal, whileOn } from '../../../shared/features/features';
 import { informationOnly, noticeText, type MainNotice } from '../../messages/notice';
@@ -37,9 +36,9 @@ type PanePool = SavedQueue & {
   // The workers whose CI is done, waiting for their slot back, served ahead of every entry
   // (pane.ci-resume). Never saved: the run waiting on the answer does not outlive the app.
   resuming: { id: string; pid: number; resolve(): void }[];
-  // Why each entry waited at the last drain (reasonsKey): a reason changing saves the queue, whose
-  // `save` tells the workers popup to read it again, though no entry came or went.
-  reasons: string;
+  // Why each entry waited at the last drain: a reason changing (reasonsKey) saves the queue, whose
+  // `save` tells the workers popup and the cards to read it again, though no entry came or went.
+  waits: QueueWaits;
   // How each entry that left the queue this run came out, by queue id: the line its main is told, for
   // `pane queue <id>`. Main polled `pane queue | grep q12` after a start and met an exit 1 once the
   // entry had started, with nothing saying where it went.
@@ -114,7 +113,12 @@ function taken(ports: PaneQueuePorts): Running {
   for (const projectPath of ports.pool.held) add(projectPath);
   return running;
 }
-const save = (ports: PaneQueuePorts) => ports.save({ next: ports.pool.next, entries: ports.pool.entries });
+// A column's run still starting is kept as queued, so a restart starts it again: its worktree can take minutes,
+// and the card would sit in its column with nothing on it.
+function save(ports: PaneQueuePorts): void {
+  const starting = [...ports.pool.starting.values()].filter((entry) => entry.work.kind === 'column');
+  ports.save({ next: ports.pool.next, entries: [...starting, ...ports.pool.entries] });
+}
 
 // The queue as it stands, for nextToStart and queueWaits. Each project's board is read once.
 function standing(ports: PaneQueuePorts): Parameters<typeof nextToStart> {
@@ -182,11 +186,6 @@ function waitsNow(ports: PaneQueuePorts): QueueWaits {
   return unlooked(ports) ?? queueWaits(...standing(ports));
 }
 
-// The usage limit answers through the budget's gate (session-requests.ts), told apart by its words.
-function gateOf({ all, gate }: QueueWaits): HoldKind | null {
-  return gate === 'budget' && all !== null && isLimitHold(all) ? 'limit' : gate ?? null;
-}
-
 // The start of one entry, its slot taken before the first await, so two drains in one tick never both
 // see a free slot. Its main is told how it went unless it is the caller waiting on the answer.
 function begin(ports: PaneQueuePorts, entry: QueueEntry, quiet: boolean): Promise<{ output: string } | Refused> {
@@ -202,7 +201,8 @@ function begin(ports: PaneQueuePorts, entry: QueueEntry, quiet: boolean): Promis
     const line = isRefused(result) ? `${entry.id} did not start: ${result.refused}` : informationOnly(`${entry.id} started: ${result.output}`);
     if (isRefused(result) && !isNeedless(result)) recordFailedStart(ports, entry, result.refused);
     settle(ports, entry, line, !quiet && !toldElsewhere);
-    drainQueue(ports);
+    // Saved as starting until now.
+    drainQueue(ports, null, entry.work.kind === 'column');
   });
   return started;
 }
@@ -238,9 +238,10 @@ export function drainQueue(ports: PaneQueuePorts, answering: string | null = nul
     if (resumeOne(ports)) continue;
     const step = next(ports);
     if ('held' in step) {
-      const reasons = reasonsKey(step.held);
-      if (changed || reasons !== ports.pool.reasons) save(ports);
-      ports.pool.reasons = reasons;
+      const isNews = changed || reasonsKey(step.held) !== reasonsKey(ports.pool.waits);
+      // Before the save, which has the cards read it.
+      ports.pool.waits = step.held;
+      if (isNews) save(ports);
       tellBudget(ports, step.held);
       return { own, waits: step.held };
     }
@@ -395,6 +396,8 @@ const paneUnqueue = action<PaneQueuePorts, UnqueueInput, { output: string }>('pa
 // How often the queue is looked at for what frees no slot.
 const DRAIN_EVERY_MS = 30_000;
 
+export type QueuedStart = { entry: QueueEntry; wait: StartWait };
+
 export type PanePoolActions = {
   start: BoundAction;
   queue: BoundAction;
@@ -402,6 +405,9 @@ export type PanePoolActions = {
   // What waits, in the order it starts, each with its own reason to wait, and what holds them all, as
   // `pane queue` prints them, for the workers popup and the manager's queues screen.
   entries(): { entries: readonly { entry: QueueEntry; waits: string | null }[]; held: string | null; heldBy: HoldKind | null };
+  // What waits and why, as the last drain left it. Asks nothing again, unlike `entries`: a board on screen
+  // reads it at every read.
+  waiting(): QueuedStart[];
   drain(): void;
   // A start that never queues (`pane run` into a pane main holds, on that project's page): why the
   // queue's gates refuse it (startHeld), or the start run with its slot held until it settles.
@@ -427,7 +433,7 @@ export type PanePoolActions = {
 // Main's wiring for the pool: the saved queue read once, in the order it starts (a file written
 // before reviews went first starts its reviews first all the same), its actions bound on it.
 export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>): PanePoolActions {
-  const ports: PaneQueuePorts = { ...main, pool: { ...saved, entries: inStartOrder(saved.entries), starting: new Map(), held: [], ready: false, ciWaits: new Map(), resuming: [], reasons: reasonsKey(NO_WAITS), settled: new Map(), budgetHeld: null, budgetHolds: new Set(), budgetRead: undefined } };
+  const ports: PaneQueuePorts = { ...main, pool: { ...saved, entries: inStartOrder(saved.entries), starting: new Map(), held: [], ready: false, ciWaits: new Map(), resuming: [], waits: NO_WAITS, settled: new Map(), budgetHeld: null, budgetHolds: new Set(), budgetRead: undefined } };
   const drain = () => {
     // Not before the panes a restart brings back are back, or every run would read as one whose agent is gone.
     if (ports.pool.ready) ports.look();
@@ -441,6 +447,7 @@ export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>):
       const waits = waitsNow(ports);
       return { entries: ports.pool.entries.map((entry) => ({ entry, waits: waits.each.get(entry.id) ?? null })), held: waits.all, heldBy: gateOf(waits) };
     },
+    waiting: () => ports.pool.entries.map((entry) => ({ entry, wait: startWait(ports.pool.waits, entry.id) })),
     drain,
     reviewQueued: (cardId) => ports.pool.entries.some((entry) => entry.work.kind === 'review' && entry.cardId === cardId),
     reviewHeld: (cardId) => ports.pool.entries.some((entry) => entry.work.kind === 'review' && entry.cardId === cardId && ports.pool.budgetHolds.has(entry.id)),

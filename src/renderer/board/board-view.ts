@@ -62,12 +62,7 @@ import {
   applyAutomaticChange,
   applyChange,
   boardIsBusy,
-  commitBranch,
-  commitComment,
-  commitNotes,
-  commitAssignee,
-  commitPullRequest,
-  commitTitle,
+  COMMITS,
   initialBoardState,
   isUnreadForGood,
   loadBoard,
@@ -79,8 +74,10 @@ import type { DashboardBridge, WorktreeEntry } from '../../shared/app/bridge';
 import { cardRows } from './card-search';
 import type { DisplayField } from './card-display';
 import { cardItem } from './card-item';
-import { moveOutcome, opensByItself, untouchedSince } from './after-move';
-import { askToRead, waitsToBeRead } from './instruction-dialog';
+import { moveOutcome, untouchedSince } from './after-move';
+import { createCardRuns } from './card-runs';
+import { runLine } from './run-line';
+import { isManagerPath } from '../../shared/manager/manager';
 import { createMilestoneRow, pickMilestoneName } from './milestone-row';
 import { ALL_CARDS, inMilestone, viewLabel, viewShowing, type MilestoneView } from '../../shared/board/milestones';
 import { confirmOverlay, searchOverlay } from '../app/overlay';
@@ -107,9 +104,8 @@ export type BoardOptions = {
   // worktrees.json in the renderer, so a worktree removed from the Ctrl+Shift+W list cannot leave a
   // card on the board behind it still reading `shipped · <branch> · terminal 3`.
   worktrees(): readonly WorktreeEntry[];
-  // The panes of this project asking you something, for the status line's count of what needs you.
-  // The manager's stacked boards have none to give.
-  askingPanes?(): ReadonlySet<number>;
+  // The panes of this project asking you something, for the line on their cards and the count of what needs you.
+  askingPanes(): ReadonlySet<number>;
   // The key an action has in the settings, for the words on screen that name one.
   binding(actionName: string): string;
 };
@@ -136,17 +132,6 @@ export type BoardView = {
   redraw(): void;
   // The project closed and this view is being dropped: it stops hearing other views of the project.
   close(): void;
-};
-
-// Which commit rule each field ends on. Every one of them hands back the same state when nothing
-// changed, which is what keeps opening a field and closing it from spending the undo step.
-const COMMITS: Record<EditableField, (state: BoardState, value: string) => BoardState> = {
-  title: commitTitle,
-  notes: commitNotes,
-  comment: commitComment,
-  branch: commitBranch,
-  pullRequest: commitPullRequest,
-  assignee: commitAssignee,
 };
 
 // The card the keys are on. Exported because the manager's board, which stacks several of these in one
@@ -182,8 +167,20 @@ export function createBoardView(options: BoardOptions): BoardView {
   // nothing about work under way on a branch. A map rather than a scan per card: renderCard runs for
   // every card on the board on every keystroke — the same reason age.ts builds its formatter once.
   let inFlight = new Map<string, WorktreeEntry>();
-  // What main sends with the board: each card's pull request and its ended run.
-  let cardMarks: CardMarks = { pullRequests: {}, runs: {} };
+  // What main sends with the board: each card's pull request and its run.
+  let cardMarks: CardMarks = { pullRequests: {}, runs: {}, underWay: {} };
+  // The cards whose agent asks something in its pane, as last drawn.
+  let asking: ReadonlySet<string> = new Set();
+  const cardRuns = createCardRuns({
+    ...options,
+    board: () => state.board,
+    markOf: (card) => cardMarks.runs[card.id],
+    isEditing: () => editing !== null,
+    hasKeyboard: () => element.contains(document.activeElement),
+    focus: () => element.focus({ preventScroll: true }),
+    redraw: render,
+    readAgain: () => readAgain(false),
+  });
   // Drag and drop: card-dragging.ts.
   const dragging = createCardDragging({
     busy,
@@ -440,13 +437,14 @@ export function createBoardView(options: BoardOptions): BoardView {
     return cardEditor(field, value, (typed, goingTo) => commitEditing(field, typed, goingTo), () => editing === field);
   }
 
-  function renderCard(card: Card, selected: boolean, fields: readonly DisplayField[]): HTMLElement {
+  function renderCard(card: Card, columnIndex: number, selected: boolean, fields: readonly DisplayField[]): HTMLElement {
+    const runKeys = { read: options.binding('board-instruction'), again: options.binding('board-run') };
+    const run = runLine(state.board, columnIndex, { mark: cardMarks.runs[card.id], progress: cardMarks.underWay[card.id], isAsking: asking.has(card.id), isProjectBoard: !isManagerPath(options.projectPath) }, runKeys);
     const item = cardItem(card, selected, {
       board: state.board,
       editing,
       flying: inFlight.get(card.id),
-      run: cardMarks.runs[card.id],
-      instructionKey: options.binding('board-instruction'),
+      run,
       pullRequestStatus: cardMarks.pullRequests[card.id]?.status,
       shown: fields,
       editor: renderEditor,
@@ -468,8 +466,11 @@ export function createBoardView(options: BoardOptions): BoardView {
       pressed = null;
       if (event.button !== 0 || !onThisCard) return;
       const onLine = (line: string): boolean => event.target instanceof Element && event.target.closest(line) !== null;
-      if (!(onLine('.board-run') && waitsToBeRead(cardMarks.runs[card.id]))) clickCard(card, onLine('.board-comments'));
-      else if (selectCard(card)) readInstruction(card);
+      // The whole line of an instruction to read, but only the words of a run: a press meant to open the card
+      // must not start an agent.
+      const offered = onLine(run?.offer?.does === 'read' ? '.board-run' : '.board-run-offer') ? run?.offer?.does : undefined;
+      if (offered === undefined) clickCard(card, onLine('.board-comments'));
+      else if (selectCard(card)) cardRuns[offered](card);
     });
     return item;
   }
@@ -544,7 +545,8 @@ export function createBoardView(options: BoardOptions): BoardView {
       .filter((entry) => entry.projectPath === options.projectPath)
       .map((entry) => [entry.cardId, entry]));
     shown = milestones.view(state.board);
-    const asked = waitingCards([...inFlight.values()], options.askingPanes?.() ?? new Set(), cardMarks);
+    const asked = waitingCards([...inFlight.values()], options.askingPanes(), cardMarks);
+    asking = asked.asking;
     showing = { view: shown, facts: cardFacts(state.board, asked, [...inFlight.values()]), sort: toolbar.sort() };
     const filter = toolbar.filter();
     const fields = toolbar.display();
@@ -565,7 +567,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       heading.append(icon(columnIcon(column)), column.name, count);
       const list = document.createElement('ul');
       list.append(...visible[columnIndex].map((cardIndex) =>
-        renderCard(column.cards[cardIndex], columnIndex === state.selection.column && cardIndex === state.selection.card, fields)));
+        renderCard(column.cards[cardIndex], columnIndex, columnIndex === state.selection.column && cardIndex === state.selection.card, fields)));
       dragging.column(section, list, columnIndex);
       section.append(heading, ...columnProblemLines(state.board, columnIndex), list);
       if (visible[columnIndex].length === 0) {
@@ -623,11 +625,6 @@ export function createBoardView(options: BoardOptions): BoardView {
     });
   }
 
-  function readInstruction(card: Card | undefined): void {
-    render();
-    void askToRead(options, state.board, card && cardMarks.runs[card.id], () => element.focus({ preventScroll: true }));
-  }
-
   // A card that has landed in Ship: `before` is the card as it was a keystroke ago, `landed` the card
   // the move made, and `home` where it came from.
   //
@@ -673,9 +670,7 @@ export function createBoardView(options: BoardOptions): BoardView {
         // through onError the log would hold every failed ship twice.
         const { said, ran } = moveOutcome(answer, entry);
         sayInWindowToo(said);
-        if (ran === 'run' && await readAgain(false) && opensByItself({
-          isWaiting: waitsToBeRead(cardMarks.runs[before.id]), isUntouched: isUntouched(), isEditing: editing !== null, hasKeyboard: element.contains(document.activeElement),
-        })) readInstruction(before);
+        if (ran === 'run') await cardRuns.asked(before, isUntouched);
         if (ran !== 'ship') return;
         await bringHome({
           read: () => readAgain(false),
@@ -777,7 +772,8 @@ export function createBoardView(options: BoardOptions): BoardView {
 
   const view: BoardView = {
     element,
-    redraw: () => render(false),
+    // Not under an open box, whose half-typed text would go: closing it draws the board anyway.
+    redraw: () => { if (editing === null) render(false); },
     async open(): Promise<void> {
       marked.clear();
       await readAgain(true);
@@ -861,7 +857,8 @@ export function createBoardView(options: BoardOptions): BoardView {
           return startEditing('title');
         case 'board-delete': return confirmDelete();
         case 'board-open': return openDetail();
-        case 'board-instruction': return readInstruction(cardAt(state.board, state.selection));
+        case 'board-instruction': return cardRuns.read(cardAt(state.board, state.selection));
+        case 'board-run': return cardRuns.again(cardAt(state.board, state.selection));
         case 'board-search': return openSearch();
         case 'board-undo': return void apply(undoChange(state));
         case 'board-milestone-next':

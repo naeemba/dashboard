@@ -300,7 +300,8 @@
   color: var(--cyan);
 }
 
-/* How the card's last run ended, in full: the reason is what you read before you move it on. */
+/* The card's run: how it ended and why, in full, since that is what you read before you move it on, or
+   what it does now. */
 .board-run {
   display: flex;
   gap: 5px;
@@ -311,6 +312,13 @@
   overflow-wrap: anywhere;
 }
 .board-run.passed { color: var(--green); }
+.board-run.on { color: var(--cyan); }
+.board-run.none { color: var(--muted); }
+.board-run-offer {
+  color: var(--muted);
+  cursor: pointer;
+}
+.board-run-offer:hover { text-decoration: underline; }
 .board-run > svg { flex-shrink: 0; }
 
 .board-progress {

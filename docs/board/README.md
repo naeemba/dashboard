@@ -189,8 +189,7 @@ run of its own. What the agent writes in a message moves nothing.
 - On its second fail in a column the card stays there and waits for you, with both reasons. Before a
   seventh run in a column it waits too, and nothing starts. A pass in that column
   clears its fail but still counts as a run. Your moving the card on the board starts both counts
-  over. A `board move` does not: the app cannot tell yours from an agent's. To run the column again,
-  move the card out of it and back.
+  over. A `board move` does not: the app cannot tell yours from an agent's.
 - The result is the agent's last step: its pane closes after the turn it reported in, even one you
   typed. The next agent sees nothing of that conversation, so the prompt has the agent first put on
   the card what it tried, what it saw and, on a fail, what has to change.
@@ -207,6 +206,23 @@ run of its own. What the agent writes in a message moves nothing.
 - A start from Ship, from the review or by `pane start --card` moves the card to Doing without
   running Doing's instruction: an agent is on the card already.
 
+A card says on one line which column's run it is in (board-decision-26): at work, starting, waiting
+for a place with the limit it met, or waiting for something else, such as files nobody committed or
+a card's agent that is still at work. What waits for you is in red: a question, a permission its
+agent asks for in its pane, an instruction to read, or a run that ended here. A card moved on while
+its run works still shows that run.
+
+`Shift+R` runs the column again on the card, and so does a click on `Run QA again` on that line
+(`Run QA` on a card with nothing to say of a run). A click anywhere else on the card opens it. The
+run is a new one, through the same queue, and starts the counts of runs and fails over as your
+moving the card does. It is refused, with the reason, while the column's run is on or waits in the
+queue, while its agent waits for your answer, while a move of the card is still being finished, and
+in a column with no instruction.
+
+After a restart a run goes on. Its agent comes back in its pane, and when the restart ended its turn
+the app tells it to finish that work and then report. A run that waits in the queue still waits
+there, and one whose agent was just being started is started again.
+
 An instruction runs only once you have read it on this computer (board-decision-24). One that is new
 here, from git, from an agent or from your own edit of the file, is shown once:
 
@@ -222,8 +238,8 @@ here, from git, from an agent or from your own edit of the file, is shown once:
 
 A run on a branch that an agent in the sandbox worked on is in the sandbox too, whatever the
 project's workers run on. If the sandbox can't hold it, for example with `bwrap` not installed, the
-card waits and says why. Move it out of the column and back into it, on the board or with
-`board move`, to start it all the same, outside the sandbox. A card another run or a pull request
+card waits and says why. Run the column again, or move the card out of it and back, to start it all
+the same, outside the sandbox. A card another run or a pull request
 moved there always waits.
 
 ### A card that will not be done
@@ -592,8 +608,9 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   `src/main/columns/column-runs.ts` (the runs and the marks they leave), `run-steps.ts` (when an
   agent is asked, closed or given up on), `run-counts.ts` (the runs and fails that make the app ask
   you), `run-prompt.ts` (what it is told),
-  `src/main/actions/card/result.ts` (`board result`), `src/shared/board/column-run.ts` (a mark, and
-  its line on the card)
+  `src/main/actions/card/result.ts` (`board result`), `src/main/actions/card/run.ts` (the column run
+  again), `src/renderer/board/run-line.ts` (what a card says of its run), `card-runs.ts` (the keys
+  and clicks on it), `src/shared/board/column-run.ts` (a mark, and its line on the card)
 - An instruction read before it runs: `src/main/columns/seen-instructions.ts` (what was read),
   `src/main/actions/column/agree.ts`, `src/renderer/board/instruction-dialog.ts`,
   `shown-instruction.ts` (hidden characters written out), `instruction-enter.ts` (when Enter
@@ -601,7 +618,8 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
 - Milestones: `src/shared/board/milestones.ts` (the name, the switcher, the status line),
   `milestone-lists.ts` (the two lists' rows), `milestone-row.ts` (the top row and its storage),
   `card-item.ts` (one card as the board draws it), `waiting-cards.ts` (which cards are reviewed
-  here, asking, failing or ended), the keys in `src/shared/keys/board-actions.ts`
+  here, asking, failing or ended), `src/renderer/app/asking-panes.ts` (which panes ask, and when the
+  board in front is drawn again for one), the keys in `src/shared/keys/board-actions.ts`
 - The column from the pull request: `pull-request-column.ts` (its decisions),
   `merge-request.ts` (gh or glab, by `src/main/app/forge.ts`), `pull-request-sweep.ts` (when),
   the card.follow and card.start actions in
@@ -800,6 +818,19 @@ board there does not parse, and when it cannot tell which branch on the remote i
   the ship waits for the run to be over (`column-runs.test.ts`).
 - Given a run still starting, when its card is moved on to Ship or Review, then the ship or review
   is queued behind that start, not refused (`queue.test.ts`).
+- Given a card whose run is starting, at work, or waits for a place or for its files, when the board
+  is read, then the card says which, and of which column (`column-runs.test.ts`,
+  `run-line.test.ts`).
+- Given a card in a column with an instruction and no run on it, when you press Shift+R, then the
+  column runs on it once, however long the key is held, and its counts start over (`run.test.ts`,
+  `move.test.ts`).
+- Given a card you just moved into such a column, when you press Shift+R before the move has started
+  its run, then that is refused and the column runs once (`move.test.ts`).
+- Given the board in front, when a card's agent starts or stops asking in its pane, then the card
+  says so without a key pressed (`asking-panes.test.ts`).
+- Given a run the app closed on, when the app is back, then one still starting is started
+  again (`queue.test.ts`), and an agent whose turn was cut off is told to finish its work
+  (`column-runs.test.ts`).
 - Given an instruction nobody here has read, when a card enters its column, then the run waits and
   the card is marked; when you agree, it goes on, also after a restart; when the text changes, it
   waits again (`column-runs.test.ts`, `move.test.ts`).

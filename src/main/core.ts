@@ -14,6 +14,7 @@ import { projectWebAddress, projectWebAddresses } from './board/project-web-addr
 import { FOLLOW_TIMER_MS, projectsToFollow } from './board/pull-request-sweep';
 import { paneAttacher } from './ship/attach-pane';
 import { realPath } from './app/real-path';
+import { oncePerTick } from './app/once-per-tick';
 import { agentCapsFor, readProjectsFile } from './projects/projects-file';
 import { checkReviewLoop } from './ship/review-loop-install';
 import { registerWorktreeChannels } from './ship/worktree-channels';
@@ -596,14 +597,14 @@ export function startCore(ports: CorePorts) {
   });
   const mains = pageMains({ project: projectIn, openSlots: () => [MANAGER_SLOT, ...projects.keys()], mainAgent: agents.mainAgent, panes: agents.panes, chats, deliver: mail.deliver });
   // One jobs:change per burst of saves: a job ending saves two or three times.
-  let jobsChangeDue = false;
+  const jobsChanged = oncePerTick((channel) => sendToRenderer(channel));
   // The machine-wide job queue (docs/jobs): every heavy run an agent of the app's would make, run here a
   // few at a time, in the pane host so it outlives the app, its result typed into the pane that asked.
   const jobs = jobRunner({
     userData, settings: () => settings.jobs, machine: readMachine, host: shellHost, scoped: scopes.whenReady, sandboxed: (job, file) => agents.sandboxedJob(job, file), temporary: leases.temporary,
     stopJobScope: (unit, action) => void stopOrWarn({ stopScope, log: (draft) => logStore.log(draft) }, unit, action, {}),
     slotOfProject: (projectPath) => slotOfProject(projectPath), workerAlive: (pane) => agentIn(pane) && (workerScreens.has(pane) || shells.has(pane)),
-    promptWorker: promptPane, tellMain: mail.tell, tellProject: mail.tellProject, changed: () => { if (!jobsChangeDue) { jobsChangeDue = true; setImmediate(() => { jobsChangeDue = false; sendToRenderer('jobs:change'); }); } },
+    promptWorker: promptPane, tellMain: mail.tell, tellProject: mail.tellProject, changed: () => jobsChanged('jobs:change'),
   });
   // The manager's queues screen: the jobs as `job list` reads them, the end of one's log, and your cancel.
   table.handle('jobs:read', () => jobs.listed());
@@ -638,7 +639,7 @@ export function startCore(ports: CorePorts) {
   const knownPullRequestStatuses = pullRequestStatuses(now, projectWebAddresses(
     (projectPath) => projectWebAddress(runProgram, projectPath, FORGE_ANSWER_TIMEOUT_MS), (projectPath) => sendToRenderer('board:change', projectPath),
   ));
-  registerProjectFiles(table, boards, boardLog, boardSync, tellOthers, (projectPath) => setImmediate(() => void pullRequests.check(projectPath)), knownPullRequestStatuses.of, (projectPath, board) => runMarks(projectPath, board), (cardId) => personMoved(cardId));
+  registerProjectFiles(table, boards, boardLog, boardSync, tellOthers, (projectPath) => setImmediate(() => void pullRequests.check(projectPath)), knownPullRequestStatuses.of, (projectPath, board) => runsShown(projectPath, board), (cardId) => personMoved(cardId));
   registerPages(table, sendToRenderer, (message) => logStore.log({ level: 'warn', kind: 'app', message }));
 
   // Every screen redraws its pages from the list, so a worker opening or closing is the list again.
@@ -700,7 +701,7 @@ export function startCore(ports: CorePorts) {
   // A card moved, shipped or reviewed, from the board, the command or the sweep on the tick above: the
   // card actions in actions/card/, bound here to their channels and, below, to the session socket.
   // What is handed over is only what this file knows — the records, the pages, the panes, the setting.
-  const { reviews, pullRequests, marks: runMarks, personMoved, start: cardStart, actions: cardActionList, pool: cardPool } = cardActions({
+  const { reviews, pullRequests, runsShown, personMoved, start: cardStart, actions: cardActionList, pool: cardPool } = cardActions({
     table,
     worktrees: worktrees.entries,
     slotOf: slotOfProject,

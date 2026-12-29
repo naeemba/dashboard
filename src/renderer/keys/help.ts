@@ -31,9 +31,9 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
     + 'launch, and kept through a restart. Quit it and Enter starts it again. The scrollback key on the terminals screen sends a '
     + 'pane here as a file in a tab of its own: a copy, so editing it changes nothing in the pane.',
   board: 'The kanban board in .dashboard/board, saved on every change. Top row: one '
-    + 'milestone\'s progress, then search, sort, filter and Display. Finished and cancelled cards show two weeks; '
-    + 'searches reach older. Click card window fields to edit. Ship, Review and instructions you agreed to start agents; pull '
-    + 'requests move cards. Only dragging moves finished ones. Delete cancels open cards, deletes others.',
+    + 'milestone\'s progress, search, sort, filter and Display. Finished and cancelled show two weeks; '
+    + 'searches reach older. Click window fields to edit. Ship, Review and instructions you agreed to start runs, shown on cards. '
+    + 'Pull requests move cards. Only dragging moves finished ones. Delete cancels open cards, deletes others.',
   notes: 'Two pages for what is not a card: free text in .dashboard/notes.md and handwriting in '
     + '.dashboard/notes-ink.svg, the project\'s own. The switch '
     + 'key turns between them. No save key: written a moment after you stop, read only when you '

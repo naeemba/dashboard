@@ -123,6 +123,8 @@ right](docs/screenshots/terminals.png)
   on or back with the reason as a comment. The agent can also ask you a question and go on with your
   answer, and a card that fails twice in a column waits for you. An instruction you have not read,
   one that came by git or from an agent, is shown to you once (`I` on the card) before it runs.
+  The card says which column's run it is in, whether that is at work, waits for a place or waits for
+  you, and Shift+R, or a click on Run again, runs its column on it once more.
   Agents edit the board only through the `board` command. Enter or a click opens a card's window,
   with its subtasks and comments, where a click or Enter on a field edits it. / finds a card: the
   live ones first, each with its column, priority, age and pull request, and its description beside

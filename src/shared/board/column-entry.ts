@@ -1,4 +1,4 @@
-import { isColumnNamed, REVIEW_COLUMN, SHIP_COLUMN, type Column } from './board';
+import { columnProblem, isColumnNamed, REVIEW_COLUMN, SHIP_COLUMN, type Board, type Column } from './board';
 import { isManagerPath } from '../manager/manager';
 
 // What moved a card. `user` is a gesture on the board, `command` is `dashboard board move`, and
@@ -40,6 +40,16 @@ export function columnEntry({ column, source, autoLoop, projectBoard }: Entering
   // Every other column starts nothing, Cancelled among them: a cancelled card is kept, not worked
   // (board-decision-4).
   return 'nothing';
+}
+
+// Why a card in this column has nothing to run again, or null. The board offers it only on null.
+export function runAgainRefusal(board: Board, columnIndex: number, projectBoard: boolean): string | null {
+  if (!projectBoard) return 'only a card on a project\'s own board runs its column';
+  const problem = columnProblem(board, columnIndex);
+  if (problem !== null) return problem;
+  const column = board.columns[columnIndex];
+  const entry = columnEntry({ column, source: 'user', autoLoop: false, projectBoard });
+  return entry === 'run' ? null : `${column.name} has no instruction to run`;
 }
 
 // What the screen asks main about once its own move is saved, 'nothing' for a move it asks nothing

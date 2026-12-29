@@ -38,6 +38,7 @@ function fakePorts(over: Partial<CardMovePorts> = {}, start = boardWithCard()): 
       ship: async () => { seen.ran.push('ship'); return { output: 'shipped on fix-login' }; },
       review: async () => { seen.ran.push('review'); return { output: 'review started' }; },
       run: async () => { seen.ran.push('run'); return { output: 'QA runs' }; },
+      asking: new Set(),
       ...over,
     },
   };
@@ -145,7 +146,7 @@ describe('card.move', () => {
       const asked: unknown[] = [];
       const { ports, seen } = fakePorts({ run: async (input) => { asked.push(input); return { output: 'Ship runs' }; } }, source === 'user' ? moved : board);
       await expect(move(ports, 'ship', source, 'Todo')).resolves.toMatchObject({ ran: 'run', started: 'Ship runs' });
-      expect(asked).toEqual([{ projectPath: PROJECT, id: 'card', returnTo: { from: 'Todo', into: 'Ship' }, askedFrom: null, source }]);
+      expect(asked).toEqual([{ projectPath: PROJECT, id: 'card', column: 'Ship', returnTo: { from: 'Todo', into: 'Ship' }, askedFrom: null, source }]);
       expect(seen.ran).toEqual(['published']);
       // Only a card that came from another column has entered it.
       await expect(move(ports, 'Ship', source)).resolves.toMatchObject({ ran: 'nothing' });
@@ -245,13 +246,14 @@ describe('card.move as card-actions.ts writes it', () => {
     writeBoard(projectPath, board);
     const keptSeen = keptInMemory();
     if (hasRead) seenInstructions(keptSeen).add(projectPath, '/qa');
-    const { actions, marks, pool } = cardActions({
-      table: channels(), columns: { kept: keptInMemory(), keptSeen, keptCounts: keptInMemory(), marked: () => undefined, workers: () => ({ pool: { drain: () => undefined } }) }, worktrees: () => [], autoLoop: () => false,
+    const table = channels();
+    const { actions, runsShown, pool } = cardActions({
+      table, columns: { kept: keptInMemory(), keptSeen, keptCounts: keptInMemory(), marked: () => undefined, workers: () => ({ pool: { drain: () => undefined, waiting: () => [] } }) }, worktrees: () => [], autoLoop: () => false,
       boardSync: { sync: async () => undefined }, tellMain: () => undefined, ...over,
     } as unknown as CardActionsMain);
     const { call } = actions.find((each) => each.name === 'card.move')!;
     const enter = (source: MoveSource = 'user') => call({ projectPath, id: 'card', column: 'QA', from: 'Doing', source });
-    return { projectPath, marks: () => marks(projectPath, readBoard(projectPath, false).board), enter, call, pool };
+    return { projectPath, marks: () => runsShown(projectPath, readBoard(projectPath, false).board).runs, enter, call, pool, runAgain: () => table.invoke('local', 'card:run', [{ projectPath, id: 'card' }]) };
   }
 
   it('marks a card whose run was refused, and takes the mark off when its run is asked for again', async () => {
@@ -288,6 +290,54 @@ describe('card.move as card-actions.ts writes it', () => {
     expect(told).toHaveLength(2);
     made.pool.gone(waiting!);
     expect(made.marks()).toEqual({});
+  });
+
+  it('runs the column again where the card stands, as the person, and once for a key held down', async () => {
+    const asked: unknown[] = [];
+    const { enter, marks, runAgain } = qaProject(true, {
+      startWork: async (start) => {
+        asked.push(start);
+        return asked.length === 1 ? { refused: 'the pane command is off' } : { output: 'queued q2, 1st' };
+      },
+    });
+    await enter();
+    expect(marks()).toMatchObject({ card: { ended: 'not started' } });
+    await expect(Promise.all([runAgain(), runAgain()])).resolves.toEqual([{ output: 'queued q2, 1st' }, { refused: 'the card\'s column is being started on it already' }]);
+    expect(asked).toHaveLength(2);
+    expect(asked[1]).toMatchObject({ cardId: 'card', returnTo: null, work: { kind: 'column', column: 'QA' } });
+    expect(marks()).toEqual({});
+  });
+
+  it('refuses to run the column again while the move into it waits for its write to be on origin', async () => {
+    const asked: unknown[] = [];
+    const pushed = Promise.withResolvers<undefined>();
+    const { enter, runAgain } = qaProject(true, {
+      boardSync: { sync: () => pushed.promise },
+      startWork: async (start) => { asked.push(start); return { output: 'queued q1, 1st' }; },
+    } as Partial<CardActionsMain>);
+    const entered = enter();
+    await expect(runAgain()).resolves.toEqual({ refused: 'the card\'s column is being started on it already' });
+    pushed.resolve(undefined);
+    await expect(entered).resolves.toMatchObject({ ran: 'run' });
+    expect(asked).toHaveLength(1);
+    await expect(runAgain()).resolves.toEqual({ output: 'queued q1, 1st' });
+  });
+
+  it('refuses to run the column again until the last of two overlapping moves into it is finished', async () => {
+    const pushes = [Promise.withResolvers<undefined>(), Promise.withResolvers<undefined>()];
+    let synced = 0;
+    const { enter, runAgain } = qaProject(true, {
+      boardSync: { sync: () => pushes[synced++].promise },
+      startWork: async () => ({ output: 'queued q1, 1st' }),
+    } as Partial<CardActionsMain>);
+    // Either may reach its push first: each asks git who the person is before it.
+    const moves = [enter(), enter()];
+    pushes[0].resolve(undefined);
+    await Promise.race(moves);
+    await expect(runAgain()).resolves.toEqual({ refused: 'the card\'s column is being started on it already' });
+    pushes[1].resolve(undefined);
+    await Promise.all(moves);
+    await expect(runAgain()).resolves.toEqual({ output: 'queued q1, 1st' });
   });
 
   it('asks for a run on a sandboxed agent\'s branch as by hand for the person alone', async () => {
