@@ -1,0 +1,30 @@
+---
+id: 0e63f5b8-3b1f-4579-a7ce-8403e8d95770
+title: Ship, Review and pull requests do nothing until a column says so
+column: Backlog
+order: 128
+priority: high
+milestone: v3/column workflows
+parent: null
+createdAt: 2026-12-29T11:54:24.450Z
+updatedAt: 2026-12-29T11:54:24.450Z
+---
+
+The behaviour fixed in the app by column name is taken out. **Start this only when the person says their own boards are set up**: every project ships through these columns.
+
+Words: an instruction is the text a column gives an agent; it can name a skill or say the work in plain words. A run is one agent working on one card for one column's instruction. A result is how a run ends: pass, fail or question, with a short reason. Numbers are the spec's.
+
+## Done when
+
+- 29. Boards of today get a type for each column and no rule at all: no instruction, no pass or fail, no pull request setting. Backlog and Todo are not started, Done is finished, Cancelled is cancelled, and any other column is in progress. From then on Ship and Review start nothing and a pull request moves nothing, until the person sets the columns up.
+- 30. A worker can still be started on a card by command, with no rule on any column. The setting for automatic reviews is gone: a review is a column's instruction.
+- A card of today's board in Ship or Review with no instruction starts nothing, and a merged one stays where it is.
+- The docs of the board, ship, workers and settings say how to set a column up.
+
+## Spec
+
+docs/board/column-workflows-spec.md, approved 2026-12-29. Its Approach and "Decided for you" parts hold too.
+
+## After
+
+2850437c-399a-4a94-a290-b1021b086684 (Start a column from an example: building a card, QA or review)
