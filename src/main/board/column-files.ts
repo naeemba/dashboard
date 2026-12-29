@@ -1,5 +1,5 @@
 import { isRecord } from '../../shared/app/is-record';
-import { isColumnNamed, type Column } from '../../shared/board/board';
+import { CANCELLED_COLUMN, isColumnNamed, type Column } from '../../shared/board/board';
 import { COLUMN_SETTINGS_FILE } from '../../shared/board/column-type';
 import { jsonMistake } from '../settings/json-mistake';
 
@@ -59,16 +59,20 @@ export function columnNamesText(columns: readonly Column[], onDisk: string | nul
 // kept when it says the same, so a file laid out by hand stays so.
 //
 // While any column has a mistake no type is filled in: with the cancelled column's type misspelt the
-// board gets a Cancelled of its own, and an entry for it would keep both once the word is mended.
+// board gets a Cancelled of its own, and an entry for it would keep both once the word is mended. Nor
+// for an empty Cancelled beside another cancelled column: a merge with a board read before the mend
+// brings that one along, and with no entry the next read leaves it out.
 export function columnSettingsText(columns: readonly Column[], onDisk: string | null): string {
   const read = onDisk === null ? null : parsedOrNull(settingsFile, onDisk);
   if (onDisk !== null && read === null) return onDisk;
   const { file, columns: stored } = read ?? { file: {}, columns: {} };
   const unclear = columns.some((column) => column.problem !== undefined);
+  const isSpareCancelled = (column: Column): boolean => isColumnNamed(column.name, CANCELLED_COLUMN)
+    && column.cards.length === 0 && columns.some((other) => other !== column && other.type === 'cancelled');
   // Asked of undefined, never `??`: an entry of null is a mistake somebody has yet to mend.
-  const entryOf = ({ name, type, settings }: Column): unknown => {
-    const written = settings === undefined ? settingsFor(stored, name) : settings;
-    return written === undefined && !unclear ? { type } : written;
+  const entryOf = (column: Column): unknown => {
+    const written = column.settings === undefined ? settingsFor(stored, column.name) : column.settings;
+    return written === undefined && !unclear && !isSpareCancelled(column) ? { type: column.type } : written;
   };
   const wanted = Object.fromEntries([
     ...columns.map((column) => [column.name, entryOf(column)] as const).filter(([, entry]) => entry !== undefined),
