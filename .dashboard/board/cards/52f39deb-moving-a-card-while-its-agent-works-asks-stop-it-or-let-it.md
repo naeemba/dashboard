@@ -1,16 +1,17 @@
 ---
 id: 52f39deb-d1ed-4228-aeac-45f3a3f3a259
 title: "Moving a card while its agent works asks: stop it, or let it finish"
-column: Doing
+column: Review
 order: 0
 priority: high
 milestone: v3/column workflows
 parent: null
 branch: moving-a-card-while-its-agent-works-asks-st
+pullRequest: 844
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:53:06.051Z
-updatedAt: 2026-12-29T21:33:51.494Z
+updatedAt: 2026-12-29T21:53:58.579Z
 ---
 
 Today the card moves and its agent carries on unasked.
@@ -29,3 +30,7 @@ docs/board/column-workflows-spec.md, approved 2026-12-29. Its Approach and "Deci
 ## After
 
 cf6a94ce-7259-4c7c-9786-9d9d9a061f5b (A card shows its run, and can run its column again)
+
+<!-- comment 2026-12-29T21:53:58.345Z -->
+
+Pull request #844 opened: Ask to stop a card's run or let it finish when the card is moved https://github.com/naeemba/dashboard/pull/844
