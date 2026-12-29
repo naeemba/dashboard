@@ -7,7 +7,7 @@ priority: high
 milestone: v3/column workflows
 parent: null
 createdAt: 2026-12-29T11:52:03.921Z
-updatedAt: 2026-12-29T12:30:35.240Z
+updatedAt: 2026-12-29T13:17:07.363Z
 ---
 
 The app stops putting Ship, Review, Backlog and Cancelled back on a board that leaves them out, and what still goes by the names Todo and Review goes by type or setting.
@@ -38,3 +38,7 @@ docs/board/column-workflows-spec.md, approved 2026-12-29. Its Approach and "Deci
 <!-- comment 2026-12-29T12:30:35.239Z -->
 
 Found while building 567026ff (#837): on a board git tracks, a column removed by hand comes back at the next sync, and an older app's sync can undo a hand edit that isn't committed yet. A column taken out must stay out for this card to be done.
+
+<!-- comment 2026-12-29T13:17:07.363Z -->
+
+From the review of #837: an older app adds Ship, Review, Backlog and Cancelled back, empty, whenever it saves. #837 leaves out only an added-back Cancelled. This card must leave out the other three as well, or a person who removes Ship sees an empty Ship return after a teammate on the older app saves (31).
