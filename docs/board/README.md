@@ -181,8 +181,9 @@ its own. What the agent writes in a message moves nothing.
 - An agent that stops without a result is asked for it once. If it stops again, or its pane is
   gone, the run has ended: the card stays, marked, and main is told.
 - The pane closes after the turn the agent reported in. The card's next run waits in the queue while
-  an agent is at work on the card or its worktree has uncommitted files, and `pane queue` names
-  them. A ship waits for the run to be over.
+  an agent is at work on the card, while you are talking to its agent (release the pane to go on),
+  or while its worktree has uncommitted files. A ship waits for the run to be over. `pane queue`
+  says which it is.
 - Any move made in this app starts a run: yours, an agent's `board move`, a pull request's, another
   run's result. Reordering inside the column starts none, and neither does a move that came from
   git, so on a shared board only the app the move was made in starts one.

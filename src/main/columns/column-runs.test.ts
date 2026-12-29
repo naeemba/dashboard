@@ -250,6 +250,18 @@ describe('holding the next run', () => {
     expect(project().runs.held(queued)).toBeNull();
   });
 
+  it('waits while the person is talking to the card\'s agent, telling main once, and goes on once its pane is released', async () => {
+    const { runs, state, seen, agents } = project({}, [made]);
+    agents.add(PANE);
+    state.stop = { state: 'done', since: state.now, byUser: true };
+    await runs.checkFiles('card');
+    expect(runs.held(queued)).toContain('the person is talking to the card\'s agent');
+    runs.held(queued);
+    expect(seen.told).toEqual([expect.stringContaining('The next run of "Fix login" waits')]);
+    agents.clear();
+    expect(runs.held(queued)).toBeNull();
+  });
+
   it('holds a ship until the run that sent the card there is over', async () => {
     const { begin, runs, stops } = project();
     const ship: QueueEntry = { ...queued, work: { kind: 'ship', title: 'Fix login', choice: NO_CHOICE } };

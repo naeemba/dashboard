@@ -96,7 +96,7 @@ export function columnRuns(ports: ColumnRunPorts) {
   // Each worktree's uncommitted files as last read, and those being read now.
   const files = new Map<string, { names: string[]; at: number }>();
   const reading = new Set<string>();
-  // The queue entries whose main heard of the files that hold them.
+  // The queue entries whose main heard what holds them, each with which hold it was.
   const toldOf = new Set<string>();
 
   const save = () => ports.kept.write({ runs: [...runs.values()].filter((run) => run.startedAt !== null), marks: [...marks.values()], sandboxedBranches: [...sandboxedBranches] });
@@ -143,11 +143,19 @@ export function columnRuns(ports: ColumnRunPorts) {
     if (names.length === 0 || names.join('\0') !== before) ports.drain();
   }
 
+  // Main told once of a hold that only a person or an agent can end.
+  function tellHeld({ id, projectPath }: QueueEntry, what: 'files' | 'person', text: string): void {
+    const key = `${id} ${what}`;
+    if (toldOf.has(key)) return;
+    toldOf.add(key);
+    ports.tellMain(projectPath, text);
+  }
+
   // Why the next run of a card waits though a slot is free, or null: two agents in one worktree would write
   // over each other, and a run on files nobody committed would report on work that is on no branch. A ship
   // waits only for the run to be over: begun in the turn that reported, it would be refused for that agent.
   function held(queued: QueueEntry): string | null {
-    const { id, cardId, projectPath, work } = queued;
+    const { cardId, work } = queued;
     if (work.kind === 'ship') {
       const run = cardId === null ? undefined : runs.get(cardId);
       return run === undefined ? null : `the run of ${run.column} on the card is not over`;
@@ -162,16 +170,19 @@ export function columnRuns(ports: ColumnRunPorts) {
       files.delete(worktreePath);
       return why;
     }
+    // The start closes this pane, and on a turn the person typed the agent is theirs (run-steps.ts).
+    if (pane !== undefined && ports.agentIn(pane) && ports.stopOf(pane)?.byUser === true) {
+      const where = paneLabel(paneFromId(pane).index);
+      tellHeld(queued, 'person', `The next run of "${entry.title}" waits: the person is talking to the card's agent in ${where}. It starts once pane ${pane} is released.`);
+      return `the person is talking to the card's agent in ${where}: release it to go on`;
+    }
     const known = files.get(worktreePath);
     const isFresh = known !== undefined && ports.now() - known.at < FILES_ASKED_MS;
     if (!isFresh) void readFiles(worktreePath);
     if (known === undefined || (!isFresh && known.names.length === 0)) return 'its files are being checked';
     if (known.names.length === 0) return null;
     const reason = `its files are not committed (${namedFiles(known.names)}) in ${worktreePath}`;
-    if (!toldOf.has(id)) {
-      toldOf.add(id);
-      ports.tellMain(projectPath, `The next run of "${entry.title}" waits: ${reason}. It starts once they are committed or put away.`);
-    }
+    tellHeld(queued, 'files', `The next run of "${entry.title}" waits: ${reason}. It starts once they are committed or put away.`);
     return reason;
   }
 
