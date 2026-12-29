@@ -11,7 +11,7 @@ pullRequest: 847
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-28T16:32:35.467Z
-updatedAt: 2026-12-29T23:22:09.847Z
+updatedAt: 2026-12-29T23:25:31.722Z
 ---
 
 Asked for by the person, 2026-12-28. Not to be started until they say so. Best run after 3e3dadd0 (main on the left), which rebuilds the project screen, and before the beta.
@@ -60,3 +60,7 @@ Report: docs/performance/history.md, section 2026-12-30, in PR #847. Findings by
 <!-- comment 2026-12-29T23:22:09.686Z -->
 
 Pull request #847 opened: [Docs] Report the second performance review and add its measurements https://github.com/naeemba/dashboard/pull/847
+
+<!-- comment 2026-12-29T23:25:31.722Z -->
+
+The review loop of #847 was stopped at the person's word before a laptop restart (2026-12-30). Everything is pushed; no review has finished. Start it again only when they say.
