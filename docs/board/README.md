@@ -288,8 +288,9 @@ Nothing you have written on this board is touched — the branch gets its own co
 of the file. The card goes back to where it was once the ship works, carrying a
 line naming its branch and its pane — a column here says what has been merged,
 not what is in flight, and the work stays on its own branch until the pull
-request lands. It goes back to its own row, as it was, so a ship leaves this
-board's file the way it found it and the next pull has nothing to trip over. A
+request lands. It goes back to its own row with a new date, which the git sync
+needs to tell the move from git putting the file back; where the board cannot be
+synced, the card's file is then left changed (board-decision-5). A
 card already in flight cannot be shipped again; its badge says where the first
 one went.
 

@@ -150,7 +150,8 @@ Whether its loop already finished is read off the merge request's notes through 
 - Given 4 of main's workers running, when you move a card into Ship, then the status bar says
   `queued q7, 1st`, the card waits in Ship with no worktree, and the ship runs, from a fresh base,
   once a worker is done.
-- Given a ship, when it is done, then main's `board.json` is the way it found it.
+- Given a ship, when it is done, then on main's board the card is back in its own row, with a new
+  date and any edit made while the ship ran (`board.columns.test.ts`).
 - Given a shipped card whose recorded pane has exited, when another pane's agent stands in its
   worktree (one `pane run --in` put there, or opened through a symlink), then shipping it again or
   starting its review is refused naming that pane, as `pane run --card` and `--in` are: one
