@@ -131,8 +131,8 @@ export function columnRuns(ports: ColumnRunPorts) {
   const save = () => ports.kept.write({ runs: [...runs.values()].filter((run) => run.startedAt !== null), marks: [...marks.values()], sandboxedBranches: [...sandboxedBranches] });
 
   // A card has one mark. Not for a card moved on, which can have the mark of where it is now. One the board
-  // cannot read now gets it, and shows it once its file is mended. An end is not
-  // shown on a card that is back and waits to run there again: that run is the one to come.
+  // cannot read now gets it, and shows it once its file is mended. An end is not shown on a card that is back
+  // and waits to run there again: that run is the one to come.
   function mark(run: Pick<ColumnRun, 'projectPath' | 'cardId' | 'column'>, ended: RunMark['ended'], reason: string): void {
     const { projectPath, cardId, column } = run;
     if (isElsewhere(ports.board(projectPath), cardId, column) || (!isRunWait(ended) && isQueued(projectPath, cardId, column))) return;

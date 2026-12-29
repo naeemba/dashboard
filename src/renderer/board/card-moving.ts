@@ -43,7 +43,7 @@ export function createCardMoving(ports: CardMovingPorts) {
   }
 
   type Asked = NonNullable<ReturnType<typeof runToAskAbout>>;
-  const askedBefore = (after: Board): Asked | undefined => runToAskAbout(ports.state().board, after, ports.underWay());
+  const runToAskAboutIn = (after: Board): Asked | undefined => runToAskAbout(ports.state().board, after, ports.underWay());
 
   // The answered move written, and only then its run stopped: a write that fails leaves the run at work.
   async function applyAnswered(next: BoardState, { card: { id }, run: { column } }: Asked, answer: RunAnswer): Promise<boolean> {
@@ -60,7 +60,7 @@ export function createCardMoving(ports: CardMovingPorts) {
 
   // Every move the person makes, with its question first when a run is at work on the card.
   function move(from: Selection, next: Change): void {
-    const asked = askedBefore(next.board);
+    const asked = runToAskAboutIn(next.board);
     if (asked === undefined) return moveThenAsk(from, next);
     void askAboutRun(asked.run).then((answer) => {
       if (answer === undefined) return;
@@ -74,7 +74,7 @@ export function createCardMoving(ports: CardMovingPorts) {
   // Undo asks too: it takes a card out of the column it was just moved into, whose run may be at work by now.
   function undo(): void {
     const undone = undoChange(ports.state());
-    const asked = askedBefore(undone.board);
+    const asked = runToAskAboutIn(undone.board);
     if (asked === undefined) return void ports.apply(undone);
     void askAboutRun(asked.run).then((answer) => {
       if (answer === undefined) return;
@@ -84,10 +84,9 @@ export function createCardMoving(ports: CardMovingPorts) {
     });
   }
 
-  // A move, and what main makes of it. Both gestures that move a card come through here, so a column
-  // means the same to the drag as to the keystroke. The board writes its own move, as it writes every
-  // change, and once that has landed asks card.move for the rest: main's table says what entering the
-  // column starts (column-entry.ts), never this view.
+  // A move, and what main makes of it. The board writes its own move, as it writes every change, and once
+  // that has landed asks card.move for the rest: main's table says what entering the column starts
+  // (column-entry.ts), never this view.
   //
   // `from` is where the card was a gesture ago, which is not always the selection — a drag is let go of
   // on a card the keyboard is not on.
@@ -115,8 +114,8 @@ export function createCardMoving(ports: CardMovingPorts) {
   //
   // A ship that works puts the card back there, carrying its badge: this board is main's, and a
   // column on main says what has been merged. returnFromShip says why it goes back to its own row as it
-  // was. That move goes through applyAutomaticChange rather than change() because it is the app's move
-  // and not yours — board-state.ts holds the reason.
+  // was. That move goes through applyAutomaticChange because it is the app's move and not yours —
+  // board-state.ts holds the reason.
   //
   // A ship that fails changes nothing. The card stays in Ship where you put it and the message says
   // why; the app never silently undoes a move you made.
