@@ -309,6 +309,24 @@ describe('pane.start', () => {
     expect(begun).toEqual(['q1']);
   });
 
+  // The save has the cards read why each run waits: a reason set after it would show on them only at the next change.
+  it('says the new reason a run waits by the time it saves the queue', async () => {
+    const shown: unknown[] = [];
+    const { actions, counts, start } = pool({
+      board: () => cardIn('QA'),
+      drainBoard: () => cardIn('QA'),
+      runHeld: () => 'its files are not committed',
+      save: () => { shown.push(actions.waiting().map(({ entry, wait }) => [entry.id, wait])); },
+    });
+    actions.ready();
+    counts.running = 2;
+    await start({ cardId: 'a', work: { kind: 'column', title: 'a', column: 'QA' } });
+    expect(shown.at(-1)).toEqual([['q1', { isForPlace: true, why: '2 running, the total cap is 2' }]]);
+    counts.running = 0;
+    actions.drain();
+    expect(shown.at(-1)).toEqual([['q1', { isForPlace: false, why: 'its files are not committed' }]]);
+  });
+
   // Before then every run would read as one whose agent is gone.
   it('looks at the columns\' runs only once the panes a restart brings back are back', () => {
     let looks = 0;
