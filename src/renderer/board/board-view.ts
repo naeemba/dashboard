@@ -77,6 +77,7 @@ import { cardItem } from './card-item';
 import { moveOutcome, untouchedSince } from './after-move';
 import { createCardRuns } from './card-runs';
 import { runLine } from './run-line';
+import { isManagerPath } from '../../shared/manager/manager';
 import { createMilestoneRow, pickMilestoneName } from './milestone-row';
 import { ALL_CARDS, inMilestone, viewLabel, viewShowing, type MilestoneView } from '../../shared/board/milestones';
 import { confirmOverlay, searchOverlay } from '../app/overlay';
@@ -439,7 +440,7 @@ export function createBoardView(options: BoardOptions): BoardView {
 
   function renderCard(card: Card, columnIndex: number, selected: boolean, fields: readonly DisplayField[]): HTMLElement {
     const runKeys = { read: options.binding('board-instruction'), again: options.binding('board-run') };
-    const run = runLine(state.board, columnIndex, { mark: cardMarks.runs[card.id], progress: cardMarks.underWay[card.id], isAsking: asking.has(card.id) }, runKeys);
+    const run = runLine(state.board, columnIndex, { mark: cardMarks.runs[card.id], progress: cardMarks.underWay[card.id], isAsking: asking.has(card.id), isProjectBoard: !isManagerPath(options.projectPath) }, runKeys);
     const item = cardItem(card, selected, {
       board: state.board,
       editing,

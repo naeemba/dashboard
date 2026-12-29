@@ -43,11 +43,12 @@ export function columnEntry({ column, source, autoLoop, projectBoard }: Entering
 }
 
 // Why a card in this column has nothing to run again, or null. The board offers it only on null.
-export function runAgainRefusal(board: Board, columnIndex: number): string | null {
+export function runAgainRefusal(board: Board, columnIndex: number, projectBoard: boolean): string | null {
+  if (!projectBoard) return 'only a card on a project\'s own board runs its column';
   const problem = columnProblem(board, columnIndex);
   if (problem !== null) return problem;
   const column = board.columns[columnIndex];
-  const entry = columnEntry({ column, source: 'user', autoLoop: false, projectBoard: true });
+  const entry = columnEntry({ column, source: 'user', autoLoop: false, projectBoard });
   return entry === 'run' ? null : `${column.name} has no instruction to run`;
 }
 

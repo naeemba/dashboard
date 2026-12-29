@@ -7,7 +7,7 @@ const board: Board = { columns: [newColumn('Doing', []), newColumn('QA', [], { t
 const [DOING, QA, CHECK] = [0, 1, 2];
 const mark = (ended: RunMark['ended'], column = 'QA'): RunMark => ({ column, ended, reason: 'the reason', since: 1 });
 const on = (stage: RunProgress['stage'], reason = ''): RunProgress => ({ column: 'QA', stage, reason });
-const line = (over: Partial<Parameters<typeof runLine>[2]>, column = QA) => runLine(board, column, { mark: undefined, progress: undefined, isAsking: false, ...over }, { read: 'I', again: 'Shift+R' });
+const line = (over: Partial<Parameters<typeof runLine>[2]>, column = QA) => runLine(board, column, { mark: undefined, progress: undefined, isAsking: false, isProjectBoard: true, ...over }, { read: 'I', again: 'Shift+R' });
 
 describe('runLine', () => {
   it.each([
@@ -36,6 +36,15 @@ describe('runLine', () => {
   it('offers no run while the agent of this one waits for its answer, but one of the column the card was moved on to', () => {
     expect(line({ mark: mark('question') })).toMatchObject({ look: 'waits', offer: null });
     expect(line({ mark: mark('question', 'Doing') })).toMatchObject({ offer: { does: 'again', text: 'Run QA again (Shift+R)' } });
+  });
+
+  it('offers no run of a column that has one queued under the question of another', () => {
+    expect(line({ mark: mark('question', 'Doing'), progress: on('queued') })).toEqual({ look: 'waits', text: 'Doing asks you: the reason', offer: null });
+    expect(line({ mark: mark('failed'), progress: { ...on('working'), column: 'Doing' } })).toMatchObject({ offer: { does: 'again' } });
+  });
+
+  it('offers nothing on a board that is no project\'s own', () => {
+    expect(line({ isProjectBoard: false })).toBeNull();
   });
 
   it('only offers the run of a card with none, and is not there in a column that runs nothing', () => {

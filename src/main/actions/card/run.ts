@@ -27,12 +27,11 @@ export const cardRun = action<CardRunPorts, CardInput, { output: string }>('card
     // Asked first, and of memory alone. A key held down asks again before the first ask is in the queue, as a
     // key pressed just after a move does before the move's own run is, and would run the column twice.
     if (isAsked(ports.asking, id)) return { refused: 'the card\'s column is being started on it already' };
-    if (!ports.projectBoard(projectPath)) return { refused: 'only a card on a project\'s own board runs its column' };
     const { board, brokenFiles } = ports.read(projectPath);
     if (brokenFiles.length > 0) return { refused: brokenFilesRefusal(brokenFiles) };
     const at = selectionOf(board, id);
     if (at === null) return { refused: `card ${id} is not on the board` };
-    const refusal = runAgainRefusal(board, at.column);
+    const refusal = runAgainRefusal(board, at.column, ports.projectBoard(projectPath));
     if (refusal !== null) return { refused: refusal };
     const { name } = board.columns[at.column];
     const underWay = ports.underWay(projectPath, id, name);
