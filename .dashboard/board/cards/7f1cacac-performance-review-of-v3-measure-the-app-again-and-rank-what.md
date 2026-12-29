@@ -1,13 +1,16 @@
 ---
 id: 7f1cacac-5539-4aec-a971-a4ba3e157d43
 title: "Performance review of v3: measure the app again and rank what is slow or heavy"
-column: Backlog
-order: 106
+column: Doing
+order: 2
 priority: medium
 milestone: v3
 parent: null
+branch: performance-review-of-v3-measure-the-app-ag
+assignee: Naeem Baghi
+agent: terminal 4
 createdAt: 2026-12-28T16:32:35.467Z
-updatedAt: 2026-12-29T21:51:46.783Z
+updatedAt: 2026-12-29T21:52:08.613Z
 ---
 
 Asked for by the person, 2026-12-28. Not to be started until they say so. Best run after 3e3dadd0 (main on the left), which rebuilds the project screen, and before the beta.
