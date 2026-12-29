@@ -1,13 +1,16 @@
 ---
 id: faf6ad7f-dd9e-4d25-a14d-49bbb4393903
 title: A board can have any columns, with any names
-column: Backlog
-order: 117
+column: Doing
+order: 0
 priority: high
 milestone: v3/column workflows
 parent: null
+branch: a-board-can-have-any-columns-with-any-names
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-29T11:52:03.921Z
-updatedAt: 2026-12-29T13:17:07.363Z
+updatedAt: 2026-12-29T13:17:45.521Z
 ---
 
 The app stops putting Ship, Review, Backlog and Cancelled back on a board that leaves them out, and what still goes by the names Todo and Review goes by type or setting.
