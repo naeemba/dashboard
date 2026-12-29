@@ -20,10 +20,14 @@ describe('nextStep', () => {
     expect(nextStep(asked, { ...stopped, now: asked.askedAt + ASKED_MS })).toBe('lost');
   });
 
-  it('closes an agent once the turn it reported in is over, whatever it left running', () => {
+  it.each<[string, Partial<RunLook>]>([
+    ['whatever it left running', { isAtWork: true }],
+    ['though the person typed that turn', { stop: { state: 'done', since: STOPPED, byUser: true } }],
+    ['before the next turn can begin', { now: STOPPED }],
+  ])('closes an agent once the turn it reported in is over, %s', (_state, look) => {
     const reported: RunSoFar = { ...run, result: 'pass' };
     expect(nextStep(reported, { ...stopped, stop: undefined })).toBe('wait');
-    expect(nextStep(reported, { ...stopped, isAtWork: true })).toBe('close');
+    expect(nextStep(reported, { ...stopped, ...look })).toBe('close');
   });
 
   it.each<[string, Partial<RunLook>]>([

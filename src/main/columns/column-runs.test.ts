@@ -84,6 +84,7 @@ describe('starting a run', () => {
     expect(seen.prompts).toHaveLength(1);
     expect(seen.prompts[0]).toMatch(/^\/qa the card\n/);
     for (const said of ['result card pass "<reason>"', 'result card fail "<reason>"', 'It logs you out', 'QA failed: the button is dead']) expect(seen.prompts[0]).toContain(said);
+    expect(seen.prompts[0]).toMatch(/is all it gets[^]*what you tried, what you saw and, on a fail, what has to change[^]*comment card "<text>"[^]*as your last step[^]*result card pass/);
     expect(runs.isOn('card')).toBe(true);
   });
 
@@ -250,16 +251,14 @@ describe('holding the next run', () => {
     expect(project().runs.held(queued)).toBeNull();
   });
 
-  it('waits while the person is talking to the card\'s agent, telling main once, and goes on once its pane is released', async () => {
-    const { runs, state, seen, agents } = project({}, [made]);
+  it('goes on past an agent the person was talking to, and closes it at the start', async () => {
+    const { begin, runs, state, seen, agents } = project({}, [made]);
     agents.add(PANE);
     state.stop = { state: 'done', since: state.now, byUser: true };
     await runs.checkFiles('card');
-    expect(runs.held(queued)).toContain('the person is talking to the card\'s agent');
-    runs.held(queued);
-    expect(seen.told).toEqual([expect.stringContaining('The next run of "Fix login" waits')]);
-    agents.clear();
     expect(runs.held(queued)).toBeNull();
+    await begin();
+    expect(seen).toMatchObject({ released: [PANE], told: [] });
   });
 
   it('holds a ship until the run that sent the card there is over', async () => {
@@ -273,21 +272,5 @@ describe('holding the next run', () => {
     expect(runs.held(ship)).toBe('the run of QA on the card is not over');
     await stops();
     expect(runs.held(ship)).toBeNull();
-  });
-
-  it('says a ship waits for the person talking to the run\'s agent, telling main once', async () => {
-    const { begin, runs, state, seen, settled } = project();
-    const ship: QueueEntry = { ...queued, work: { kind: 'ship', title: 'Fix login', choice: NO_CHOICE } };
-    await begin();
-    const run = runs.reporting('card');
-    if ('refused' in run) throw new Error(run.refused);
-    runs.reported(run, 'pass');
-    state.stop = { state: 'done', since: state.now + 1, byUser: true };
-    state.now += 1 + STOP_SETTLE_MS;
-    runs.look();
-    await settled();
-    expect(runs.held(ship)).toContain('the person is talking to the card\'s agent');
-    runs.held(ship);
-    expect(seen.told).toEqual([expect.stringContaining(`once pane ${PANE} is released`)]);
   });
 });

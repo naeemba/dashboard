@@ -96,7 +96,7 @@ export function columnRuns(ports: ColumnRunPorts) {
   // Each worktree's uncommitted files as last read, and those being read now.
   const files = new Map<string, { names: string[]; at: number }>();
   const reading = new Set<string>();
-  // The queue entries whose main heard what holds them, each with which hold it was.
+  // The queue entries whose main heard of the files that hold them.
   const toldOf = new Set<string>();
 
   const save = () => ports.kept.write({ runs: [...runs.values()].filter((run) => run.startedAt !== null), marks: [...marks.values()], sandboxedBranches: [...sandboxedBranches] });
@@ -143,54 +143,34 @@ export function columnRuns(ports: ColumnRunPorts) {
     if (names.length === 0 || names.join('\0') !== before) ports.drain();
   }
 
-  // Main told once of a hold that only a person or an agent can end.
-  function tellHeld({ id, projectPath }: QueueEntry, what: 'files' | 'person', text: string): void {
-    const key = `${id} ${what}`;
-    if (toldOf.has(key)) return;
-    toldOf.add(key);
-    ports.tellMain(projectPath, text);
-  }
-
-  // Why the card waits for the person, or null: on a turn they typed the agent is theirs (run-steps.ts),
-  // and only its pane being released goes on from there.
-  function heldByPerson(queued: QueueEntry, { title }: WorktreeEntry, pane: string | undefined): string | null {
-    if (pane === undefined || !ports.agentIn(pane) || ports.stopOf(pane)?.byUser !== true) return null;
-    const where = paneLabel(paneFromId(pane).index);
-    const start = queued.work.kind === 'ship' ? 'ship' : 'next run';
-    tellHeld(queued, 'person', `The ${start} of "${title}" waits: the person is talking to the card's agent in ${where}. It starts once pane ${pane} is released.`);
-    return `the person is talking to the card's agent in ${where}: release it to go on`;
-  }
-
   // Why the next run of a card waits though a slot is free, or null: two agents in one worktree would write
   // over each other, and a run on files nobody committed would report on work that is on no branch. A ship
   // waits only for the run to be over: begun in the turn that reported, it would be refused for that agent.
-  function held(queued: QueueEntry): string | null {
-    const { cardId, work } = queued;
-    const entry = cardId === null ? undefined : entryOf(cardId);
-    const pane = paneOf(entry);
+  function held({ id, cardId, projectPath, work }: QueueEntry): string | null {
     if (work.kind === 'ship') {
       const run = cardId === null ? undefined : runs.get(cardId);
-      if (run === undefined) return null;
-      return (entry && heldByPerson(queued, entry, pane)) ?? `the run of ${run.column} on the card is not over`;
+      return run === undefined ? null : `the run of ${run.column} on the card is not over`;
     }
+    const entry = cardId === null ? undefined : entryOf(cardId);
     if (entry === undefined) return null;
     const { worktreePath } = entry;
+    const pane = paneOf(entry);
     const atWork = pane !== undefined && isAtWork(pane) ? atWorkOn(pane) : undefined;
     const why = atWork ?? ports.worktreeHeld(worktreePath, pane)?.refused;
     if (why !== undefined) {
       files.delete(worktreePath);
       return why;
     }
-    // The start would close this pane under them.
-    const talking = heldByPerson(queued, entry, pane);
-    if (talking !== null) return talking;
     const known = files.get(worktreePath);
     const isFresh = known !== undefined && ports.now() - known.at < FILES_ASKED_MS;
     if (!isFresh) void readFiles(worktreePath);
     if (known === undefined || (!isFresh && known.names.length === 0)) return 'its files are being checked';
     if (known.names.length === 0) return null;
     const reason = `its files are not committed (${namedFiles(known.names)}) in ${worktreePath}`;
-    tellHeld(queued, 'files', `The next run of "${entry.title}" waits: ${reason}. It starts once they are committed or put away.`);
+    if (!toldOf.has(id)) {
+      toldOf.add(id);
+      ports.tellMain(projectPath, `The next run of "${entry.title}" waits: ${reason}. It starts once they are committed or put away.`);
+    }
     return reason;
   }
 

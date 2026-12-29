@@ -27,13 +27,12 @@ export const ASKED_MS = 60_000;
 
 export function nextStep(run: RunSoFar, { hasAgent, isAtWork, stop, now }: RunLook): RunStep {
   if (!hasAgent) return run.result === undefined ? 'lost' : 'forget';
-  // A turn's end settles first, as it does before it frees a slot: the next turn can begin a moment later.
-  if (stop?.state !== 'done' || stop.since < run.startedAt || now - stop.since < STOP_SETTLE_MS) return 'wait';
-  // On a turn the person typed the agent is theirs: neither asked nor closed under them.
-  if (stop.byUser) return 'wait';
-  // Whatever it left running is over with the run, or a forgotten server would hold the next one.
+  if (stop?.state !== 'done' || stop.since < run.startedAt) return 'wait';
+  // The result was its last step, so nothing the person typed or it left running holds the next run.
   if (run.result !== undefined) return 'close';
-  if (isAtWork) return 'wait';
+  // A turn's end settles first, as it does before it frees a slot: the next turn can begin a moment later.
+  // On a turn the person typed the agent is theirs, and is not asked.
+  if (now - stop.since < STOP_SETTLE_MS || stop.byUser || isAtWork) return 'wait';
   if (run.askedAt === undefined) return 'ask';
   return stop.since > run.askedAt || now - run.askedAt >= ASKED_MS ? 'lost' : 'wait';
 }
