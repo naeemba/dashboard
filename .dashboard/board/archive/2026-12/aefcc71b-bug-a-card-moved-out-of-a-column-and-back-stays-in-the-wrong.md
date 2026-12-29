@@ -1,8 +1,8 @@
 ---
 id: aefcc71b-01ed-4dda-bcc1-4ac17dd161be
 title: "[Bug] A card moved out of a column and back stays in the wrong column on origin while the checkout has uncommitted changes"
-column: Review
-order: 1
+column: Done
+order: 830
 priority: high
 parent: null
 branch: bug-a-card-moved-out-of-a-column-and-back-s
@@ -10,7 +10,8 @@ pullRequest: 846
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-29T16:57:06.054Z
-updatedAt: 2026-12-29T22:40:57.729Z
+updatedAt: 2026-12-29T22:42:02.585Z
+finishedAt: 2026-12-29T22:42:02.585Z
 ---
 
 - What happens: a card moved out of a column and back stays in the wrong column on origin while the project's checkout has uncommitted code changes. The app shows Doing, but origin/main's board keeps Review, so `board list` and colleagues see Review. Once the checkout can be brought up to origin, the card may jump to Review on this machine too (this last step is not tried).
@@ -33,3 +34,7 @@ Pull request #846 opened: Keep a card moved out of a column and back in that col
 <!-- comment 2026-12-29T22:40:57.728Z -->
 
 Converged, ready to merge: PR #846, 3 review rounds, 10 findings handled, none rejected, no open threads, CI passed on def34e261. One medium finding was written down as a known limit in board-decision-5, not fixed in code: in a checkout that cannot be moved, move a card to Review, git stash, then comment on it before the next sync, and origin has it back in Todo. Also documented there: card order after a stash, and a card or column added then taken off again staying on origin.
+
+<!-- comment 2026-12-29T22:42:02.312Z -->
+
+Pull request #846 merged: Keep a card moved out of a column and back in that column on origin https://github.com/naeemba/dashboard/pull/846
