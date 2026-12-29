@@ -763,9 +763,15 @@ cards without a run would start one for a card a colleague moved, on both machin
 card is on a run because this app moved it.
 
 **The queue holds a run, not the runs themselves.** A run waits in the pane pool as a ship does, so
-one limit covers both. Two more things hold it: an agent at work on the card, and files nobody
-committed. A second agent would test the first one's half-written files and pass work that is on no
-branch.
+one limit covers both. Three more things hold it: an agent at work on the card, files nobody
+committed, and you talking to the card's agent. A second agent would test the first one's
+half-written files and pass work that is on no branch. The start also closes the card's pane, so
+while the last turn there is one you typed it waits until you release the pane, or the answer you
+asked for would go with it. Main is told once of a wait only you can end.
+
+**A ship waits for the run that sent the card to Ship to be over.** The run reports in the middle of
+its agent's turn, and a ship begun then would be refused because that agent is still on the card. If
+you are talking to that agent, the ship waits for the pane as a run does, and says so.
 
 **The runs and the marks are kept on this machine, not on the card.** An agent runs here, and a mark
 on a card would put "QA passed" on a colleague's board for a run they cannot see. The comment is

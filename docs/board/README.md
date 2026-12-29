@@ -182,8 +182,8 @@ its own. What the agent writes in a message moves nothing.
   gone, the run has ended: the card stays, marked, and main is told.
 - The pane closes after the turn the agent reported in. The card's next run waits in the queue while
   an agent is at work on the card, while you are talking to its agent (release the pane to go on),
-  or while its worktree has uncommitted files. A ship waits for the run to be over. `pane queue`
-  says which it is.
+  or while its worktree has uncommitted files. A ship waits for the run to be over, so also while
+  you are talking to its agent. `pane queue` says which it is.
 - Any move made in this app starts a run: yours, an agent's `board move`, a pull request's, another
   run's result. Reordering inside the column starts none, and neither does a move that came from
   git, so on a shared board only the app the move was made in starts one.
@@ -748,6 +748,13 @@ board there does not parse, and when it cannot tell which branch on the remote i
   the run is over, the card is marked and main is told once (`column-runs.test.ts`).
 - Given a run's worktree with uncommitted files, when the card's next run is queued, then it waits
   and names them (`column-runs.test.ts`).
+- Given you typed the last turn in the pane of a card's agent, when the card's next run or its ship
+  is queued, then it waits until that pane is released, and main is told once
+  (`column-runs.test.ts`).
+- Given a run that passed its card to Ship, when its agent is still in the turn it reported in, then
+  the ship waits for the run to be over (`column-runs.test.ts`).
+- Given a run still starting, when its card is moved on to Ship or Review, then the ship or review
+  is queued behind that start, not refused (`queue.test.ts`).
 - Given Ship or Review with an instruction, when a card enters it, then that runs in place of a ship
   or a review (`column-entry.test.ts`).
 - Given a board without a Review column, when a card's pull request opens, then the card stays where
