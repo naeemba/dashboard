@@ -1,13 +1,16 @@
 ---
 id: 567026ff-68dd-4dec-b0e4-9f8334d7f9d8
 title: Every column has a type, and the app stops knowing Done and Cancelled by name
-column: Backlog
-order: 116
+column: Doing
+order: 0
 priority: high
 milestone: v3/column workflows
 parent: null
+branch: every-column-has-a-type-and-the-app-stops-k
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-29T10:48:34.731Z
-updatedAt: 2026-12-29T11:54:42.053Z
+updatedAt: 2026-12-29T11:55:22.177Z
 ---
 
 Each column's type is saved with the board, and everything that asks for Done or Cancelled by name asks the type instead. Boards of today get their types from their names, with no hand edit.
