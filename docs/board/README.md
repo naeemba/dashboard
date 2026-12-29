@@ -219,6 +219,22 @@ moving the card does. It is refused, with the reason, while the column's run is 
 queue, while its agent waits for your answer, while a move of the card is still being finished, and
 in a column with no instruction.
 
+Moving a card to another column while its run is at work asks what becomes of the run
+(board-decision-27), whether you move it by key, by dragging, in its window, with `d` or with undo.
+The arrows and Enter, or a click, take an answer, and Escape leaves the card where it is.
+
+- **Let it finish**: the card moves and the agent goes on. Its result is still a comment on the card
+  and moves it no more, also when you put the card back meanwhile. The new column's run waits for
+  it, a question of it included. Move the card once more to go past that question.
+- **Stop it**: the card moves and the agent closes. Files it has not committed stay in the card's
+  worktree, and the next run waits for them as it does for any.
+
+A run that waits in the queue, is only starting or asks you something is not asked about. One that
+is starting gets no agent once its card has left, and one whose agent was already on its way is left
+to finish. A `board move` is refused while a run is starting or at work, and says so: its result
+moves the card, or you do. Once a run was left to finish, the refusal says to move the card when it
+is over.
+
 After a restart a run goes on. Its agent comes back in its pane, and when the restart ended its turn
 the app tells it to finish that work and then report. A run that waits in the queue still waits
 there, and one whose agent was just being started is started again.
@@ -613,7 +629,8 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   agent is asked, closed or given up on), `run-counts.ts` (the runs and fails that make the app ask
   you), `run-prompt.ts` (what it is told),
   `src/main/actions/card/result.ts` (`board result`), `src/main/actions/card/run.ts` (the column run
-  again), `src/renderer/board/run-line.ts` (what a card says of its run), `card-runs.ts` (the keys
+  again), `src/main/actions/card/stop.ts` and `held.ts` (a run stopped, and a command's move held),
+  `src/renderer/board/run-line.ts` (what a card says of its run), `card-runs.ts` (the keys
   and clicks on it), `src/shared/board/column-run.ts` (a mark, and its line on the card)
 - An instruction read before it runs: `src/main/columns/seen-instructions.ts` (what was read),
   `src/main/actions/column/agree.ts`, `src/renderer/board/instruction-dialog.ts`,
@@ -651,16 +668,18 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
 - `/create-task` and its program: `create-task.ts`, `create-task-program.ts`,
   `create-task-cli-entry.ts` (built by `vite.create-task-cli.config.ts`), `create-task-install.ts`
   (what the app writes under `~/.claude` at launch), each beside its `.test.ts`
-- Screen: `board-view.ts`, `board-detail.ts` (the card's window: its keys, clicks and writes), drawn
-  by `card-window-classic.ts` and `card-detail.css`, or in the v3 look by `card-window-v3.ts` and
-  its stylesheet (`card-window-look.ts` is what either is handed; the other
-  popups are `src/renderer/app/dialogs-v3.css`'s), its fields from `card-fields.ts`, which
-  `card-properties.ts` groups and marks for the v3 look, `card-window-edit.ts` (what saves or
-  cancels its boxes), `card-picks.ts` (the lists beside its fields, drawn by `card-pick-popup.ts`),
-  `card-display.ts` (which of its fields a card draws),
-  `board-toolbar.ts`, `board-state.ts`, `src/renderer/app/drop-row.ts` (which row a pointer names,
-  the worker list's and a dragged project tab's too), `card-dragging.ts` (the drag's DOM: grab,
-  line, drop), `src/renderer/app/drop-marker.ts` (the line, the worker list's too), `card-aim.ts`,
+- Screen: `board-view.ts`, `card-moving.ts` (what a card's move does: its question, the write, a
+  ship coming home), `moved-run.ts` (when it asks, and the move once answered), `board-detail.ts`
+  (the card's window: its keys, clicks and writes), drawn by `card-window-classic.ts` and
+  `card-detail.css`, or in the v3 look by `card-window-v3.ts` and its stylesheet
+  (`card-window-look.ts` is what either is handed; the other popups are
+  `src/renderer/app/dialogs-v3.css`'s), its fields from `card-fields.ts`, which `card-properties.ts`
+  groups and marks for the v3 look, `card-window-edit.ts` (what saves or cancels its boxes),
+  `card-picks.ts` (the lists beside its fields, drawn by `card-pick-popup.ts`), `card-display.ts`
+  (which of its fields a card draws), `board-toolbar.ts`, `board-state.ts`,
+  `src/renderer/app/drop-row.ts` (which row a pointer names, the worker list's and a dragged project
+  tab's too), `card-dragging.ts` (the drag's DOM: grab, line, drop),
+  `src/renderer/app/drop-marker.ts` (the line, the worker list's too), `card-aim.ts`,
   `card-editor.ts`, `board-saves.ts` (the screen's saves, one at a time, each beside the board it
   replays from), `last-line.ts` (whose message a read or a save clears), `board-wiring.ts` (the
   board's files written elsewhere, re-read on the page in front)
@@ -842,6 +861,19 @@ board there does not parse, and when it cannot tell which branch on the remote i
   its run, then that is refused and the column runs once (`move.test.ts`).
 - Given the board in front, when a card's agent starts or stops asking in its pane, then the card
   says so without a key pressed (`asking-panes.test.ts`).
+- Given a run at work, when you move its card to another column, then you are asked first; when the
+  run or an agent moved the card while you were, then it is not moved again (`moved-run.test.ts`).
+- Given a run left to finish, when it reports, then its reason is on the card and the card stays;
+  and the new column's run starts only once it is over, also after a restart (`result.test.ts`,
+  `moved-runs.test.ts`).
+- Given a run you stop, when its agent is closed, then the next run may start; when the agent did
+  not close, the run goes on and you are told why, in front of what the move started
+  (`moved-runs.test.ts`, `stop.test.ts`, `moved-run.test.ts`).
+- Given a run that is starting, when its card is moved away, then it gets no agent; when that agent
+  was already on its way, the run is left to finish (`moved-runs.test.ts`).
+- Given a run on a card, when a `board move` names the card, then it is refused into any column,
+  also from a worktree; with the app closed the move is made (`move.test.ts`,
+  `board-program.test.ts`).
 - Given a run the app closed on, when the app is back, then one still starting is started
   again (`queue.test.ts`), and an agent whose turn was cut off is told to finish its work
   (`column-runs.test.ts`).

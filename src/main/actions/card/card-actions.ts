@@ -38,11 +38,13 @@ import { cardComment } from './comment';
 import { cardFollow } from './follow';
 import { cardMove, type CardMovePorts } from './move';
 import type { Asking } from './asking';
+import { cardHeld } from './held';
 import { cardRun } from './run';
 import { cardResult } from './result';
 import { cardReview } from './review';
 import { cardShip } from './ship';
 import { cardStart } from './start';
+import { cardStop } from './stop';
 import { columnAgree } from '../column/agree';
 
 // What only core.ts holds, handed over once. Main-process wiring (workflow-rule-2's exemption): every
@@ -168,6 +170,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     ship: (input) => ship.call(input),
     review: (input) => review.call(input),
     run,
+    holdsFromCommand: runs.holdsFromCommand,
     asking,
   });
   const comment = bind(cardComment, { read, board, write: (projectPath, commented) => writeAndSync(projectPath, commented, true) });
@@ -246,11 +249,11 @@ export function cardActions(main: CardActionsMain): CardActions {
     now: Date.now,
   });
 
-  // Every action here is a board verb but column.agree and card.run, which have only a channel
-  // (board-decision-24, board-decision-26). card.move has both. A screen that needs ship or
+  // Every action here is a board verb but column.agree, card.run and card.stop, which have only a channel
+  // (board-decision-24, board-decision-26, board-decision-27). card.move has both. A screen that needs ship or
   // review gets its channel in the same change. action.test.ts pins both lists against what is served here.
   const runAgain = bind(cardRun, { ...runs, read, board, projectBoard, run, asking });
-  registerActions(main.table, [move, runAgain, bind(columnAgree, runs)]);
+  registerActions(main.table, [move, runAgain, bind(cardStop, { ...runs, board }), bind(columnAgree, runs)]);
   const pool: CardPool = {
     beginCard: begin,
     move: (projectPath, id, column) => move.call({ projectPath, id, column, source: 'automatic' }),
@@ -264,5 +267,5 @@ export function cardActions(main: CardActionsMain): CardActions {
     personTyped: runs.personTyped,
     queueChanged: runs.queueChanged,
   };
-  return { reviews, pullRequests, runsShown: runs.shown, personMoved: runs.personMoved, start, actions: [move, ship, review, result, comment], pool };
+  return { reviews, pullRequests, runsShown: runs.shown, personMoved: runs.personMoved, start, actions: [move, ship, review, result, comment, bind(cardHeld, { ...runs, board })], pool };
 }

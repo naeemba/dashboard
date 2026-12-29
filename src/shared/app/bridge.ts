@@ -373,6 +373,8 @@ export type DashboardBridge = WelcomeBridge & {
   moveCard(request: CardMoveRequest): Promise<CardMoveAnswer>;
   // The instruction of the column the card is in, run on it again.
   runCard(card: CardInput): Promise<{ output: string } | Refused>;
+  // The run of that column on the card ended, its agent closed, as the person moves the card.
+  stopRun(run: CardInput & { column: string }): Promise<{ output: string } | Refused>;
   // The person read a column's instruction and lets it run on this computer.
   agreeToInstruction(shown: InstructionShown): Promise<{ output: string } | Refused>;
   // The renderer's first read, with the dead records already dropped. The worktree dialog calls it on

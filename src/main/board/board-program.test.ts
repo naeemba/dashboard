@@ -8,7 +8,7 @@ import { runBoardFile, runBoardProgram } from './board-program';
 import { FEATURES_VARIABLE } from '../features/switches';
 import { ALL_ON } from '../../shared/features/feature-switches';
 import { setFeatureSwitches } from '../../shared/features/is-feature-on';
-import { askRunningApp } from '../workers/session-socket';
+import { askNeverStarting, askRunningApp } from '../workers/session-socket';
 import { realPath } from '../app/real-path';
 import { runGuardProgram } from '../workflow/guard-program';
 import { temporaryFolder } from '../testing/temporary-folder';
@@ -19,7 +19,7 @@ import { boardOn, clone, git, remote, useGitTestEnvironment } from './create-tas
 // second run a clean board, and the next `git add -A` would commit the card as deleted.
 
 vi.mock('../workflow/guard-program', () => ({ runGuardProgram: vi.fn(async () => 0) }));
-vi.mock('../workers/session-socket', async (original) => ({ ...await original<typeof import('../workers/session-socket')>(), askRunningApp: vi.fn(async () => 0) }));
+vi.mock('../workers/session-socket', async (original) => ({ ...await original<typeof import('../workers/session-socket')>(), askRunningApp: vi.fn(async () => 0), askNeverStarting: vi.fn(async () => ({ ok: false, output: 'no app is running' })) }));
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -42,6 +42,25 @@ describe('the board command over a card file that does not parse', () => {
       expect(String(stderr.mock.calls.at(-1)?.[0])).toContain(join(cards, 'broken.json'));
     }
     expect(readdirSync(cards).filter((name) => name.startsWith('broken'))).toEqual(['broken.json']);
+  });
+});
+
+describe('a board move that edits the files itself', () => {
+  it.each([
+    ['refuses while the app says a run is on the card', { ok: true, output: 'the run of QA is not over' }, 1, 'Todo'],
+    ['goes on when the app says none is', { ok: true, output: '' }, 0, 'Doing'],
+    ['goes on when no app answers, or one that does not know the question', { ok: false, output: 'the board request was not one the app could read' }, 0, 'Doing'],
+  ])('%s', async (_what, reply, code, column) => {
+    const project = temporaryFolder('board-program-');
+    writeBoard(project, addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
+    vi.spyOn(process, 'cwd').mockReturnValue(project);
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    vi.mocked(askNeverStarting).mockResolvedValueOnce(reply);
+    expect(await runBoardProgram(['move', 'card', 'Doing'])).toBe(code);
+    expect(askNeverStarting).toHaveBeenLastCalledWith([BOARD_REQUEST, 'held', project, 'card'], project);
+    expect(readBoard(project, false).board.columns.find(({ cards }) => cards.length > 0)?.name).toBe(column);
+    if (code === 1) expect(String(stderr.mock.calls.at(-1)?.[0])).toBe(`${reply.output}\n`);
   });
 });
 

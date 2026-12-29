@@ -12,14 +12,10 @@ import {
   isTitle,
   moveCardToColumn,
   pullRequestFrom,
-  returnFromShip,
   selectionOf,
   setMilestone,
-  shipHome,
   type Card,
   type Change,
-  type Selection,
-  type ShipHome,
 } from '../../shared/board/board';
 import { baseName } from '../../shared/app/base-name';
 import type { Action } from '../../shared/keys/actions';
@@ -51,15 +47,13 @@ import { createBoardSaves } from './board-saves';
 import { readTakesLine, saveClearsLine, type LineHolds } from './last-line';
 import { cardEditor, MULTILINE, type EditableField } from './card-editor';
 import { putEditBack, takeEdit } from '../app/carried-edit';
-import { bringHome, shipsAway } from '../ship/ships-away';
+import { shipsAway } from '../ship/ships-away';
 import { failureText } from '../../shared/errors/failure';
-import { screenMoveEntry, type ColumnEntry } from '../../shared/board/column-entry';
 import { columnProblemLines, problemLines } from './board-problem';
 import { deleteKeyOutcome, deleteQuestion } from './card-delete';
 import { keyboardMoveRefusal } from './done-lock';
 import {
   addBlankCard,
-  applyAutomaticChange,
   applyChange,
   boardIsBusy,
   COMMITS,
@@ -67,14 +61,13 @@ import {
   isUnreadForGood,
   loadBoard,
   reloadBoard,
-  undoChange,
   type BoardState,
 } from './board-state';
 import type { DashboardBridge, WorktreeEntry } from '../../shared/app/bridge';
 import { cardRows } from './card-search';
 import type { DisplayField } from './card-display';
 import { cardItem } from './card-item';
-import { moveOutcome, untouchedSince } from './after-move';
+import { createCardMoving } from './card-moving';
 import { createCardRuns } from './card-runs';
 import { runLine } from './run-line';
 import { isManagerPath } from '../../shared/manager/manager';
@@ -181,6 +174,18 @@ export function createBoardView(options: BoardOptions): BoardView {
     redraw: render,
     readAgain: () => readAgain(false),
   });
+  const moving = createCardMoving({
+    ...options,
+    view: element,
+    state: () => state,
+    apply,
+    readAgain: () => readAgain(false),
+    editingCardId,
+    redrawWindow: () => detail?.redraw(),
+    underWay: () => cardMarks.underWay,
+    say: sayInWindowToo,
+    runAsked: cardRuns.asked,
+  });
   // Drag and drop: card-dragging.ts.
   const dragging = createCardDragging({
     busy,
@@ -192,7 +197,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     // recorded, and the next press that starts off a card and releases over it opens its window —
     // the gesture the press pairing in renderCard exists to refuse.
     ended: () => { pressed = null; render(); },
-    move: moveThenAsk,
+    move: moving.move,
     onNotice: options.onNotice,
   });
   // The id of the card a left press landed on, or null. Held by id rather than by node because the
@@ -501,31 +506,6 @@ export function createBoardView(options: BoardOptions): BoardView {
     openDetail(atComments);
   }
 
-  // A move, and what main makes of it. Both gestures that move a card come through here, so a column
-  // means the same to the drag as to the keystroke. The board writes its own move, as it writes every
-  // change, and once that has landed asks card.move for the rest: main's table says what entering the
-  // column starts (column-entry.ts), never this view.
-  //
-  // `from` is where the card was a gesture ago, which is not always the selection — a drag is let go of
-  // on a card the keyboard is not on.
-  function moveThenAsk(from: Selection, next: Change): void {
-    const moving = cardAt(state.board, from);
-    const home = shipHome(state.board, from, shipsAway.away(options.projectPath));
-    // Before the change, which takes an unlisted column off with its last card.
-    const fromColumn = state.board.columns[from.column].name;
-    const written = apply(applyChange(state, next));
-    if (!moving || !cardAt(state.board, state.selection)) return;
-    const column = state.board.columns[state.selection.column];
-    // Which moves ask main at all, and what the screen does while main works: the notice and the home
-    // a shipped card walks back to. Main still says no for a worktree's board.
-    const entry = screenMoveEntry(options.projectPath, column, from.column, next.selection.column);
-    if (entry === 'nothing') return;
-    const isUntouched = untouchedSince(window);
-    void written.then((saved) => {
-      if (saved) askMove(moving, home, column.name, fromColumn, entry, isUntouched);
-    });
-  }
-
   // G: the marked cards still on the board, or the selected one, given the name picked for them.
   function setMilestoneOf(ids: readonly string[], current: string | undefined): void {
     const clearable = ids.some((id) => cardById(state.board, id)?.milestone !== undefined);
@@ -611,7 +591,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     const card = cardAt(state.board, state.selection);
     if (!outcome || !card) return;
     if (outcome.kind === 'cancel') {
-      return moveThenAsk(state.selection, moveCardToColumn(state.board, state.selection, outcome.column));
+      return moving.move(state.selection, moveCardToColumn(state.board, state.selection, outcome.column));
     }
     confirmOverlay(deleteQuestion(state.board, card), 'Enter deletes. Escape keeps it.').then((confirmed) => {
       element.focus();
@@ -624,73 +604,11 @@ export function createBoardView(options: BoardOptions): BoardView {
     });
   }
 
-  // A card that has landed in Ship, and `home`, where it came from.
-  //
-  // A ship that works puts the card back there, carrying its badge: this board is main's, and a
-  // column on main says what has been merged. returnFromShip says why it goes back to its own row with a
-  // new date. That move goes through applyAutomaticChange rather than change() because it is the app's move
-  // and not yours — board-state.ts holds the reason.
-  //
-  // A ship that fails changes nothing. The card stays in Ship where you put it and the message says
-  // why; the app never silently undoes a move you made.
-  //
-  // bringHome says why the file is read before the card goes home. A read in flight when the ship
-  // finishes is waited for rather than raced, because readAgain hands an overtaken read the newer
-  // one's answer. Landing after you have left this view is fine too — the write is to this board's
-  // own file either way.
-  //
-  // The move-back itself. A change carries the selection with it, and normally that is right — the
-  // highlight follows the card home. Not while a box is open: the selection is then the card you are
-  // typing into, and taking the moved card's would commit what you typed onto the card that just
-  // shipped and leave the one you were naming blank. Found by id rather than kept as a number, because
-  // the move it is riding on has just shifted the rows below it.
-  function movedBack(home: ShipHome): Change | null {
-    const moved = returnFromShip(state.board, home);
-    const editingId = editingCardId();
-    if (moved === null || editingId === undefined) return moved;
-    return { ...moved, selection: selectionOf(moved.board, editingId) ?? moved.selection };
-  }
-
   // Said on the card's window too when it is open, since the status bar is too dark to read behind it.
   function sayInWindowToo(message: string, report = options.onNotice): void {
     lineHolds = 'something else';
     report(message);
     detail?.say(message);
-  }
-
-  function askMove(before: Card, home: ShipHome, column: string, from: string, entry: ColumnEntry, isUntouched: () => boolean): void {
-    if (entry === 'ship') sayInWindowToo(`shipping "${before.title}"…`);
-    const forgetHome = entry === 'ship' ? shipsAway.leave(options.projectPath, home) : () => undefined;
-    options.bridge.moveCard({ projectPath: options.projectPath, id: before.id, column, from }).then(
-      async (answer) => {
-        forgetHome();
-        // A notice, not a failure, because main has already logged a failed ship as the `ship` entry:
-        // through onError the log would hold every failed ship twice.
-        const { said, ran } = moveOutcome(answer, entry);
-        sayInWindowToo(said);
-        if (ran === 'run') await cardRuns.asked(before, isUntouched);
-        if (ran !== 'ship') return;
-        await bringHome({
-          read: () => readAgain(false),
-          // Found again by returnFromShip rather than remembered: a ship takes as long as git does, and
-          // anything you did to the board while it ran has moved the card off the row it landed on.
-          putHome: async () => {
-            const moved = movedBack(home);
-            if (!moved) return false;
-            const written = apply(applyAutomaticChange(state, moved));
-            // The card's window may be what sent it to Ship, and is then still open on it.
-            detail?.redraw();
-            await written;
-            return true;
-          },
-          announce: () => shipsAway.cameHome(options.projectPath, element),
-        });
-      },
-      (error: unknown) => {
-        forgetHome();
-        sayInWindowToo(`move failed: ${failureText(error)}`, options.onError);
-      },
-    );
   }
 
   // The board as a list you can type at, for a board too long to read: the card you pick up takes the
@@ -742,7 +660,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       project: baseName(options.projectPath),
       makeId: () => crypto.randomUUID(),
       onChange: change,
-      onMove: moveThenAsk,
+      onMove: moving.move,
       atComments,
       pullRequest: (id) => cardMarks.pullRequests[id],
       openLink: (url) => options.bridge.openExternal(url),
@@ -829,7 +747,7 @@ export function createBoardView(options: BoardOptions): BoardView {
           // Left and right keep the card at its place on screen, where a drag to that spot puts it.
           const target = state.selection.column + (action.direction === 'right' ? 1 : -1);
           const row = sideRow(visible, state.selection, target, state.board.columns[target]?.cards.length ?? 0);
-          return moveThenAsk(state.selection, dropCard(state.board, state.selection, target, row));
+          return moving.move(state.selection, dropCard(state.board, state.selection, target, row));
         }
         case 'board-attach': {
           // The one refusal worth explaining. The others — no card above, nothing selected — are
@@ -858,7 +776,7 @@ export function createBoardView(options: BoardOptions): BoardView {
         case 'board-instruction': return cardRuns.read(cardAt(state.board, state.selection));
         case 'board-run': return cardRuns.again(cardAt(state.board, state.selection));
         case 'board-search': return openSearch();
-        case 'board-undo': return void apply(undoChange(state));
+        case 'board-undo': return moving.undo();
         case 'board-milestone-next':
           milestones.cycle(state.board);
           return render();

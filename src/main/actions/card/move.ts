@@ -32,6 +32,8 @@ export type CardMovePorts = CardIdPorts & {
   review(input: CardInput & { returnTo: ReturnTo | null; askedFrom: string | null; source: MoveSource }): Promise<{ output: string } | Refused>;
   // An agent on the instruction of the column the card is in.
   run(input: CardInput & { column: string; returnTo: ReturnTo | null; askedFrom: string | null; source: MoveSource }): Promise<{ output: string } | Refused>;
+  // Why no command moves the card while its run is on, or null (column-runs.ts).
+  holdsFromCommand(id: string): string | null;
   // Held for the whole move: the card is in its new column before its run is asked for, and card.run would run
   // the column too.
   asking: Asking;
@@ -71,6 +73,8 @@ async function moveAndStart(ports: CardMovePorts, { projectPath, id, column, sou
   const { board, brokenFiles } = ports.read(projectPath);
   if (brokenFiles.length > 0) return { refused: brokenFilesRefusal(brokenFiles) };
   if (source === 'user' && movedOn(board, id, column)) return { output: `card ${id} has moved on from ${column}`, ran: 'nothing', started: '' };
+  const held = source === 'command' ? ports.holdsFromCommand(id) : null;
+  if (held !== null) return { refused: held };
   const moved = runBoardCommand(board, ['move', id, column]);
   if (!moved.ok) return { refused: moved.message };
   const target = columnNamed(board, column);

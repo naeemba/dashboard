@@ -15,7 +15,8 @@ const STARTS: { call: string; allowed: Record<string, number> }[] = [
   { call: 'attachPane(', allowed: { 'src/main/ship/attach-pane.ts': 1, 'src/main/core.ts': 1, 'src/main/ship/ship-flow.ts': 3, 'src/main/columns/column-runs.ts': 2 } },
   // Called only by the card pool's `begin`, which pane.start's begin calls.
   { call: 'shipCard(', allowed: { 'src/main/ship/ship-flow.ts': 1, 'src/main/actions/card/card-actions.ts': 1 } },
-  { call: 'runs.begin(', allowed: { 'src/main/actions/card/card-actions.ts': 1 } },
+  // The same `begin`, and the tests' own harness over fakes.
+  { call: 'runs.begin(', allowed: { 'src/main/actions/card/card-actions.ts': 1, 'src/main/columns/column-runs-fixture.ts': 1 } },
   { call: 'reviews.review(', allowed: { 'src/main/actions/card/card-actions.ts': 1 } },
   // A run's start: in `run`, which startRun calls from `begin` and the `run` command from `hold`.
   { call: 'ports.startWorker(', allowed: { 'src/main/workers/worker-starts.ts': 1 } },

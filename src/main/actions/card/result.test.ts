@@ -89,6 +89,13 @@ describe('card.result', () => {
     expect(comments()).toHaveLength(1);
   });
 
+  it('moves no card whose run the person left to finish, though it is back in the column, and marks it', async () => {
+    const { report, seen, comments } = reporting({ reporting: () => ({ ...run, isLeft: true }) });
+    await expect(report('pass')).resolves.toMatchObject({ output: expect.stringContaining('so it stays where it is') });
+    expect(seen).toMatchObject({ moves: [], marks: ['passed: the button is dead'] });
+    expect(comments()).toHaveLength(1);
+  });
+
   it('tells main what the next column refused, and nothing of a start no longer needed', async () => {
     const refused = reporting({ move: async () => ({ refused: 'no pane is free' }) });
     await expect(refused.report('pass')).resolves.toHaveProperty('output');

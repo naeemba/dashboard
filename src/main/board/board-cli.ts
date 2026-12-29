@@ -54,6 +54,8 @@ export type CommandResult =
 // Every other verb is a file edit made here, and starts nothing.
 export const BOARD_REQUEST = 'board';
 export const APP_VERBS: readonly string[] = ['move', 'ship', 'review', 'result'];
+// What a move made here asks the app first (actions/card/held.ts). No word of the command.
+export const HELD_VERB = 'held';
 
 // Whether the command asks the app or edits the files itself. ship, review and result are the app's alone; a
 // move only when entering its column can start something (column-entry.ts), so a move into Doing or

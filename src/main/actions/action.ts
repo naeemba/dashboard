@@ -26,6 +26,8 @@ export type Action<Ports, Input, Result extends { output: string }> = {
   // The command's positional words after the project folder, read into the input under these names.
   words: readonly string[];
   flags?: ActionFlags;
+  // Set on one that starts and changes nothing, so any project's main may ask it.
+  onlyAsks?: true;
   // The raw fields holding a card id, made whole before `input` reads them (wholeCardIds). Only an
   // action whose ports read the board can name one; card-ids.test.ts fails an action that takes a card
   // id without them.
@@ -48,6 +50,7 @@ export type BoundAction<Result extends { output: string } = { output: string }> 
   name: string;
   words: readonly string[];
   flags?: ActionFlags;
+  onlyAsks?: true;
   call(raw: Record<string, unknown>): Promise<Result | Refused>;
 };
 
@@ -60,6 +63,7 @@ export function bind<Ports, Input, Result extends { output: string }>(
     name: definition.name,
     words: definition.words,
     flags: definition.flags,
+    onlyAsks: definition.onlyAsks,
     // Nothing is awaited before `run` starts, so everything a run does before its own first await is
     // done when `call` returns. pane.dispatch and pane.restore are written to it: a restart goes on to
     // start the mains its workers report to off what they set. So is browser.open's popup: the view
@@ -174,8 +178,8 @@ export function actionRequests(
     if (bound === undefined || folder === undefined) {
       return refused('the board request was not one the app could read');
     }
-    // Every verb that reaches the app starts work in the board's project (APP_VERBS).
-    const crossProject = crossProjectRefusal(request, folder);
+    // Every verb that reaches the app starts work in the board's project (APP_VERBS), but one that only asks.
+    const crossProject = bound.onlyAsks === true ? null : crossProjectRefusal(request, folder);
     if (crossProject !== null) return refused(crossProject);
     const read = readFlags(rest, bound.flags ?? {});
     if ('message' in read) return refused(`${read.message}\n${usage(verb, bound)}`);

@@ -928,3 +928,35 @@ thing it heard was the request for a missing result: it would report on half the
 also comes again to an agent that had it before the restart. A start the app closed on had left the
 queue and was in no record, so the card sat there with nothing on it: the saved queue now keeps a
 column's run until its agent is up, and starts it again as you first asked for it.
+
+## board-decision-27: Moving a card while its run works asks what becomes of the run
+
+2026-12-30. The owner approved the question ([spec](column-workflows-spec.md), requirement 20).
+
+**The question comes before the move, on the screen.** The board writes its own move, so main could
+only ask after it. Every move of yours asks, undo included: undo takes a card out of the column you
+just put it in, whose run may be at work by then. While you are asked the run can end and move the
+card itself. The card is looked up again, and one that left its column is not moved.
+
+**Letting it finish is first, where the highlight starts.** Enter pressed without reading then
+closes nobody's work.
+
+**A run whose card you moved is left to finish unless you stop it.** Main marks it so as it saves
+the move, not on a message of its own: with a screen that showed the card a moment late, nobody was
+asked, and the result would still have moved a card you put elsewhere and back.
+
+**The new run waits for the whole of it, its question too.** Its agent is idle while it asks, and a
+new run would close it. If you no longer want the answer, move the card again: that lets go of it,
+as moving a card past an open question always did (board-decision-25).
+
+**A run that only starts is not asked about.** It looks for its card up to the moment its agent is
+put in a pane, and finding it gone gets none, so there is nothing to stop. An agent already on its
+way by then cannot be called off: that run is left to finish.
+
+**A command is refused, not asked.** An agent has nobody to ask, and one that moved its own card
+would take it from under its run. Most `board move`s edit the files themselves and work with the app
+closed, so those first ask the app whether a run is on, and never start it for that. No answer, or
+an older app's, lets the move through: refusing then would stop every move over SSH.
+
+**Stopping has no word of the command**, like `card.run`: an agent could end the run that is to
+check its own work.

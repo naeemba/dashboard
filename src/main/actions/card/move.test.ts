@@ -38,6 +38,7 @@ function fakePorts(over: Partial<CardMovePorts> = {}, start = boardWithCard()): 
       ship: async () => { seen.ran.push('ship'); return { output: 'shipped on fix-login' }; },
       review: async () => { seen.ran.push('review'); return { output: 'review started' }; },
       run: async () => { seen.ran.push('run'); return { output: 'QA runs' }; },
+      holdsFromCommand: () => null,
       asking: new Set(),
       ...over,
     },
@@ -72,6 +73,13 @@ describe('card.move', () => {
     // An unlisted column its last card has left.
     await move(ports, 'Review', 'user', 'Old');
     expect(asked).toEqual([{ from: 'Todo', into: 'Ship' }, { from: 'Ship', into: 'Review' }, null, { from: 'Doing', into: 'Review' }, null, { from: 'Old', into: 'Review' }]);
+  });
+
+  it('refuses a command\'s move while the card\'s run is on, and makes the person\'s and the app\'s own', async () => {
+    const { ports, seen } = fakePorts({ holdsFromCommand: () => 'the run of QA is not over' });
+    await expect(move(ports, 'Doing', 'command')).resolves.toEqual({ refused: 'the run of QA is not over' });
+    expect(seen.writes).toEqual([]);
+    for (const source of ['user', 'automatic'] as const) await expect(move(ports, 'Todo', source)).resolves.toHaveProperty('output');
   });
 
   it('refuses a from that is not a column name', () => {
