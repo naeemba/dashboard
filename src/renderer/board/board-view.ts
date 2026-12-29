@@ -45,6 +45,7 @@ import {
 } from './board-filter';
 import { sortedReorderRefusal } from './board-sort';
 import { showSelection } from './bring-into-view';
+import { waitingCards, type CardMarks } from './waiting-cards';
 import { createCardDragging } from './card-dragging';
 import { createCardAim } from './card-aim';
 import { createBoardSaves } from './board-saves';
@@ -75,12 +76,12 @@ import {
   undoChange,
   type BoardState,
 } from './board-state';
-import type { BoardShown, DashboardBridge, WorktreeEntry } from '../../shared/app/bridge';
+import type { DashboardBridge, WorktreeEntry } from '../../shared/app/bridge';
 import { cardRows } from './card-search';
 import type { DisplayField } from './card-display';
 import { cardItem } from './card-item';
 import { createMilestoneRow, pickMilestoneName } from './milestone-row';
-import { ALL_CARDS, inMilestone, viewLabel, viewShowing, type MilestoneView, type Waiting } from '../../shared/board/milestones';
+import { ALL_CARDS, inMilestone, viewLabel, viewShowing, type MilestoneView } from '../../shared/board/milestones';
 import { confirmOverlay, searchOverlay } from '../app/overlay';
 import { columnIcon, icon } from '../app/icons';
 import { createBoardToolbar } from './board-toolbar';
@@ -180,8 +181,8 @@ export function createBoardView(options: BoardOptions): BoardView {
   // nothing about work under way on a branch. A map rather than a scan per card: renderCard runs for
   // every card on the board on every keystroke — the same reason age.ts builds its formatter once.
   let inFlight = new Map<string, WorktreeEntry>();
-  // Each card's pull request glyph and address, from main with the board it was read with.
-  let beside: Pick<BoardShown, 'pullRequests' | 'runs'> = { pullRequests: {}, runs: {} };
+  // What main sends with the board: each card's pull request and its ended run.
+  let cardMarks: CardMarks = { pullRequests: {}, runs: {} };
   // Drag and drop: card-dragging.ts.
   const dragging = createCardDragging({
     busy,
@@ -263,7 +264,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     const boardRead = options.bridge.readBoard(options.projectPath);
     try {
       const read = await boardRead;
-      beside = read;
+      cardMarks = read;
       next = fresh ? loadBoard(state, read.board) : reloadBoard(state, read.board);
       // The old file is still on disk under this name, so the cards are not gone — just not shown.
       if (read.brokenFiles.length > 0) message = `Damaged board files kept as ${read.brokenFiles.join(', ')}`;
@@ -442,8 +443,9 @@ export function createBoardView(options: BoardOptions): BoardView {
     const item = cardItem(card, selected, {
       board: state.board,
       editing,
-      flying: inFlight.get(card.id), run: beside.runs[card.id],
-      pullRequestStatus: beside.pullRequests[card.id]?.status,
+      flying: inFlight.get(card.id),
+      run: cardMarks.runs[card.id],
+      pullRequestStatus: cardMarks.pullRequests[card.id]?.status,
       shown: fields,
       editor: renderEditor,
     });
@@ -520,18 +522,6 @@ export function createBoardView(options: BoardOptions): BoardView {
     });
   }
 
-  // What the status line counts as needing you: a card in Review no pane here reviews, and one whose
-  // worker is asking.
-  function waiting(): Waiting {
-    const asking = options.askingPanes?.() ?? new Set<number>();
-    const entries = [...inFlight.values()];
-    return {
-      reviewing: new Set(entries.filter((entry) => entry.reviewing).map((entry) => entry.cardId)),
-      asking: new Set(entries.filter((entry) => !entry.reviewing && entry.pane !== null && asking.has(entry.pane)).map((entry) => entry.cardId)),
-      failing: new Set(Object.keys(beside.pullRequests).filter((id) => beside.pullRequests[id].status === 'failed')), ended: new Set(Object.keys(beside.runs)),
-    };
-  }
-
   // G: the marked cards still on the board, or the selected one, given the name picked for them.
   function setMilestoneOf(ids: readonly string[], current: string | undefined): void {
     const clearable = ids.some((id) => cardById(state.board, id)?.milestone !== undefined);
@@ -550,7 +540,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       .filter((entry) => entry.projectPath === options.projectPath)
       .map((entry) => [entry.cardId, entry]));
     shown = milestones.view(state.board);
-    const asked = waiting();
+    const asked = waitingCards([...inFlight.values()], options.askingPanes?.() ?? new Set(), cardMarks);
     showing = { view: shown, facts: cardFacts(state.board, asked, [...inFlight.values()]), sort: toolbar.sort() };
     const filter = toolbar.filter();
     const fields = toolbar.display();
@@ -756,7 +746,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       onChange: change,
       onMove: moveThenAsk,
       atComments,
-      pullRequest: (id) => beside.pullRequests[id],
+      pullRequest: (id) => cardMarks.pullRequests[id],
       openLink: (url) => options.bridge.openExternal(url),
       onNotice: (message) => {
         lineHolds = 'something else';

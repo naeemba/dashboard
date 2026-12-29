@@ -565,7 +565,8 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   its line on the card)
 - Milestones: `src/shared/board/milestones.ts` (the name, the switcher, the status line),
   `milestone-lists.ts` (the two lists' rows), `milestone-row.ts` (the top row and its storage),
-  `card-item.ts` (one card as the board draws it), the keys in `src/shared/keys/board-actions.ts`
+  `card-item.ts` (one card as the board draws it), `waiting-cards.ts` (which cards are reviewed
+  here, asking, failing or ended), the keys in `src/shared/keys/board-actions.ts`
 - The column from the pull request: `pull-request-column.ts` (its decisions),
   `merge-request.ts` (gh or glab, by `src/main/app/forge.ts`), `pull-request-sweep.ts` (when),
   the card.follow and card.start actions in
