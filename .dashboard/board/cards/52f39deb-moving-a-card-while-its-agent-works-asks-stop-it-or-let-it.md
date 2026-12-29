@@ -1,13 +1,16 @@
 ---
 id: 52f39deb-d1ed-4228-aeac-45f3a3f3a259
 title: "Moving a card while its agent works asks: stop it, or let it finish"
-column: Backlog
-order: 122
+column: Doing
+order: 0
 priority: high
 milestone: v3/column workflows
 parent: null
+branch: moving-a-card-while-its-agent-works-asks-st
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-29T11:53:06.051Z
-updatedAt: 2026-12-29T11:53:06.051Z
+updatedAt: 2026-12-29T21:33:51.494Z
 ---
 
 Today the card moves and its agent carries on unasked.
