@@ -327,19 +327,24 @@ export function columnRuns(ports: ColumnRunPorts) {
     return { output: `${column.name} runs on "${title}" on ${entry.branch}${started === undefined ? '' : ` in pane ${started}`}` };
   }
 
-  // One queued start, begun by the pane pool. A question of the card's run before it goes with that run.
+  // One queued start, begun by the pane pool. It takes the place of the card's run before it, question and
+  // all, unless it is refused while that one's agent is still in its pane.
   async function begin(projectPath: string, cardId: string, { title, column, byHand = false }: { title: string; column: string; byHand?: boolean }): Promise<{ output: string } | Refused> {
     const run: ColumnRun = { projectPath, cardId, title, column, startedAt: null };
-    const hadQuestion = runs.get(cardId)?.question !== undefined;
+    const replaced = runs.get(cardId);
+    const replacedPane = paneOf(entryOf(cardId));
+    const hadQuestion = replaced?.question !== undefined;
     runs.set(cardId, run);
     unmark(cardId);
     if (hadQuestion) ports.marked(projectPath);
     const answer = await start(run, byHand).catch((error: unknown): Refused => ({ refused: failureText(error) }));
     if (isRefused(answer)) {
-      runs.delete(cardId);
-      // The run it replaced is still in the records.
+      const isStillThere = replacedPane !== undefined && paneOf(entryOf(cardId)) === replacedPane && ports.agentIn(replacedPane);
+      if (replaced !== undefined && isStillThere) runs.set(cardId, replaced);
+      else runs.delete(cardId);
       save();
       if (!isNeedless(answer)) mark(run, 'not started', answer.refused);
+      else if (hadQuestion) ports.marked(projectPath);
       return answer;
     }
     run.startedAt = ports.now();

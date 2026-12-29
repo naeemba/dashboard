@@ -285,8 +285,8 @@ describe('ending a run', () => {
 });
 
 describe('a question of a run', () => {
-  async function asking() {
-    const started = project();
+  async function asking(over: Partial<ColumnRunPorts> = {}) {
+    const started = project(over);
     await started.begin();
     const run = started.runs.reporting('card');
     if ('refused' in run) throw new Error(run.refused);
@@ -344,7 +344,7 @@ describe('a question of a run', () => {
     expect(marks()).toEqual({});
   });
 
-  it('is not back after a restart when the run that replaced its own was moved on before it started', async () => {
+  it('is still shown, and its agent may report, when the run that was to take its place did not start', async () => {
     const before = await asking();
     before.state.board = moveCardById(before.state.board, 'card', columnNamed(before.state.board, 'Doing'))!;
     await expect(before.begin()).resolves.toMatchObject({ needless: true });

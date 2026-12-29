@@ -183,7 +183,9 @@ run of its own. What the agent writes in a message moves nothing.
 - A question ends nothing (board-decision-25). The card stays, and the question is in what needs
   you: Enter there goes to the agent's pane, where what you type is the answer. The same agent goes
   on and reports again. It waits as long as you take, over a restart too, and also when you move the
-  card on, until a run of the new column takes its place.
+  card on, until a run of the new column takes its place. A run that cannot start leaves it there,
+  unless it had closed the agent already. Interrupt the turn of your answer, and once the agent is
+  idle, a minute after the answer at the earliest, the question is shown again.
 - On its second fail in a column the card stays there and waits for you, with both reasons. Before a
   seventh run in a column it waits too, and nothing starts. A pass in that column
   clears its fail but still counts as a run. Your moving the card on the board starts both counts
