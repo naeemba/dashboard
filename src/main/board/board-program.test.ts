@@ -1,12 +1,15 @@
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { addCard, emptyBoard } from '../../shared/board/board';
+import { addCard, emptyBoard, newColumn } from '../../shared/board/board';
 import { BOARD_FOLDER_PATH, EXPLANATION_FOR_AGENTS, readBoard, seedBoardDirectory, writeBoard } from './board-store';
+import { BOARD_REQUEST } from './board-cli';
 import { runBoardFile, runBoardProgram } from './board-program';
 import { FEATURES_VARIABLE } from '../features/switches';
 import { ALL_ON } from '../../shared/features/feature-switches';
 import { setFeatureSwitches } from '../../shared/features/is-feature-on';
+import { askRunningApp } from '../workers/session-socket';
+import { realPath } from '../app/real-path';
 import { runGuardProgram } from '../workflow/guard-program';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { syncBoard } from './board-sync-git';
@@ -16,6 +19,7 @@ import { boardOn, clone, git, remote, useGitTestEnvironment } from './create-tas
 // second run a clean board, and the next `git add -A` would commit the card as deleted.
 
 vi.mock('../workflow/guard-program', () => ({ runGuardProgram: vi.fn(async () => 0) }));
+vi.mock('../workers/session-socket', async (original) => ({ ...await original<typeof import('../workers/session-socket')>(), askRunningApp: vi.fn(async () => 0) }));
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -65,6 +69,23 @@ describe('the board command on a board git tracks', () => {
     expect(onOrigin?.columns.find((column) => column.name === 'Doing')?.cards.map((card) => card.id)).toEqual(['card']);
     expect(git(worktree, 'status', '--porcelain')).toBe('');
     expect(git(worktree, 'log', '-1', '--format=%s')).toBe('board');
+  });
+
+  // The instruction is on the checkout's board alone: the worktree's is its branch's, and may be older.
+  it('asks the app, about the checkout\'s board, for a move from a worktree into a column with an instruction', async () => {
+    const checkout = join(temporaryFolder('board-program-'), 'api');
+    mkdirSync(checkout);
+    git(checkout, 'init', '--quiet');
+    const board = addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'the card').board;
+    writeBoard(checkout, { columns: [...board.columns, newColumn('QA', [])] });
+    git(checkout, 'add', '-A');
+    git(checkout, 'commit', '--quiet', '-m', 'board');
+    const worktree = join(`${checkout}.worktrees`, 'card');
+    git(checkout, 'worktree', 'add', '--quiet', '-b', 'card', worktree);
+    writeBoard(checkout, { columns: [...board.columns, newColumn('QA', [], { type: 'in progress', instruction: '/qa' })] });
+    vi.spyOn(process, 'cwd').mockReturnValue(worktree);
+    expect(await runBoardProgram(['move', 'card', 'QA'])).toBe(0);
+    expect(askRunningApp).toHaveBeenCalledExactlyOnceWith([BOARD_REQUEST, 'move', realPath(checkout), 'card', 'QA']);
   });
 
   // A checkout with code changes is left where it is, so the comment is written there too. The same

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { addCard, columnNamed, emptyBoard, moveCardById, newColumn, type Board } from '../../../shared/board/board';
+import type { Refused } from '../../../shared/app/bridge';
 import type { MoveSource } from '../../../shared/board/column-entry';
 import { channels } from '../../app/channels';
 import { writeBoard } from '../../board/board-store';
 import { git, useGitTestEnvironment } from '../../board/create-task-git-fixture';
 import { keptInMemory } from '../../testing/kept-state';
 import { temporaryFolder } from '../../testing/temporary-folder';
-import { bind } from '../action';
+import { bind, needless } from '../action';
 import { cardActions, type CardActionsMain } from './card-actions';
 import { cardMove, type CardMovePorts } from './move';
 
@@ -231,5 +232,24 @@ describe('card.move as card-actions.ts writes it', () => {
     expect(logged).toEqual(['Todo']);
     await expect(call({ projectPath, id: 'card', column: 'Doing', source: 'command' })).resolves.toMatchObject({ ran: 'nothing' });
     expect(logged).toEqual(['Todo']);
+  });
+
+  it('marks a card whose run was refused, and takes the mark off when its run is asked for again', async () => {
+    const projectPath = temporaryFolder('dashboard-card-move-');
+    git(projectPath, 'init', '--quiet');
+    const board: Board = { columns: [newColumn('Doing', []), newColumn('QA', boardWithCard().columns[1].cards, { type: 'in progress', instruction: '/qa' })] };
+    writeBoard(projectPath, board);
+    let answer: Refused = { refused: 'the pane command is off' };
+    const { actions, marks } = cardActions({
+      table: channels(), columns: { kept: keptInMemory(), marked: () => undefined }, worktrees: () => [], autoLoop: () => false,
+      boardSync: { sync: async () => undefined }, startWork: async () => answer,
+    } as unknown as CardActionsMain);
+    const { call } = actions.find((each) => each.name === 'card.move')!;
+    const enter = () => call({ projectPath, id: 'card', column: 'QA', from: 'Doing', source: 'user' });
+    await enter();
+    expect(marks(projectPath, board)).toMatchObject({ card: { column: 'QA', ended: 'not started', reason: 'the pane command is off' } });
+    answer = needless('card card is already queued as q1');
+    await enter();
+    expect(marks(projectPath, board)).toEqual({});
   });
 });

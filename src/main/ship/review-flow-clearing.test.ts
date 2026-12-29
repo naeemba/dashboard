@@ -25,6 +25,19 @@ describe('reviewSweep clearing a finished worktree', () => {
     expect(columnOfCard(projectPath)).toBe('Done');
   });
 
+  it('keeps the worktree of a card past Review while a run is on it, and removes it once the run is over', async () => {
+    const { entry, projectPath } = flight(12);
+    writeBoard(projectPath, inDone(12));
+    let isOnRun = true;
+    const { ports: made, log } = ports(entry, { runOn: () => isOnRun });
+    const sweep = sweepWith(made);
+    await sweep.run();
+    expect(log.removed).toEqual([]);
+    isOnRun = false;
+    await sweep.run();
+    expect(log.removed).toEqual([entry.worktreePath]);
+  });
+
   // The whole run in one sitting: the sweep starts the review, the review merges, the card reaches
   // Done. The mark the start put on must not keep the sweep from the Done card's worktree until a
   // restart, which is how every reviewed card's folder stayed on disk for the rest of the run.
