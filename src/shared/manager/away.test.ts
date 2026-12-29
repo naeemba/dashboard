@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Board, Card } from '../board/board';
+import { type Board, type Card, newColumn } from '../board/board';
 import type { PullRequestShown } from '../board/pull-request-status';
 import type { ManagerRow, PaneSummary } from './manager';
 import { NO_TOTALS } from '../usage/usage';
@@ -69,8 +69,8 @@ const card = (id: string, minutes: number, pullRequest?: number): Card => ({
 const row = (panes: PaneSummary[]): ManagerRow => ({ slot: 1, name: 'api', path: '/api', panes, tokens: NO_TOTALS, worktrees: [] });
 const board: Board = {
   columns: [
-    { name: 'Doing', cards: [card('red', 0, 7), card('old-red', 0, 8)] },
-    { name: 'Done', cards: [card('landed', 20, 5), card('closed', 30), card('before', -20, 4)] },
+    newColumn('Doing', [card('red', 0, 7), card('old-red', 0, 8)]),
+    newColumn('Done', [card('landed', 20, 5), card('closed', 30), card('before', -20, 4)]),
   ],
 };
 const pulls: Record<string, PullRequestShown> = {
@@ -121,6 +121,11 @@ describe('awayEvents', () => {
     };
     const failed = awayEvents([working], () => board, () => pulls, START).find((event) => event.part === 'failed');
     expect(failed?.target).toEqual({ kind: 'pull-request', cardId: 'red', url: 'https://example.test/7', pane: 3 });
+  });
+
+  it('counts a card in a finished column of any name as done', () => {
+    const shipped = { columns: [newColumn('Shipped', [card('landed', 20)], { type: 'finished' })] };
+    expect(awayCounts(awayEvents([row([])], () => shipped, () => ({}), START))).toEqual([{ part: 'done', count: 1 }]);
   });
 
   it('leaves a part with nothing in it off the line', () => {

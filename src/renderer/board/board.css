@@ -384,6 +384,13 @@ textarea.board-edit {
   resize: none;
 }
 
+.board-problem {
+  margin: 0 4px 12px;
+  color: var(--red);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
 .board-empty {
   margin: 0;
   padding: 14px;

@@ -51,7 +51,7 @@ export const NEED_LABELS: Record<NeedKind, string> = {
   exited: 'died',
   stalled: 'agent gone quiet',
   review: 'in Review, no review running',
-  leftover: 'Done or Cancelled, uncommitted work left',
+  leftover: 'finished or cancelled, uncommitted work left',
   failed: 'checks failed',
   job: 'job failed',
   memory: 'near its memory cap',
@@ -61,7 +61,7 @@ export const NEED_LABELS: Record<NeedKind, string> = {
 // last read it, and the time now.
 export type MachineReads = { jobs: readonly ListedJob[]; now: number };
 
-export function columnCards(board: Board | undefined, name: string): Card[] {
+function columnCards(board: Board | undefined, name: string): Card[] {
   return board?.columns[columnNamed(board, name)]?.cards ?? [];
 }
 

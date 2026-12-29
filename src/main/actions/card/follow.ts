@@ -38,7 +38,7 @@ export const cardFollow = action<CardFollowPorts, CardInput, CardFollowAnswer>('
     const at = findCard(before.board, id);
     if ('message' in at) return { refused: at.message };
     const card = before.board.columns[at.column].cards[at.card];
-    const branch = followedBranch(card, before.board.columns[at.column].name, ports.worktreeBranch(projectPath, id), ports.now());
+    const branch = followedBranch(card, before.board.columns[at.column], ports.worktreeBranch(projectPath, id), ports.now());
     if (branch === undefined) {
       return { output: `"${card.title}" is not followed` };
     }

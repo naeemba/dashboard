@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Board, Card } from '../../shared/board/board';
+import { type Board, type Card, newColumn } from '../../shared/board/board';
 import { DISPLAY_FIELDS, displayFromStored, drawnFields, toggledDisplay, type DisplayField } from './card-display';
 
 const now = Date.parse('2026-12-26T10:00:00Z');
@@ -9,7 +9,7 @@ const card: Card = {
   comments: [{ at: '2026-12-24T10:00:00Z', body: 'one' }],
 };
 const bare: Card = { id: 'b', title: 'b', notes: '', priority: 'low', parent: 'a' };
-const board: Board = { columns: [{ name: 'Todo', cards: [card] }, { name: 'Done', cards: [bare] }] };
+const board: Board = { columns: [newColumn('Todo', [card]), newColumn('Done', [bare])] };
 
 // What is drawn, by name: a field left out, an undefined one and an empty list look the same on the card.
 const drawn = (of: Card, shown: readonly DisplayField[]) =>

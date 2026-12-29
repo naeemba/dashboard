@@ -10,7 +10,7 @@ import {
   Terminal, Trees, User, X,
   type IconNode,
 } from 'lucide';
-import { BACKLOG_COLUMN, CANCELLED_COLUMN, DONE_COLUMN, REVIEW_COLUMN, SHIP_COLUMN, TODO_COLUMN } from '../../shared/board/board';
+import { BACKLOG_COLUMN, REVIEW_COLUMN, SHIP_COLUMN, TODO_COLUMN, type Column } from '../../shared/board/board';
 import type { Mode } from '../../shared/keys/modes';
 
 const ICONS = {
@@ -160,10 +160,11 @@ export function titleWithKey(text: string, key: string | null): string {
 // text, so a column this list does not know gets the plain board icon.
 const COLUMN_GLYPHS: Record<string, IconName> = {
   [BACKLOG_COLUMN.toLowerCase()]: 'backlog', [TODO_COLUMN.toLowerCase()]: 'todo', doing: 'doing',
-  [SHIP_COLUMN.toLowerCase()]: 'ship', [REVIEW_COLUMN.toLowerCase()]: 'review', [DONE_COLUMN.toLowerCase()]: 'done',
-  [CANCELLED_COLUMN.toLowerCase()]: 'cancelled',
+  [SHIP_COLUMN.toLowerCase()]: 'ship', [REVIEW_COLUMN.toLowerCase()]: 'review',
 };
 
-export function columnIcon(name: string): IconName {
+export function columnIcon({ name, type }: Pick<Column, 'name' | 'type'>): IconName {
+  if (type === 'finished') return 'done';
+  if (type === 'cancelled') return 'cancelled';
   return COLUMN_GLYPHS[name.trim().toLowerCase()] ?? 'board';
 }

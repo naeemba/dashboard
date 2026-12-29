@@ -1,6 +1,7 @@
 import type { Board } from '../../shared/board/board';
+import type { ColumnType } from '../../shared/board/column-type';
 
-export type CardMove = { card: string; title: string; from: string; to: string };
+export type CardMove = { card: string; title: string; from: string; to: string; toType: ColumnType };
 
 // Which cards changed column between two reads of one board. Only moves: a reorder inside a column is
 // noise, and a card added or deleted is on the board itself to see.
@@ -11,7 +12,7 @@ export function cardMoves(before: Board, after: Board): CardMove[] {
   for (const column of after.columns) {
     for (const card of column.cards) {
       const from = columnOf.get(card.id);
-      if (from !== undefined && from !== column.name) moves.push({ card: card.id, title: card.title, from, to: column.name });
+      if (from !== undefined && from !== column.name) moves.push({ card: card.id, title: card.title, from, to: column.name, toType: column.type });
     }
   }
   return moves;

@@ -25,6 +25,7 @@ import {
   type Board,
   type Card,
   type ShipHome,
+  newColumn,
 } from './board';
 import { board, titles } from './test-board';
 
@@ -36,12 +37,12 @@ describe('the Ship column', () => {
 
   it('finds Ship whatever case it is written in', () => {
     expect(shipColumnIndex(emptyBoard())).toBe(2);
-    expect(shipColumnIndex({ columns: [{ name: 'ship', cards: [] }] })).toBe(0);
-    expect(shipColumnIndex({ columns: [{ name: 'Todo', cards: [] }] })).toBe(-1);
+    expect(shipColumnIndex({ columns: [newColumn('ship', [])] })).toBe(0);
+    expect(shipColumnIndex({ columns: [newColumn('Todo', [])] })).toBe(-1);
   });
 
   it('inserts an empty Ship second into a board that has none', () => {
-    const old = { columns: [{ name: 'Todo', cards: [] }, { name: 'Doing', cards: [] }] };
+    const old = { columns: [newColumn('Todo', []), newColumn('Doing', [])] };
     expect(withShipColumn(old).columns.map((column) => column.name)).toEqual(['Todo', SHIP_COLUMN, 'Doing']);
     expect(withShipColumn(old).columns[1].cards).toEqual([]);
   });
@@ -61,13 +62,13 @@ describe('withoutEmptyShipColumn', () => {
 
   // Taking the column would take the cards in it, and those are somebody's cards.
   it('keeps a Ship column that has cards in it', () => {
-    const handWritten = { columns: [{ name: 'Todo', cards: [] }, board(['written by hand']).columns[0]] };
+    const handWritten = { columns: [newColumn('Todo', []), board(['written by hand']).columns[0]] };
     handWritten.columns[1].name = SHIP_COLUMN;
     expect(withoutEmptyShipColumn(handWritten)).toBe(handWritten);
   });
 
   it('hands back the same board when there is no Ship to take', () => {
-    const board = { columns: [{ name: 'Todo', cards: [] }] };
+    const board = { columns: [newColumn('Todo', [])] };
     expect(withoutEmptyShipColumn(board)).toBe(board);
   });
 });
@@ -78,21 +79,26 @@ describe('the Review column', () => {
   });
 
   it('finds Review whatever case it is written in', () => {
-    expect(reviewColumnIndex({ columns: [{ name: 'review', cards: [] }] })).toBe(0);
-    expect(reviewColumnIndex({ columns: [{ name: 'Todo', cards: [] }] })).toBe(-1);
+    expect(reviewColumnIndex({ columns: [newColumn('review', [])] })).toBe(0);
+    expect(reviewColumnIndex({ columns: [newColumn('Todo', [])] })).toBe(-1);
   });
 
   // Placed by the column it comes before rather than by a number: a card reaches Review last before
   // it is finished, so it goes in front of Done wherever Done happens to be.
   it('inserts an empty Review in front of Done', () => {
-    const old = { columns: [{ name: 'Todo', cards: [] }, { name: 'Done', cards: [] }] };
+    const old = { columns: [newColumn('Todo', []), newColumn('Done', [])] };
     expect(withReviewColumn(old).columns.map((column) => column.name))
       .toEqual(['Todo', REVIEW_COLUMN, 'Done']);
     expect(withReviewColumn(old).columns[1].cards).toEqual([]);
   });
 
-  it('puts Review on the end of a board that never named a Done', () => {
-    const old = { columns: [{ name: 'Todo', cards: [] }, { name: 'Shipped', cards: [] }] };
+  it('inserts Review in front of a finished column of another name', () => {
+    const old = { columns: [newColumn('Todo', []), newColumn('Shipped', [], { type: 'finished' })] };
+    expect(withReviewColumn(old).columns.map((column) => column.name)).toEqual(['Todo', REVIEW_COLUMN, 'Shipped']);
+  });
+
+  it('puts Review on the end of a board with no finished column', () => {
+    const old = { columns: [newColumn('Todo', []), newColumn('Shipped', [])] };
     expect(withReviewColumn(old).columns.map((column) => column.name))
       .toEqual(['Todo', 'Shipped', REVIEW_COLUMN]);
   });
@@ -107,8 +113,8 @@ describe('the Review column', () => {
 describe('moveCardById', () => {
   const board = {
     columns: [
-      { name: 'Todo', cards: [{ id: 'a', title: 'a', notes: '', priority: 'medium' as const, parent: null }] },
-      { name: REVIEW_COLUMN, cards: [] },
+      newColumn('Todo', [{ id: 'a', title: 'a', notes: '', priority: 'medium' as const, parent: null }]),
+      newColumn(REVIEW_COLUMN, []),
     ],
   };
 
@@ -130,9 +136,9 @@ describe('moveCardById', () => {
 describe('moveCardToColumn', () => {
   const board = {
     columns: [
-      { name: 'Todo', cards: [{ id: 'a', title: 'a', notes: '', priority: 'medium' as const, parent: null }] },
-      { name: SHIP_COLUMN, cards: [] },
-      { name: 'Doing', cards: [] },
+      newColumn('Todo', [{ id: 'a', title: 'a', notes: '', priority: 'medium' as const, parent: null }]),
+      newColumn(SHIP_COLUMN, []),
+      newColumn('Doing', []),
     ],
   };
 
@@ -162,8 +168,8 @@ describe('returnFromShip', () => {
   const card = (id: string) => ({ id, title: id, notes: '', priority: 'medium' as const, parent: null });
   const before: Board = {
     columns: [
-      { name: 'Todo', cards: [card('a'), card('b'), card('c')] },
-      { name: SHIP_COLUMN, cards: [] },
+      newColumn('Todo', [card('a'), card('b'), card('c')]),
+      newColumn(SHIP_COLUMN, []),
     ],
   };
   const shipped = moveCardToColumn(before, { column: 0, card: 1 }, 1).board;
@@ -205,8 +211,8 @@ describe('returnFromShip', () => {
   const ids = ['a', 'b', 'c', 'd'];
   const column: Board = {
     columns: [
-      { name: 'Todo', cards: ids.map(card) },
-      { name: SHIP_COLUMN, cards: [] },
+      newColumn('Todo', ids.map(card)),
+      newColumn(SHIP_COLUMN, []),
     ],
   };
   type Away = { id: string; landed: Card; home: ShipHome };
@@ -305,12 +311,12 @@ describe('dropCard', () => {
 
 describe('withBacklogColumn', () => {
   it('puts Backlog first on a board without one', () => {
-    const board = { columns: [{ name: 'Todo', cards: [] }, { name: 'Done', cards: [] }] };
+    const board = { columns: [newColumn('Todo', []), newColumn('Done', [])] };
     expect(withBacklogColumn(board).columns.map((column) => column.name)).toEqual(['Backlog', 'Todo', 'Done']);
   });
 
   it('hands back the same board when Backlog is already there, wherever it sits', () => {
-    const board = { columns: [{ name: 'Todo', cards: [] }, { name: 'backlog', cards: [] }] };
+    const board = { columns: [newColumn('Todo', []), newColumn('backlog', [])] };
     expect(withBacklogColumn(board)).toBe(board);
   });
 
@@ -326,26 +332,25 @@ describe('isWaitingColumn', () => {
     expect([0, 1, 2, 3].map((index) => isWaitingColumn(board, index))).toEqual([true, true, false, false]);
   });
 
-  it('counts the first column as waiting on a board with no Todo', () => {
-    const board = { columns: [{ name: 'Ideas', cards: [] }, { name: 'Done', cards: [] }] };
-    expect(isWaitingColumn(board, 0)).toBe(true);
-    expect(isWaitingColumn(board, 1)).toBe(false);
-  });
-
-  it('finds Backlog by name wherever it sits', () => {
-    const board = { columns: ['Todo', 'Doing', 'Backlog', 'Done'].map((name) => ({ name, cards: [] })) };
-    expect([0, 1, 2, 3].map((index) => isWaitingColumn(board, index))).toEqual([true, false, true, false]);
+  it('goes by the type, whatever the column is called and wherever it sits', () => {
+    const board = { columns: [newColumn('Todo', [], { type: 'in progress' }), newColumn('Ideas', [], { type: 'not started' })] };
+    expect([0, 1].map((index) => isWaitingColumn(board, index))).toEqual([false, true]);
   });
 });
 
 describe('withCancelledColumn', () => {
   it('puts Cancelled last on a board without one', () => {
-    const board = { columns: [{ name: 'Todo', cards: [] }, { name: 'Done', cards: [] }] };
+    const board = { columns: [newColumn('Todo', []), newColumn('Done', [])] };
     expect(withCancelledColumn(board).columns.map((column) => column.name)).toEqual(['Todo', 'Done', CANCELLED_COLUMN]);
   });
 
   it('hands back the same board when Cancelled is already there, wherever it sits', () => {
-    const board = { columns: [{ name: 'cancelled', cards: [] }, { name: 'Done', cards: [] }] };
+    const board = { columns: [newColumn('cancelled', []), newColumn('Done', [])] };
+    expect(withCancelledColumn(board)).toBe(board);
+  });
+
+  it('adds none beside a cancelled column of another name', () => {
+    const board = { columns: [newColumn('Todo', []), newColumn('Dropped', [], { type: 'cancelled' })] };
     expect(withCancelledColumn(board)).toBe(board);
   });
 });
@@ -357,8 +362,8 @@ describe('isFinishedColumn', () => {
     expect(finished).toEqual([false, false, false, false, false, true, true]);
   });
 
-  it('goes by name, so a last column called something else is not finished', () => {
-    const board = { columns: [{ name: 'done', cards: [] }, { name: 'Shipped', cards: [] }] };
-    expect([isFinishedColumn(board, 0), isFinishedColumn(board, 1)]).toEqual([true, false]);
+  it('goes by the type, whatever the column is called', () => {
+    const board = { columns: [newColumn('Done', [], { type: 'in progress' }), newColumn('Shipped', [], { type: 'finished' })] };
+    expect([0, 1].map((index) => isFinishedColumn(board, index))).toEqual([false, true]);
   });
 });

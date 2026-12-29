@@ -1,4 +1,4 @@
-import { DEFAULT_COLUMNS, PRIORITIES, type Priority } from '../../shared/board/board';
+import { DEFAULT_COLUMNS, newColumn, PRIORITIES, type Priority } from '../../shared/board/board';
 import { capital } from '../app/capital';
 import { icon } from '../app/icons';
 import { isModified } from '../keys/shortcuts';
@@ -52,8 +52,9 @@ function choice<Value extends string>(
   return slot;
 }
 
+const columnOf = (name: string): HTMLElement => drawGlyph(columnGlyph(newColumn(name, [])));
+
 function fields(): HTMLElement {
-  const columnOf = (name: string): HTMLElement => drawGlyph(columnGlyph(name));
   const priorityOf = (priority: Priority): HTMLElement => drawGlyph(priorityGlyph(priority));
   return section(
     'Field row',
@@ -124,7 +125,7 @@ export function openPartsDemo(closed: () => void): void {
           baseButton({ text: 'Cancel', kind: 'bare', onPress: nothing, disabled }), baseIconButton({ text: 'Search cards', glyph: 'search', onPress: nothing, disabled }),
           baseIconButton({ text: 'Close', glyph: 'reset', kind: 'bare', onPress: nothing, disabled })))),
       section('Chip', element('base-demo-row',
-        chip('v1.5', icon('milestone')), chip('2/3', drawGlyph(columnGlyph('Review'))), chip('42', icon('pullRequest'), { onPress: nothing }),
+        chip('v1.5', icon('milestone')), chip('2/3', columnOf('Review')), chip('42', icon('pullRequest'), { onPress: nothing }),
         chip('43', icon('pullRequest'), { onPress: nothing, disabled: true }))),
       section('Group box, choice row and switch', rows()),
     ),
@@ -137,7 +138,7 @@ export function openPartsDemo(closed: () => void): void {
         valueControl({ text: '14' }), valueControl({ text: 'no cap', isUnset: true }), valueControl({ text: 'press a key…', isTyping: true }))),
       section('Menu of ticks', ticks()),
       section('Priority and column', element('base-demo-row', ...PRIORITIES.map((priority) => drawGlyph(priorityGlyph(priority)))),
-        element('base-demo-row', ...DEFAULT_COLUMNS.map((name) => drawGlyph(columnGlyph(name))))),
+        element('base-demo-row', ...DEFAULT_COLUMNS.map(columnOf))),
       section('Type', ...['title', 'reading', 'row', 'small'].map((size) => element(`base-demo-type ${size}`, capital(size)))),
     ),
   ));

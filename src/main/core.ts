@@ -58,7 +58,6 @@ import { memorySweep, recordedUnits, userServiceCgroup } from './processes/memor
 import { settlePaneDeath } from './panes/dead-agent';
 import { boardChanges } from './board/board-changes';
 import { peekBoard } from './board/board-store';
-import { DONE_COLUMN, isColumnNamed } from '../shared/board/board';
 import { readMarket } from './markets/markets-fetch';
 import { boardWatchers } from './board/board-watch';
 import { failureText } from '../shared/errors/failure';
@@ -173,9 +172,9 @@ export function startCore(ports: CorePorts) {
   const { database: records, recordEvent, messageFailed, kept } = appRecords({ userData, home, platform: process.platform }, { tell: tellPerson, log: logStore.log });
   registerSnoozes(table, kept.value('snoozes'));
   registerWhatsNew(table, userData, kept.value('layout').read() !== undefined);
-  const boardLog = boardChanges((draft) => logStore.log(draft), peekBoard, (project, { card, from, to }, by) => {
+  const boardLog = boardChanges((draft) => logStore.log(draft), peekBoard, (project, { card, from, to, toType }, by) => {
     recordEvent({ kind: 'card.moved', project, card, detail: { from, to, by } });
-    if (isColumnNamed(to, DONE_COLUMN)) mail.cardDone(project);
+    if (toType === 'finished') mail.cardDone(project);
   });
   const boardSync = boardSyncQueue((projectPath) => syncBoard(projectPath), (project, message) => logStore.log({ level: 'warn', kind: 'board', project, message }));
 

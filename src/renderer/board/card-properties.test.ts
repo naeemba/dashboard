@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PRIORITY, type Board, type Card } from '../../shared/board/board';
+import { DEFAULT_PRIORITY, type Board, type Card, newColumn } from '../../shared/board/board';
 import { columnGlyph, priorityGlyph } from '../parts/glyphs';
 import { propertyGroups, valueFace } from './card-properties';
 
@@ -7,7 +7,7 @@ function card(fields: Partial<Card> = {}): Card {
   return { id: 'x', title: 'Ship it', notes: '', priority: DEFAULT_PRIORITY, parent: null, ...fields };
 }
 
-const board = (...cards: Card[]): Board => ({ columns: [{ name: 'Doing', cards }] });
+const board = (...cards: Card[]): Board => ({ columns: [newColumn('Doing', cards)] });
 
 const drawn = (shown: Card, ...others: Card[]) => propertyGroups(board(shown, ...others), shown, undefined)
   .map(({ title, properties }) => [title, ...properties.map(({ value, unset }) => value ?? `(${unset})`)]);
@@ -44,9 +44,9 @@ describe('propertyGroups', () => {
 
 describe('valueFace', () => {
   it('marks a value the same in its row and in the list that sets it', () => {
-    expect(valueFace('column', 'Doing')).toEqual({ name: 'Doing', glyph: columnGlyph('Doing') });
-    expect(valueFace('priority', 'high')).toEqual({ name: 'High', glyph: priorityGlyph('high') });
-    expect(valueFace('milestone', 'v3/beta')).toEqual({ name: 'v3/beta', glyph: 'milestone' });
-    expect(valueFace('assignee', 'sam')).toEqual({ name: 'sam', glyph: 'assignee' });
+    expect(valueFace(board(), 'column', 'Doing')).toEqual({ name: 'Doing', glyph: columnGlyph(newColumn('Doing', [])) });
+    expect(valueFace(board(), 'priority', 'high')).toEqual({ name: 'High', glyph: priorityGlyph('high') });
+    expect(valueFace(board(), 'milestone', 'v3/beta')).toEqual({ name: 'v3/beta', glyph: 'milestone' });
+    expect(valueFace(board(), 'assignee', 'sam')).toEqual({ name: 'sam', glyph: 'assignee' });
   });
 });

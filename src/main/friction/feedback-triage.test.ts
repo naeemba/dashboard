@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Board } from '../../shared/board/board';
+import { type Board, newColumn } from '../../shared/board/board';
 import type { FrictionEntry } from '../../shared/friction/friction-entry';
 import { entryId, type TriageRecords } from '../../shared/friction/friction-triage';
 import { feedbackTriage, type FeedbackTriagePorts } from './feedback-triage';
@@ -8,7 +8,7 @@ const entry: FrictionEntry = { time: '2026-12-04T00:00:00Z', level: 'warn', kind
 const id = entryId(entry);
 const other: FrictionEntry = { ...entry, text: 'Nothing ran again', command: 'pnpm test' };
 const otherId = entryId(other);
-const board: Board = { columns: [{ name: 'Doing', cards: [{ id: 'c1-whole', title: 'Fix the guard', notes: '', priority: 'medium', parent: null }] }] };
+const board: Board = { columns: [newColumn('Doing', [{ id: 'c1-whole', title: 'Fix the guard', notes: '', priority: 'medium', parent: null }])] };
 
 function ports(overrides: Partial<FeedbackTriagePorts> = {}): { ports: FeedbackTriagePorts; records: () => TriageRecords } {
   let records: TriageRecords = {};

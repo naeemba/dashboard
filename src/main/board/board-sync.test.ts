@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCard, deleteCard, emptyBoard, moveCardToColumn, renameCard, selectionOf } from '../../shared/board/board';
+import { addCard, deleteCard, emptyBoard, moveCardToColumn, renameCard, selectionOf, newColumn } from '../../shared/board/board';
 import { pushRefusal } from '../door/pushed-refs';
 import { checkoutStep, damagedBoardRefusal, droppedConnection, droppedPushReason, lostRace, notSyncedRefusal, publishesCheckout, RETRY_PAUSE, retryAfter, SYNC_ATTEMPTS, syncCommitMessage, type CheckoutState } from './board-sync';
 
@@ -68,7 +68,7 @@ describe('syncCommitMessage', () => {
   });
 
   it('says the columns changed when no card did', () => {
-    expect(syncCommitMessage(before, { columns: [...before.columns, { name: 'Later', cards: [] }] })).toBe('board: update the columns');
+    expect(syncCommitMessage(before, { columns: [...before.columns, newColumn('Later', [])] })).toBe('board: update the columns');
   });
 });
 

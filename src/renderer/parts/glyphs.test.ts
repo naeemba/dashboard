@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { CANCELLED_COLUMN, DONE_COLUMN, PRIORITIES } from '../../shared/board/board';
+import { newColumn, PRIORITIES } from '../../shared/board/board';
 import { columnGlyph, priorityGlyph } from './glyphs';
 import { rowDigit } from './select';
+import type { ColumnType } from '../../shared/board/column-type';
 
 const lit = (priority: (typeof PRIORITIES)[number]) => priorityGlyph(priority).nodes.filter(([, attributes]) => attributes.opacity === 1).length;
+
+const glyphOf = (column: string, type?: ColumnType) => columnGlyph(newColumn(column, [], type && { type }));
 
 describe('glyphs', () => {
   it('fills one more bar for each step of priority, and draws urgent as a square of its own colour', () => {
@@ -12,15 +15,16 @@ describe('glyphs', () => {
   });
 
   it('fills the circle as a card moves along, and draws the two ends solid', () => {
-    const shareOf = (column: string) => Number.parseFloat(String(columnGlyph(column).nodes[1]?.[1]['stroke-dasharray'])) / (4 * Math.PI);
+    const shareOf = (column: string) => Number.parseFloat(String(glyphOf(column).nodes[1]?.[1]['stroke-dasharray'])) / (4 * Math.PI);
     expect(['Ship', 'Doing', 'Review'].map(shareOf)).toEqual([0.25, 0.5, 0.75]);
-    for (const end of [DONE_COLUMN, CANCELLED_COLUMN]) expect(columnGlyph(end).nodes[0][1].fill).toBe('currentColor');
+    for (const end of ['Done', 'Cancelled']) expect(glyphOf(end).nodes[0][1].fill).toBe('currentColor');
+    expect([glyphOf('Shipped', 'finished'), glyphOf('Dropped', 'cancelled')]).toEqual([glyphOf('Done'), glyphOf('Cancelled')]);
   });
 
   it('reads a column whatever its case, and one it does not know as an empty circle', () => {
-    expect(columnGlyph(' doing ')).toEqual(columnGlyph('Doing'));
-    expect(columnGlyph('Blocked')).toEqual(columnGlyph('Todo'));
-    expect(columnGlyph('Blocked').nodes).toHaveLength(1);
+    expect(glyphOf(' doing ')).toEqual(glyphOf('Doing'));
+    expect(glyphOf('Blocked')).toEqual(glyphOf('Todo'));
+    expect(glyphOf('Blocked').nodes).toHaveLength(1);
   });
 });
 

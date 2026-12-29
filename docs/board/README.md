@@ -91,16 +91,52 @@ Backlog is where a card waits until somebody picks it; Todo holds only what has
 been picked. Every board gets Backlog in front of Todo, and the board command
 puts a card there when it is not told a column.
 
-A card that will not be done is kept, in Cancelled, the last column, which every board gets on read
-the way it gets Backlog. `d` on a card moves it there, a move like any other that undo takes back;
-only `d` on a card already in Cancelled deletes it, with its subtasks, after the confirm. Its
-subtasks stay where they are. Entering Cancelled starts nothing, from the board or from
-`board move <id> Cancelled`, and a card leaves it like any column, by key too (board-decision-4). A
-cancelled card is never pulled into Review, and its worktree stays, even once its agent has opened a
-pull request, until the worktree dialog removes it. `d` on a card in Done asks and then deletes it,
-since no key moves a card out of Done. Whatever treats Done as finished treats Cancelled the same:
-the manager's column counts leave both out, the subtask bar counts both as finished, a pane working
-a cancelled card is not stalled, and the release notes' What's new lists only Done.
+### What a column is
+
+Every column has a type, and the app asks it wherever it treats a card as waiting, done or
+cancelled; a column's name says nothing about that (board-decision-21):
+
+| Type | A card in it |
+|---|---|
+| `not started` | Waits: the subtask bar draws it as not begun |
+| `in progress` | Is under way |
+| `finished` | Counts as finished in its parent's progress, its milestone and the manager, moves only by dragging, and is filed in the archive |
+| `cancelled` | Will not be done, and counts in no milestone total |
+
+A board with Ideas, Building and Shipped, Shipped of the type `finished`, so has finished cards.
+The types are in `.dashboard/board/column-settings.json`, by the column's name:
+
+    {
+      "$schema": "https://raw.githubusercontent.com/naeemba/dashboard/main/docs/board/column-settings.schema.json",
+      "columns": {
+        "Building": { "type": "in progress" },
+        "Shipped": { "type": "finished" }
+      }
+    }
+
+Nobody has to write it: a column with no entry has the type its name says, Backlog and Todo
+`not started`, Done `finished`, Cancelled `cancelled` and any other `in progress`, and the next
+write of the board saves that. A column written only here is on the board too, beside the ones it
+stands between here. An editor that knows JSON schemas marks a mistake as you type it.
+
+A mistake in one column, such as `"type": "finishd"`, is written in red over that column with the
+file and the field, and the column keeps the type its name says. A card moved into it stays there
+and starts nothing, a move into Ship or Review saying why, until the entry is mended. Until then the
+app does not follow its cards' pull requests, start their reviews or remove their worktrees. When
+this file or `columns.json` cannot be read at all, one line above the columns says so, and no column
+starts anything. Neither is ever written over in that state, and the `board` command refuses to
+change the board.
+
+A card that will not be done is kept, in the cancelled column. A board with no column of that type
+gets Cancelled on read, last. `d` on a card moves it there, a move like any other that undo takes
+back; only `d` on a card already in one deletes it, with its subtasks, after the confirm. Its
+subtasks stay where they are. Entering Cancelled starts nothing, from the board or from `board move
+<id> Cancelled`, and a card leaves it like any column, by key too (board-decision-4). A cancelled
+card is never pulled into Review, and its worktree stays, even once its agent has opened a pull
+request, until the worktree dialog removes it. `d` on a card in Done asks and then deletes it, since
+no key moves a card out of Done. Most of what treats Done as finished treats Cancelled the same: the
+manager's column counts leave both out, the subtask bar counts both as finished, a pane working a
+cancelled card is not stalled, and the release notes' What's new lists only Done.
 
 There is a Ship column, just right of Todo. Moving a card into it — Shift with either arrow, a drop
 from either side, or `dashboard board move <id> Ship` — hands it to an agent, and `dashboard board
@@ -445,6 +481,10 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   `board-watch.ts`, `board-writes.ts`, `board-changes.ts`, `card-moves.ts`, `board-merge.ts` (an app
   save replayed onto the file as it is now), `src/main/app/set-aside.ts` (the name a damaged file is
   moved to, shared with `worktrees.json`)
+- What a column is: `src/shared/board/column-type.ts` (the types, and what is wrong with an entry),
+  `src/main/board/column-files.ts` (the text of the two column files), the schema in
+  `column-settings.schema.json` beside this page, `src/renderer/board/board-problem.ts` (a mistake
+  as the board shows it)
 - Milestones: `src/shared/board/milestones.ts` (the name, the switcher, the status line),
   `milestone-lists.ts` (the two lists' rows), `milestone-row.ts` (the top row and its storage),
   `card-item.ts` (one card as the board draws it), the keys in `src/shared/keys/board-actions.ts`
@@ -600,6 +640,18 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given you deleted a card, when you undo, then it comes back where it was.
 - Given a card in Doing, when you press `d`, then it moves to Cancelled with no question; `d` on it
   there asks, and Enter deletes it for good.
+- Given a board with Ideas, Building and Shipped, Shipped of the type `finished`, when a card is in
+  Shipped, then it counts in its milestone and the manager as finished, and only a drag moves it
+  (`milestones.test.ts`, `away.test.ts`, `done-lock.test.ts`).
+- Given a board with no `column-settings.json`, when it is next written, then the file holds every
+  column with the type its name says (`column-files.test.ts`).
+- Given a mistake in one column's settings, when a card moves into it, then the card is there and
+  nothing starts, and the reason names the file and the field (`move.test.ts`).
+- Given a `columns.json` or `column-settings.json` that cannot be read, when the board is read and
+  written, then the file is as it was and is named (`column-files.test.ts`).
+- Given an app from before column types saved the board, when this one reads it, then every column
+  and type is there, and an empty Cancelled it put back beside another cancelled column is not
+  (`column-files.test.ts`).
 - Given a board written before Cancelled existed, when the app or the command reads it, then it has
   an empty Cancelled column last.
 - Given the board's first read failed, when you press a key, then the board refuses it instead of

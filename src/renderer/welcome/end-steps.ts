@@ -1,3 +1,4 @@
+import { newColumn } from '../../shared/board/board';
 import { isActionOn } from '../../shared/features/features';
 import { ACTIONS } from '../../shared/keys/actions';
 import { bindingName } from '../../shared/settings/settings';
@@ -11,7 +12,7 @@ import { note, type Step, type StepContext } from './welcome-step';
 
 export function firstStep(): Step {
   const worker = (column: string, name: string, doing: string): HTMLElement =>
-    part('div', 'picture-worker', drawGlyph(columnGlyph(column)), part('span', 'picture-name', name), part('span', 'picture-doing', doing));
+    part('div', 'picture-worker', drawGlyph(columnGlyph(newColumn(column, []))), part('span', 'picture-name', name), part('span', 'picture-doing', doing));
   const picture = part('div', 'picture',
     part('div', 'picture-main',
       part('p', 'picture-label', 'You and your main agent'),

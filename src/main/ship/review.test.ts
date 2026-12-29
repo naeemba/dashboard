@@ -5,7 +5,7 @@ import { HEAVY_RUNS } from '../jobs/job-cli';
 import { NO_KNOWN_CHECKS } from '../jobs/known-checks';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { LONG_RUNS } from '../skills/background-runs';
-import { BACKLOG_COLUMN, CANCELLED_COLUMN, columnNamed, moveCardById, type Board } from '../../shared/board/board';
+import { BACKLOG_COLUMN, CANCELLED_COLUMN, columnNamed, moveCardById, type Board, newColumn } from '../../shared/board/board';
 import { boardWith } from '../../shared/board/test-board';
 import { awaitsReview, followedPullRequest, intoReview, reviewPrompt, reviewRefused } from './review';
 import type { DraftMark } from './review-mark';
@@ -35,9 +35,9 @@ describe('awaitsReview', () => {
   });
 
   // A board that had Cancelled before Review: position alone would pull the cancelled card into Review.
-  it('is false for a cancelled card, wherever Cancelled sits', () => {
+  it.each(['finished', 'cancelled'])('is false for a card in a %s column, whatever its name and wherever it sits', (type) => {
     const board = boardWithCard();
-    const reordered = { columns: [board.columns[0], { name: 'Cancelled', cards: [] }, ...board.columns.slice(1)] };
+    const reordered = { columns: [board.columns[0], newColumn('Over', [], { type }), ...board.columns.slice(1)] };
     expect(awaitsReview(moveCardById(reordered, CARD, 1) as Board, CARD)).toBe(false);
   });
 
@@ -51,7 +51,7 @@ describe('awaitsReview', () => {
 
   // No Review column is no column to be past.
   it('is true on a board with no Review column', () => {
-    const board = { columns: [{ name: 'Done', cards: [{ id: CARD, title: 'a', notes: '', priority: 'medium' as const, parent: null }] }] };
+    const board = { columns: [newColumn('Doing', [{ id: CARD, title: 'a', notes: '', priority: 'medium' as const, parent: null }])] };
     expect(awaitsReview(board, CARD)).toBe(true);
   });
 });
@@ -68,13 +68,18 @@ describe('followedPullRequest', () => {
     expect(followedPullRequest(withNumber(5), CARD)).toBe(12);
   });
 
+  it('is that number in a finished column in front of Review too', () => {
+    const [, todo, ...rest] = withNumber(1).columns;
+    expect(followedPullRequest({ columns: [newColumn('Shipped', todo.cards, { type: 'finished' }), ...rest] }, CARD)).toBe(12);
+  });
+
   // Doing: its pull request closed unmerged, or a fresh ship of it has opened nothing yet.
   it('is null before Review, in Cancelled, and without a number', () => {
     expect(followedPullRequest(withNumber(3), CARD)).toBeNull();
     expect(followedPullRequest(withNumber(columnNamed(boardWithCard(), CANCELLED_COLUMN)), CARD)).toBeNull();
     expect(followedPullRequest(moveCardById(boardWithCard(), CARD, 4) as Board, CARD)).toBeNull();
     expect(followedPullRequest(withNumber(4), 'not-on-the-board')).toBeNull();
-    const noReview = { columns: [{ name: 'Done', cards: [{ id: CARD, title: 'a', notes: '', priority: 'medium' as const, parent: null, pullRequest: 12 }] }] };
+    const noReview = { columns: [newColumn('Done', [{ id: CARD, title: 'a', notes: '', priority: 'medium' as const, parent: null, pullRequest: 12 }])] };
     expect(followedPullRequest(noReview, CARD)).toBeNull();
   });
 });
@@ -101,7 +106,7 @@ describe('intoReview', () => {
   // A board somebody took the column out of. There is nowhere to put the card, and inventing a column
   // on their board is not this function's to do.
   it('is null when the board has no Review column', () => {
-    const board = { columns: [{ name: 'Todo', cards: [{ id: CARD, title: 'a', notes: '', priority: 'medium' as const, parent: null }] }] };
+    const board = { columns: [newColumn('Todo', [{ id: CARD, title: 'a', notes: '', priority: 'medium' as const, parent: null }])] };
     expect(intoReview(board, CARD)).toBeNull();
   });
 });

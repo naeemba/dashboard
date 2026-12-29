@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SET_FLAGS, asksApp, commandHelp, finishedByMove, withLandedLine, homeDirectoryRefusal, runBoardCommand, runBoardCommandOnLatest, formatList } from './board-cli';
 import { USAGE } from './board-usage';
 import { LONGEST_BASH_MS } from '../jobs/job-cli';
-import { allCards, emptyBoard, cardById, type Board } from '../../shared/board/board';
+import { allCards, emptyBoard, cardById, newColumn, type Board } from '../../shared/board/board';
 
 // Ids are handed in rather than generated, so a test can name the card it just made.
 let counter = 0;
@@ -68,6 +68,12 @@ describe('list', () => {
     const { board } = withCard();
     const result = run(board, 'list');
     expect(result.ok && result.board).toBe(null);
+  });
+
+  it('names the finished and cancelled columns it left out as the board calls them', () => {
+    const columns = [newColumn('Ideas', []), newColumn('Shipped', [], { type: 'finished' }), newColumn('Dropped', [], { type: 'cancelled' })];
+    const result = run(boardAfter({ columns }, 'add', 'over', '--column', 'Shipped'), 'list');
+    expect(result.ok && result.output).toContain('1 card in Shipped and Dropped not shown');
   });
 
   // Done and Cancelled are most of an old board, and nobody listing it is looking for them.

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { Board, Card } from '../../shared/board/board';
+import { type Board, type Card, newColumn } from '../../shared/board/board';
 import type { FrictionEntry } from '../../shared/friction/friction-entry';
 import { linkRows, withCardFrom } from './friction-card';
 import { groupedEntries } from '../../shared/friction/friction-triage';
 
 const card = (id: string, title: string): Card => ({ id, title, notes: '', priority: 'medium', parent: null });
-const board = (cards: Record<string, Card[]>): Board => ({ columns: Object.entries(cards).map(([name, each]) => ({ name, cards: each })) });
+const board = (cards: Record<string, Card[]>): Board => ({ columns: Object.entries(cards).map(([name, each]) => (newColumn(name, each))) });
 const app = { project: { name: 'dashboard', path: '/work/dashboard' }, board: board({ Backlog: [card('c1', 'Guard reads wrappers')], Done: [card('c2', 'Friction log')] }) };
 const shop = { project: { name: 'shop', path: '/work/shop' }, board: null };
 

@@ -1,4 +1,4 @@
-import { allCards, columnNamed, CANCELLED_COLUMN, DONE_COLUMN, REVIEW_COLUMN, TODO_COLUMN, isFinishedColumn, type Board, type Card } from './board';
+import { allCards, columnNamed, REVIEW_COLUMN, TODO_COLUMN, isFinishedColumn, type Board, type Card } from './board';
 import type { Refused } from '../app/bridge';
 import { isRecord } from '../app/is-record';
 
@@ -70,7 +70,7 @@ export function isClosed(name: string, closed: readonly string[]): boolean {
 
 export type SwitcherRow = { view: MilestoneView; label: string; child: boolean; open: number };
 
-// The cards in a view that are not yet Done or Cancelled: what the switcher counts beside each row.
+// The cards in a view that are neither finished nor cancelled: what the switcher counts beside each row.
 function openCount(board: Board, view: MilestoneView): number {
   return board.columns.reduce((sum, column, index) => (isFinishedColumn(board, index)
     ? sum
@@ -111,7 +111,7 @@ export function viewShowing(card: Card, view: MilestoneView, closed: readonly st
   return isClosed(card.milestone, closed) ? ALL_CARDS : { kind: 'named', name: card.milestone };
 }
 
-// What the status line says about a view. `total` leaves Cancelled out, a card that will not be done.
+// What the status line says about a view. `total` leaves cancelled cards out: they will not be done.
 // `needsYou` counts the cards needingYou names.
 export type MilestoneStatus = { done: number; total: number; needsYou: number; next: Card | undefined };
 export type Waiting = { reviewing: ReadonlySet<string>; asking: ReadonlySet<string>; failing: ReadonlySet<string> };
@@ -127,12 +127,11 @@ export function needingYou(board: Board, waiting: Waiting): Set<string> {
 const cardsInView = (board: Board, index: number, view: MilestoneView): Card[] =>
   (board.columns[index]?.cards ?? []).filter((card) => inMilestone(card, view));
 
-// The view's cards Done, and all of them but Cancelled.
+// The view's finished cards, and all of them but the cancelled.
 export function milestoneCounts(board: Board, view: MilestoneView): { done: Card[]; counted: Card[] } {
-  const cancelled = columnNamed(board, CANCELLED_COLUMN);
   return {
-    done: cardsInView(board, columnNamed(board, DONE_COLUMN), view),
-    counted: board.columns.flatMap((_column, index) => (index === cancelled ? [] : cardsInView(board, index, view))),
+    done: board.columns.flatMap((column, index) => (column.type === 'finished' ? cardsInView(board, index, view) : [])),
+    counted: board.columns.flatMap((column, index) => (column.type === 'cancelled' ? [] : cardsInView(board, index, view))),
   };
 }
 

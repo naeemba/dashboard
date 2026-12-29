@@ -1,5 +1,5 @@
 import { isRecord } from '../app/is-record';
-import { cardAt, DONE_COLUMN, isColumnNamed, selectionOf, type Board } from '../board/board';
+import { cardAt, selectionOf, type Board } from '../board/board';
 import { newestFirst, type FrictionEntry } from './friction-entry';
 
 // What has been done about the friction log (docs/friction), kept beside it in its own file: the log's
@@ -21,7 +21,7 @@ export type TriageRecords = Record<string, TriageRecord>;
 
 // A linked card as its board says it is now, read by main (friction-triage-store.ts). `updatedAt` is
 // when it last moved or changed, which for a card in Done is when its friction counts as handled.
-export type LinkedCard = { title: string; column: string; updatedAt?: string };
+export type LinkedCard = { title: string; column: string; finished: boolean; updatedAt?: string };
 export type Triage = { records: TriageRecords; cards: Record<string, LinkedCard> };
 export const NO_TRIAGE: Triage = { records: {}, cards: {} };
 
@@ -53,11 +53,11 @@ export function handledAt(triage: Triage, id: string): string | null {
   return Date.parse(ticked) > Date.parse(done) ? ticked : done;
 }
 
-// When the group's card went to Done, '' for no time on it, or null when it has none in Done.
+// When the group's card was finished, '' for no time on it, or null when it has no finished card.
 function doneAt(triage: Triage, id: string): string | null {
   const link = triage.records[id]?.card;
   const card = link === undefined ? undefined : triage.cards[link.id];
-  return card !== undefined && isColumnNamed(card.column, DONE_COLUMN) ? card.updatedAt ?? '' : null;
+  return card !== undefined && card.finished ? card.updatedAt ?? '' : null;
 }
 
 // Whether H cannot take a handled group back to new: it stays handled with its tick taken off, so its
@@ -146,5 +146,6 @@ export function linkedCard(board: Board | null, id: string): LinkedCard | undefi
   const at = board === null ? null : selectionOf(board, id);
   if (board === null || at === null) return undefined;
   const { title, updatedAt } = cardAt(board, at)!;
-  return { title, column: board.columns[at.column].name, ...(updatedAt === undefined ? {} : { updatedAt }) };
+  const { name, type } = board.columns[at.column];
+  return { title, column: name, finished: type === 'finished', ...(updatedAt === undefined ? {} : { updatedAt }) };
 }

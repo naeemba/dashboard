@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { Board } from '../../shared/board/board';
+import { type Board, newColumn } from '../../shared/board/board';
 import { createCardAim } from './card-aim';
 
 const board: Board = {
   columns: [
-    { name: 'Todo', cards: [] },
-    { name: 'Review', cards: [{ id: 'a', title: 'A', notes: '', priority: 'medium', parent: null }] },
+    newColumn('Todo', []),
+    newColumn('Review', [{ id: 'a', title: 'A', notes: '', priority: 'medium', parent: null }]),
   ],
 };
 

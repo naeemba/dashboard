@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCard, columnNamed, emptyBoard, type Board } from '../../../shared/board/board';
+import { addCard, columnNamed, emptyBoard, newColumn, type Board } from '../../../shared/board/board';
 import type { MoveSource } from '../../../shared/board/column-entry';
 import { channels } from '../../app/channels';
 import { writeBoard } from '../../board/board-store';
@@ -117,6 +117,15 @@ describe('card.move', () => {
   it('starts nothing on a board that is not a project\'s own', async () => {
     const { ports, seen } = fakePorts({ projectBoard: () => false });
     await expect(move(ports, 'Ship')).resolves.toMatchObject({ ran: 'nothing' });
+    expect(seen.ran).toEqual([]);
+  });
+
+  it('starts nothing in a column whose settings have a mistake, keeping the move and saying where the mistake is', async () => {
+    const start = boardWithCard();
+    const wrong = { columns: start.columns.map((column) => (column.name === 'Ship' ? newColumn('Ship', [], { type: 'shipping' }) : column)) };
+    const { ports, seen } = fakePorts({}, wrong);
+    await expect(move(ports, 'Ship')).resolves.toEqual({ refused: expect.stringMatching(/^Fix login {2}→ {2}Ship; nothing started: .*columns\.Ship\.type/) });
+    expect(seen.writes.map(({ board }) => columnOf(board))).toEqual(['Ship']);
     expect(seen.ran).toEqual([]);
   });
 

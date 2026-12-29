@@ -1,4 +1,4 @@
-import { addComment, CANCELLED_COLUMN, cardAt, cardById, isColumnNamed, moveCardById, reviewColumnIndex, selectionOf, type Board } from '../../shared/board/board';
+import { addComment, cardAt, cardById, columnProblem, isFinishedColumn, moveCardById, reviewColumnIndex, selectionOf, type Board } from '../../shared/board/board';
 import { posixQuoted } from '../../shared/panes/shell';
 import { guideLines } from '../../shared/features/features';
 import type { Forge } from '../app/forge';
@@ -39,15 +39,24 @@ export function intoReview(board: Board, cardId: string): Board | null {
 export function followedPullRequest(board: Board, cardId: string): number | null {
   const at = selectionOf(board, cardId);
   const review = reviewColumnIndex(board);
-  if (at === null || review === -1 || at.column < review || isCancelled(board, cardId)) return null;
+  if (at === null || review === -1 || isCancelled(board, cardId)) return null;
+  if (at.column < review && !isFinishedColumn(board, at.column)) return null;
   return cardAt(board, at)?.pullRequest ?? null;
 }
 
-// Whether the card sits in Cancelled. One of the reasons awaitsReview answers false, exported so the
+// Whether the card sits in a cancelled column. One of the reasons awaitsReview answers false, exported so the
 // refusal of a review by hand can say this one by name rather than "its review has run".
 export function isCancelled(board: Board, cardId: string): boolean {
   const at = selectionOf(board, cardId);
-  return at !== null && isColumnNamed(board.columns[at.column]?.name ?? '', CANCELLED_COLUMN);
+  return at !== null && board.columns[at.column].type === 'cancelled';
+}
+
+// Whether what this card's column is, or Review's, cannot be told until somebody mends the board's
+// files. The sweep then leaves the card for a later tick: with a cancelled column's type misspelt, the
+// card reads as past Review and its worktree would be removed.
+export function columnUnclear(board: Board, cardId: string): boolean {
+  const at = selectionOf(board, cardId);
+  return at !== null && (columnProblem(board, at.column) ?? columnProblem(board, reviewColumnIndex(board))) !== null;
 }
 
 // Whether this card still wants reviewing, asked of the project's board. Its column is the only record
@@ -72,13 +81,13 @@ export function isCancelled(board: Board, cardId: string): boolean {
 // A board somebody has taken Review out of is different, and still true: the card is there, and a board
 // with no Review column cannot say a card is past a column it does not have.
 //
-// A card in Cancelled is false wherever that column sits, even on an old board that has it in front of
-// Review: it will not be done, so it is never pulled into Review. The sweep asks isCancelled before
+// A finished or cancelled card is false wherever its column sits, even on a board that has it in front
+// of Review. A cancelled one will not be done, so it is never pulled into Review. The sweep asks isCancelled before
 // this and leaves its worktree alone (board-decision-4).
 export function awaitsReview(board: Board, cardId: string): boolean | null {
   const at = selectionOf(board, cardId);
   if (!at) return null;
-  if (isCancelled(board, cardId)) return false;
+  if (isFinishedColumn(board, at.column)) return false;
   const review = reviewColumnIndex(board);
   return review === -1 || at.column <= review;
 }

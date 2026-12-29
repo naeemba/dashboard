@@ -1,6 +1,6 @@
 import { boardFolderPath, peekBoard, readBoard } from '../board/board-store';
 import { isCardSetAside } from '../board/board-files';
-import { awaitsReview, followedPullRequest, intoReview, isCancelled, reviewHeldBack, reviewPrompt, reviewRefused, worktreeKept } from './review';
+import { awaitsReview, columnUnclear, followedPullRequest, intoReview, isCancelled, reviewHeldBack, reviewPrompt, reviewRefused, worktreeKept } from './review';
 import { failureText } from '../../shared/errors/failure';
 import { allCards, cardById, type Board } from '../../shared/board/board';
 import type { CardMoveAnswer, Refused, ShipResult, WorktreeRemoval, WorktreeEntry } from '../../shared/app/bridge';
@@ -402,7 +402,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     // A cancelled card keeps its worktree until the worktree dialog removes it (board-decision-4), and
     // is never reviewed. Not marked, so moving it out of Cancelled lets the next tick pick it up.
     // ponytail: a board read per project and one per cancelled worktree every tick; mark it if that ever shows.
-    if (board !== null && isCancelled(board, entry.cardId)) return;
+    if (board !== null && (columnUnclear(board, entry.cardId) || isCancelled(board, entry.cardId))) return;
     const awaits = board === null ? null : awaitsReview(board, entry.cardId);
     if (awaits === false) {
       // Marked before asking, because asking waits on `ps` and `lsof`, and a tick that starts while
@@ -621,7 +621,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     // or a board that could not be read, has nowhere to land in Review and nobody to say so to.
     const awaits = board === null ? null : awaitsReview(board, id);
     // Unmarked as sweepOne leaves it, so moving it out of Cancelled lets the next tick review it.
-    if (board !== null && isCancelled(board, id)) return early(`"${entry.title}" is cancelled; move it out of Cancelled to review it`);
+    if (board !== null && isCancelled(board, id)) return early(`"${entry.title}" is cancelled; move it to another column to review it`);
     if (awaits === false) return { refused: `"${entry.title}" is past Review; its review has run` };
     if (awaits === null) return { refused: `"${entry.title}" is not on the project's board, or the board could not be read` };
     // On the card too, as a failed swap is: a start the sweep made has nobody waiting on the answer.

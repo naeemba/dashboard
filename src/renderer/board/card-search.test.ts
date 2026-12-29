@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cardRows, RECENT_FINISHED } from './card-search';
-import { DEFAULT_PRIORITY, type Board, type Card } from '../../shared/board/board';
+import { DEFAULT_PRIORITY, type Board, type Card, newColumn } from '../../shared/board/board';
 
 const card = (title: string, fields: Partial<Card> = {}): Card => ({
   id: title,
@@ -12,7 +12,7 @@ const card = (title: string, fields: Partial<Card> = {}): Card => ({
 });
 
 const board = (columns: Record<string, Card[]>): Board => ({
-  columns: Object.entries(columns).map(([name, cards]) => ({ name, cards })),
+  columns: Object.entries(columns).map(([name, cards]) => (newColumn(name, cards))),
 });
 
 describe('cardRows', () => {
@@ -26,6 +26,11 @@ describe('cardRows', () => {
   it('puts a column of the board\'s own after the named live ones and before the finished', () => {
     const rows = cardRows(board({ Done: [card('shipped')], Parked: [card('parked')], Todo: [card('next')] }), '');
     expect(rows.map((row) => row.name)).toEqual(['next', 'parked', 'shipped']);
+  });
+
+  it('puts a finished column last whatever its name', () => {
+    const columns = [newColumn('Shipped', [card('shipped')], { type: 'finished' }), newColumn('Parked', [card('parked')])];
+    expect(cardRows({ columns }, '').map((row) => row.name)).toEqual(['parked', 'shipped']);
   });
 
   it('lists only the most recently changed finished cards when nothing has been typed', () => {

@@ -65,6 +65,8 @@ was. A finished card cannot be walked back from Done by key at all (board-decisi
 
 ## board-decision-3: A card in Done moves only by dragging it
 
+Done here is any column of the type `finished` (board-decision-21).
+
 **Shift with an arrow on a card in Done is refused with an error naming the
 card; a drag still moves it.** A finished card is merged, so a keystroke on it
 is more likely the highlight on the wrong card than a decision, and under
@@ -75,6 +77,8 @@ command (`dashboard board move`) is not a keystroke on a highlight and is not
 refused.
 
 ## board-decision-4: A card that will not be done is cancelled, not deleted
+
+Cancelled here is the first column of the type `cancelled` (board-decision-21).
 
 **`d` moves a card into Cancelled, the last column, and deletes only a card
 already there.** Deleting threw away the card's notes, trail and the record that
@@ -658,3 +662,39 @@ and the line of a card in flight on this machine, which the owner's list does no
 
 Hiding a field changes the drawing only. Its key still opens its box on the card, and sorts, filters
 and `/` still read it.
+
+## board-decision-21: A column has a type, kept in a file older apps do not touch
+
+**Every column is not started, in progress, finished or cancelled, and the app asks that, never the
+column's name.** With Done and Cancelled known by name, a board with Shipped in place of Done never
+had a finished card. The owner approved the four types on 2026-12-29
+([spec](column-workflows-spec.md), requirements 1, 3, 21, 22, 25, 29 and 31). The name is read in
+one place, `typeFromName` in `column-type.ts`, for a column with nothing saved about it. Ship,
+Review, Doing and the column a merged pull request goes to are still found by name, until a column
+can say what it does.
+
+**The types are in `column-settings.json`, not in `columns.json`.** An app from before them reads
+`columns.json` as a list of names and writes it whole at every save. Types kept in it would be gone
+after the first card a colleague on that version moved, and a list of objects would show that
+colleague no columns at all. It leaves a file it does not know alone, and commits it with the board.
+It does put an empty Backlog, Ship, Review or Cancelled back; one with no settings and no card is
+left out on read, since every column this app writes has settings.
+
+**A file that cannot be read stays where it is.** A damaged card file is set aside as `.broken`,
+because the rest of the board does without it. Set a column file aside, and the next write would put
+one made of guesses in its place: every type gone over a missing comma. So the write keeps the
+bytes, and a finished card's file stays in the archive while its column's type is unknown.
+
+**While a type is unknown the app leaves the card be.** `canceled` for `cancelled` reads as in
+progress, and a card right of Review that is not cancelled has been reviewed: the review sweep would
+remove the worktree a cancelled card keeps (board-decision-4). It waits for the mend instead
+(`columnUnclear` in `review.ts`).
+
+**A field the app does not know is a mistake.** A misspelt one would otherwise do nothing in
+silence. One from a newer app asks for something this one cannot do, and a column that starts
+nothing is safer than one that starts the wrong thing.
+
+**A sync carries a column or a type written by hand**, field by field, over what the remote holds
+(`mergedColumns` in `board-merge.ts`). The types the app fills in from names are not a change of
+yours, so they never go over one a colleague chose. A column taken out of the files by hand on a
+board git tracks comes back at the next sync, until the app can delete one.

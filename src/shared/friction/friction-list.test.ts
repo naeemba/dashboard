@@ -109,7 +109,7 @@ describe('the days', () => {
 
 describe('feedback list', () => {
   it('prints the counts, then each entry newest first with its id, triage, call and whole text', () => {
-    const triage: Triage = { records: { [entryId(refusal)]: { card: { id: 'c1', project: '/work/dashboard' } } }, cards: { c1: { title: 'Guard reads wrappers', column: 'Doing' } } };
+    const triage: Triage = { records: { [entryId(refusal)]: { card: { id: 'c1', project: '/work/dashboard' } } }, cards: { c1: { title: 'Guard reads wrappers', column: 'Doing', finished: false } } };
     expect(frictionListText([wish, refusal], triage).split('\n')).toEqual([
       '2 entries: 0 error, 1 warn, 1 info',
       'by kind: feedback 1, heavy-run 1',
@@ -138,7 +138,7 @@ describe('feedback list', () => {
   it('words a row\'s triage the same on screen: repeats, card, handled, seen again', () => {
     const later = { ...wish, time: '2026-12-05T09:00:00.000Z' };
     const [group] = groupedEntries([wish, later]);
-    const triage: Triage = { records: { [group.id]: { card: { id: 'c1', project: '/p' }, handled: '2026-12-04T00:00:00Z' } }, cards: { c1: { title: 'Fix', column: 'Doing' } } };
+    const triage: Triage = { records: { [group.id]: { card: { id: 'c1', project: '/p' }, handled: '2026-12-04T00:00:00Z' } }, cards: { c1: { title: 'Fix', column: 'Doing', finished: false } } };
     expect(triageParts(triage, group)).toEqual([
       { kind: 'repeats', text: '×2' }, { kind: 'card', text: 'Fix · Doing' }, { kind: 'again', text: 'seen again after handled ×1' },
     ]);

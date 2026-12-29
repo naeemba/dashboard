@@ -274,7 +274,7 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
         case 'feedback-tick': {
           const group = shown[selected];
           if (group === undefined) return;
-          if (handledByCard(triage, group)) return options.onError('Handled by its card in Done: move the card back or link another');
+          if (handledByCard(triage, group)) return options.onError('Handled by its finished card: move the card back or link another');
           triaged(options.bridge.tickFriction(group.id, triageState(triage, group) !== 'handled'), 'Not ticked');
           return;
         }

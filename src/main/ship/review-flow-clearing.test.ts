@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readBoard, writeBoard } from '../board/board-store';
-import { CANCELLED_COLUMN, columnNamed, moveCardById } from '../../shared/board/board';
+import { CANCELLED_COLUMN, columnNamed, moveCardById, newColumn } from '../../shared/board/board';
 import { CARD, boardWithCard, columnOfCard, flight, inDone, ports, sweepWith } from './review-flow-fixture';
 
 // The review sweep's other half: a card past Review has its worktree removed, once nothing stands in
@@ -57,6 +57,25 @@ describe('reviewSweep clearing a finished worktree', () => {
     await sweepWith(made).run();
     expect(log.removed).toEqual([]);
     expect(log.started).toEqual([]);
+  });
+
+  // `canceled` reads as in progress, which right of Review is past it.
+  it('leaves the card alone while its column\'s type is misspelt, and goes on once it is mended', async () => {
+    const { entry, projectPath } = flight(12);
+    const settled = (type: string) => {
+      const board = boardWithCard(null);
+      const at = columnNamed(board, CANCELLED_COLUMN);
+      const moved = moveCardById(board, CARD, at) ?? board;
+      return { ...moved, columns: moved.columns.with(at, newColumn('Dropped', moved.columns[at].cards, { type })) };
+    };
+    writeBoard(projectPath, settled('canceled'));
+    const { ports: made, log } = ports(entry);
+    const sweep = sweepWith(made);
+    await sweep.run();
+    expect(log.removed).toEqual([]);
+    writeBoard(projectPath, settled('finished'));
+    await sweep.run();
+    expect(log.removed).toEqual([entry.worktreePath]);
   });
 
   // The review agent is still writing its summary when the card reaches Done. Taking the folder then

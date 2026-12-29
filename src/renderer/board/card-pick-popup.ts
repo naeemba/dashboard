@@ -18,11 +18,11 @@ const MENU_HEADINGS: Record<PickedField, string> = {
   column: 'Change column…', priority: 'Change priority…', milestone: 'Change milestone…', assignee: 'Assign to…',
 };
 
-async function chooseRow(rows: readonly CardPickRow[], field: PickedField, anchor: HTMLElement): Promise<CardPick | undefined> {
+async function chooseRow(board: Board, rows: readonly CardPickRow[], field: PickedField, anchor: HTMLElement): Promise<CardPick | undefined> {
   const chosen = await chooseOption<CardPick>(anchor, {
     heading: MENU_HEADINGS[field],
     options: rows.map(({ name, pick }) => {
-      const face = valueFace(field, name);
+      const face = valueFace(board, field, name);
       return { name: face.name, glyph: drawGlyph(face.glyph), value: pick };
     }),
     current: rows.find((row) => row.current)?.pick,
@@ -36,7 +36,7 @@ export async function pickCardValue(
   board: Board, card: Card, field: PickedField, label: string, anchor: HTMLElement,
 ): Promise<{ value: string | undefined } | Refused | null> {
   const rows = cardPickRows(board, card, field);
-  const pick = isNewLook() ? await chooseRow(rows, field, anchor) : await anchoredPopup<CardPick>({
+  const pick = isNewLook() ? await chooseRow(board, rows, field, anchor) : await anchoredPopup<CardPick>({
     name: 'card-pick',
     anchor,
     side: 'below',

@@ -51,11 +51,11 @@ function subtasks({ board, card, children, stop, goTo, addSubtask, subtaskBox }:
   const list = document.createElement('ul');
   list.className = 'card-detail-children';
   list.append(...children.map((child, index) => {
-    const column = board.columns[columns[index]].name;
+    const column = board.columns[columns[index]];
     const title = element('span', 'base-name', child.title);
     title.dir = 'auto';
     const row = element('li', '', drawGlyph(columnGlyph(column)), title, drawGlyph(priorityGlyph(child.priority)));
-    row.title = `${column} · ${child.priority}`;
+    row.title = `${column.name} · ${child.priority}`;
     stop(`child:${child.id}`, row, () => goTo(child.id));
     return row;
   }));

@@ -1,4 +1,6 @@
-import { neighbourRow, selectionOf, type Board, type Card, type CardComment, type Selection } from './board';
+import { neighbourRow, newColumn, selectionOf, type Board, type Card, type CardComment, type Column, type Selection } from './board';
+import { typeFromName } from './column-type';
+import { isRecord } from '../app/is-record';
 
 // The app's save, replayed onto the board as it is on disk now. The screen changes the board it last
 // read or sent (`base`) into `next`; between that read and this write the `board` command may have
@@ -23,7 +25,7 @@ import { neighbourRow, selectionOf, type Board, type Card, type CardComment, typ
 // on one side and edited on the other stays deleted.
 export function rebaseBoardChange(base: Board, next: Board, latest: Board | null): Board {
   if (latest === null || sameBoard(base, latest)) return next;
-  const result: Board = { columns: latest.columns.map((column) => ({ ...column, cards: [...column.cards] })) };
+  const result: Board = { ...latest, columns: mergedColumns(base, next, latest) };
   const before = cardsById(base);
   const after = cardsById(next);
 
@@ -68,6 +70,38 @@ export function rebaseBoardChange(base: Board, next: Board, latest: Board | null
     }
   }
   return result;
+}
+
+// The columns on disk, with what the save says about them: a column only the save has is added beside
+// its neighbours, and a setting the save changed is laid over the disk's. Without this a column or a
+// type written by hand is gone again at the next sync, which puts origin's board back over the file.
+//
+// ponytail: a column the save removed or moved stays as the disk has it; nothing in the app does either yet.
+function mergedColumns(base: Board, next: Board, latest: Board): Column[] {
+  const named = (board: Board, name: string) => board.columns.find((column) => column.name === name);
+  const columns = latest.columns.map((column) => {
+    const settings = mergedSettings(column.name, named(base, column.name)?.settings, named(next, column.name)?.settings, column.settings);
+    return newColumn(column.name, [...column.cards], settings);
+  });
+  const order = next.columns.map((column) => column.name);
+  for (const { name, settings } of next.columns) {
+    if (named(base, name) !== undefined || named(latest, name) !== undefined) continue;
+    const names = columns.map((column) => column.name);
+    columns.splice(neighbourRow(names, order, name) ?? names.length, 0, newColumn(name, [], settings));
+  }
+  return columns;
+}
+
+// Field by field, the save's change over the disk's. A column with no settings yet is taken as having
+// the type its name says, which is what the app fills in: that is no change of the save's, and must not
+// go over a type somebody chose.
+function mergedSettings(name: string, was: unknown, now: unknown, onDisk: unknown): unknown {
+  const before = was ?? { type: typeFromName(name) };
+  if (now === undefined || same(before, now)) return onDisk;
+  if (!isRecord(before) || !isRecord(now) || !isRecord(onDisk)) return now;
+  const kept = Object.entries(onDisk).filter(([field]) => field in now || !(field in before));
+  const changed = Object.entries(now).filter(([field, value]) => !same(before[field], value));
+  return Object.fromEntries([...kept, ...changed]);
 }
 
 // Compared as the file would hold them, which is the only equality the two writers share.

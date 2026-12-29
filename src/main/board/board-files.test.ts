@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { addCard, allCards, cardById, emptyBoard, moveCardById, type Board, type Card } from '../../shared/board/board';
+import { addCard, allCards, cardById, emptyBoard, moveCardById, type Board, type Card, newColumn } from '../../shared/board/board';
 import { BOARD_FILE_PATH, BOARD_FOLDER_PATH, BOARD_PATHSPECS, boardFolderPath, boardSnapshot, peekBoard, readBoard, writeBoard } from './board-store';
 import { isCardSetAside } from './board-files';
 import { cardToMarkdown, isCardPath, shortId, type StoredCard } from './card-file.mjs';
@@ -76,6 +76,11 @@ function emptyFolderBoard(): string {
   return path;
 }
 
+// The board a read gives once it has been saved: each column's type is then written down.
+function withSavedTypes(board: Board): Board {
+  return { columns: board.columns.map(({ name, type, cards }) => newColumn(name, cards, { type })) };
+}
+
 // A small board with cards in two columns, the starting point of every merge below.
 function startingBoard(): Board {
   let board = emptyBoard();
@@ -99,7 +104,7 @@ describe('the move off board.json', () => {
 
     expect(existsSync(join(path, BOARD_FILE_PATH))).toBe(false);
     expect(cardFiles(path)).toHaveLength(allCards(before).length);
-    expect(readBoard(path).board).toEqual(before);
+    expect(readBoard(path).board).toEqual(withSavedTypes(before));
     expect(allCards(before).length).toBeGreaterThan(100);
   });
 
@@ -180,7 +185,7 @@ describe('the folder', () => {
   // Copying a card's file is the obvious way to make a similar card by hand, and the id comes with it.
   it('names a card file by an id that cannot leave the folder', () => {
     const path = project();
-    writeBoard(path, { columns: [{ name: 'Todo', cards: [{ ...startingBoard().columns[1].cards[0], id: '../../escape' }] }] });
+    writeBoard(path, { columns: [newColumn('Todo', [{ ...startingBoard().columns[1].cards[0], id: '../../escape' }])] });
     expect(readdirSync(cardsFolder(path))).toEqual(['..%2F..%2Fes-one.md']);
     expect(allCards(readBoard(path).board).map((card) => card.id)).toEqual(['../../escape']);
   });
@@ -189,7 +194,7 @@ describe('the folder', () => {
   it('keeps both cards when one card\'s name, and its fallback, is the other\'s', () => {
     const path = project();
     const base = startingBoard().columns[1].cards[0];
-    writeBoard(path, { columns: [{ name: 'Todo', cards: [{ ...base, id: 'a', title: 'b' }, { ...base, id: 'a-b', title: 'ض' }] }] });
+    writeBoard(path, { columns: [newColumn('Todo', [{ ...base, id: 'a', title: 'b' }, { ...base, id: 'a-b', title: 'ض' }])] });
     expect(readdirSync(cardsFolder(path)).sort()).toEqual(['a-b.2.md', 'a-b.md']);
     expect(allCards(readBoard(path).board).map((card) => card.id)).toEqual(['a', 'a-b']);
 
@@ -200,7 +205,7 @@ describe('the folder', () => {
 
   it('names a card whose id cuts through a surrogate pair at eight', () => {
     const path = project();
-    writeBoard(path, { columns: [{ name: 'Todo', cards: [{ ...startingBoard().columns[1].cards[0], id: 'a😀😀😀😀' }] }] });
+    writeBoard(path, { columns: [newColumn('Todo', [{ ...startingBoard().columns[1].cards[0], id: 'a😀😀😀😀' }])] });
     expect(allCards(readBoard(path).board).map((card) => card.id)).toEqual(['a😀😀😀😀']);
   });
 
@@ -380,7 +385,7 @@ describe('where a card is written', () => {
     expect(cardFiles(path)).toContain(`cards/${shortId(cardId(board, 'one'))}-one.md`);
     expect(cardFiles(path).filter((file) => file.startsWith('archive/'))).toHaveLength(1);
     expect(read(path, `archive/${month}/${shortId(two)}-two.md`)).toMatch(/\nfinishedAt: \d{4}-\d{2}-/);
-    expect(readBoard(path).board).toEqual(next);
+    expect(readBoard(path).board).toEqual(withSavedTypes(next));
   });
 
   it('keeps a finished card in its month through a later edit, and stamps a new one after it comes back', () => {
@@ -427,7 +432,7 @@ describe('where a card is written', () => {
     const card = startingBoard().columns[1].cards[0];
     const first = 'abcdef12-1111-4000-8000-000000000000';
     const second = 'abcdef12-2222-4000-8000-000000000000';
-    const board = { columns: [{ name: 'Todo', cards: [{ ...card, id: first, title: 'first' }, { ...card, id: second, title: 'second' }] }] };
+    const board = { columns: [newColumn('Todo', [{ ...card, id: first, title: 'first' }, { ...card, id: second, title: 'second' }])] };
     writeBoard(path, board);
     expect(cardFiles(path)).toEqual([`cards/${first}-first.md`, `cards/${second}-second.md`]);
     expect(allCards(readBoard(path).board).map((entry) => entry.id)).toEqual([first, second]);
@@ -437,11 +442,11 @@ describe('where a card is written', () => {
     const path = project();
     const card = startingBoard().columns[1].cards[0];
     const long = 'The board writes cards as Markdown named after their id and title, archived by month';
-    writeBoard(path, { columns: [{ name: 'Todo', cards: [
+    writeBoard(path, { columns: [newColumn('Todo', [
       { ...card, id: '00000001-a', title: 'Café: "résumé" — 2 notes & a `code`' },
       { ...card, id: '00000002-a', title: long },
       { ...card, id: '00000003-a', title: 'کارت تازه' },
-    ] }] });
+    ])] });
     expect(cardFiles(path)).toEqual([
       'cards/00000001-cafe-resume-2-notes-a-code.md',
       'cards/00000002-the-board-writes-cards-as-markdown-named-after-their-id-and.md',
@@ -463,7 +468,7 @@ describe('where a card is written', () => {
     expect(cardFiles(path)).toHaveLength(5);
     expect(cardFiles(path)).toContain(`archive/2026-11/${shortId(two)}-two.md`);
     expect(read(path, `archive/2026-11/${shortId(two)}-two.md`)).toContain(`finishedAt: ${NOVEMBER}`);
-    expect(readBoard(path).board).toEqual(before);
+    expect(readBoard(path).board).toEqual(withSavedTypes(before));
   });
 });
 
@@ -556,12 +561,12 @@ describe('merging two branches', () => {
 
     git(path, 'checkout', '--quiet', '-b', 'main-into-branch', 'in-flight');
     git(path, 'merge', '--quiet', '--no-edit', 'main');
-    expect(readBoard(path).board).toEqual(before);
+    expect(readBoard(path).board).toEqual(withSavedTypes(before));
     expect(cardFiles(path).filter((file) => file.endsWith('.json'))).toEqual([]);
 
     git(path, 'checkout', '--quiet', 'main');
     git(path, 'merge', '--quiet', '--no-edit', 'in-flight');
-    expect(readBoard(path).board).toEqual(before);
+    expect(readBoard(path).board).toEqual(withSavedTypes(before));
     expect(cardFiles(path).filter((file) => file.endsWith('.json'))).toEqual([]);
   });
 

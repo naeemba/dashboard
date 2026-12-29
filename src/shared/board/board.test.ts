@@ -15,6 +15,7 @@ import {
   renameCard,
   selectionOf,
   setNotes,
+  newColumn,
   type Board,
   type Priority,
 } from './board';
@@ -52,7 +53,7 @@ describe('addCard', () => {
 describe('renameCard', () => {
   it('replaces the title and keeps the id and notes', () => {
     const start: Board = {
-      columns: [{ name: 'Todo', cards: [{ id: 'x', title: 'old', notes: 'why', priority: 'high', parent: null }] }],
+      columns: [newColumn('Todo', [{ id: 'x', title: 'old', notes: 'why', priority: 'high', parent: null }])],
     };
     const result = renameCard(start, { column: 0, card: 0 }, 'new');
     expect(result.board.columns[0].cards[0])
@@ -95,10 +96,7 @@ describe('deleteCard', () => {
 // Cards named by their priority, so a sorted column reads as its own expectation.
 function priorityBoard(...priorities: Priority[]): Board {
   return {
-    columns: [{
-      name: 'Todo',
-      cards: priorities.map((priority, index) => ({ id: `${index}`, title: `${index}`, notes: '', priority, parent: null })),
-    }],
+    columns: [newColumn('Todo', priorities.map((priority, index) => ({ id: `${index}`, title: `${index}`, notes: '', priority, parent: null })))],
   };
 }
 
@@ -122,7 +120,7 @@ describe('cyclePriority', () => {
 describe('setNotes', () => {
   it('replaces the notes and leaves everything else alone', () => {
     const start: Board = {
-      columns: [{ name: 'Todo', cards: [{ id: 'x', title: 't', notes: 'old', priority: 'low', parent: null }] }],
+      columns: [newColumn('Todo', [{ id: 'x', title: 't', notes: 'old', priority: 'low', parent: null }])],
     };
     expect(setNotes(start, { column: 0, card: 0 }, 'new').board.columns[0].cards[0])
       .toEqual({ id: 'x', title: 't', notes: 'new', priority: 'low', parent: null, updatedAt: expect.any(String) });

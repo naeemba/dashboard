@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { returnFromShip, selectionOf, shipHome, SHIP_COLUMN, type Board, type Card } from '../../shared/board/board';
+import { returnFromShip, selectionOf, shipHome, SHIP_COLUMN, type Board, type Card, newColumn } from '../../shared/board/board';
 import { bringHome, createShipsAway, type ShipsAway } from './ships-away';
 
 function card(id: string): Card {
@@ -8,8 +8,8 @@ function card(id: string): Card {
 
 const column: Board = {
   columns: [
-    { name: 'Todo', cards: [card('a'), card('b'), card('c')] },
-    { name: SHIP_COLUMN, cards: [] },
+    newColumn('Todo', [card('a'), card('b'), card('c')]),
+    newColumn(SHIP_COLUMN, []),
   ],
 };
 

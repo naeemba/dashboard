@@ -1,5 +1,6 @@
 import { clampIndex } from '../app/clamp-index';
 import type { Refused } from '../app/bridge';
+import { columnMeaning, type ColumnMeaning, type ColumnType } from './column-type';
 
 // Highest first: this is the order `p` cycles through, and the order a board sorted by priority draws.
 export const PRIORITIES = ['urgent', 'high', 'medium', 'low'] as const;
@@ -54,8 +55,21 @@ export type Card = {
   // as no comments, and writing it back does not grow a field it never had.
   comments?: CardComment[];
 };
-export type Column = { name: string; cards: Card[] };
-export type Board = { columns: Column[] };
+export type Column = { name: string; cards: Card[] } & ColumnMeaning;
+// `problem` is why one of the board's own files, the columns or their settings, cannot be read: no
+// column starts anything until it is mended.
+export type Board = { columns: Column[]; problem?: string };
+
+// Why nothing may start from this column: its own settings or a whole file of the board's needs mending,
+// and what the column is cannot be told until then. Null for a sound one.
+export function columnProblem(board: Board, index: number): string | null {
+  return board.problem ?? board.columns[index]?.problem ?? null;
+}
+
+// Every column is made here, so its type always comes from its settings, or its name without any.
+export function newColumn(name: string, cards: Card[], settings?: unknown): Column {
+  return { name, ...columnMeaning(name, settings), cards };
+}
 
 // Where the keyboard is. An empty column still selects row zero, so every operation has to cope with
 // a selection pointing at a card that is not there.
@@ -100,27 +114,25 @@ export const REVIEW_COLUMN = 'Review';
 // else, so Todo stays short enough to read. Leftmost, so `board add` with no column lands here.
 export const BACKLOG_COLUMN = 'Backlog';
 
-// What has been picked to work on next. Named for isWaitingColumn, which finds it by name.
+// What has been picked to work on next. Named because Ship goes beside it, and a milestone's next card
+// is read from it.
 export const TODO_COLUMN = 'Todo';
 
 // Where a card is while its agent works it. The app moves a card here when it hands it to an agent, and
 // back here when its pull request closes unmerged (pull-request-column.ts).
 export const DOING_COLUMN = 'Doing';
 
-// Named because withReviewColumn puts Review in front of it, because isFinishedColumn finds it by name
-// (the subtask bar, the manager's counts and its stalled panes), and for Done's lock in done-lock.ts.
-// Renaming it changes all of those.
+// Where a merged pull request sends its card (pull-request-column.ts). Whether a card is finished is
+// its column's type, never this name.
 export const DONE_COLUMN = 'Done';
 
-// Where a card that will not be done is kept rather than deleted (board-decision-4): last, after Done.
-// The delete key on a card moves it here, and only a card already here is deleted for good. Named
-// because everything that treats Done as finished treats this the same way.
+// The cancelled column a board with none gets (board-decision-4): last, after Done.
 export const CANCELLED_COLUMN = 'Cancelled';
 
 export const DEFAULT_COLUMNS = [BACKLOG_COLUMN, TODO_COLUMN, SHIP_COLUMN, DOING_COLUMN, REVIEW_COLUMN, DONE_COLUMN, CANCELLED_COLUMN];
 
 export function emptyBoard(): Board {
-  return { columns: DEFAULT_COLUMNS.map((name) => ({ name, cards: [] })) };
+  return { columns: DEFAULT_COLUMNS.map((name) => newColumn(name, [])) };
 }
 
 // Operations copy rather than mutate so the caller can keep the previous board as its undo step.
@@ -159,7 +171,7 @@ export function reviewColumnIndex(board: Board): number {
 function withColumn(board: Board, name: string, at: number): Board {
   if (columnNamed(board, name) !== -1) return board;
   const columns = [...board.columns];
-  columns.splice(at, 0, { name, cards: [] });
+  columns.splice(at, 0, newColumn(name, []));
   return withColumns(board, columns);
 }
 
@@ -184,10 +196,9 @@ export function withoutEmptyShipColumn(board: Board): Board {
 // The same repair for Review. Placed by the column it comes before rather than by a number, because
 // the number is different on every board: it is fourth on the shipped four, and second on a board
 // somebody wrote with two columns. Review is the last stop before a card is finished, so it goes just
-// left of Done — and on a board with no Done at all it goes on the end, which is the same sentence
-// about a board that never named one.
+// left of the first finished column — and on a board with none it goes on the end.
 export function withReviewColumn(board: Board): Board {
-  const done = columnNamed(board, DONE_COLUMN);
+  const done = board.columns.findIndex((column) => column.type === 'finished');
   return withColumn(board, REVIEW_COLUMN, done === -1 ? board.columns.length : done);
 }
 
@@ -196,9 +207,10 @@ export function withBacklogColumn(board: Board): Board {
   return withColumn(board, BACKLOG_COLUMN, 0);
 }
 
-// The same repair for Cancelled, put in last. One already there, wherever it sits, stays.
+// The same repair for Cancelled, put in last. A cancelled column already there, whatever its name and
+// wherever it sits, stays.
 export function withCancelledColumn(board: Board): Board {
-  return withColumn(board, CANCELLED_COLUMN, board.columns.length);
+  return cancelledColumnIndex(board) !== -1 ? board : withColumn(board, CANCELLED_COLUMN, board.columns.length);
 }
 
 // Where a card nobody has placed belongs: Backlog, wherever it sits, and the first column on a board
@@ -207,21 +219,26 @@ export function backlogColumnIndex(board: Board): number {
   return Math.max(columnNamed(board, BACKLOG_COLUMN), 0);
 }
 
-// Whether cards in this column have not been started: Backlog and Todo. The subtask bar draws these
-// as waiting rather than under way.
+// Where the delete key puts a card, or -1.
+export function cancelledColumnIndex(board: Board): number {
+  return board.columns.findIndex((column) => column.type === 'cancelled');
+}
+
+// Whether cards in this column have not been started. The subtask bar draws these as waiting rather
+// than under way.
 export function isWaitingColumn(board: Board, index: number): boolean {
-  return index === backlogColumnIndex(board) || index === columnNamed(board, TODO_COLUMN);
+  return board.columns[index]?.type === 'not started';
 }
 
-// Whether cards in this column are finished: Done and Cancelled, by name. The one rule the subtask bar,
-// the manager's counts and its stalled panes all ask, so they cannot disagree about a column.
+// Whether work on this column's cards is over: finished, or cancelled. The one rule the subtask bar,
+// the manager's counts and its stalled panes all ask, so they cannot disagree about a column. Where the
+// two differ, the type itself is asked.
 export function isFinishedColumn(board: Board, index: number): boolean {
-  return isFinishedColumnName(board.columns[index]?.name ?? '');
+  return isFinishedType(board.columns[index]?.type);
 }
 
-// The same rule for a caller holding a column's name rather than the board.
-export function isFinishedColumnName(name: string): boolean {
-  return isColumnNamed(name, DONE_COLUMN) || isColumnNamed(name, CANCELLED_COLUMN);
+export function isFinishedType(type: ColumnType | undefined): boolean {
+  return type === 'finished' || type === 'cancelled';
 }
 
 // Trimmed here rather than by each caller, the same way setNotes holds the one rule about notes. The

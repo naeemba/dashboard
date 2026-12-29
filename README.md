@@ -114,9 +114,11 @@ right](docs/screenshots/terminals.png)
   `.dashboard/board/`. Moving a card into Ship makes a branch and a worktree and starts an agent on
   it; its pull request moves the card from then on, and a review runs `/pr-loop` on it. With merging
   on, `dashboard pr land` merges it once CI is green, and starts over when another merge moved the
-  base under it; a failed check is printed as the failing tests, each said to be in the diff or
-  not. A card says who works it, the person and their agent, and another person's card is not
-  shipped. Agents edit the board only through the `board` command. Enter or a click opens a card's
+  base under it; a failed check is printed as the failing tests, each said to be in the diff or not.
+  A card says who works it, the person and their agent, and another person's card is not shipped. A
+  column says in `column-settings.json` whether its cards are not started, in progress, finished or
+  cancelled, so a board with Shipped in place of Done counts the same; today's columns need nothing
+  written. Agents edit the board only through the `board` command. Enter or a click opens a card's
   window, with its subtasks and comments, where a click or Enter on a field edits it. / finds a
   card: the live ones first, each with its column, priority, age and pull request, and its
   description beside the list. The top row searches, sorts and filters (`needs me`, `running`,

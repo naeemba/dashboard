@@ -1,9 +1,10 @@
 import { timeOf } from '../app/age';
-import { allCards, DONE_COLUMN, type Board } from '../board/board';
+import { allCards, type Board } from '../board/board';
+import { ALL_CARDS, milestoneCounts } from '../board/milestones';
 import { isRecord } from '../app/is-record';
 import type { PullRequestShown } from '../board/pull-request-status';
 import { isAlerting, takesAnswer, type ManagerRow } from './manager';
-import { cardSubject, columnCards, failedTarget, type Need } from './needs-you';
+import { cardSubject, failedTarget, type Need } from './needs-you';
 
 // The manager's "while you were away" line (manager-decision-6): what happened since the page was
 // last on screen for more than five minutes, counted from what the app holds now.
@@ -86,8 +87,8 @@ function projectEvents(
     if (pull?.status !== 'failed' || pull.turned !== true || pull.since === undefined || pull.since < mark || pull.url === null) return [];
     return [{ ...base, part: 'failed', subject: cardSubject(card), at: pull.since, target: failedTarget(row, card.id, pull.url) }];
   });
-  // A Done card's last change is its move there, unless it was edited or commented on after.
-  const done = columnCards(board, DONE_COLUMN).flatMap((card): AwayEvent[] => {
+  // A finished card's last change is its move there, unless it was edited or commented on after.
+  const done = (board ? milestoneCounts(board, ALL_CARDS).done : []).flatMap((card): AwayEvent[] => {
     const at = timeOf(card.updatedAt);
     if (at === undefined || at < mark) return [];
     const event = { ...base, subject: cardSubject(card), at, target: { kind: 'card', cardId: card.id } } as const;
