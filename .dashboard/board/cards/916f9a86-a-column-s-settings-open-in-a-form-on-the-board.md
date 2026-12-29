@@ -1,0 +1,34 @@
+---
+id: 916f9a86-b638-41cb-8f73-d05d7eebc0e4
+title: A column's settings open in a form on the board
+column: Backlog
+order: 125
+priority: high
+milestone: v3/column workflows
+parent: null
+createdAt: 2026-12-29T11:53:49.716Z
+updatedAt: 2026-12-29T11:53:49.716Z
+---
+
+Everything a column can have is set in one form, by key and by mouse, and saved to the board's file.
+
+Words: an instruction is the text a column gives an agent; it can name a skill or say the work in plain words. A run is one agent working on one card for one column's instruction. A result is how a run ends: pass, fail or question, with a short reason. Numbers are the spec's.
+
+## Done when
+
+- 23. A column's settings open from the board, by key and by mouse, as a form with every field of 1, 4 and 16. Only the name and the type are required.
+- An instruction written in the form counts as seen (from 27).
+- The new key is in the help dialog.
+- The pull request has pictures of the form.
+
+## Not included
+
+- Adding, renaming, reordering and deleting columns: the next card.
+
+## Spec
+
+docs/board/column-workflows-spec.md, approved 2026-12-29. Its Approach and "Decided for you" parts hold too.
+
+## After
+
+421a718a-e240-4fdd-b83b-ec17dc028779 (A column chooses its agent and model, and where the card sits while it works)
