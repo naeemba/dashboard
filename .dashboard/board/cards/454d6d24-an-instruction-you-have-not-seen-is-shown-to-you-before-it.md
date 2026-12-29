@@ -1,13 +1,16 @@
 ---
 id: 454d6d24-fd99-464b-b7ec-db2e666d30f0
 title: An instruction you have not seen is shown to you before it runs
-column: Backlog
-order: 119
+column: Doing
+order: 0
 priority: high
 milestone: v3/column workflows
 parent: null
+branch: an-instruction-you-have-not-seen-is-shown-t
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-29T11:52:28.219Z
-updatedAt: 2026-12-29T11:52:28.219Z
+updatedAt: 2026-12-29T17:13:41.713Z
 ---
 
 Text that came from git or from an agent runs only after the person at this computer has seen it. A run after a sandboxed agent stays in the sandbox.
