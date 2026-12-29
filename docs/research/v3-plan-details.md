@@ -22,9 +22,9 @@ check](#12-the-nine-rules-walked-through), [doubts](#13-least-sure-of).
 | Claude | Mains talk through Claude's SendMessage | The app's own mailbox |
 | Claude | The warm-cache clock, `/btw`, moving a task to the background, Chrome tools | Extras an agent may declare. Absent means not drawn |
 | Claude | Usage is read from Claude Code's logs | One usage source per agent, "not reported" where there is none |
-| The owner | Ship and Review are built into columns | Workflows in the owner's files |
-| The owner | Seven fixed columns | Columns are data. New boards get To do, Doing, Done, and hidden Cancelled |
-| The owner | A card follows its pull request | A setting per column, "cards come here when a pull request opens / merges". On for boards that exist today, off for new ones |
+| The owner | Ship and Review are built into columns | An instruction on the owner's own columns |
+| The owner | Seven fixed columns | Columns are data. New boards get To do, Doing, Done and Cancelled |
+| The owner | A card follows its pull request | A setting per column: cards come here when their pull request opens, merges, or closes without merging. Off until a person sets it, on every board |
 | The owner | `/start-task`, `/adopt-docs`, `docs next-id`, the version bump | Leave the app. They become files or scripts in the owner's repositories |
 | The owner | nvim | "Your editor": a command to run in a terminal pane. nvim is used when installed |
 | The owner | Two calendars, Tether, gold | The markets feature, off for new users |
@@ -71,23 +71,22 @@ running work. A stuck turn ends at a time limit (**open pick**: two hours after 
 | Concept | Kept in | Written by |
 |---|---|---|
 | Card, comments, column order | `.dashboard/board/` in the repository, as today | Core only. The command writes through the same code when the app is closed |
-| Column | `.dashboard/board/` | Core |
-| Workflow definition | `.dashboard/workflows/*.yaml`, or `~/.dashboard/workflows/` for one person | A person, or an agent on request; used after approval |
+| Column: its name, type, instruction and where cards go | `.dashboard/board/` | Core, a person, or an agent on request; an instruction is used after a person saw it |
 | Project | `~/.dashboard/projects.yaml`, as today | Core or a person |
 | Settings, keys, profiles and rules | `~/.config/dashboard/settings.json`, as today | Core or a person |
 | Notes, manager pages | Files, as today | The person; agents for pages |
 | Session: agent, its own session id, folder, purpose, card | SQLite | Core |
 | Conversation as drawn | SQLite, copied from the spool | Core. The agent keeps its own copy |
-| Workflow run, step tries, who holds a card | SQLite | Core |
+| Runs, their results, who holds a card | SQLite | Core |
 | Queue, messages, notices, snoozes | SQLite | Core |
 | Events: what happened, when, to which card | SQLite, only added to | Core |
 | Usage readings, budget | SQLite | Core |
-| Approvals: workflow files, folders outside the sandbox | SQLite | Core, on a person's yes |
+| Approvals: columns' instructions, folders outside the sandbox | SQLite | Core, on a person's yes |
 | Agent sign-in | The agent's own folder or the system's key store | The agent. Never the app |
 
 SQLite is Node's built-in module, one file per computer in `~/.dashboard`. It is copied before each
 layout change. A card file is the truth about a card; SQLite never overrides it. If SQLite is lost,
-cards, workflows and settings survive; running steps, history and usage do not, and a card stays in
+cards, columns and settings survive; runs, history and usage do not, and a card stays in
 its column with no holder.
 
 ## 4. The agent layer
@@ -178,7 +177,7 @@ connection modules.
 - A **profile** is a name for agent, model, effort, permission level, sandbox, and a second choice.
 - A **rule** gives a purpose a profile. Purposes that exist: main, manager, worker. Any other name
   ("research", "testing") is the person's own.
-- The nearest wins: the dispatch, the card, the workflow step, the project, the person's default.
+- The nearest wins: the dispatch, the card, the column, the project, the person's default.
 - First launch makes one profile from the first agent signed in, and every purpose uses it. One
   agent is therefore a complete setup.
 - The second choice is used when the first reached its limit or cannot start (row 34). A running
@@ -437,7 +436,8 @@ person says yes**.
 ### The other layers
 
 1. **The app's own verbs.** The secret says who calls. No agent may quit or replace the app, approve
-   a workflow or change another agent's profile. Workers may not merge unless a step allows it.
+   an instruction or change another agent's profile. Workers may not merge unless a person allows
+   it.
 2. **Helpers on the path.** In agent sessions `npm`, `pnpm`, `pytest` and similar are small
    stand-ins. They refuse the wrong package manager for the project and make a whole test run take
    its turn in the job queue. If the turn comes within a minute the command simply runs; otherwise
@@ -517,134 +517,44 @@ system for strangers; nobody asked for that.
 
 ## 7. Workflows
 
-### Pieces
+Corrected on 2026-12-29. This part had a workflow as a file of steps (agent, command, wait, ask)
+with an engine of its own. [The approved spec](../board/column-workflows-spec.md) replaces it, and
+holds the requirements, what was not chosen and why. In short:
 
-| Piece | Choices |
+| Piece | What it is |
 |---|---|
-| Starts when | a card enters a column; a pull request opens; a check fails, a comment or a conflict arrives; a time; by hand |
-| Place | the card's worktree, made if missing; a new worktree; the checkout, read only |
-| Step: `agent` | a purpose, whose rule gives the profile (part 4), a task, a new session or the card's own worker, may it write |
-| Step: `run` | a command, in the sandbox; `takes-a-turn` sends it through the job queue |
-| Step: `wait` | for checks, a merge, a time |
-| Step: `ask` | a question to the person, with choices |
-| Next | a step per answer. Answers are `pass`, `fail`, `question`, and names of your own |
-| Limits | `at-most` tries per step; a time limit; both end at the person |
+| Column | A name and a type: not started, in progress, finished or cancelled. All else is optional |
+| Instruction | Text for an agent. It can name a skill or say the work in plain words. Steps belong in there |
+| Run | One fresh agent, on one card, for one column's instruction, in the card's worktree |
+| Result | `pass`, `fail` or `question`, with a short reason, given with one command |
+| Next | The column named for pass, and the one for fail. With none named the card stays and is in "needs you" |
+| Pull request | A column can take the cards whose pull request opened, merged, or closed without merging |
+| Limits | The second fail in one column asks the person, and so does the seventh run |
 
-If nothing is written, `fail` and `question` go to the person. That is a state on the card and a row
-in "needs you", not a worker that waits. An agent ends its step with `dashboard step finish --answer
-pass --note "..."`. If its turn ends without that, it is asked once, then the person is. The note
-goes to the next step.
+- A run starts when a card enters the column, whoever moved it. Not from a time, a failed check, a
+  conflict or a new comment.
+- One run holds a card at a time. Runs use the same queue and caps as any worker.
+- An agent that stops without a result is asked once, then the person is told.
+- After a restart a run goes on. A merge outside the app ends the run and closes its agent.
+- Moving a card while its run works asks: stop it, or let it finish. An agent's command is refused.
+- An instruction that came from git or from an agent is shown to the person once before its first
+  run.
 
-The form in the app and the file are the same thing. Agents may write a workflow. It runs only from
-the project's main checkout or the person's own folder, and only after a person approved that exact
-text.
+### Example: the owner's columns
 
-### Runs and restarts
+The text is the owner's. The settings' exact spelling is illustrative.
 
-- A run keeps a copy of the definition it started with. An edit counts from the next run.
-- One run holds a card at a time. A second trigger waits for the first run to end.
-- Core writes "step 2, try 1, about to start" with a unique key *before* starting it. After a
-  restart it asks the runner about that key:
-
-| Found | Then |
-|---|---|
-| Still running | Attach and carry on |
-| Ended while the app was away | Read the answer from the spool, go to the next step |
-| Never started | Start it |
-| Interrupted: agent step | Resume the session, else a new one with the saved conversation. Not a new try |
-| Interrupted: command | Repeat only if marked `safe-to-repeat`, else ask |
-
-- The app's own pull request verbs look first and act second, so a repeat after a crash finds the
-  merged pull request instead of failing.
-- With the app closed, a running step finishes. The next one waits.
-- A merge outside the app ends the run and stops its agent. A pull request closed without merging
-  asks the person. A person who moves a held card to any other column, Done and Cancelled included,
-  is asked: stop the run, or let it finish. Today the card moves and its agent carries on.
-- Finishing a step and creating the next is one database transaction, so a crash cannot lose the
-  hand-over or make it twice.
-- A step interrupted a second time goes to the person, so a step that crashes the runner cannot
-  repeat for ever.
-- A workflow that moves a card into a column starts that column's workflow. After six entries into
-  the same column by workflow, it asks the person.
-- Agents started by workflows use the same queue and caps as any worker.
-
-### Example: the owner's shipping
-
-The text of these files is the owner's. The verbs' exact spelling is illustrative.
-
-```yaml
-name: Ship a card
-starts: { when: card-enters, column: Ship }
-place: card-worktree
-steps:
-  build:
-    agent: coding
-    move-card-to: Doing
-    at-most: 4
-    task: |
-      Do what the card asks, on this branch. Read the card and its comments with `dashboard`.
-      Commit as you go and test what you touched. If the card is unclear, answer `question`.
-    pass: check
-  check:
-    run: pnpm check
-    takes-a-turn: true
-    safe-to-repeat: true
-    pass: open
-    fail: build            # build gets the last lines of the output
-  open:
-    run: dashboard pr create --from-card
-    safe-to-repeat: true
-    move-card-to: Review
-    pass: end
-```
-
-### Example: the owner's review loop
-
-```yaml
-name: Review a pull request
-starts: { when: pull-request-opens }
-place: card-worktree
-steps:
-  review:
-    agent: review
-    session: new           # fresh eyes each round
-    may-write: false
-    at-most: 6
-    task: |
-      Review the whole change for bugs, security, missing tests and needless code. On a later round,
-      also check that each earlier comment is really fixed. Post each finding with
-      `dashboard pr comment`. Answer `fix` if something must change, `nits` if only small things
-      are left, `pass` if nothing is.
-    answers: { pass: checks, nits: checks, fix: address }
-  address:
-    agent: coding
-    session: card-worker
-    task: |
-      Fix each open comment, or reply why it is wrong. Push, then answer `pass`.
-    pass: review
-  checks:
-    wait: pull-request-checks
-    pass: allowed
-    fail: address
-  allowed:
-    ask: "Checks pass and nothing must change. Merge it?"
-    answers: { merge: merge, not yet: end }
-  merge:
-    run: dashboard pr merge --commit-that-was-checked
-    safe-to-repeat: true
-    move-card-to: Done
-    pass: end
-```
-
-An owner who trusts the loop deletes `allowed`. Pointing the "review" purpose at a Gemini profile
-gives a Gemini review of Codex's work. Round 7 goes to the person. Neither file names a skill of
-anyone's. A changed base or a conflict is another start (`when: conflict`) with one `address` step.
+| Column | Type | Instruction | Pass | Fail |
+|---|---|---|---|---|
+| Ship | in progress | "Do what the card asks, test it, and open a pull request" | Review | stays |
+| Review | in progress | "Review the pull request, fix what you find, and merge it when nothing is left" | Done | Doing |
+| Done | finished | none | | |
 
 ### Day one
 
-To do, Doing, Done; cards move by hand; main can still start a worker on a card if asked. The
-Workflows page is empty, with "New" and "Ask main to write one". "Add from an example" offers one or
-two general ones. Nothing runs until a person adds one, and from then on it is their file.
+To do, Doing, Done and Cancelled, with types and nothing else; cards move by hand; main can still
+start a worker on a card if asked. A column can be added from an example. Nothing runs until a
+person gives a column an instruction, and from then on it is their text.
 
 ## 8. The window
 
@@ -678,7 +588,7 @@ two general ones. Nothing runs until a person adds one, and from then on it is t
 | Cards in files, all else in SQLite | Everything in SQLite, or run state in files | Rule 6; and run state in git would conflict between computers |
 | Worktrees stay | A private clone per worker | A clone would protect other branches, but costs disk, and the person's own git would not see the work until fetched |
 | No reviewer model for commands | A chosen model that approves what leaves the sandbox | Discussed and left out: more to build, and it only sees what an agent asks about |
-| One workflow engine, no built-in Ship | Keep Ship and Review special | Two ways to do one thing, and only the owner would use them |
+| Columns with instructions, no built-in Ship | Keep Ship and Review special, or an engine of steps | Two ways to do one thing, and only the owner would use them |
 | Guides through a verb | Skills copied into each agent's home | Works with every agent, and nothing is left behind |
 | Claude through ACP is complete, direct is extra | Direct is Claude's only way | Delete the direct module and a test still runs all roles on Claude |
 
@@ -724,9 +634,9 @@ Review and hook guards are hidden there.
 question, background, file rewind. The old Claude screen, its hooks and its skills go. Usage per
 provider.
 
-**4** can run beside 3. **5** deletes the ship and review code and the use of `/pr-loop`; the
-owner's two files are written with the owner and tried on one real card first. Existing boards keep
-their columns and pull request setting.
+**4** can run beside 3. **5** deletes the ship and review code and the use of `/pr-loop`, as its
+last step: the owner's columns are set up with the owner and tried on a QA column first. Existing
+boards keep their columns, get a type for each, and no pull request setting.
 
 **6** covers off-switches for the rest, the open wishes and the faults in part 11. **7** is the
 last: frame, session, board and card, settings, dialogs, manager, the rest. The old drawing is
@@ -748,19 +658,19 @@ planned.
 | | AG13 | The owner's review workflow | 5 |
 | | AG15, AG16 | Fork where declared; git snapshots | 6 |
 | New look | 7 to 11, 13, 15 to 17 | Window | 7 |
-| Projects and window | P1 to P9, 74 | Core and shell. P9 gains its two choices with the runner, in stage 2. P7's version bump leaves the app (part 1), and its auto-merge becomes the review workflow's `allowed` step, in stage 5 | 1 |
+| Projects and window | P1 to P9, 74 | Core and shell. P9 gains its two choices with the runner, in stage 2. P7's version bump leaves the app (part 1), and its auto-merge becomes part of the review column's instruction, in stage 5 | 1 |
 | | 12 | Frame | 4 |
 | | 3 | Feature list | 1, 6 |
 | | 5 | Events table from stage 1, the timeline later | 6 |
 | | 76 | Room: search over SQLite | |
 | | 73 | The clean-machine test of stage 2, extended to focus and layout | 2 |
 | Board | B1 to B7, B11 to B15 | Core, with today's files; B12 as a verb any agent calls | 1, 2 |
-| | B8 to B10, 2, 19, 36 | Workflows, columns as data, `place` makes the worktree | 5 |
+| | B8 to B10, 2, 19, 36 | Columns as data with their instructions; a run makes the worktree | 5 |
 | | 18, 20, 21, 23, 24, 40, 44, 78, 79 | Core and window. 20, 78, 79 room | 6 |
-| | 22 | Workflow start at a time | 5 |
+| | 22 | A run started at a time: not in the approved spec | later |
 | Workers | W1 to W8, W10 to W12, 37, 41, 57, 58, 66, 67 | Queue, runner, mailbox, brief. W11's Claude parts are in its recipe | 2 |
 | | W9, 34 | Recipe tells errors apart where the agent says; else the turn is retried once, then asks | 3 |
-| | W13, 32, 33, 35 | Workflow starts; `nits` answer; a diff comment is a message to the worker | 5 |
+| | W13, 32, 33, 35 | A diff comment is a message to the worker. Starts from a failed check, a conflict or a comment, and the `nits` answer: not in the approved spec | 5, later |
 | | 38 | The owner's own instructions; the app only shows the overlap | 5 |
 | | 46, 47 | Window; runner stops idle sessions the agent can resume | 6 |
 | Session screens | C1 to C10, C12, C14, C19, C20 | The one session screen | 2 |
@@ -818,7 +728,7 @@ A machine with no Claude: no program, no `~/.claude`, no subscription.
 |---|---|---|
 | 1 No Claude needed | The table above; a CI machine without Claude from stage 2 | Ship and Review are absent there until stage 5 |
 | 2 ACP is the base | Every role is tested over ACP, v1 and v2; the direct module can be deleted | v2 may still change |
-| 3 No built-in workflow | No workflow on day one; the examples are added by hand, and Ship and Review are the owner's files | The owner's boards keep their pull request setting |
+| 3 No built-in workflow | No workflow on day one; the examples are added by hand, and Ship and Review are the owner's columns | Boards of today do nothing by themselves until they are set up |
 | 4 No personal script | Stage 5 ends `/pr-loop`; guides replace skills | Until then the owner's old review uses it, hidden from others |
 | 5 Base first, look last | Stage 7 is last; the frame is stage 4 | Stage 2 to 4 screens will look plain |
 | 6 SQLite, cards as files | Part 3 | Card files in main's checkout can be changed for a moment before being put back |
