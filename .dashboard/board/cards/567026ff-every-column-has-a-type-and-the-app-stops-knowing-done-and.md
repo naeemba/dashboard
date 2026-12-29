@@ -11,7 +11,7 @@ pullRequest: 837
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T10:48:34.731Z
-updatedAt: 2026-12-29T12:30:45.548Z
+updatedAt: 2026-12-29T13:16:32.235Z
 ---
 
 Each column's type is saved with the board, and everything that asks for Done or Cancelled by name asks the type instead. Boards of today get their types from their names, with no hand edit.
@@ -51,3 +51,7 @@ Changed on 2026-12-29 with the approved spec: there are four types, not three; c
 <!-- comment 2026-12-29T12:30:45.365Z -->
 
 Pull request #837 opened: feat(board): give every column a type and stop asking for Done by name https://github.com/naeemba/dashboard/pull/837
+
+<!-- comment 2026-12-29T13:16:32.235Z -->
+
+Review loop on #837 converged, ready to merge: 3 rounds, 16 findings fixed, 0 rejected, nothing open, CI passed on the head commit. For the next card (boards without Ship, Review, Backlog or Cancelled): since af76b8728 the app leaves out only an empty Cancelled that an older app added back. An empty Backlog, Ship or Review is always shown in this version, so that card has to hide those three when an older app adds them back (spec 31), in columnNames in src/main/board/board-store.ts.
