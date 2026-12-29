@@ -68,6 +68,14 @@ function saidPrefix(pullRequest: number, state: PullRequestState): string {
   return `Pull request #${pullRequest} ${SAID[state]}`;
 }
 
+// What one of the lines above says, or undefined for any other comment. The app takes such a line as its own
+// record of the pull request, so `board comment` refuses one (board-cli.ts).
+export function pullRequestLine(body: string): { pullRequest: number; state: PullRequestState } | undefined {
+  const pullRequest = Number(/^Pull request #(\d+) /.exec(body)?.[1]);
+  const state = (Object.keys(SAID) as PullRequestState[]).find((each) => body.startsWith(saidPrefix(pullRequest, each)));
+  return state === undefined ? undefined : { pullRequest, state };
+}
+
 // `into` only for a closed one whose card moves: on a card in Todo it says so and leaves it.
 export function pullRequestComment(pull: PullRequest, into: string | null = null): string {
   const moved = into === null ? '' : `; moved to ${into}`;
@@ -92,20 +100,16 @@ export function isClosedUnmerged(card: Card): boolean {
 }
 
 function mergeLine({ pullRequest, comments }: Card): { at?: string } | undefined {
-  if (pullRequest === undefined) return undefined;
-  const prefix = saidPrefix(pullRequest, 'MERGED');
-  return comments?.find((comment) => comment.body.startsWith(prefix));
+  return comments?.find(({ body }) => {
+    const line = pullRequestLine(body);
+    return line?.pullRequest === pullRequest && line?.state === 'MERGED';
+  });
 }
 
 // The state the newest line about this pull request said, or undefined before any. A pull request
 // closed and reopened says opened again, since the last line about it is the close.
 function lastSaid(card: Card, pullRequest: number): PullRequestState | undefined {
-  const states = Object.keys(SAID) as PullRequestState[];
-  for (const comment of [...(card.comments ?? [])].reverse()) {
-    const state = states.find((each) => comment.body.startsWith(saidPrefix(pullRequest, each)));
-    if (state !== undefined) return state;
-  }
-  return undefined;
+  return card.comments?.map(({ body }) => pullRequestLine(body)).findLast((line) => line?.pullRequest === pullRequest)?.state;
 }
 
 // Whether the app asks `gh` about this card at all. Not without a branch: a research card has none and

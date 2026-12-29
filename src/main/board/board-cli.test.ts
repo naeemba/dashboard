@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SET_FLAGS, asksApp, commandHelp, finishedByMove, withLandedLine, homeDirectoryRefusal, runBoardCommand, runBoardCommandOnLatest, formatList } from './board-cli';
 import { USAGE } from './board-usage';
+import { pullRequestComment } from './pull-request-column';
 import { LONGEST_BASH_MS } from '../jobs/job-cli';
 import { allCards, emptyBoard, cardById, newColumn, unlistedColumn, type Board } from '../../shared/board/board';
 
@@ -394,6 +395,19 @@ describe('comment', () => {
     expect(run(board, 'comment', id, '   ')).toMatchObject({ ok: false });
     expect(run(board, 'comment', id)).toMatchObject({ ok: false });
     expect(run(board, 'comment', 'nope', 'hello')).toMatchObject({ ok: false, message: 'no card with id nope' });
+  });
+
+  // The app reads such a line as its own record that the pull request merged, and ends the card's run by it.
+  it('refuses the app\'s own pull request lines, whatever their number, and takes the words it offers instead', () => {
+    const { board, id } = withCard();
+    const pull = { number: 12, title: 'Fix the race', url: 'https://github.com/o/r/pull/12' };
+    for (const state of ['OPEN', 'MERGED', 'CLOSED'] as const) {
+      expect(run(board, 'comment', id, `\n ${pullRequestComment({ ...pull, state })}`), state)
+        .toMatchObject({ ok: false, message: expect.stringContaining('"Note: pull request #12 ..."') });
+    }
+    for (const body of ['Note: pull request #12 merged', 'Pull request #12 needs a test', 'Pull requests merged']) {
+      expect(run(board, 'comment', id, body), body).toMatchObject({ ok: true });
+    }
   });
 
   // `comment <id> found a bug` reads as three arguments and would quietly keep only "found". Refusing

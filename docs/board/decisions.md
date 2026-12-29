@@ -993,6 +993,8 @@ sees and never by a later check: one kept, or found merged at launch, can have n
 **Waiting cards and queued starts go by the line that says merged, with its time.** Merged cards may
 sit in a column in progress for weeks, so its type cannot say that the work is in. A start queued
 before that time was for work now merged; one queued after is the merged column's own.
+`board comment` refuses such a line, or an agent's words would end a run. An edit of the card's file
+still can.
 
 **The app with the worktree makes a move that starts a run, and another waits five minutes.** Both
 see the merge. The one without would make the worktree again and run there. It cannot give up for
