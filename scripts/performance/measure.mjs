@@ -9,6 +9,7 @@ import { bytesPerSource, heapKinds, ownerOf } from './calculations.mjs';
 import {
   connectMain, cpuWindow, echoLatency, keys, keyToPaint, memory, paneHostFolder, paneHostPids, press, retry, run, wait, withInstance,
 } from './demo-instance.mjs';
+import { dayMeasurements } from './day-measurements.mjs';
 
 const [measurement, demo, ...rest] = process.argv.slice(2);
 const here = path.dirname(new URL(import.meta.url).pathname);
@@ -69,6 +70,8 @@ async function heapSplit(page) {
 }
 
 const measurements = {
+  ...dayMeasurements(demo, print),
+
   // Launch to window, first paint and every restored project; with long chats, alpha's chat drawn too.
   async startup(runs = '3', chats = 'chat-sessions-none.json') {
     const logFile = path.join(demo, 'userdata', 'dashboard.log');

@@ -330,3 +330,31 @@ export async function keyToPaint(page, chords) {
   const events = await page.evaluate('window.__keyEvents');
   return { presses: chords.length, over16ms: events.length, ...spread(events.map((event) => event.duration)), inOrder: events.map((event) => event.duration), handler: events.map((event) => event.handler) };
 }
+
+// One key that lands on a page, and what the landing cost over the second after it: `paint` is input to the
+// next frame (Event Timing), `settled` when the page in front last changed, `late` the long tasks after the
+// key in milliseconds, and layout, style and script are the renderer's own totals. `performance.enable`d page.
+export async function arrival(page, chord, watchMs = 1000) {
+  const metrics = async () => Object.fromEntries((await page.send('Performance.getMetrics')).metrics.map((metric) => [metric.name, metric.value]));
+  await page.evaluate(`(() => {
+    window.__arrival?.stop();
+    const seen = { start: 0, paint: 0, handler: 0, changed: 0, late: [] };
+    const events = new PerformanceObserver((list) => { for (const entry of list.getEntries()) if (entry.name === 'keydown' && !seen.paint) { seen.start = entry.startTime; seen.paint = Math.round(entry.duration); seen.handler = Math.round(entry.processingEnd - entry.processingStart); } });
+    events.observe({ type: 'event', durationThreshold: 16 });
+    const tasks = new PerformanceObserver((list) => { for (const entry of list.getEntries()) seen.late.push([entry.startTime, entry.duration]); });
+    tasks.observe({ type: 'longtask' });
+    const changes = new MutationObserver((records) => { if (records.some((record) => record.target.parentElement?.closest('.page:not([hidden])'))) seen.changed = performance.now(); });
+    changes.observe(document.getElementById('pages'), { childList: true, subtree: true, characterData: true });
+    seen.stop = () => { events.disconnect(); tasks.disconnect(); changes.disconnect(); };
+    window.__arrival = seen;
+    return true;
+  })()`);
+  const before = await metrics();
+  await press(page, chord);
+  await wait(watchMs);
+  const after = await metrics();
+  // Counted from the press itself, which only the Event Timing entry has: the app stops a key it takes.
+  const { start, paint, handler, changed, late } = await page.evaluate('({ ...window.__arrival, stop: undefined })');
+  const spent = (name) => Math.round(1000 * (after[name] - before[name]));
+  return { paint, handler, settled: changed ? Math.round(changed - start) : 0, late: late.map(([at, lasted]) => [Math.round(at - start), Math.round(lasted)]), layout: spent('LayoutDuration'), style: spent('RecalcStyleDuration'), script: spent('ScriptDuration') };
+}
