@@ -218,8 +218,8 @@ padding only in `dialogs.css` (app-decision-3):
 Each is at most 80% of the window tall (full: 90%), and only the body scrolls, so the title and
 the keys stay in sight. A search puts its box in the title row.
 
-Enter answers a dialog with a new press only: holding it down answers nothing (`answerKeys` in
-`overlay.ts`).
+Enter and Escape answer a dialog with a new press only: a key held down answers nothing
+(`answerKeys` in `overlay.ts`).
 
 ## One app at a time
 
