@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardById, columnNamed, emptyBoard, newColumn, type Board, type Card } from '../../shared/board/board';
+import { cardById, columnNamed, emptyBoard, newColumn, unlistedColumn, type Board, type Card } from '../../shared/board/board';
 import {
   DONE_FOLLOWED_MS, followedBranch, followStep, latestPullRequest, pullRequestComment, type PullRequest,
 } from './pull-request-column';
@@ -71,6 +71,13 @@ describe('followedBranch', () => {
     expect(followed('Done', { updatedAt: at(DONE_FOLLOWED_MS + 1000) })).toBe(false);
     expect(followed('Done')).toBe(false);
   });
+
+  it('asks about a card in an unlisted column only for a day after it last changed', () => {
+    const asked = (ago: number) => followedBranch(
+      card(boardWith('Doing', { branch: 'own', updatedAt: new Date(NOW - ago).toISOString() }))!, unlistedColumn('Shipped', []), undefined, NOW);
+    expect(asked(DONE_FOLLOWED_MS - 1000)).toBe('own');
+    expect(asked(DONE_FOLLOWED_MS + 1000)).toBeUndefined();
+  });
 });
 
 describe('followStep', () => {
@@ -106,6 +113,17 @@ describe('followStep', () => {
     const board = { columns: [newColumn('Doing', []), newColumn('Review', []), newColumn('Shipped', [fields], { type: 'finished' })] };
     const into = (state: PullRequest['state']) => followStep(board, 'card', 'fix-login', pull(state)).column;
     expect([into('MERGED'), into('OPEN'), into('CLOSED')]).toEqual([null, 'Review', 'Doing']);
+  });
+
+  it('leaves the card where it is on a board without Review, Doing and Done, and still says what happened', () => {
+    const fields = { id: 'card', title: 'Fix login', notes: '', priority: 'medium' as const, parent: null, branch: 'fix-login' };
+    const board = (at: number) => ({ columns: [newColumn('Building', []), newColumn('Shipped', [], { type: 'finished' })]
+      .map((column, index) => (index === at ? { ...column, cards: [fields] } : column)) });
+    for (const [at, state] of [[0, 'OPEN'], [0, 'MERGED'], [1, 'OPEN'], [1, 'CLOSED']] as const) {
+      const step = followStep(board(at), 'card', 'fix-login', pull(state));
+      expect(step.column).toBeNull();
+      expect(card(step.board)?.comments?.map((each) => each.body)).toEqual([pullRequestComment(pull(state), false)]);
+    }
   });
 
   it('sends a card back to Doing from Review or Done when its pull request closes unmerged, once', () => {

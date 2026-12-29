@@ -1,4 +1,4 @@
-import { addComment, cardAt, cardById, columnProblem, isFinishedColumn, moveCardById, reviewColumnIndex, selectionOf, type Board } from '../../shared/board/board';
+import { addComment, cardAt, cardById, columnProblem, isBefore, isFinishedColumn, moveCardById, reviewColumnIndex, selectionOf, type Board } from '../../shared/board/board';
 import { posixQuoted } from '../../shared/panes/shell';
 import { guideLines } from '../../shared/features/features';
 import type { Forge } from '../app/forge';
@@ -34,13 +34,13 @@ export function intoReview(board: Board, cardId: string): Board | null {
 // and the sweep needs it to clear that card's worktree. The sweep's first sign that a card is finished,
 // ahead of any number already on its worktree's board. Not before Review: a card back in Doing after its
 // pull request closed unmerged keeps that number, and a fresh ship of it has opened nothing yet. Not in
-// Cancelled, wherever that column sits, and not on a board with no Review column, which has no column to
-// be in or past.
+// Cancelled, wherever that column sits, and on a board with no Review column only once the card is
+// finished: it has no other column to be in or past.
 export function followedPullRequest(board: Board, cardId: string): number | null {
   const at = selectionOf(board, cardId);
   const review = reviewColumnIndex(board);
-  if (at === null || review === -1 || isCancelled(board, cardId)) return null;
-  if (at.column < review && !isFinishedColumn(board, at.column)) return null;
+  if (at === null || isCancelled(board, cardId)) return null;
+  if (!isFinishedColumn(board, at.column) && (review === -1 || isBefore(board, at.column, review))) return null;
   return cardAt(board, at)?.pullRequest ?? null;
 }
 
@@ -51,12 +51,13 @@ export function isCancelled(board: Board, cardId: string): boolean {
   return at !== null && board.columns[at.column].type === 'cancelled';
 }
 
-// Whether what this card's column is, or Review's, cannot be told until somebody mends the board's
-// files. The sweep then leaves the card for a later tick: with a cancelled column's type misspelt, the
-// card reads as past Review and its worktree would be removed.
+// Whether what this card's column is, or Review's, cannot be told: the board's files want mending, or
+// the card's column is not on the board. The sweep then leaves the card for a later tick: with a cancelled
+// column's type misspelt, the card reads as past Review and its worktree would be removed.
 export function columnUnclear(board: Board, cardId: string): boolean {
   const at = selectionOf(board, cardId);
-  return at !== null && (columnProblem(board, at.column) ?? columnProblem(board, reviewColumnIndex(board))) !== null;
+  return at !== null && (board.columns[at.column].unlisted === true
+    || (columnProblem(board, at.column) ?? columnProblem(board, reviewColumnIndex(board))) !== null);
 }
 
 // Whether this card still wants reviewing, asked of the project's board. Its column is the only record
@@ -79,7 +80,8 @@ export function columnUnclear(board: Board, cardId: string): boolean {
 // anywhere to say so on. The sweep leaves a board it cannot open alone, and this is the same silence.
 //
 // A board somebody has taken Review out of is different, and still true: the card is there, and a board
-// with no Review column cannot say a card is past a column it does not have.
+// with no Review column cannot say a card is past a column it does not have. Nor can one say it of a card
+// in an unlisted column, which stands last whatever it was.
 //
 // A finished or cancelled card is false wherever its column sits, even on a board that has it in front
 // of Review. A cancelled one will not be done, so it is never pulled into Review. The sweep asks
@@ -89,7 +91,7 @@ export function awaitsReview(board: Board, cardId: string): boolean | null {
   if (!at) return null;
   if (isFinishedColumn(board, at.column)) return false;
   const review = reviewColumnIndex(board);
-  return review === -1 || at.column <= review;
+  return review === -1 || at.column === review || isBefore(board, at.column, review);
 }
 
 // The project's board with a line on the card saying why no review is running. The card is the only

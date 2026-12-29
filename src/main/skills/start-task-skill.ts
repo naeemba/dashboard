@@ -107,10 +107,10 @@ card behind it is in no list, so always list the open ones:
     gh pr list --limit 200 --json number,title,headRefName
 
 (on GitLab, \`glab mr list -P 100\`.) Your prompt may list the board's cards in
-Doing or Review with the files each branch changes; in a Dashboard session with
+progress with the files each branch changes; in a Dashboard session with
 no such list, list them yourself:
 
-    node "$DASHBOARD_BOARD" list --column Doing; node "$DASHBOARD_BOARD" list --column Review
+    node "$DASHBOARD_BOARD" list
 
 For a pull request whose title looks near this ticket, or a card the list says
 is not fetched here, read its files: \`gh pr view <n> --json files\`

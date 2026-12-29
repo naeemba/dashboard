@@ -83,9 +83,9 @@ A hand run on the base or default branch makes the task's branch off `<remote>/<
 any other branch, that branch is the task's. A worker is on the branch the app made, so it stays.
 Its first look at the code is a literal `codegraph explore` command run from the project's checkout
 (whose source can lag a worktree, so it reads a file before changing it). Before planning it always
-lists the open pull requests, since one with no card is in no brief, reads the Doing and Review
-cards' branches and files from the prompt (in a Dashboard session with none, it lists them itself),
-and reads the files of a near one; one that covers the same files or area goes in the plan.
+lists the open pull requests, since one with no card is in no brief, reads the branches and files of
+the cards in progress from the prompt (in a Dashboard session with none, it lists them itself), and
+reads the files of a near one; one that covers the same files or area goes in the plan.
 
 The plan makes each question end in an artifact rather than an answer: the ticket restated with its
 comments, subtasks and links; a bug reproduced first, by a failing test where the repository can

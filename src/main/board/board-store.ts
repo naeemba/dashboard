@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { BOARD_FOLDER, boardFolderSnapshot, readBoardFolder, writeBoardFolder, type StoredBoard } from './board-files';
 import { byPlace, storedOrder } from './card-order';
-import { settingsFor } from './column-files';
+import { boardColumnNames, settingsFor } from './column-files';
 import { DASHBOARD_FOLDER_NAME, dashboardPath } from '../app/dashboard-folder';
 import { readText } from '../app/missing-file';
 import { BROKEN_SUFFIX, setAsidePath } from '../app/set-aside';
@@ -12,23 +12,17 @@ import { TEMPORARY_SUFFIX } from '../app/replace-file';
 import { rewritesStaleSeededDocsAt } from './seeded-docs-checkout';
 import { worktreeCheckoutOf } from './linked-worktree';
 import { isRecord } from '../../shared/app/is-record';
-import { columnMeaning } from '../../shared/board/column-type';
 import {
-  BACKLOG_COLUMN,
-  CANCELLED_COLUMN,
+  backlogColumnIndex,
   DEFAULT_PRIORITY,
   emptyBoard,
   isCommentBody,
   isPriority,
   isPullRequestNumber,
   isTitle,
-  isColumnNamed,
-  neighbourRow,
   newColumn,
-  withReviewColumn,
-  withBacklogColumn,
-  withCancelledColumn,
-  withShipColumn,
+  spelledIn,
+  unlistedColumn,
   withoutEmptyShipColumn,
   type Board,
   type Card,
@@ -298,11 +292,7 @@ export function parseBoard(text: string, makeId: () => string = idsFor(text)): B
     .map((column) => parseColumn(column, makeId))
     .filter((column): column is Column => column !== null);
   if (columns.length === 0) throw new Error('No columns');
-  return repairedBoard(columns, makeId);
-}
-
-function repairedBoard(columns: Column[], makeId: () => string): Board {
-  return withCancelledColumn(withBacklogColumn(withReviewColumn(withShipColumn({ columns: repairCards(columns, makeId) }))));
+  return { columns: repairCards(columns, makeId) };
 }
 
 // The board from its folder, and from board.json too when both are there. That happens when a write
@@ -310,52 +300,40 @@ function repairedBoard(columns: Column[], makeId: () => string): Board {
 // merges into one that has moved on: either way the folder is the newer copy, and a card only the old
 // file has is kept, at the bottom of its column, so no card is lost to the move.
 //
-// columns.json names the columns in order. A card naming a column it does not list gets that column,
-// after the listed ones — two branches each adding one, or a hand-written card — and a card naming no
-// column waits in Backlog. Inside a column the cards go by their `order`, then by id, so two cards two
-// branches both put on top come out the same way on every machine.
+// columns.json names the columns in order, and a board that names none has the default ones. A card
+// naming a column the board does not have gets that column, unlisted, after the others: one taken off
+// the board with the card still in it, or a hand-written card. A card naming no column waits in Backlog,
+// or where a new card goes on a board without one. Inside a column the cards go by their `order`, then
+// by id, so two cards two branches both put on top come out the same way on every machine.
 function folderBoard(stored: StoredBoard, legacy: Board | null): Board {
   const makeId = idsFor(stored.text);
-  const names = columnNames(stored, legacy);
+  const listed = boardColumnNames(stored.columns ?? legacy?.columns.map((column) => column.name) ?? [], stored.settings,
+    new Set(stored.cards.map((card) => card.column)));
+  const columns = listed.map((name) => newColumn(name, [], settingsFor(stored.settings, name)));
+  const unplaced = columns[backlogColumnIndex({ columns })];
+  function columnFor(written: string): Column {
+    const name = spelledIn(columns.map((column) => column.name), written);
+    const found = columns.find((column) => column.name === name);
+    if (found !== undefined) return found;
+    const unlisted = unlistedColumn(name, []);
+    columns.push(unlisted);
+    return unlisted;
+  }
   const placed = stored.cards.flatMap((record) => {
     const card = parseCard(record, makeId);
     if (card === null) return [];
-    const column = typeof record.column === 'string' ? record.column : BACKLOG_COLUMN;
-    if (!names.includes(column)) names.push(column);
+    const column = typeof record.column === 'string' ? columnFor(record.column) : unplaced;
     return [{ card, id: card.id, column, order: storedOrder(record.order) ?? Number.POSITIVE_INFINITY }];
   });
   placed.sort(byPlace);
-  const columns: Column[] = names.map((name) =>
-    newColumn(name, placed.filter((entry) => entry.column === name).map((entry) => entry.card), settingsFor(stored.settings, name)));
+  for (const { card, column } of placed) column.cards.push(card);
   const present = new Set(placed.map((entry) => entry.card.id));
   for (const column of legacy?.columns ?? []) {
     const missing = column.cards.filter((card) => !present.has(card.id));
-    if (missing.length === 0) continue;
-    const target = columns.find((candidate) => candidate.name === column.name);
-    if (target) target.cards.push(...missing);
-    else columns.push(newColumn(column.name, missing, settingsFor(stored.settings, column.name)));
+    if (missing.length > 0) columnFor(column.name).cards.push(...missing);
   }
-  const board = columns.length === 0 ? emptyBoard() : repairedBoard(columns, makeId);
+  const board = { columns: repairCards(columns, makeId) };
   return stored.problem === undefined ? board : { ...board, problem: stored.problem };
-}
-
-// The columns in order: columns.json's, then one only the settings file names, beside its neighbours
-// there, so a column can be added by hand in that file alone. An empty Cancelled with no settings is
-// left out beside another column of its type: an app from before column types put it back, or this one
-// added it while that type was misspelt.
-function columnNames(stored: StoredBoard, legacy: Board | null): string[] {
-  const listed = [...new Set(stored.columns ?? legacy?.columns.map((column) => column.name) ?? [])];
-  const { settings } = stored;
-  if (settings === null) return listed;
-  const holdsCards = new Set(stored.cards.map((card) => card.column));
-  const cancelledIsSet = Object.entries(settings).some(([name, entry]) => columnMeaning(name, entry).type === 'cancelled');
-  const names = listed.filter((name) => !cancelledIsSet || !isColumnNamed(name, CANCELLED_COLUMN)
-    || settingsFor(settings, name) !== undefined || holdsCards.has(name));
-  const order = Object.keys(settings);
-  for (const name of order) {
-    if (!names.some((each) => isColumnNamed(each, name))) names.splice(neighbourRow(names, order, name) ?? names.length, 0, name);
-  }
-  return names;
 }
 
 // A missing file is the ordinary "no board yet" case: nothing is salvaged. A file that exists but

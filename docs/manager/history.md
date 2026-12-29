@@ -85,3 +85,5 @@ One line per merged change: date and why.
   storage (manager-decision-4)
 - 2026-12-26 — With the manager off its strip names only its terminals and its browser, and More's
   list is read each time it is shown
+- 2026-12-29 — A project's row counts its cards not started and in progress, by their columns'
+  types: by the names Todo, Doing and Review a board with other names counted nothing

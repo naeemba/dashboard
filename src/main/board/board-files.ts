@@ -241,8 +241,9 @@ export function writeBoardFolder(folder: string, columns: readonly Column[]): st
       return { id: card.id, previous: was?.column === column.name ? storedOrder(was.order) : undefined };
     }));
     // With the column's type unreadable, a card already filed as finished there stays so: a typo in the
-    // settings would otherwise move every finished card's file out of the archive and lose its date.
-    const typeKnown = settingsRead && column.problem === undefined;
+    // settings would otherwise move every finished card's file out of the archive and lose its date. So
+    // would taking Done off the board, whose cards are then in an unlisted column.
+    const typeKnown = settingsRead && column.problem === undefined && column.unlisted !== true;
     column.cards.forEach((card, index) => {
       const was = previous.get(card.id)?.card;
       const finished = isFinishedType(column.type) || (!typeKnown && was?.column === column.name && was.finishedAt !== undefined);

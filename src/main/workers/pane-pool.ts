@@ -1,7 +1,7 @@
 import type { WorkerState } from '../../shared/app/bridge';
 import { relativeAge } from '../../shared/app/age';
 import { baseName } from '../../shared/app/base-name';
-import { cardById, isColumnNamed, selectionOf, type Board } from '../../shared/board/board';
+import { cardById, isColumnNamed, listedColumn, selectionOf, type Board } from '../../shared/board/board';
 import { columnEntry } from '../../shared/board/column-entry';
 import { isPaused, pausedOnlyOnCi, type HoldKind, type StopWaiting } from '../../shared/workers/worker-roster';
 import { paneTaskLabel, workerAbout } from '../../shared/panes/terminals';
@@ -262,14 +262,16 @@ export function nextResume<T>(resumers: readonly T[], look: (resumer: T) => Resu
 }
 
 // The column a withdrawn entry's card goes back to, or why it stays. Only a card still where the move
-// put it goes back, and never into a column whose entry starts something: back into Review would
-// start the review being withdrawn from Ship.
+// put it goes back, never into a column whose entry starts something: back into Review would start the
+// review being withdrawn from Ship. Nor into one off the board, which `board move` refuses.
 export function withdrawnColumn(entry: QueueEntry, board: Board | null): { back: string } | { stays: string } | null {
   if (entry.cardId === null || entry.returnTo === null || board === null) return null;
   const at = selectionOf(board, entry.cardId);
   if (at === null || !isColumnNamed(board.columns[at.column].name, entry.returnTo.into)) return null;
   const { from, into } = entry.returnTo;
-  if (columnEntry({ column: from, source: 'command', autoLoop: false, projectBoard: true }) !== 'nothing') {
+  const back = listedColumn(board, from);
+  if (back === -1) return { stays: `card ${entry.cardId} stays in ${into}: ${from} is not on the board any more` };
+  if (columnEntry({ column: board.columns[back], source: 'command', autoLoop: false, projectBoard: true }) !== 'nothing') {
     return { stays: `card ${entry.cardId} stays in ${into}: back in ${from} would start it again` };
   }
   return { back: from };

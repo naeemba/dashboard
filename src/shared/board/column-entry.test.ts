@@ -24,7 +24,7 @@ const QUIET_COLUMNS = [BACKLOG_COLUMN, TODO_COLUMN, 'Doing', DONE_COLUMN, CANCEL
 describe('columnEntry', () => {
   for (const [column, source, autoLoop, entry] of ROWS) {
     it(`${column}, ${source}, autoLoop ${autoLoop ? 'on' : 'off'}: ${entry}`, () => {
-      expect(columnEntry({ column, source, autoLoop, projectBoard: true })).toBe(entry);
+      expect(columnEntry({ column: { name: column }, source, autoLoop, projectBoard: true })).toBe(entry);
     });
   }
 
@@ -32,7 +32,7 @@ describe('columnEntry', () => {
     for (const column of QUIET_COLUMNS) {
       for (const source of MOVE_SOURCES) {
         for (const autoLoop of [true, false]) {
-          expect(columnEntry({ column, source, autoLoop, projectBoard: true })).toBe('nothing');
+          expect(columnEntry({ column: { name: column }, source, autoLoop, projectBoard: true })).toBe('nothing');
         }
       }
     }
@@ -41,31 +41,38 @@ describe('columnEntry', () => {
   it('starts nothing on a board that is not a project\'s own, whatever the column', () => {
     for (const column of [SHIP_COLUMN, REVIEW_COLUMN, ...QUIET_COLUMNS]) {
       for (const source of MOVE_SOURCES) {
-        expect(columnEntry({ column, source, autoLoop: true, projectBoard: false })).toBe('nothing');
+        expect(columnEntry({ column: { name: column }, source, autoLoop: true, projectBoard: false })).toBe('nothing');
       }
     }
   });
 
+  it('starts nothing entering an unlisted column, even one named Ship or Review', () => {
+    for (const column of [SHIP_COLUMN, REVIEW_COLUMN]) {
+      expect(columnEntry({ column: { name: column, unlisted: true }, source: 'user', autoLoop: true, projectBoard: true })).toBe('nothing');
+      expect(screenMoveEntry('/work/api', { name: column, unlisted: true }, 1, 2)).toBe('nothing');
+    }
+  });
+
   it('matches a column written by hand in another case, as `board move` does', () => {
-    expect(columnEntry({ column: 'ship', source: 'command', autoLoop: true, projectBoard: true })).toBe('ship');
-    expect(columnEntry({ column: 'REVIEW', source: 'command', autoLoop: false, projectBoard: true })).toBe('review');
+    expect(columnEntry({ column: { name: 'ship' }, source: 'command', autoLoop: true, projectBoard: true })).toBe('ship');
+    expect(columnEntry({ column: { name: 'REVIEW' }, source: 'command', autoLoop: false, projectBoard: true })).toBe('review');
   });
 });
 
 describe('screenMoveEntry', () => {
   it('asks about any move into Ship or Review, from either side', () => {
-    expect(screenMoveEntry('/work/api', SHIP_COLUMN, 1, 2)).toBe('ship');
-    expect(screenMoveEntry('/work/api', SHIP_COLUMN, 3, 2)).toBe('ship');
-    expect(screenMoveEntry('/work/api', REVIEW_COLUMN, 3, 4)).toBe('review');
-    expect(screenMoveEntry('/work/api', REVIEW_COLUMN, 5, 4)).toBe('review');
+    expect(screenMoveEntry('/work/api', { name: SHIP_COLUMN }, 1, 2)).toBe('ship');
+    expect(screenMoveEntry('/work/api', { name: SHIP_COLUMN }, 3, 2)).toBe('ship');
+    expect(screenMoveEntry('/work/api', { name: REVIEW_COLUMN }, 3, 4)).toBe('review');
+    expect(screenMoveEntry('/work/api', { name: REVIEW_COLUMN }, 5, 4)).toBe('review');
   });
 
   it('asks nothing for a card that stayed in its column', () => {
-    expect(screenMoveEntry('/work/api', SHIP_COLUMN, 2, 2)).toBe('nothing');
+    expect(screenMoveEntry('/work/api', { name: SHIP_COLUMN }, 2, 2)).toBe('nothing');
   });
 
   it('asks nothing for another column or on the manager\'s board', () => {
-    expect(screenMoveEntry('/work/api', 'Doing', 2, 3)).toBe('nothing');
-    expect(screenMoveEntry(MANAGER_PROJECT.path, SHIP_COLUMN, 1, 2)).toBe('nothing');
+    expect(screenMoveEntry('/work/api', { name: 'Doing' }, 2, 3)).toBe('nothing');
+    expect(screenMoveEntry(MANAGER_PROJECT.path, { name: SHIP_COLUMN }, 1, 2)).toBe('nothing');
   });
 });

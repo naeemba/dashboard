@@ -10,7 +10,7 @@ import {
   Terminal, Trees, User, X,
   type IconNode,
 } from 'lucide';
-import { BACKLOG_COLUMN, REVIEW_COLUMN, SHIP_COLUMN, TODO_COLUMN, type Column } from '../../shared/board/board';
+import { BACKLOG_COLUMN, REVIEW_COLUMN, SHIP_COLUMN, type Column } from '../../shared/board/board';
 import type { Mode } from '../../shared/keys/modes';
 
 const ICONS = {
@@ -157,14 +157,14 @@ export function titleWithKey(text: string, key: string | null): string {
 }
 
 // A board column's glyph, by what the column means rather than where it sits. Column names are free
-// text, so a column this list does not know gets the plain board icon.
+// text, so a column this list does not know gets the glyph of its type.
 const COLUMN_GLYPHS: Record<string, IconName> = {
-  [BACKLOG_COLUMN.toLowerCase()]: 'backlog', [TODO_COLUMN.toLowerCase()]: 'todo', doing: 'doing',
+  [BACKLOG_COLUMN.toLowerCase()]: 'backlog',
   [SHIP_COLUMN.toLowerCase()]: 'ship', [REVIEW_COLUMN.toLowerCase()]: 'review',
 };
 
 export function columnIcon({ name, type }: Pick<Column, 'name' | 'type'>): IconName {
   if (type === 'finished') return 'done';
   if (type === 'cancelled') return 'cancelled';
-  return COLUMN_GLYPHS[name.trim().toLowerCase()] ?? 'board';
+  return COLUMN_GLYPHS[name.trim().toLowerCase()] ?? (type === 'in progress' ? 'doing' : 'todo');
 }

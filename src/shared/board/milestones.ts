@@ -1,4 +1,4 @@
-import { allCards, columnNamed, REVIEW_COLUMN, TODO_COLUMN, isFinishedColumn, type Board, type Card } from './board';
+import { allCards, cardsInReview, isFinishedColumn, nextColumnIndex, type Board, type Card } from './board';
 import type { Refused } from '../app/bridge';
 import { isRecord } from '../app/is-record';
 
@@ -112,16 +112,16 @@ export function viewShowing(card: Card, view: MilestoneView, closed: readonly st
 }
 
 // What the status line says about a view. `total` leaves cancelled cards out: they will not be done.
-// `needsYou` counts the cards needingYou names.
-export type MilestoneStatus = { done: number; total: number; needsYou: number; next: Card | undefined };
+// `needsYou` counts the cards needingYou names. `next` is the first card of `nextFrom`, the last not
+// started column, undefined on a board with none.
+export type MilestoneStatus = { done: number; total: number; needsYou: number; next: Card | undefined; nextFrom: string | undefined };
 export type Waiting = { reviewing: ReadonlySet<string>; asking: ReadonlySet<string>; failing: ReadonlySet<string> };
 
 // The cards waiting on you, by id: in Review with no pane reviewing them, worked by a pane asking you
 // something, or with a pull request whose checks failed. The status line counts them and the
 // `needs me` filter keeps them.
 export function needingYou(board: Board, waiting: Waiting): Set<string> {
-  const review = board.columns[columnNamed(board, REVIEW_COLUMN)]?.cards ?? [];
-  return new Set([...review.map((card) => card.id).filter((id) => !waiting.reviewing.has(id)), ...waiting.asking, ...waiting.failing]);
+  return new Set([...cardsInReview(board).map((card) => card.id).filter((id) => !waiting.reviewing.has(id)), ...waiting.asking, ...waiting.failing]);
 }
 
 const cardsInView = (board: Board, index: number, view: MilestoneView): Card[] =>
@@ -138,10 +138,10 @@ export function milestoneCounts(board: Board, view: MilestoneView): { done: Card
 export function milestoneStatus(board: Board, view: MilestoneView, waiting: Waiting): MilestoneStatus {
   const { done: doneCards, counted } = milestoneCounts(board, view);
   const done = doneCards.length;
-  const inView = (index: number) => cardsInView(board, index, view);
   const needing = needingYou(board, waiting);
   const needsYou = counted.filter((card) => needing.has(card.id)).length;
-  return { done, total: counted.length, needsYou, next: inView(columnNamed(board, TODO_COLUMN))[0] };
+  const nextFrom = nextColumnIndex(board);
+  return { done, total: counted.length, needsYou, next: cardsInView(board, nextFrom, view)[0], nextFrom: board.columns[nextFrom]?.name };
 }
 
 // `3/12 done · 2 need you · next: <title>`, the title last so a narrow window cuts it first.
@@ -149,7 +149,7 @@ export function statusText(status: MilestoneStatus): string {
   return [
     `${status.done}/${status.total} done`,
     ...(status.needsYou === 0 ? [] : [`${status.needsYou} need${status.needsYou === 1 ? 's' : ''} you`]),
-    status.next === undefined ? 'Todo is empty' : `next: ${status.next.title}`,
+    ...(status.nextFrom === undefined ? [] : [status.next === undefined ? `${status.nextFrom} is empty` : `next: ${status.next.title}`]),
   ].join(' · ');
 }
 

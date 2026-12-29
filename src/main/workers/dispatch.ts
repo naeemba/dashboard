@@ -53,7 +53,9 @@ const BOARD_INSTRUCTIONS = [
     + ' card\'s description.',
   'A card with a branch has its column moved by the app from its pull request: Doing when its agent starts,'
     + ' Review when the pull request opens, Done when it merges, Doing again when it closes unmerged. Do not'
-    + ' move one yourself or record its pull request; the app finds it from the branch. A card with no'
+    + ' move one yourself or record its pull request; the app finds it from the branch. On a board without the'
+    + ' column one of these moves goes to, the app leaves the card where it is, and main makes that move, such'
+    + ' as into the finished column once the pull request has merged. A card with no'
     + ' branch, such as research, is moved by whoever works it; a move into a finished or'
     + ' cancelled column by main releases its worker\'s pane, and a worker\'s own move leaves its pane for'
     + ' main to finish.',

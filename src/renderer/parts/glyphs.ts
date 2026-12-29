@@ -42,12 +42,14 @@ const COLUMNS: Record<string, Glyph> = {
 const FINISHED: Glyph = { colour: 'blue', nodes: solid('M5 8.3l2.1 2.1L11 6') };
 const CANCELLED: Glyph = { colour: 'muted', nodes: solid('M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4') };
 
-// Column names are free text: one this list does not know, like Todo, is an empty circle.
+// Column names are free text: one this list does not know is a circle half full once in progress, and
+// an empty one before, like Todo.
 export function columnGlyph({ name, type }: Pick<Column, 'name' | 'type'>): Glyph {
   if (type === 'finished') return FINISHED;
   if (type === 'cancelled') return CANCELLED;
   const known = Object.keys(COLUMNS).find((column) => isColumnNamed(column, name));
-  return known === undefined ? { colour: 'muted', nodes: [ring()] } : COLUMNS[known];
+  if (known !== undefined) return COLUMNS[known];
+  return type === 'in progress' ? COLUMNS[DOING_COLUMN] : { colour: 'muted', nodes: [ring()] };
 }
 
 // A glyph, or one of the app's icons by name, for a list whose rows are marked with either. Lucide's own

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PRIORITY, cardAt, deleteCard, dropCard, newColumn, renameCard, type Board, type Selection } from '../../shared/board/board';
+import { DEFAULT_PRIORITY, cardAt, deleteCard, dropCard, newColumn, renameCard, unlistedColumn, type Board, type Selection } from '../../shared/board/board';
 import {
   addBlankCard,
   applyAutomaticChange,
@@ -18,6 +18,7 @@ import {
   undoChange,
   type BoardState,
 } from './board-state';
+import { rebaseBoardChange } from '../../shared/board/board-merge';
 import { board } from '../../shared/board/test-board';
 
 function state(next: Board, selection: Selection): BoardState {
@@ -70,6 +71,29 @@ describe('applyAutomaticChange', () => {
 
   it('hands back the same state when the operation did nothing', () => {
     expect(applyAutomaticChange(start, dropCard(start.board, start.selection, -1, 0))).toBe(start);
+  });
+});
+
+describe('a change that empties a column off the board', () => {
+  const [listed, old, older] = board(['a'], ['b'], ['c']).columns;
+  const start = state({ columns: [listed, unlistedColumn('Old', old.cards), unlistedColumn('Older', older.cards)] }, { column: 1, card: 0 });
+
+  // rebaseBoardChange handing back the very board sent is what keeps the screen from reading the file again.
+  it('takes the column off itself, so the save has nothing to drop and undo puts the card back', () => {
+    const moved = applyChange(start, dropCard(start.board, start.selection, 0, 0));
+    expect(moved.board.columns.map((column) => column.name)).toEqual(['Column 0', 'Older']);
+    expect(rebaseBoardChange(start.board, moved.board, start.board)).toBe(moved.board);
+    const undone = undoChange(moved);
+    expect(rebaseBoardChange(moved.board, undone.board, moved.board)).toBe(start.board);
+    expect(undone.selection).toEqual(start.selection);
+  });
+
+  it('keeps the selection on the card it moved, or on a column still there', () => {
+    const moved = applyChange(start, dropCard(start.board, start.selection, 2, 1));
+    expect(moved.selection).toEqual({ column: 1, card: 1 });
+    expect(cardAt(moved.board, moved.selection)?.id).toBe('b');
+    const last = state(start.board, { column: 2, card: 0 });
+    expect(applyChange(last, deleteCard(last.board, last.selection)).selection).toEqual({ column: 1, card: 0 });
   });
 });
 

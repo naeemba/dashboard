@@ -1,4 +1,4 @@
-import { columnNamed, columnProblem, moveCardById, selectionOf, type Board } from '../../../shared/board/board';
+import { columnNamed, columnProblem, isColumnNamed, moveCardById, selectionOf, spelledIn, unlistedColumn, type Board } from '../../../shared/board/board';
 import { columnEntry, isMoveSource, type MoveSource } from '../../../shared/board/column-entry';
 import type { CardMoveResult, Refused } from '../../../shared/app/bridge';
 import { brokenFilesRefusal, runBoardCommand } from '../../board/board-cli';
@@ -65,7 +65,7 @@ export const cardMove = action<CardMovePorts, CardMoveInput, CardMoveResult>('ca
     if (!moved.ok) return { refused: moved.message };
     const target = columnNamed(board, column);
     const entry = columnEntry({
-      column: board.columns[target].name,
+      column: board.columns[target],
       source,
       autoLoop: ports.autoLoop(),
       projectBoard: ports.projectBoard(projectPath),
@@ -76,7 +76,7 @@ export const cardMove = action<CardMovePorts, CardMoveInput, CardMoveResult>('ca
     // last in the column it came from: the row it was dragged from is not restored.
     const other = entry === 'ship' ? workedByOtherRefusal(board, id, back?.from ?? null, person) : null;
     if (other !== null) {
-      const undone = back === null || moved.board !== null ? null : moveCardById(board, id, columnNamed(board, back.from));
+      const undone = back === null || moved.board !== null ? null : movedBack(board, id, back.from);
       if (undone !== null) ports.write(projectPath, undone, source);
       return { refused: other };
     }
@@ -108,12 +108,20 @@ function movedOn(board: Board, id: string, column: string): boolean {
 
 // The move a withdrawal undoes: the column the card was in before this move and the one it entered.
 // A card already there was moved by the screen, which says where from; with no other column named, as
-// for `s` pressed on a card where it stands, or a card not on the board, there is nothing to undo.
+// for `s` pressed on a card where it stands, or a card not on the board, there is nothing to undo. The
+// one it came from can be gone from the board read here: an unlisted column goes with its last card.
 function returnTo(board: Board, id: string, column: string, from: string | null): ReturnTo | null {
   const at = selectionOf(board, id);
   const into = columnNamed(board, column);
   if (at === null || into === -1) return null;
-  const before = at.column === into && from !== null ? columnNamed(board, from) : at.column;
-  if (before === -1 || before === into) return null;
-  return { from: board.columns[before].name, into: board.columns[into].name };
+  const names = board.columns.map((each) => each.name);
+  const before = at.column === into && from !== null ? spelledIn(names, from) : names[at.column];
+  return isColumnNamed(names[into], before) ? null : { from: before, into: names[into] };
+}
+
+// The card last in the column it came from, which is shown again, unlisted, when that move emptied it.
+function movedBack(board: Board, id: string, from: string): Board | null {
+  const at = columnNamed(board, from);
+  if (at !== -1) return moveCardById(board, id, at);
+  return moveCardById({ ...board, columns: [...board.columns, unlistedColumn(from, [])] }, id, board.columns.length);
 }

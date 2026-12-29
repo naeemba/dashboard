@@ -86,7 +86,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     { ...CARD, required: false }, { ...word('ids', 'card ids, or any start of each only one card has', 'strings'), required: false },
     flag('brief', 'a few lines a card', 'boolean'), PROJECT]),
   tool('board add', 'Add a card; prints its id, which board_ship and board_move then take: call them after this answers, never in the same batch', [
-    word('title', 'title'), flag('column', 'column, Backlog when left out'), PRIORITY, NOTES, MILESTONE, PROJECT]),
+    word('title', 'title'), flag('column', 'column, Backlog when left out, or the first not started one on a board without it'), PRIORITY, NOTES, MILESTONE, PROJECT]),
   tool('board move', 'Move a card; into Ship ships it, into Review starts its review, the cancelled column for one not to be done', [
     CARD, word('column', 'column name'), PROJECT]),
   tool('board ship', 'Ship a card to an agent in its own worktree, answering its branch and pane, or queue it while the worker cap is full, its main told the pane when it starts; a ship answers once packages are installed, minutes', [

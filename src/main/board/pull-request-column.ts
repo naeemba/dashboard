@@ -1,5 +1,5 @@
 import {
-  addComment, isPullRequestNumber, DOING_COLUMN, DONE_COLUMN, isColumnNamed, REVIEW_COLUMN, selectionOf, setBranch, setPullRequest,
+  addComment, isPullRequestNumber, DOING_COLUMN, DONE_COLUMN, listedColumn, reviewColumnIndex, selectionOf, setBranch, setPullRequest,
   type Board, type Card, type Column,
 } from '../../shared/board/board';
 
@@ -100,13 +100,14 @@ function lastSaid(card: Card, pullRequest: number): PullRequestState | undefined
 // main moves it as it always has. Not in a cancelled column: it will not be done (board-decision-4).
 // Not in one whose settings have a mistake: it may be a cancelled one. Not once its merge is on it:
 // that is the last thing a pull request does. And a finished card only for a day after it last changed
-// (DONE_FOLLOWED_MS). The branch asked about, the card's own or else its worktree record's, or
-// undefined when the card is not followed.
-export function followedBranch(card: Card, { type, problem }: Pick<Column, 'type' | 'problem'>, worktreeBranch: string | undefined, now: number): string | undefined {
+// (DONE_FOLLOWED_MS), as one in a column the board does not have, which can be a Done taken off it.
+// The branch asked about, the card's own or else its worktree record's, or undefined when the card is
+// not followed.
+export function followedBranch(card: Card, { type, problem, unlisted }: Pick<Column, 'type' | 'problem' | 'unlisted'>, worktreeBranch: string | undefined, now: number): string | undefined {
   const branch = card.branch ?? worktreeBranch;
   if (branch === undefined || type === 'cancelled' || problem !== undefined) return undefined;
   if (merged(card)) return undefined;
-  if (type !== 'finished') return branch;
+  if (type !== 'finished' && unlisted !== true) return branch;
   const changed = card.updatedAt === undefined ? Number.NaN : Date.parse(card.updatedAt);
   return now - changed < DONE_FOLLOWED_MS ? branch : undefined;
 }
@@ -118,7 +119,8 @@ export type FollowStep = { board: Board | null; column: string | null };
 // Each state moves the card once, when it differs from the last line said about that pull request,
 // and says so on the card, so a person who moves the card on afterwards is not overruled every tick.
 // A reopened pull request is a new open. One exception: an open pull request takes a card out of
-// a finished column every time, since finished says merged.
+// a finished column every time, since finished says merged. A board without the column a state goes to
+// keeps the card where it is.
 //
 // - open: into Review.
 // - merged: into Done, unless it is in a finished column already.
@@ -127,20 +129,22 @@ export function followStep(board: Board, cardId: string, branch: string, pull: P
   const at = selectionOf(board, cardId);
   if (at === null || pull === null) return { board: null, column: null };
   const card = board.columns[at.column].cards[at.card];
-  const column = board.columns[at.column];
   const first = lastSaid(card, pull.number) !== pull.state;
-  const into = target(column, pull.state, first);
+  const to = target(board, at.column, pull.state, first);
+  const into = to === -1 || to === at.column ? null : board.columns[to].name;
   let next = board;
   if (card.pullRequest !== pull.number) next = setPullRequest(next, at, pull.number).board;
   if (card.branch === undefined) next = setBranch(next, at, branch).board;
-  if (first) next = addComment(next, at, pullRequestComment(pull, into === DOING_COLUMN)).board;
+  if (first) next = addComment(next, at, pullRequestComment(pull, pull.state === 'CLOSED' && into !== null)).board;
   return { board: next === board ? null : next, column: into };
 }
 
-function target({ name: column, type }: Column, state: PullRequestState, first: boolean): string | null {
-  const into = (name: string) => (isColumnNamed(column, name) ? null : name);
-  if (state === 'OPEN') return first || type === 'finished' ? into(REVIEW_COLUMN) : null;
-  if (!first) return null;
-  if (state === 'MERGED') return type === 'finished' ? null : into(DONE_COLUMN);
-  return isColumnNamed(column, REVIEW_COLUMN) || type === 'finished' ? DOING_COLUMN : null;
+// The index of the column the card goes to, or -1 to leave it.
+function target(board: Board, from: number, state: PullRequestState, first: boolean): number {
+  const isFinished = board.columns[from].type === 'finished';
+  const review = reviewColumnIndex(board);
+  if (state === 'OPEN') return first || isFinished ? review : -1;
+  if (!first) return -1;
+  if (state === 'MERGED') return isFinished ? -1 : listedColumn(board, DONE_COLUMN);
+  return from === review || isFinished ? listedColumn(board, DOING_COLUMN) : -1;
 }

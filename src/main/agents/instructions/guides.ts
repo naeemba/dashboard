@@ -35,7 +35,7 @@ An <id> is a card's id, or any start of it that only one card has.
 Reading:
 
     ${COMMAND} board list                      every open card, a line each
-    ${COMMAND} board list --column Todo        one column; --all for every one
+    ${COMMAND} board list --column <name>      one column; --all for every one
     ${COMMAND} board list --milestone <name>   the cards planned for it
     ${COMMAND} board show <id>                 its description, subtasks and comments
 
@@ -55,14 +55,15 @@ Put what belongs on another card in your last message.
 
 const WRITING_ON_BOARD = `Writing:
 
-    ${COMMAND} board add "<title>" --column Todo --priority high --notes "<text>"
+    ${COMMAND} board add "<title>" --column <name> --priority high --notes "<text>"
     ${COMMAND} board comment <id> "<text>"     what you found; it takes nothing away
     ${COMMAND} board set <id> --title "<text>" --priority low
     ${COMMAND} board move <id> <column>
 
 - \`--notes\` is the card's whole description: \`board set --notes\` replaces it.
-- A card with a branch is moved by the app, from its pull request. Move only a
-  card without one.
+- A card with a branch is moved by the app, from its pull request, to Doing,
+  Review and Done. Move only a card without one, or on a board that lacks the
+  column it would go to.
 - Leave the columns Ship and Review to the person: a card moved there starts
   work in the app, which refuses it from you. A card your workers worked on is
   reviewed only once the person starts it: say when it is ready.

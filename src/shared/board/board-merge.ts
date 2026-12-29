@@ -1,4 +1,4 @@
-import { isColumnNamed, neighbourRow, newColumn, selectionOf, type Board, type Card, type CardComment, type Column, type Selection } from './board';
+import { listedColumn, neighbourRow, newColumn, selectionOf, spelledIn, unlistedColumn, withoutEmptyUnlisted, type Board, type Card, type CardComment, type Column, type Selection } from './board';
 import { typeFromName } from './column-type';
 import { isRecord } from '../app/is-record';
 
@@ -24,7 +24,7 @@ import { isRecord } from '../app/is-record';
 // ponytail: field-level, newest card wins, with no lock between the read and the write. A card deleted
 // on one side and edited on the other stays deleted.
 export function rebaseBoardChange(baseRead: Board, saved: Board, latest: Board | null): Board {
-  if (latest === null || sameBoard(baseRead, latest)) return saved;
+  if (latest === null || sameBoard(baseRead, latest)) return withoutEmptyUnlisted(saved);
   const base = spelledAs(latest, baseRead);
   const next = spelledAs(latest, saved);
   const result: Board = { ...latest, columns: mergedColumns(base, next, latest) };
@@ -63,41 +63,44 @@ export function rebaseBoardChange(baseRead: Board, saved: Board, latest: Board |
         continue;
       }
       if (found) removeAt(result, found);
-      // A column the disk no longer has keeps nothing: the boards share one set of column names, so
-      // this is a hand-edited file, and the card goes in the first column rather than off the board.
-      const target = result.columns.find((entry) => entry.name === column.name) ?? result.columns[0];
-      if (!target) continue;
+      // Taken off the board on disk while the save put a card there: the card is shown in it, unlisted.
+      let target = result.columns.find((entry) => entry.name === column.name);
+      if (target === undefined) result.columns.push(target = unlistedColumn(column.name, []));
       const ids = target.cards.map((entry) => entry.id);
       target.cards.splice(neighbourRow(ids, order, card.id) ?? Math.min(index, ids.length), 0, edited);
     }
   }
-  return result;
+  return withoutEmptyUnlisted(result);
 }
 
 // The board with its columns named as `latest` spells them. A name is one column whatever its case
 // (columnNamed), so two people adding `shipped` and `Shipped` by hand get one column, not two.
 function spelledAs(latest: Board, board: Board): Board {
   const names = latest.columns.map((column) => column.name);
-  const spelled = (name: string) => (names.includes(name) ? name : names.find((each) => isColumnNamed(each, name)) ?? name);
-  return { ...board, columns: board.columns.map((column) => ({ ...column, name: spelled(column.name) })) };
+  return { ...board, columns: board.columns.map((column) => ({ ...column, name: spelledIn(names, column.name) })) };
 }
 
 // The columns on disk, with what the save says about them: a column only the save has is added beside
-// its neighbours, and a setting the save changed is laid over the disk's. Without this a column or a
-// type written by hand is gone again at the next sync, which puts origin's board back over the file.
+// its neighbours, one the save took off the board is unlisted, so it goes unless a card is still in it,
+// and a setting the save changed is laid over the disk's. Without this a column added, taken out or
+// given a type by hand is as it was again at the next sync, which puts origin's board back over the file.
 //
-// ponytail: a column the save removed or moved stays as the disk has it; nothing in the app does either yet.
+// ponytail: a column the save moved stays where the disk has it; nothing in the app moves one yet.
 function mergedColumns(base: Board, next: Board, latest: Board): Column[] {
-  const named = (board: Board, name: string) => board.columns.find((column) => column.name === name);
-  const columns = latest.columns.map((column) => {
-    const settings = mergedSettings(column.name, named(base, column.name)?.settings, named(next, column.name)?.settings, column.settings);
+  const listed = (board: Board, name: string): Column | undefined => board.columns[listedColumn(board, name)];
+  const added = next.columns.filter(({ name, unlisted }) => unlisted !== true && listed(base, name) === undefined && listed(latest, name) === undefined);
+  const columns = latest.columns.filter(({ name }) => !added.some((column) => column.name === name)).map((column) => {
+    const takenOff = listed(base, column.name) !== undefined && listed(next, column.name) === undefined;
+    if (column.unlisted === true || takenOff) return unlistedColumn(column.name, [...column.cards]);
+    const settings = mergedSettings(column.name, listed(base, column.name)?.settings, listed(next, column.name)?.settings, column.settings);
     return newColumn(column.name, [...column.cards], settings);
   });
   const order = next.columns.map((column) => column.name);
-  for (const { name, settings } of next.columns) {
-    if (named(base, name) !== undefined || named(latest, name) !== undefined) continue;
+  for (const { name, settings } of added) {
     const names = columns.map((column) => column.name);
-    columns.splice(neighbourRow(names, order, name) ?? names.length, 0, newColumn(name, [], settings));
+    // The cards of a column the disk showed unlisted until this save put it on the board.
+    const cards = latest.columns.find((column) => column.name === name)?.cards ?? [];
+    columns.splice(neighbourRow(names, order, name) ?? names.length, 0, newColumn(name, [...cards], settings));
   }
   return columns;
 }

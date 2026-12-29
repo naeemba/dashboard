@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NO_CHOICE } from '../../shared/workers/worker-choice';
-import { BACKLOG_COLUMN, moveCardById, type Board } from '../../shared/board/board';
+import { BACKLOG_COLUMN, moveCardById, unlistedColumn, type Board } from '../../shared/board/board';
 import { boardWith } from '../../shared/board/test-board';
 import type { Settings } from '../../shared/settings/settings';
 import { budgetHold, capReached, entryTitle, holdsSlot, STOP_SETTLE_MS, liveWaits, nextResume, withdrawnColumn, nextToStart, NO_WAITS, ordinal, placed, queueRefusal, queueText, queueWaits, queuedWork, readiness, type QueueEntry, type Readiness, type Resumer } from './pane-pool';
@@ -235,6 +235,14 @@ describe('withdrawnColumn', () => {
     expect(withdrawnColumn({ ...shipped, returnTo: null }, board({ a: SHIP }))).toBeNull();
     expect(withdrawnColumn(entry('q2'), board())).toBeNull();
     expect(withdrawnColumn(shipped, null)).toBeNull();
+  });
+
+  it('leaves one whose column is off the board, shown there or gone, where it is', () => {
+    const listed = board({ a: SHIP }).columns.filter((column) => column.name !== 'Review');
+    const fromReview = { ...shipped, returnTo: { from: 'Review', into: 'Ship' } };
+    for (const columns of [listed, [...listed, unlistedColumn('Review', [])]]) {
+      expect(withdrawnColumn(fromReview, { columns })).toEqual({ stays: 'card a stays in Ship: Review is not on the board any more' });
+    }
   });
 
   // A reviewed card shipped again, withdrawn: back in Review would start the review over.

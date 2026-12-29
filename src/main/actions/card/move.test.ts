@@ -62,8 +62,9 @@ describe('card.move', () => {
     await move(ports, 'Review', 'user');
     await move(ports, 'Review', 'user', 'Doing');
     await move(ports, 'Review', 'user', 'Review');
-    await move(ports, 'Review', 'user', 'Nowhere');
-    expect(asked).toEqual([{ from: 'Todo', into: 'Ship' }, { from: 'Ship', into: 'Review' }, null, { from: 'Doing', into: 'Review' }, null, null]);
+    // An unlisted column its last card has left.
+    await move(ports, 'Review', 'user', 'Old');
+    expect(asked).toEqual([{ from: 'Todo', into: 'Ship' }, { from: 'Ship', into: 'Review' }, null, { from: 'Doing', into: 'Review' }, null, { from: 'Old', into: 'Review' }]);
   });
 
   it('refuses a from that is not a column name', () => {
@@ -158,6 +159,9 @@ describe('card.move', () => {
     const dragged = fakePorts({}, theirs('Ship'));
     await expect(move(dragged.ports, 'Ship', 'user', 'Doing')).resolves.toEqual(refused);
     expect(dragged.seen.writes.map(({ board }) => columnOf(board))).toEqual(['Doing']);
+    const lastOfOld = fakePorts({}, theirs('Ship'));
+    await expect(move(lastOfOld.ports, 'Ship', 'user', 'Old')).resolves.toEqual(refused);
+    expect(lastOfOld.seen.writes.map(({ board }) => board.columns.at(-1))).toMatchObject([{ name: 'Old', unlisted: true, cards: [{ id: 'card' }] }]);
     // A reopened card: its name only says who did it.
     const done = fakePorts({}, theirs('Done'));
     await expect(move(done.ports, 'Ship')).resolves.toMatchObject({ ran: 'ship' });

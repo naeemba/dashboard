@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCard, addComment, deleteCard, dropCard, moveCardToColumn, newColumn, renameCard, selectionOf, setBranch, type Board, type Card } from './board';
+import { addCard, addComment, deleteCard, dropCard, moveCardToColumn, newColumn, renameCard, selectionOf, setBranch, unlistedColumn, type Board, type Card } from './board';
 import { rebaseBoardChange, sameBoard } from './board-merge';
 import { board, titles } from './test-board';
 
@@ -38,6 +38,39 @@ describe('the columns of a rebased save', () => {
     const next = columns(['Todo'], ['Shipped', { type: 'finished' }], ['Done']);
     expect(rebaseBoardChange(base, next, latest).columns.map(({ name, type }) => [name, type]))
       .toEqual([['Ideas', 'in progress'], ['Todo', 'not started'], ['Shipped', 'finished'], ['Done', 'finished']]);
+  });
+
+  it('takes out a column the save took off the board', () => {
+    const latest = columns(['Ideas'], ['Todo'], ['Ship'], ['Done']);
+    const result = rebaseBoardChange(columns(['Todo'], ['Ship'], ['Done']), columns(['Todo'], ['Done']), latest);
+    expect(result.columns.map((column) => column.name)).toEqual(['Ideas', 'Todo', 'Done']);
+  });
+
+  it('keeps a card one side put in a column the other took off, in that column unlisted', () => {
+    const base = columns(['Todo'], ['Ship']);
+    const without = columns(['Todo']);
+    const withCard = addCard(base, { column: 1, card: 0 }, 'new', 'new').board;
+    for (const result of [rebaseBoardChange(base, without, withCard), rebaseBoardChange(base, withCard, without)]) {
+      expect(titles(result)).toEqual([[], ['new']]);
+      expect(result.columns[1]).toMatchObject({ name: 'Ship', type: 'in progress', unlisted: true });
+    }
+  });
+
+  it('drops an unlisted column the save emptied, and hands back the very board when there is none', () => {
+    const base: Board = { columns: [newColumn('Todo', []), unlistedColumn('Old', board(['a']).columns[0].cards)] };
+    const saved = moved(base, 'a', 0);
+    for (const latest of [base, null]) expect(titles(rebaseBoardChange(base, saved, latest))).toEqual([['a']]);
+    const kept = renameCard(base, { column: 1, card: 0 }, 'b').board;
+    expect(rebaseBoardChange(base, kept, base)).toBe(kept);
+  });
+
+  it('keeps the cards of an unlisted column the save puts back on the board', () => {
+    const { cards } = board(['a']).columns[0];
+    const base: Board = { columns: [newColumn('Todo', []), unlistedColumn('QA', cards)] };
+    const latest = addCard(base, { column: 0, card: 0 }, 'new', 'new').board;
+    const result = rebaseBoardChange(base, { columns: [newColumn('Todo', []), newColumn('QA', cards)] }, latest);
+    expect(titles(result)).toEqual([['new'], ['a']]);
+    expect(result.columns[1].unlisted).toBeUndefined();
   });
 
   it('keeps an entry of null mended on disk since the save\'s board was read', () => {

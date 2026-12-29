@@ -88,15 +88,17 @@ first time it finds none in the records. A second screen keeps its own.
 
 ## manager-decision-5: A project's row is a fleet line, not its panes' alerts
 
-A project's row says its workers by state, its Todo, Doing and Review counts,
+A project's row says its workers by state, its cards not started and in progress,
 its open pull requests with their glyphs, its five-hour tokens and its last
 event (`fleet-row.ts`), in fixed columns. It used to say `1 waiting` or
 `nothing waiting`, a pill per column but Done, and three token figures.
 
 What a pane wants is Needs you's, which lists it oldest first with what it
-asks; saying it again on the row added nothing. Backlog left the row: it is
-what nobody is doing. The week and all time left it: the status line says the
-week against the cap, which is what the fleet is steered by.
+asks; saying it again on the row added nothing. The row counted Todo, Doing and
+Review until 2026-12-29 and left Backlog out, as what nobody is doing. By name,
+a board with Ideas and Building counted nothing, so it counts by type now, and
+Backlog is in the not started count (board/column-workflows-spec.md, 6). The week and all time left
+it: the status line says the week against the cap, which is what the fleet is steered by.
 
 The roster's seven worker states fold into four glyphs, because a row read at a
 glance tells four things apart, not seven: stalled is still working (Needs you

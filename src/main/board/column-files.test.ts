@@ -1,10 +1,12 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { emptyBoard, newColumn, type Board, type Card } from '../../shared/board/board';
+import { emptyBoard, moveCardById, newColumn, type Board, type Card } from '../../shared/board/board';
 import { COLUMN_SETTINGS_FILE, COLUMN_TYPES } from '../../shared/board/column-type';
+import { ALL_CARDS, milestoneStatus, statusText } from '../../shared/board/milestones';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { BOARD_FOLDER_PATH, boardSnapshot, peekBoard, readBoard, writeBoard } from './board-store';
+import { runBoardCommand } from './board-cli';
 import { cardToMarkdown } from './card-file.mjs';
 import { COLUMN_SETTINGS_SCHEMA_URL, COLUMNS_FILE } from './column-files';
 
@@ -35,7 +37,6 @@ const project = (): string => temporaryFolder('column-files-');
 const names = (board: Board): string[] => board.columns.map((column) => column.name);
 const column = (board: Board, name: string) => board.columns.find((each) => each.name === name);
 
-// Every column the app would otherwise add is there, so what a test reads is what it wrote.
 const CUSTOM = { Ideas: 'not started', Backlog: 'not started', Ship: 'in progress', Building: 'in progress', Review: 'in progress', Shipped: 'finished', Dropped: 'cancelled' };
 const CUSTOM_SETTINGS = Object.fromEntries(Object.entries(CUSTOM).map(([name, type]) => [name, { type }]));
 
@@ -103,11 +104,11 @@ describe('a settings file written by hand', () => {
     expect(read(path, COLUMN_SETTINGS_FILE)).toBe(text);
   });
 
-  it('keeps the entry of a column the saved board does not hold', () => {
+  it('loses the entry of a column taken off the board', () => {
     const path = customProject();
     const { board } = readBoard(path);
     writeBoard(path, { columns: [...board.columns.filter((each) => each.name !== 'Ship'), newColumn('Later', [])] });
-    expect(savedSettings(path)).toEqual({ ...CUSTOM_SETTINGS, Later: { type: 'in progress' } });
+    expect(savedSettings(path)).toEqual({ ...CUSTOM_SETTINGS, Ship: undefined, Later: { type: 'in progress' } });
   });
 
   it('shows a mistake on its own column alone, and keeps it as written through a save', () => {
@@ -138,7 +139,7 @@ describe('a settings file written by hand', () => {
     const wrong = { ...CUSTOM_SETTINGS, Shipped: null };
     put(path, COLUMN_SETTINGS_FILE, { columns: wrong });
     writeBoard(path, { columns: [...readBoard(path).board.columns, newColumn('Later', [])] });
-    expect(savedSettings(path)).toEqual(wrong);
+    expect(savedSettings(path)).toEqual({ ...wrong, Later: { type: 'in progress' } });
     expect(column(readBoard(path).board, 'Shipped')?.problem).toContain('must be an object');
   });
 
@@ -148,6 +149,69 @@ describe('a settings file written by hand', () => {
     put(path, COLUMNS_FILE, { columns: listed });
     put(path, COLUMN_SETTINGS_FILE, { columns: { Shipped: { type: 'finished' } } });
     expect(names(readBoard(path).board)).toEqual(listed);
+  });
+});
+
+const OWN = { Ideas: { type: 'not started' }, Building: { type: 'in progress' }, Shipped: { type: 'finished' } };
+
+function ownProject(): string {
+  const path = project();
+  put(path, COLUMNS_FILE, { columns: Object.keys(OWN) });
+  put(path, COLUMN_SETTINGS_FILE, { columns: OWN });
+  return path;
+}
+
+describe('a board that leaves out columns of the default ones', () => {
+  it('has exactly the columns it names, before and after a save', () => {
+    const path = ownProject();
+    const { board } = readBoard(path);
+    expect(names(board)).toEqual(Object.keys(OWN));
+    writeBoard(path, board);
+    expect(names(readBoard(path).board)).toEqual(Object.keys(OWN));
+  });
+
+  it('shows a card naming another column in one of that name, in progress, until the card leaves it', () => {
+    const path = ownProject();
+    put(path, 'cards/stray000-stray.md', cardToMarkdown({ ...shipped, id: 'stray000', title: 'stray', column: 'Done', order: 1 }));
+    const { board } = readBoard(path);
+    expect(names(board)).toEqual([...Object.keys(OWN), 'Done']);
+    expect(column(board, 'Done')).toMatchObject({ type: 'in progress', unlisted: true, cards: [{ title: 'stray' }] });
+
+    writeBoard(path, board);
+    expect(JSON.parse(read(path, COLUMNS_FILE))).toEqual({ columns: Object.keys(OWN) });
+    expect(savedSettings(path)).toEqual(OWN);
+
+    writeBoard(path, moveCardById(board, 'stray000', 0)!);
+    expect(names(readBoard(path).board)).toEqual(Object.keys(OWN));
+  });
+
+  it('keeps the finish date of a card whose finished column was taken off', () => {
+    const path = ownProject();
+    put(path, ARCHIVED, cardToMarkdown({ ...shipped, column: 'Done', order: 1, updatedAt: NOVEMBER, finishedAt: NOVEMBER }));
+    writeBoard(path, readBoard(path).board);
+    expect(read(path, ARCHIVED)).toContain(`finishedAt: ${NOVEMBER}`);
+  });
+
+  it.each([
+    [['Backlog', 'Ideas', 'Ship', 'Building', 'Review', 'Shipped', 'Cancelled'], { Building: OWN.Building, Shipped: OWN.Shipped }],
+    [['Backlog', 'Todo', 'Ship', 'Doing', 'Review', 'Done', 'Cancelled'], { Todo: { type: 'not started' }, Done: { type: 'finished' } }],
+  ])('keeps all of %j when a settings file begun by hand names two', (listed, columns) => {
+    const path = project();
+    put(path, COLUMNS_FILE, { columns: listed });
+    put(path, COLUMN_SETTINGS_FILE, { columns });
+    expect(names(readBoard(path).board)).toEqual(listed);
+  });
+
+  it('shows cards naming a column off the board in two spellings in one column', () => {
+    const path = ownProject();
+    for (const [id, column] of [['old00001', 'Old'], ['old00002', 'old']]) put(path, `cards/${id}-old.md`, cardToMarkdown({ ...shipped, id, column, order: 1 }));
+    expect(readBoard(path).board.columns.slice(3).map((each) => each.cards.length)).toEqual([2]);
+  });
+
+  it('does not get Backlog, Ship, Review and Cancelled from an older app that saved it', () => {
+    const path = ownProject();
+    put(path, COLUMNS_FILE, { columns: ['Backlog', 'Ideas', 'Ship', 'Building', 'Review', 'Shipped', 'Cancelled'] });
+    expect(names(readBoard(path).board)).toEqual(Object.keys(OWN));
   });
 });
 
@@ -188,7 +252,50 @@ describe('a board an app from before column types has saved', () => {
   it('shows one put back that holds a card by now, where that app put it', () => {
     const path = customProject();
     put(path, COLUMNS_FILE, { columns: ['Cancelled', ...Object.keys(CUSTOM)] });
-    put(path, 'cards/dropped0-dropped.md', cardToMarkdown({ ...shipped, id: 'dropped0', title: 'dropped', column: 'Cancelled', order: 1 }));
+    put(path, 'cards/dropped0-dropped.md', cardToMarkdown({ ...shipped, id: 'dropped0', title: 'dropped', column: 'cancelled', order: 1 }));
     expect(readBoard(path).board.columns[0]).toMatchObject({ name: 'Cancelled', type: 'cancelled', cards: [{ title: 'dropped' }] });
+  });
+});
+
+// The board command's own words on files read back after each, as a person working such a board has it.
+describe('a board with Ideas, Building and Shipped, worked by command', () => {
+  function worked(): { path: string; run: (...words: string[]) => string } {
+    const path = ownProject();
+    const run = (...words: string[]): string => {
+      const result = runBoardCommand(readBoard(path, false).board, words, () => words[1]);
+      if (result.ok && result.board !== null) writeBoard(path, result.board);
+      return result.ok ? result.output : result.message;
+    };
+    return { path, run };
+  }
+
+  it('adds, moves, lists and counts its cards, through a save by an older app', () => {
+    const { path, run } = worked();
+    expect(run('add', 'one')).toBe('one  Ideas  one');
+    run('add', 'two', '--column', 'building');
+    expect(run('move', 'one', 'Shipped')).toBe('one  →  Shipped');
+    expect(run('move', 'one', 'Review')).toBe('no column called Review; this board has Ideas, Building, Shipped');
+    put(path, COLUMNS_FILE, { columns: ['Backlog', 'Ideas', 'Ship', 'Building', 'Shipped', 'Review', 'Cancelled'] });
+    run('add', 'three');
+
+    expect(run('list')).toMatch(/^Ideas .* three\nBuilding .* two\n+1 card in Shipped not shown/);
+    expect(JSON.parse(read(path, COLUMNS_FILE))).toEqual({ columns: Object.keys(OWN) });
+    expect(savedSettings(path)).toEqual(OWN);
+    const { board } = readBoard(path);
+    const waiting = { reviewing: new Set<string>(), asking: new Set<string>(), failing: new Set<string>() };
+    expect(statusText(milestoneStatus(board, ALL_CARDS, waiting))).toBe('1/3 done · next: three');
+  });
+
+  it('shows the card left in a column taken off, until it is moved', () => {
+    const { path, run } = worked();
+    run('add', 'two', '--column', 'Building');
+    const { Building, ...rest } = OWN;
+    put(path, COLUMNS_FILE, { columns: Object.keys(rest) });
+    put(path, COLUMN_SETTINGS_FILE, { columns: rest });
+    run('add', 'three');
+    expect(column(readBoard(path).board, 'Building')).toMatchObject({ ...Building, unlisted: true, cards: [{ title: 'two' }] });
+
+    run('move', 'two', 'Ideas');
+    expect(names(readBoard(path).board)).toEqual(['Ideas', 'Shipped']);
   });
 });

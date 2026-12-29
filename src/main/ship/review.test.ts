@@ -5,9 +5,9 @@ import { HEAVY_RUNS } from '../jobs/job-cli';
 import { NO_KNOWN_CHECKS } from '../jobs/known-checks';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { LONG_RUNS } from '../skills/background-runs';
-import { BACKLOG_COLUMN, CANCELLED_COLUMN, columnNamed, moveCardById, type Board, newColumn } from '../../shared/board/board';
+import { BACKLOG_COLUMN, CANCELLED_COLUMN, columnNamed, moveCardById, type Board, newColumn, unlistedColumn } from '../../shared/board/board';
 import { boardWith } from '../../shared/board/test-board';
-import { awaitsReview, followedPullRequest, intoReview, reviewPrompt, reviewRefused } from './review';
+import { awaitsReview, columnUnclear, followedPullRequest, intoReview, reviewPrompt, reviewRefused } from './review';
 import type { DraftMark } from './review-mark';
 import { off } from '../../shared/testing/features-off';
 
@@ -56,6 +56,15 @@ describe('awaitsReview', () => {
   });
 });
 
+// It stands last, past Review, whatever the column was: read as past Review, the card's worktree would go.
+describe('a card in an unlisted column', () => {
+  it('still awaits its review, and its column is unclear', () => {
+    const { columns } = boardWithCard();
+    const board = { columns: [...columns.slice(1), unlistedColumn('Building', columns[0].cards)] };
+    expect([awaitsReview(board, CARD), columnUnclear(board, CARD)]).toEqual([true, true]);
+  });
+});
+
 describe('followedPullRequest', () => {
   function withNumber(column: number): Board {
     const board = moveCardById(boardWithCard(), CARD, column) as Board;
@@ -79,8 +88,17 @@ describe('followedPullRequest', () => {
     expect(followedPullRequest(withNumber(columnNamed(boardWithCard(), CANCELLED_COLUMN)), CARD)).toBeNull();
     expect(followedPullRequest(moveCardById(boardWithCard(), CARD, 4) as Board, CARD)).toBeNull();
     expect(followedPullRequest(withNumber(4), 'not-on-the-board')).toBeNull();
-    const noReview = { columns: [newColumn('Done', [{ id: CARD, title: 'a', notes: '', priority: 'medium' as const, parent: null, pullRequest: 12 }])] };
-    expect(followedPullRequest(noReview, CARD)).toBeNull();
+  });
+
+  it('is null in an unlisted column on a board with Review', () => {
+    const [backlog, todo, ...rest] = withNumber(1).columns;
+    expect(followedPullRequest({ columns: [backlog, ...rest, unlistedColumn('Building', todo.cards)] }, CARD)).toBeNull();
+  });
+
+  it('is that number on a board with no Review column only once the card is finished', () => {
+    const card = { id: CARD, title: 'a', notes: '', priority: 'medium' as const, parent: null, pullRequest: 12 };
+    expect(followedPullRequest({ columns: [newColumn('Shipped', [card], { type: 'finished' })] }, CARD)).toBe(12);
+    expect(followedPullRequest({ columns: [newColumn('Building', [card])] }, CARD)).toBeNull();
   });
 });
 

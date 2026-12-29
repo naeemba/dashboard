@@ -2,13 +2,13 @@
 
 A project's kanban board under Ctrl+B, kept in `.dashboard/board/`, one file per
 card: cards with priority, notes, subtasks, a comment trail, a branch and a pull
-request, in Backlog, Todo, Ship, Doing, Review, Done and Cancelled. The `board` command
-writes the same files, so an agent can work its own card. A card file is a Markdown page with
-YAML front matter, named by its short id and title: `cards/<id8>-<slug>.md` while open,
-`archive/<YYYY-MM>/<id8>-<slug>.md` from the month it finished. An old `cards/<id>.json` is
-still read, and the next write converts every one (board-decision-11). A project the app has
-not written to since still keeps `.dashboard/board.json`; it is read as it is,
-and the next write moves it into the folder (board-decision-1).
+request, in Backlog, Todo, Ship, Doing, Review, Done and Cancelled, or any other columns. The
+`board` command writes the same files, so an agent can work its own card. A card file is a Markdown
+page with YAML front matter, named by its short id and title: `cards/<id8>-<slug>.md` while open,
+`archive/<YYYY-MM>/<id8>-<slug>.md` from the month it finished. An old `cards/<id>.json` is still
+read, and the next write converts every one (board-decision-11). A project the app has not written
+to since still keeps `.dashboard/board.json`; it is read as it is, and the next write moves it into
+the folder (board-decision-1).
 
 ## On screen
 
@@ -79,18 +79,44 @@ cards: each open milestone, a parent with its children under it, then `unplanned
 the next and Shift+M opens them as a list the arrows walk, with each one's open cards counted; a
 click on the switcher opens it too. The status line says how many of the milestone's cards are Done
 of all but Cancelled, how many need you (the cards `needs me` keeps, below), and the next card, the
-top of Todo; a parent sums its children. A narrow window cuts the status line, never the switcher.
-`n` under a milestone plans the new card for it, and a card that leaves the shown milestone says so,
-as does a card key in a column with none of its cards. The list also closes the shown milestone,
-which leaves the switcher, its children with a parent, and lists the closed ones to reopen; a closed
-milestone's cards stay under `all`, `/` and `f`, whose text matches a milestone's name. A card
-picked with `/` outside the shown milestone switches to its own, or to `all` for a closed one. The
-view and the closed milestones are this machine's, remembered per project in the window's storage,
-so nothing is added to the project; a remembered milestone no longer on the board shows `all`.
+top of the last not started column, Todo on a new board; a parent sums its children. A narrow window
+cuts the status line, never the switcher. `n` under a milestone plans the new card for it, and a
+card that leaves the shown milestone says so, as does a card key in a column with none of its cards.
+The list also closes the shown milestone, which leaves the switcher, its children with a parent, and
+lists the closed ones to reopen; a closed milestone's cards stay under `all`, `/` and `f`, whose
+text matches a milestone's name. A card picked with `/` outside the shown milestone switches to its
+own, or to `all` for a closed one. The view and the closed milestones are this machine's, remembered
+per project in the window's storage, so nothing is added to the project; a remembered milestone no
+longer on the board shows `all`.
 
 Backlog is where a card waits until somebody picks it; Todo holds only what has
-been picked. Every board gets Backlog in front of Todo, and the board command
-puts a card there when it is not told a column.
+been picked. The board command puts a card in Backlog when it is not told a
+column, and on a board without one in the first not started column.
+
+### Which columns a board has
+
+Any, with any names (board-decision-22). A new board has the seven above; the app adds none to a
+board that leaves some out. `.dashboard/board/columns.json` names them in order. To take one off by
+hand, remove its name there and its entry in `column-settings.json` (below): a name left in either
+file is still a column. The next sync takes it off for everyone.
+
+A card whose column the board does not have is shown all the same, in a column of that name after
+the others. That column is in progress and starts nothing, even one named Ship or Review, is written
+to neither file, and is gone once its last card has moved. So a column renamed by hand keeps its old
+name beside it until its cards are moved over. The `board` command puts no card in such a column. On
+the screen you can, and it then stays until that card has moved too.
+
+What the app does by a column's name works on a board with that column, and not on one without:
+moving a card into Ship starts an agent, a card in Review is reviewed, and a pull request moves its
+card to Review, Done or Doing. On a board with Ideas, Building and Shipped a pull request moves
+nothing: every agent is told so, and main moves the card into Shipped once it has merged.
+`board review` refuses there, naming the missing column.
+
+An app from before column types puts Backlog, Ship, Review and Cancelled back, empty, whenever it
+saves. This one leaves them out again once every other column has an entry in
+`column-settings.json`, as after any save of its own. So when you write an entry for each of your
+own columns by hand, write one for each of those four you want to keep as well: listed in
+`columns.json` alone, all four there and empty, they are taken for the older app's.
 
 ### What a column is
 
@@ -99,8 +125,8 @@ cancelled; a column's name says nothing about that (board-decision-21):
 
 | Type | A card in it |
 |---|---|
-| `not started` | Waits: the subtask bar draws it as not begun |
-| `in progress` | Is under way |
+| `not started` | Waits: the subtask bar draws it as not begun, and the manager counts it so. A milestone's next card is the first in the last of these |
+| `in progress` | Is under way, and counted so by the manager |
 | `finished` | Counts as finished in its parent's progress, its milestone and the manager, moves only by dragging, and is filed in the archive |
 | `cancelled` | Will not be done, and counts in no milestone total |
 
@@ -120,7 +146,7 @@ The types are in `.dashboard/board/column-settings.json`, by the column's name:
 
 Nobody has to write it: a column with no entry has the type its name says, Backlog and Todo
 `not started`, Done `finished`, Cancelled `cancelled` and any other `in progress`, and the next
-write of the board saves that, unless a column has a mistake. A column written only here is on the
+write of the board saves that. A column written only here is on the
 board too, beside the ones it stands between here. An editor that knows JSON schemas marks a mistake
 as you type it.
 
@@ -132,9 +158,9 @@ this file or `columns.json` cannot be read at all, one line above the columns sa
 starts anything. Neither is ever written over in that state, and the `board` command refuses to
 change the board.
 
-A card that will not be done is kept, in the cancelled column. A board with no column of that type
-gets Cancelled on read, last. `d` on a card moves it there, a move like any other that undo takes
-back; only `d` on a card already in one deletes it, with its subtasks, after the confirm. Its
+A card that will not be done is kept, in the cancelled column. `d` on a card moves it there, a move
+like any other that undo takes back; only `d` on a card already in one, or on a board with no column
+of that type, deletes it, with its subtasks, after the confirm. Its
 subtasks stay where they are. Entering Cancelled starts nothing, from the board or from `board move
 <id> Cancelled`, and a card leaves it like any column, by key too (board-decision-4). A cancelled
 card is never pulled into Review, and its worktree stays, even once its agent has opened a pull
@@ -143,23 +169,23 @@ no key moves a card out of Done. Most of what treats Done as finished treats Can
 manager's column counts leave both out, the subtask bar counts both as finished, a pane working a
 cancelled card is not stalled, and the release notes' What's new lists only Done.
 
-There is a Ship column, just right of Todo. Moving a card into it — Shift with either arrow, a drop
-from either side, or `dashboard board move <id> Ship` — hands it to an agent, and `dashboard board
-ship <id>` does the same without the move, taking `--model`, `--effort` and `--mode` for the agent
-as `pane start` does ([workers](../workers/README.md)). The command answers only once the project's
-packages are installed in the card's worktree, minutes for a cold `npm ci`, so main gives it the
-Bash tool's longest timeout (`LONGEST_BASH_MS`) as it does `pane run --worktree`
-([workers](../workers/README.md)). `board review <id>` and a move into Review wait for the same
-install, since a review makes the worktree again, and the board's usage says so. A card in Done
-moves only by dragging it: Shift with an arrow on it is refused with an error naming the card, since
-the highlight may be on the wrong one (board-decision-3). The app refuses, naming the files, if the
-project has a tracked file changed outside .dashboard/ (an untracked one is no matter,
-ship-decision-10), fetches and branches off the project's base branch, makes a worktree in a folder
-beside the project, and starts an agent in a worker that is sitting at a prompt with nothing running
-in it, or in a new worker when none is. The agent is a Claude screen in that pane, as a worker main
-dispatches is, except on Windows, where it is Claude Code in the terminal; the review pane below is
-the same (workers-decision-8). Main is never taken. A pane still standing in an earlier card's
-worktree is taken last, since its transcript is still on screen.
+A new board has a Ship column, just right of Todo. Moving a card into it — Shift with either arrow,
+a drop from either side, or `dashboard board move <id> Ship` — hands it to an agent, and
+`dashboard board ship <id>` does the same without the move, taking `--model`, `--effort` and
+`--mode` for the agent as `pane start` does ([workers](../workers/README.md)). The command answers
+only once the project's packages are installed in the card's worktree, minutes for a cold `npm ci`,
+so main gives it the Bash tool's longest timeout (`LONGEST_BASH_MS`) as it does
+`pane run --worktree` ([workers](../workers/README.md)). `board review <id>` and a move into Review
+wait for the same install, since a review makes the worktree again, and the board's usage says so. A
+card in Done moves only by dragging it: Shift with an arrow on it is refused with an error naming
+the card, since the highlight may be on the wrong one (board-decision-3). The app refuses, naming
+the files, if the project has a tracked file changed outside .dashboard/ (an untracked one is no
+matter, ship-decision-10), fetches and branches off the project's base branch, makes a worktree in a
+folder beside the project, and starts an agent in a worker that is sitting at a prompt with nothing
+running in it, or in a new worker when none is. The agent is a Claude screen in that pane, as a
+worker main dispatches is, except on Windows, where it is Claude Code in the terminal; the review
+pane below is the same (workers-decision-8). Main is never taken. A pane still standing in an
+earlier card's worktree is taken last, since its transcript is still on screen.
 
 Only what is in the foreground counts as running, and the pane it takes is
 restarted in the worktree: a line you typed but never submitted goes with it,
@@ -274,8 +300,9 @@ line it was found on beside the title — and Enter puts the selection on the on
 you picked, where every other key works as it always does. Each row carries the
 card's column and priority as chips, when it last changed, and its pull request
 or else its branch; the highlighted card's description shows beside the list.
-Opening it and typing nothing lists the live cards, Doing, Review, Ship, Todo
-and Backlog in that order, then the 20 most recently changed in Done and
+Opening it and typing nothing lists the live cards, those in progress first
+(Doing, Review, Ship, then the board's own), then those not started, then the
+20 most recently changed in Done and
 Cancelled; typing reaches the rest, live cards ahead among equal matches.
 Picking a card the filter hides clears the filter.
 
@@ -472,9 +499,10 @@ write the project's board from its worktree: `board comment` on its own card is 
 which writes it (card.comment), and any other card is refused
 ([command](../command/README.md#from-the-sandbox)).
 
-Asked to start the Todo cards, main and a worker start those of the milestone named, or the one the
-person's board shows, and ask which when neither is said: the board command's usage says so. The
-command cannot read the shown milestone, which is kept in the window.
+Asked to start the next cards, main and a worker start those in the last `not started` column, Todo
+on a new board, of the milestone named, or the one the person's board shows, and ask which when
+neither is said: the board command's usage says so. The command cannot read the shown milestone,
+which is kept in the window.
 
 ## Files
 
@@ -487,9 +515,9 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   save replayed onto the file as it is now), `src/main/app/set-aside.ts` (the name a damaged file is
   moved to, shared with `worktrees.json`)
 - What a column is: `src/shared/board/column-type.ts` (the types, and what is wrong with an entry),
-  `src/main/board/column-files.ts` (the text of the two column files), the schema in
-  `column-settings.schema.json` beside this page, `src/renderer/board/board-problem.ts` (a mistake
-  as the board shows it)
+  `src/main/board/column-files.ts` (the text of the two column files, and which columns they name),
+  the schema in `column-settings.schema.json` beside this page,
+  `src/renderer/board/board-problem.ts` (a mistake as the board shows it)
 - Milestones: `src/shared/board/milestones.ts` (the name, the switcher, the status line),
   `milestone-lists.ts` (the two lists' rows), `milestone-row.ts` (the top row and its storage),
   `card-item.ts` (one card as the board draws it), the keys in `src/shared/keys/board-actions.ts`
@@ -562,7 +590,7 @@ remote other than the project's own (`chosenRemote`).
 Its refusals and default come from `board.ts`, as the `board` command's do: `isTitle`,
 `noSuchPriority` and `DEFAULT_PRIORITY`, and the skill text lists `PRIORITIES`. A title starting
 with a dash is refused by `isFlagWhereTitleGoes` from `board-cli.ts`, before any git work.
-`--column <name>` picks the column (Backlog otherwise), `--seed` creates
+`--column <name>` picks the column (where `board add` puts a card otherwise), `--seed` creates
 a board missing from the default branch, from this checkout's copy when it has one, and `--dry-run`
 prints the files it would commit instead of pushing them.
 
@@ -655,10 +683,17 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given a `columns.json` or `column-settings.json` that cannot be read, when the board is read and
   written, then the file is as it was and is named (`column-files.test.ts`).
 - Given an app from before column types saved the board, when this one reads it, then every column
-  and type is there, and an empty Cancelled it put back beside another cancelled column is not
+  and type is there, and the empty Backlog, Ship, Review and Cancelled it put back are not
   (`column-files.test.ts`).
-- Given a board written before Cancelled existed, when the app or the command reads it, then it has
-  an empty Cancelled column last.
+- Given a board with Ideas, Building and Shipped, when it is read and saved, then it has those three
+  and no other (`column-files.test.ts`).
+- Given a column taken out of both files by hand on a board git tracks, when the board syncs, then
+  it stays out here and is off on origin too (`board-sync-git.test.ts`).
+- Given a card whose column the board does not have, when the board is read, then the card is in a
+  column of that name, last, and a move into it starts nothing, whatever its name
+  (`column-files.test.ts`, `column-entry.test.ts`).
+- Given a board without a Review column, when a card's pull request opens, then the card stays where
+  it is and carries the number and the line (`pull-request-column.test.ts`).
 - Given the board's first read failed, when you press a key, then the board refuses it instead of
   writing over the file.
 - Given a card's pull request is open, when its agent finishes, then the card goes in Review, not

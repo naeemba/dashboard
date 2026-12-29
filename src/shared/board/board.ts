@@ -55,7 +55,9 @@ export type Card = {
   // as no comments, and writing it back does not grow a field it never had.
   comments?: CardComment[];
 };
-export type Column = { name: string; cards: Card[] } & ColumnMeaning;
+// `unlisted` is a column the board does not have, shown because a card names it: it is in progress, starts
+// nothing, is never what the app looks for by name, and is gone with its last card (board-decision-22).
+export type Column = { name: string; cards: Card[]; unlisted?: true } & ColumnMeaning;
 // `problem` is why one of the board's own files, the columns or their settings, cannot be read: no
 // column starts anything until it is mended.
 export type Board = { columns: Column[]; problem?: string };
@@ -69,6 +71,10 @@ export function columnProblem(board: Board, index: number): string | null {
 // Every column is made here, so its type always comes from its settings, or its name without any.
 export function newColumn(name: string, cards: Card[], settings?: unknown): Column {
   return { name, ...columnMeaning(name, settings), cards };
+}
+
+export function unlistedColumn(name: string, cards: Card[]): Column {
+  return { name, type: 'in progress', cards, unlisted: true };
 }
 
 // Where the keyboard is. An empty column still selects row zero, so every operation has to cope with
@@ -114,8 +120,7 @@ export const REVIEW_COLUMN = 'Review';
 // else, so Todo stays short enough to read. Leftmost, so `board add` with no column lands here.
 export const BACKLOG_COLUMN = 'Backlog';
 
-// What has been picked to work on next. Named because Ship goes beside it, and a milestone's next card
-// is read from it.
+// What has been picked to work on next.
 export const TODO_COLUMN = 'Todo';
 
 // Where a card is while its agent works it. The app moves a card here when it hands it to an agent, and
@@ -126,7 +131,6 @@ export const DOING_COLUMN = 'Doing';
 // its column's type, never this name.
 export const DONE_COLUMN = 'Done';
 
-// The cancelled column a board with none gets (board-decision-4): last, after Done.
 export const CANCELLED_COLUMN = 'Cancelled';
 
 export const DEFAULT_COLUMNS = [BACKLOG_COLUMN, TODO_COLUMN, SHIP_COLUMN, DOING_COLUMN, REVIEW_COLUMN, DONE_COLUMN, CANCELLED_COLUMN];
@@ -156,32 +160,38 @@ export function isColumnNamed(columnName: string, name: string): boolean {
   return columnName.toLowerCase() === name.toLowerCase().trim();
 }
 
+// How `names` spells a name, so a name is one column whatever its case; as it came when none matches.
+export function spelledIn(names: readonly string[], name: string): string {
+  return names.includes(name) ? name : names.find((each) => isColumnNamed(each, name)) ?? name;
+}
+
+// The column the app itself looks for by name, or -1. Never an unlisted one: a card still in a Review
+// somebody took off the board does not make it the place open pull requests go.
+export function listedColumn(board: Board, name: string): number {
+  return board.columns.findIndex((column) => column.unlisted !== true && isColumnNamed(column.name, name));
+}
+
+// Whether a column stands before the one at `target`. An unlisted one stands last and is past nothing.
+export function isBefore(board: Board, index: number, target: number): boolean {
+  return index < target || board.columns[index].unlisted === true;
+}
+
 export function shipColumnIndex(board: Board): number {
-  return columnNamed(board, SHIP_COLUMN);
+  return listedColumn(board, SHIP_COLUMN);
 }
 
+// The column open pull requests go to: a card is in review when it is in this one.
 export function reviewColumnIndex(board: Board): number {
-  return columnNamed(board, REVIEW_COLUMN);
+  return listedColumn(board, REVIEW_COLUMN);
 }
 
-// One column the board is missing, put in at `at`. The same board back when it already has one, so
-// reading a board is not a change to it. Both repairs below go through here rather than each spelling
-// the guard and the splice out: they differ only in where the column belongs, and a rule written twice
-// is a rule that gets fixed once.
-function withColumn(board: Board, name: string, at: number): Board {
-  if (columnNamed(board, name) !== -1) return board;
-  const columns = [...board.columns];
-  columns.splice(at, 0, newColumn(name, []));
-  return withColumns(board, columns);
+export function cardsInReview(board: Board | undefined): Card[] {
+  return board?.columns[reviewColumnIndex(board)]?.cards ?? [];
 }
 
-// Every board written before Ship existed has three columns, and getting the fourth should not mean
-// hand-editing a file. Inserted just right of Todo, where it belongs — or second on a board with no
-// Todo — and empty, so a project that never ships a card pays nothing for it. Placed by name, so a
-// board that already has Backlog in front of Todo does not get Ship between the two.
-export function withShipColumn(board: Board): Board {
-  const todo = columnNamed(board, TODO_COLUMN);
-  return withColumn(board, SHIP_COLUMN, todo === -1 ? 1 : todo + 1);
+// Where the next card to start is read from: the last not started column, or -1.
+export function nextColumnIndex(board: Board): number {
+  return board.columns.findLastIndex((column) => column.type === 'not started');
 }
 
 // The manager's board has nothing to ship from, so it has no Ship column to move a card into. Only an
@@ -193,30 +203,18 @@ export function withoutEmptyShipColumn(board: Board): Board {
   return withColumns(board, board.columns.filter((_column, index) => index !== ship));
 }
 
-// The same repair for Review. Placed by the column it comes before rather than by a number, because
-// the number is different on every board: it is fourth on the shipped four, and second on a board
-// somebody wrote with two columns. Review is the last stop before a card is finished, so it goes just
-// left of the first finished column — and on a board with none it goes on the end.
-export function withReviewColumn(board: Board): Board {
-  const done = board.columns.findIndex((column) => column.type === 'finished');
-  return withColumn(board, REVIEW_COLUMN, done === -1 ? board.columns.length : done);
+// An unlisted column goes with its last card. The same board when there is nothing to drop: board:write
+// answers the screen only for a board that is not the one it sent.
+export function withoutEmptyUnlisted(board: Board): Board {
+  const columns = board.columns.filter((column) => column.unlisted !== true || column.cards.length > 0);
+  return columns.length === board.columns.length ? board : withColumns(board, columns);
 }
 
-// The same repair for Backlog, put in as the first column. One already there stays where it is.
-export function withBacklogColumn(board: Board): Board {
-  return withColumn(board, BACKLOG_COLUMN, 0);
-}
-
-// The same repair for Cancelled, put in last. A cancelled column already there, whatever its name and
-// wherever it sits, stays.
-export function withCancelledColumn(board: Board): Board {
-  return cancelledColumnIndex(board) !== -1 ? board : withColumn(board, CANCELLED_COLUMN, board.columns.length);
-}
-
-// Where a card nobody has placed belongs: Backlog, wherever it sits, and the first column on a board
-// without one.
+// Where a card nobody has placed belongs: Backlog, wherever it sits, else the first not started column,
+// else the first.
 export function backlogColumnIndex(board: Board): number {
-  return Math.max(columnNamed(board, BACKLOG_COLUMN), 0);
+  const backlog = listedColumn(board, BACKLOG_COLUMN);
+  return backlog === -1 ? Math.max(board.columns.findIndex((column) => column.type === 'not started'), 0) : backlog;
 }
 
 // Where the delete key puts a card, or -1.
@@ -578,19 +576,23 @@ export function moveCardToColumn(board: Board, selection: Selection, target: num
 // same column shifts every row under the first. The cards around it alone are not enough either: the
 // second card leaves a column the first has already left, so it knows nothing about the first, and
 // one of the two finish orders puts them back swapped.
-export type ShipHome = Selection & { id: string; order: string[] };
+//
+// The column is its name, not its index: an unlisted column goes with its last card, and the index is
+// then the next column's.
+export type ShipHome = { column: string; card: number; id: string; order: string[] };
 
 // Taken at the moment of the move, before the card leaves its column. `inFlight` is every ship not
 // yet back; the ones from this column are put back into the order where they stood, so every card
 // shipped from one column shares one picture of it.
 export function shipHome(board: Board, selection: Selection, inFlight: ShipHome[] = []): ShipHome {
+  const column = board.columns[selection.column]?.name ?? '';
   const cards = board.columns[selection.column]?.cards ?? [];
   const order = cards.map((entry) => entry.id);
   for (const away of inFlight) {
-    if (away.column !== selection.column || order.includes(away.id)) continue;
+    if (away.column !== column || order.includes(away.id)) continue;
     order.splice(homeRow(order, away) ?? clampIndex(away.card, order.length), 0, away.id);
   }
-  return { ...selection, id: cards[selection.card]?.id ?? '', order };
+  return { column, card: selection.card, id: cards[selection.card]?.id ?? '', order };
 }
 
 // The row card `id` goes to in a column holding `ids`, given the column `order` it stood in: after the
@@ -625,16 +627,21 @@ function homeRow(ids: string[], home: ShipHome): number | undefined {
 // the move puts `before` back, stamp and all, so the file comes out exactly as it went in. A card
 // edited while the ship ran keeps the edit and still goes home.
 //
+// A column that went with the card is shown again, unlisted.
+//
 // Null when there is nothing to do: the card has gone, or is already back in its column because you
 // put it there yourself while git ran.
 export function returnFromShip(board: Board, before: Card, landed: Card, home: ShipHome): Change | null {
   const at = selectionOf(board, landed.id);
-  if (!at || at.column === home.column || !board.columns[home.column]) return null;
+  const named = columnNamed(board, home.column);
+  if (!at || at.column === named) return null;
+  const into = named === -1 ? withColumns(board, [...board.columns, unlistedColumn(home.column, [])]) : board;
+  const column = named === -1 ? board.columns.length : named;
   const current = board.columns[at.column].cards[at.card];
   const untouched = JSON.stringify(current) === JSON.stringify(landed);
-  const cards = board.columns[home.column].cards;
+  const cards = into.columns[column].cards;
   const row = homeRow(cards.map((entry) => entry.id), home) ?? clampIndex(home.card, cards.length);
-  return placeCard(board, at, untouched ? before : current, home.column, row);
+  return placeCard(into, at, untouched ? before : current, column, row);
 }
 
 // Where a pointer puts a card: a column, and a row in that column. A keystroke never needs to say the

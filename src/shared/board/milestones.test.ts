@@ -113,6 +113,16 @@ describe('milestoneStatus', () => {
     expect(statusText(status)).toBe('1/3 done · next: t2');
   });
 
+  it('takes the next card from the last not started column, whatever its name', () => {
+    const [one, two] = board.columns[1].cards;
+    const ideas = newColumn('Ideas', [one], { type: 'not started' });
+    const text = (...columns: Board['columns']) =>
+      statusText(milestoneStatus({ columns }, ALL_CARDS, { reviewing: new Set(), asking: new Set(), failing: new Set() }));
+    expect(text(ideas, newColumn('Picked', [two], { type: 'not started' }), newColumn('Building', []))).toBe('0/2 done · next: t2');
+    expect(text(ideas, newColumn('Picked', [], { type: 'not started' }))).toBe('0/1 done · Picked is empty');
+    expect(text(newColumn('Building', [one]))).toBe('0/1 done');
+  });
+
   it('says so when Todo has none of its cards', () => {
     expect(statusText(milestoneStatus(board, UNPLANNED, { reviewing: new Set(), asking: new Set(), failing: new Set() }))).toBe('0/1 done · Todo is empty');
   });

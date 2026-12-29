@@ -21,10 +21,11 @@ describe('glyphs', () => {
     expect([glyphOf('Shipped', 'finished'), glyphOf('Dropped', 'cancelled')]).toEqual([glyphOf('Done'), glyphOf('Cancelled')]);
   });
 
-  it('reads a column whatever its case, and one it does not know as an empty circle', () => {
+  it('reads a column whatever its case, and one it does not know by its type', () => {
     expect(glyphOf(' doing ')).toEqual(glyphOf('Doing'));
-    expect(glyphOf('Blocked')).toEqual(glyphOf('Todo'));
-    expect(glyphOf('Blocked').nodes).toHaveLength(1);
+    expect(glyphOf('Building', 'in progress')).toEqual(glyphOf('Doing'));
+    expect(glyphOf('Ideas', 'not started')).toEqual(glyphOf('Todo'));
+    expect(glyphOf('Ideas', 'not started').nodes).toHaveLength(1);
   });
 });
 

@@ -11,10 +11,10 @@ const shop = { project: { name: 'shop', path: '/work/shop' }, board: null };
 
 describe('the link picker', () => {
   it('lists the open cards, then a new card on each board read, the entry\'s own first', () => {
-    const own = { project: { name: 'shop', path: '/work/shop' }, board: board({ Backlog: [] }) };
+    const own = { project: { name: 'shop', path: '/work/shop' }, board: board({ Ideas: [] }) };
     expect(linkRows([app, own], '', '/work/shop').map((row) => [row.name, row.detail])).toEqual([
       ['Guard reads wrappers', 'dashboard · Backlog'],
-      ['New card in shop…', 'made from this entry, in Backlog'],
+      ['New card in shop…', 'made from this entry, in Ideas'],
       ['New card in dashboard…', 'made from this entry, in Backlog'],
     ]);
     // A board that could not be read: no new card on it, which could only fail.

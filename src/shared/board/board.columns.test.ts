@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   BACKLOG_COLUMN,
-  CANCELLED_COLUMN,
   REVIEW_COLUMN,
   SHIP_COLUMN,
+  backlogColumnIndex,
   deleteCard,
   dropCard,
   emptyBoard,
@@ -17,11 +17,9 @@ import {
   selectionOf,
   shipColumnIndex,
   shipHome,
-  withBacklogColumn,
-  withCancelledColumn,
-  withReviewColumn,
-  withShipColumn,
+  unlistedColumn,
   withoutEmptyShipColumn,
+  withoutEmptyUnlisted,
   type Board,
   type Card,
   type ShipHome,
@@ -39,18 +37,6 @@ describe('the Ship column', () => {
     expect(shipColumnIndex(emptyBoard())).toBe(2);
     expect(shipColumnIndex({ columns: [newColumn('ship', [])] })).toBe(0);
     expect(shipColumnIndex({ columns: [newColumn('Todo', [])] })).toBe(-1);
-  });
-
-  it('inserts an empty Ship second into a board that has none', () => {
-    const old = { columns: [newColumn('Todo', []), newColumn('Doing', [])] };
-    expect(withShipColumn(old).columns.map((column) => column.name)).toEqual(['Todo', SHIP_COLUMN, 'Doing']);
-    expect(withShipColumn(old).columns[1].cards).toEqual([]);
-  });
-
-  // The same object back, so a board that already has one neither burns an undo step nor is rewritten.
-  it('hands back the same board when Ship is already there', () => {
-    const board = emptyBoard();
-    expect(withShipColumn(board)).toBe(board);
   });
 });
 
@@ -82,31 +68,22 @@ describe('the Review column', () => {
     expect(reviewColumnIndex({ columns: [newColumn('review', [])] })).toBe(0);
     expect(reviewColumnIndex({ columns: [newColumn('Todo', [])] })).toBe(-1);
   });
+});
 
-  // Placed by the column it comes before rather than by a number: a card reaches Review last before
-  // it is finished, so it goes in front of Done wherever Done happens to be.
-  it('inserts an empty Review in front of Done', () => {
-    const old = { columns: [newColumn('Todo', []), newColumn('Done', [])] };
-    expect(withReviewColumn(old).columns.map((column) => column.name))
-      .toEqual(['Todo', REVIEW_COLUMN, 'Done']);
-    expect(withReviewColumn(old).columns[1].cards).toEqual([]);
+describe('an unlisted column', () => {
+  it('is never the Ship, Review or Backlog the app looks for', () => {
+    const board = { columns: [newColumn('Todo', []), ...[SHIP_COLUMN, REVIEW_COLUMN, BACKLOG_COLUMN].map((name) => unlistedColumn(name, []))] };
+    expect([shipColumnIndex(board), reviewColumnIndex(board), backlogColumnIndex(board)]).toEqual([-1, -1, 0]);
   });
+});
 
-  it('inserts Review in front of a finished column of another name', () => {
-    const old = { columns: [newColumn('Todo', []), newColumn('Shipped', [], { type: 'finished' })] };
-    expect(withReviewColumn(old).columns.map((column) => column.name)).toEqual(['Todo', REVIEW_COLUMN, 'Shipped']);
-  });
-
-  it('puts Review on the end of a board with no finished column', () => {
-    const old = { columns: [newColumn('Todo', []), newColumn('Shipped', [])] };
-    expect(withReviewColumn(old).columns.map((column) => column.name))
-      .toEqual(['Todo', 'Shipped', REVIEW_COLUMN]);
-  });
-
-  // The same object back, so a board that already has one neither burns an undo step nor is rewritten.
-  it('hands back the same board when Review is already there', () => {
-    const board = emptyBoard();
-    expect(withReviewColumn(board)).toBe(board);
+describe('backlogColumnIndex', () => {
+  it('is Backlog, else the first not started column, else the first', () => {
+    const building = newColumn('Building', []);
+    const ideas = newColumn('Ideas', [], { type: 'not started' });
+    expect(backlogColumnIndex({ columns: [building, ideas, newColumn(BACKLOG_COLUMN, [])] })).toBe(2);
+    expect(backlogColumnIndex({ columns: [building, ideas] })).toBe(1);
+    expect(backlogColumnIndex({ columns: [building] })).toBe(0);
   });
 });
 
@@ -203,6 +180,17 @@ describe('returnFromShip', () => {
   it('answers null for a card that is no longer on the board', () => {
     const gone = deleteCard(shipped, { column: 1, card: 0 }).board;
     expect(returnFromShip(gone, card('b'), landed, home)).toBeNull();
+  });
+
+  it('shows an unlisted column again for the card whose leaving took it off the board', () => {
+    const older = unlistedColumn('Older', [card('c')]);
+    const unlisted: Board = { columns: [newColumn('Todo', []), newColumn(SHIP_COLUMN, []), unlistedColumn('Old', [card('b')]), older] };
+    const from = { column: 2, card: 0 };
+    const away = withoutEmptyUnlisted(moveCardToColumn(unlisted, from, 1).board);
+    expect(away.columns.map((column) => column.name)).toEqual(['Todo', SHIP_COLUMN, 'Older']);
+    const back = returnFromShip(away, card('b'), away.columns[1].cards[0], shipHome(unlisted, from));
+    expect(back?.board.columns.slice(2)).toEqual([older, unlistedColumn('Old', [card('b')])]);
+    expect(back?.selection).toEqual({ column: 3, card: 0 });
   });
 
   // Ship one card, then another from the same column while the first is still out, and let them come
@@ -309,23 +297,6 @@ describe('dropCard', () => {
   });
 });
 
-describe('withBacklogColumn', () => {
-  it('puts Backlog first on a board without one', () => {
-    const board = { columns: [newColumn('Todo', []), newColumn('Done', [])] };
-    expect(withBacklogColumn(board).columns.map((column) => column.name)).toEqual(['Backlog', 'Todo', 'Done']);
-  });
-
-  it('hands back the same board when Backlog is already there, wherever it sits', () => {
-    const board = { columns: [newColumn('Todo', []), newColumn('backlog', [])] };
-    expect(withBacklogColumn(board)).toBe(board);
-  });
-
-  it('is part of a new board', () => {
-    expect(emptyBoard().columns.map((column) => column.name))
-      .toEqual([BACKLOG_COLUMN, 'Todo', 'Ship', 'Doing', 'Review', 'Done', 'Cancelled']);
-  });
-});
-
 describe('isWaitingColumn', () => {
   it('counts Backlog and Todo as waiting, and nothing after', () => {
     const board = emptyBoard();
@@ -335,23 +306,6 @@ describe('isWaitingColumn', () => {
   it('goes by the type, whatever the column is called and wherever it sits', () => {
     const board = { columns: [newColumn('Todo', [], { type: 'in progress' }), newColumn('Ideas', [], { type: 'not started' })] };
     expect([0, 1].map((index) => isWaitingColumn(board, index))).toEqual([false, true]);
-  });
-});
-
-describe('withCancelledColumn', () => {
-  it('puts Cancelled last on a board without one', () => {
-    const board = { columns: [newColumn('Todo', []), newColumn('Done', [])] };
-    expect(withCancelledColumn(board).columns.map((column) => column.name)).toEqual(['Todo', 'Done', CANCELLED_COLUMN]);
-  });
-
-  it('hands back the same board when Cancelled is already there, wherever it sits', () => {
-    const board = { columns: [newColumn('cancelled', []), newColumn('Done', [])] };
-    expect(withCancelledColumn(board)).toBe(board);
-  });
-
-  it('adds none beside a cancelled column of another name', () => {
-    const board = { columns: [newColumn('Todo', []), newColumn('Dropped', [], { type: 'cancelled' })] };
-    expect(withCancelledColumn(board)).toBe(board);
   });
 });
 

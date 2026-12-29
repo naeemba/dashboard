@@ -22,9 +22,9 @@ export function linkRows(boards: readonly OpenBoard[], query: string, entryProje
       name: card.title, detail: `${project.name} · ${column}`, choice: { kind: 'card', card: { id: card.id, project: project.path } },
     }));
   // A board that could not be read gets no new-card row: it could only fail.
-  const ownFirst = boards.filter(({ board }) => board !== null).sort((one, other) => Number(other.project.path === entryProject) - Number(one.project.path === entryProject));
-  const making = ownFirst.map(({ project }): SearchRow<LinkChoice> => ({
-    name: `New card in ${project.name}…`, detail: 'made from this entry, in Backlog', choice: { kind: 'new', project: project.path }, className: 'picker-new',
+  const ownFirst = boards.filter((open): open is OpenBoard & { board: Board } => open.board !== null).sort((one, other) => Number(other.project.path === entryProject) - Number(one.project.path === entryProject));
+  const making = ownFirst.map(({ project, board }): SearchRow<LinkChoice> => ({
+    name: `New card in ${project.name}…`, detail: `made from this entry, in ${board.columns[backlogColumnIndex(board)].name}`, choice: { kind: 'new', project: project.path }, className: 'picker-new',
   }));
   return [...matched, ...making];
 }
@@ -32,7 +32,7 @@ export function linkRows(boards: readonly OpenBoard[], query: string, entryProje
 // The longest a new card's title is: an agent's paragraph is the description, not the title.
 const TITLE_LIMIT = 100;
 
-// The board with a card made from the group at the bottom of its Backlog: its title the row's, cut to
+// The board with a card made from the group at the bottom of the column new cards go to: its title the row's, cut to
 // TITLE_LIMIT, its description what an opened row says.
 export function withCardFrom(board: Board, id: string, group: FrictionGroup): Board {
   const { latest } = group;

@@ -90,8 +90,9 @@ down as a table (manager-decision-5, `fleet-row.ts`):
   too), ? asking (a question on its screen, or its hooks blocked), ◐ paused
   (waiting on its own tasks, or the usage limit), ○ idle (done, or its agent
   gone);
-- its Todo, Doing and Review counts, a pill each, faded at nought; a subtask
-  in its parent's column is not counted again;
+- its cards not started and in progress, by their columns' types, a pill each,
+  faded at nought; a subtask beside its parent, in a column of the same type,
+  is not counted again;
 - its open pull requests, each number with the board's glyph (◌ running,
   ✗ failed, ✓ approved, ● ready), red ones first;
 - its tokens over the last five hours;

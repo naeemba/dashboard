@@ -48,23 +48,23 @@ describe('workerGroups', () => {
 });
 
 describe('cardCounts', () => {
-  it('always gives Todo, Doing and Review, nought for an empty or missing column, so the row lines up', () => {
-    expect(cardCounts(board({ Backlog: [card('x')], Todo: [card('a'), card('b')], Review: [card('c')], Done: [card('d')] })))
-      .toEqual([{ name: 'Todo', count: 2 }, { name: 'Doing', count: 0 }, { name: 'Review', count: 1 }]);
+  it('counts the cards by the type of their column, whatever its name, and leaves out the finished', () => {
+    expect(cardCounts(board({ Backlog: [card('x')], Todo: [card('a'), card('b')], Building: [card('c')], Done: [card('d')] })))
+      .toEqual([{ type: 'not started', count: 3 }, { type: 'in progress', count: 1 }]);
   });
 
   it('gives noughts for a board not read yet', () => {
-    expect(cardCounts(undefined).map((column) => column.count)).toEqual([0, 0, 0]);
+    expect(cardCounts(undefined).map(({ count }) => count)).toEqual([0, 0]);
   });
 
   it('counts a card split into subtasks as one piece of work', () => {
     expect(cardCounts(board({ Todo: [card('a'), card('b', { parent: 'a' }), card('c', { parent: 'a' })] }))[0].count).toBe(1);
   });
 
-  // Otherwise the piece in hand shows no Doing at all while its parent waits in Todo.
+  // Otherwise the piece in hand shows nothing in progress while its parent waits in Todo.
   it('counts a subtask that has moved to a column its parent is not in', () => {
     const counted = cardCounts(board({ Todo: [card('a'), card('b', { parent: 'a' })], Doing: [card('c', { parent: 'a' })] }));
-    expect(counted.map((column) => column.count)).toEqual([1, 1, 0]);
+    expect(counted.map(({ count }) => count)).toEqual([1, 1]);
   });
 });
 

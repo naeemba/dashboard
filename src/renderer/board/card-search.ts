@@ -12,9 +12,9 @@ import { relativeAge, timeOf } from '../../shared/app/age';
 // its pull request or else its branch. Its description is the preview beside the list.
 export type CardRow = SearchRow<string>;
 
-// The columns still in play, in the order the search lists them: the work under way, then what is
-// waiting on someone to look, then what is picked and what is not. A column of the board's own that
-// is none of these comes after them, and the finished and cancelled last.
+// The columns still in play, in the order the search lists them: those in progress, then those not
+// started, the finished and cancelled last. Among columns of one type these names come first, in this
+// order, then the board's own.
 const LIVE_COLUMNS = [DOING_COLUMN, REVIEW_COLUMN, SHIP_COLUMN, TODO_COLUMN, BACKLOG_COLUMN];
 
 // How many finished cards opening the search lists before anything is typed. A board keeps hundreds in
@@ -39,7 +39,8 @@ function liveFirst(board: Board): { live: Placed[]; finished: Placed[] } {
   };
   const [finishedColumns, liveColumns] = [true, false]
     .map((finished) => board.columns.filter((column) => isFinishedType(column.type) === finished));
-  const live = liveColumns.sort((one, other) => rank(one.name) - rank(other.name)).flatMap(placedIn);
+  const waits = (column: Column) => Number(column.type === 'not started');
+  const live = liveColumns.sort((one, other) => waits(one) - waits(other) || rank(one.name) - rank(other.name)).flatMap(placedIn);
   // Each card's time read once, not on every comparison: this runs on every keystroke.
   const finished = finishedColumns.flatMap(placedIn)
     .map((placed) => ({ placed, time: changedTime(placed.card) ?? 0 }))

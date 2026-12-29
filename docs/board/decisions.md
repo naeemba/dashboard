@@ -670,15 +670,13 @@ had a finished card. The owner approved the four types on 2026-12-29
 ([spec](column-workflows-spec.md), requirements 1, 3, 21, 22, 25, 29 and 31). The name is read in
 one place, `typeFromName` in `column-type.ts`, for a column with nothing saved about it. Ship,
 Review, Doing and the column a merged pull request goes to are still found by name, until a column
-can say what it does.
+can say what it does; so is Backlog, for a card given no column.
 
 **The types are in `column-settings.json`, not in `columns.json`.** An app from before them reads
 `columns.json` as a list of names and writes it whole at every save. Types kept in it would be gone
 after the first card a colleague on that version moved, and a list of objects would show that
 colleague no columns at all. It leaves a file it does not know alone, and commits it with the board.
-It does put an empty Cancelled back beside a cancelled column of another name; one with no settings
-and no card is left out on read. While any column has a mistake this app fills in no type either, so
-the Cancelled it adds while `cancelled` is misspelt is gone again after the mend.
+It does put empty columns back; board-decision-22 says how those are told and left out.
 
 **An older app moves the cards of a finished column of another name.** It knows a finished card by
 Done and Cancelled alone. Each save by a colleague on one moves every card in Shipped from
@@ -704,5 +702,45 @@ nothing is safer than one that starts the wrong thing.
 
 **A sync carries a column or a type written by hand**, field by field, over what the remote holds
 (`mergedColumns` in `board-merge.ts`). The types the app fills in from names are not a change of
-yours, so they never go over one a colleague chose. A column taken out of the files by hand on a
-board git tracks comes back at the next sync, until the app can delete one.
+yours, so they never go over one a colleague chose. A column taken out goes too (board-decision-22).
+
+## board-decision-22: A board has the columns it says, and an unknown one is shown but not kept
+
+**The app adds no column to a board.** It used to put Ship, Review, Backlog and Cancelled back on
+every read, so a board with Ideas, Building and Shipped had seven columns. The owner approved any
+columns on 2026-12-29 ([spec](column-workflows-spec.md), requirements 2, 6, 26 and 31). A board that
+names no column at all still gets the default ones: there is nothing to respect yet.
+
+**A card naming a column the board does not have is in an unlisted column: shown, in progress,
+starting nothing.** `Column.unlisted` marks it, and neither column file is given its name. Written
+down, a Ship taken off the board while one card was in it would be a Ship that starts agents from
+the next save on. No command moves or adds a card into one, or it would never go: an agent has only
+the name, perhaps from a brief written while that Ship still started work, and is told the columns
+there are. The screen takes the card. A person sees the column they put it in, and undo takes it
+out again, so a refusal there would only be one more thing to explain. Its type is not
+read from its name either. A finished card in one keeps its place in the archive: take Done off with
+700 cards in it and their files stay where they are, dates and all.
+
+**A column taken off is taken off by the sync as well.** `mergedColumns` compares the board the save
+started from with the board saved: a column only the first has goes from the one on origin. A card a
+colleague put there meanwhile keeps it on screen, unlisted. The writer drops the settings entry of a
+column the board does not hold, or that entry would bring the column back at the next read.
+
+**An older app's four columns are told by three signs together** (`boardColumnNames`
+in `column-files.ts`): all four are listed, as after each of its saves; the one left out has no
+settings and no card; and every other column does have settings, as after any save of this app's.
+Any sign alone is wrong for somebody. A settings file begun by hand names Building and Shipped, as
+the README's example does, and says nothing of Ideas: its empty Ship must stay. A Review added by
+hand to `columns.json` on a board with no Ship is a wish, not a leftover. Two cases it gets wrong: a
+Review added in `columns.json` alone to a board that has the other three, and a settings file
+written by hand with an entry for every column but these four. The README says to give each one an
+entry. The other way round, a column added by hand to `columns.json` beside the older app's four
+shows all four until each is taken off: empty columns to remove, never one lost. A mark of our own
+in the file would settle that too, but every save by an older app would strip it from
+`columns.json`, and adding it to the settings file rewrites one laid out by hand.
+
+**What an older app cannot be stopped from.** Its own sync puts origin's column files back over an
+edit of them not committed yet, in the checkout it runs in. Commit and push a change made by hand,
+or make it with this version open. A card a colleague on an older app moves into a column it put
+back keeps that column: the card is not lost, and the column is the board's again until it is taken
+off.
