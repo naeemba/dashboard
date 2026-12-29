@@ -180,9 +180,9 @@ export function appAgents(ports: AppAgentsPorts) {
       const agent = agentFor('worker', project);
       return agent === null || isRefused(agent) ? agent : agent.agent;
     },
-    // Why a worker started there now would not be held in the sandbox, or null when it would. What cannot be
-    // asked counts as not held.
-    async sandboxRefusal(project: string): Promise<string | null> {
+    // Why a worker started there now would not be held in the sandbox, or null when it would; refused when
+    // none can start. What cannot be asked counts as not held.
+    async sandboxRefusal(project: string): Promise<string | Refused | null> {
       try {
         return await runners.machineRefusal() ?? await unheldReason({ purpose: 'worker' }, writtenChoices(project), startPorts(await ports.searchPath(), askAgent));
       } catch (error: unknown) {

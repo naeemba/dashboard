@@ -358,7 +358,7 @@ it('says why a start would not be held in the sandbox, and nothing of one that w
   expect(await reason({})).toBeNull();
   expect(await reason({ sandbox: false })).toBe('its sandbox is switched off');
   expect(await reason({}, ports({}, { noSandbox: 'bubblewrap is not installed' }))).toBe('bubblewrap is not installed');
-  expect(await reason({}, ports({ one: 'signed out' }))).toContain('signed out');
+  expect(await reason({}, ports({ one: 'signed out' }))).toEqual({ refused: expect.stringContaining('signed out') as string });
 });
 
 it('tells each mistake once', () => {

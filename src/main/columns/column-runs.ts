@@ -53,8 +53,9 @@ export type ColumnRunPorts = {
   // The agent of the runner's the rules name for the project's workers, null for a Claude's; and its start on a card.
   workerAgent(projectPath: string): string | Refused | null;
   startAgentOnCard(projectPath: string, cardId: string, prompt: string): Promise<{ output: string } | Refused>;
-  // Why such an agent would not be held in the sandbox now, or null when it would.
-  sandboxRefusal(projectPath: string): Promise<string | null>;
+  // Why such an agent would not be held in the sandbox now, or null when it would. Refused when no agent can
+  // start there at all.
+  sandboxRefusal(projectPath: string): Promise<string | Refused | null>;
   attachPane(entry: WorktreeEntry, slot: number, prompt: string): Promise<ShipResult>;
   queue<T>(projectPath: string, run: () => Promise<T>): Promise<T>;
   // What the review sweep holds of the card's last review is over.
@@ -266,7 +267,10 @@ export function columnRuns(ports: ColumnRunPorts) {
     const isSandboxed = isOnSandboxedBranch(projectPath, cardId);
     // Asked even where the project's workers are the runner's: a machine or a profile can leave them unheld.
     // Not where the person has said yes to such an agent, held or not.
-    const unheld = isSandboxed && !(byHand && agent !== null) ? await ports.sandboxRefusal(projectPath) : null;
+    const refusal = isSandboxed && !(byHand && agent !== null) ? await ports.sandboxRefusal(projectPath) : null;
+    // Such an agent never starts outside the sandbox, so nothing here is for the person to say yes to.
+    if (agent !== null && isRefused(refusal)) return refusal;
+    const unheld = isRefused(refusal) ? refusal.refused : refusal;
     if (unheld !== null && !byHand) return leftForPerson(run, unheld);
     const inSandbox = agent !== null || (isSandboxed && unheld === null);
     run.inSandbox = inSandbox;

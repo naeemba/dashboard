@@ -140,6 +140,16 @@ describe('starting a run', () => {
     expect(seen).toMatchObject({ prompts: { length: 1 }, asked: { length: 1 } });
   });
 
+  it('gives the reason of the project\'s own agent that cannot start, and offers no start outside the sandbox', async () => {
+    const { begin, marks, seen } = project({ workerAgent: () => 'gemini', sandboxRefusal: async () => ({ refused: 'its account is at its limit' }) }, [{ ...made, sandboxed: true }]);
+    await expect(begin()).resolves.toEqual({ refused: 'its account is at its limit' });
+    expect(marks()).toMatchObject({ card: { ended: 'not started', reason: 'its account is at its limit' } });
+    expect(seen).toMatchObject({ prompts: [], told: [] });
+    const claude = project({ sandboxRefusal: async () => ({ refused: 'no agent is ready' }) }, [{ ...made, sandboxed: true }]);
+    await claude.begin();
+    expect(claude.marks()).toMatchObject({ card: { ended: 'start by hand', reason: expect.stringContaining('no agent is ready') } });
+  });
+
   it('starts nothing on an instruction written while it was starting', async () => {
     const started = project({
       baseBranch: async () => {
