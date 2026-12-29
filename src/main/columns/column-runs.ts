@@ -118,8 +118,10 @@ export function columnRuns(ports: ColumnRunPorts) {
 
   const save = () => ports.kept.write({ runs: [...runs.values()].filter((run) => run.startedAt !== null), marks: [...marks.values()], sandboxedBranches: [...sandboxedBranches] });
 
+  // A card has one mark. Only for a card still in the run's column: one moved on can have the mark of where it is now.
   function mark(run: Pick<ColumnRun, 'projectPath' | 'cardId' | 'column'>, ended: RunMark['ended'], reason: string): void {
     const { projectPath, cardId, column } = run;
+    if (!isInColumn(ports.board(projectPath), cardId, column)) return;
     marks.set(cardId, { projectPath, cardId, column, ended, reason, since: ports.now() });
     save();
     ports.marked(projectPath);
@@ -344,7 +346,7 @@ export function columnRuns(ports: ColumnRunPorts) {
       else runs.delete(cardId);
       save();
       if (!isNeedless(answer)) mark(run, 'not started', answer.refused);
-      else if (hadQuestion) ports.marked(projectPath);
+      if (hadQuestion) ports.marked(projectPath);
       return answer;
     }
     run.startedAt = ports.now();
@@ -372,8 +374,9 @@ export function columnRuns(ports: ColumnRunPorts) {
   // `pane` while the run's agent is still in it.
   function lost(run: ColumnRun, pane: string | undefined): void {
     const why = pane !== undefined ? 'its agent stopped again without reporting one' : 'its agent is gone';
-    mark(run, 'no result', why);
     const stays = isInColumn(ports.board(run.projectPath), run.cardId, run.column);
+    endQuestion(run);
+    mark(run, 'no result', why);
     ports.tellMain(run.projectPath, `The run of ${run.column} on "${run.title}" ended without a result: ${why}.${stays ? ` The card stays in ${run.column}; tell the person.` : ''}`);
     if (pane === undefined) over(run);
     else close(run, pane);

@@ -191,6 +191,20 @@ describe('starting a run', () => {
     expect(started.runs.isOn('card')).toBe(false);
   });
 
+  it('keeps the mark of the column a card was moved on to when its start fails after that', async () => {
+    const started = project({
+      makeWorktree: async () => {
+        const { state, runs } = started;
+        state.board.columns[2] = newColumn('Review', [], { type: 'in progress', instruction: '/review the card' });
+        state.board = moveCardById(state.board, 'card', columnNamed(state.board, 'Review'))!;
+        runs.held({ ...queued, work: { kind: 'column', title: 'Fix login', column: 'Review' } });
+        throw new Error('no space left');
+      },
+    });
+    await expect(started.begin()).resolves.toMatchObject({ refused: expect.stringContaining('no space left') });
+    expect(started.marks()).toMatchObject({ card: { column: 'Review', ended: 'instruction to read' } });
+  });
+
   it('marks the card with why its run did not start', async () => {
     const { begin, marks, runs } = project({ makeWorktree: async () => { throw new Error('no space left'); } });
     await expect(begin()).resolves.toHaveProperty('refused');
@@ -380,6 +394,34 @@ describe('a question of a run', () => {
     expect(started.seen.released).toEqual([PANE]);
     expect(started.runs.reporting('card')).toHaveProperty('refused');
     expect(started.marks()).toMatchObject({ card: { ended: 'not started' } });
+  });
+
+  it('leaves the mark of the column the card is in now when its agent is gone', async () => {
+    let refusal: { refused: string } | null = null;
+    const { runs, state, agents, marks } = await asking({ workerAgent: () => refusal });
+    state.board.columns[2] = newColumn('Review', [], { type: 'in progress', instruction: '/review the card' });
+    state.board = moveCardById(state.board, 'card', columnNamed(state.board, 'Review'))!;
+    refusal = { refused: 'gemini is not installed' };
+    await runs.begin(PROJECT, 'card', { title: 'Fix login', column: 'Review' });
+    const notStarted = { card: { column: 'Review', ended: 'not started', reason: 'gemini is not installed' } };
+    expect(marks()).toMatchObject(notStarted);
+    expect(runs.reporting('card')).toMatchObject({ column: 'QA' });
+    agents.clear();
+    runs.look();
+    expect(runs.isOn('card')).toBe(false);
+    expect(marks()).toMatchObject(notStarted);
+  });
+
+  it('goes from the board with its agent, of a card moved to a column without a run', async () => {
+    const marked: string[] = [];
+    const { runs, state, agents, marks } = await asking({ marked: (projectPath) => { marked.push(projectPath); } });
+    state.board = moveCardById(state.board, 'card', columnNamed(state.board, 'Doing'))!;
+    expect(marks()).toMatchObject(shown);
+    marked.length = 0;
+    agents.clear();
+    runs.look();
+    expect(marks()).toEqual({});
+    expect(marked).toEqual([PROJECT]);
   });
 });
 
