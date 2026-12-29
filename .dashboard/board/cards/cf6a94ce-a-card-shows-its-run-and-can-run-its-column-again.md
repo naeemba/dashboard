@@ -11,7 +11,7 @@ pullRequest: 843
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:52:52.448Z
-updatedAt: 2026-12-29T20:40:57.236Z
+updatedAt: 2026-12-29T21:20:55.494Z
 ---
 
 The card says which column's run it is in and what it waits for, and a key or a click runs its column again.
@@ -38,3 +38,7 @@ ab3fecba-441f-42c4-b509-1089cfe85b41 (The app asks you when an agent has a quest
 <!-- comment 2026-12-29T20:40:57.092Z -->
 
 Pull request #843 opened: feat(board): a card shows its run, and can run its column again https://github.com/naeemba/dashboard/pull/843
+
+<!-- comment 2026-12-29T21:20:55.494Z -->
+
+Converged, ready to merge: the review loop on #843 ran 2 rounds, fixed all 9 findings (3 medium, 3 low, 3 nit), rejected none, and left nothing open. CI passed on the head commit 5e17d2acd. Not merged; that is yours.
