@@ -7,7 +7,7 @@ priority: high
 milestone: v3/column workflows
 parent: null
 createdAt: 2026-12-29T11:52:16.678Z
-updatedAt: 2026-12-29T11:52:16.678Z
+updatedAt: 2026-12-29T14:30:51.319Z
 ---
 
 A column in the board's file can have an instruction, and where the card goes on pass and on fail. A card that enters it starts a fresh agent, which reports its result with one command, and the app moves the card.
@@ -41,3 +41,7 @@ docs/board/column-workflows-spec.md, approved 2026-12-29. Its Approach and "Deci
 ## After
 
 faf6ad7f-dd9e-4d25-a14d-49bbb4393903 (A board can have any columns, with any names)
+
+<!-- comment 2026-12-29T14:30:51.319Z -->
+
+When you try the QA column in a test copy of the app (never the running one, and without copying the person's sign-in into it), also look at a board with only Ideas, Building and Shipped on screen: add, move and count cards there. #838 tried that only in tests. In the pull request, say what you saw.
