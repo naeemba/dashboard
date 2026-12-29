@@ -33,25 +33,36 @@ export function inFlightBranches(board: Board, cardId: string): InFlight[] {
 // not fetched here. A card no longer on the board gets no brief: the agent's own `board
 // show` says it is gone.
 export function cardBrief(board: Board, cardId: string, base: BaseBranch, inFlight: readonly (InFlight & { files: readonly string[] | null })[]): string {
-  const shown = show(board, cardId);
-  if (shown === '') return '';
-  const subtasks = childrenOf(board, cardId).map((child) => show(board, child.id));
+  const card = shownCard(board, cardId);
+  if (card === '') return '';
   const others = inFlight.flatMap(({ column, card, files }) => [
     '',
     [column, card.priority, card.id, `${card.title}  (${workParts(card).join(' · ')})`].join('  '),
     ...filesOf(card, files, base),
   ]);
   return cut(cardId, [
-    'The card, as `board show` printed it at dispatch:',
-    '',
-    shown,
-    ...subtasks.flatMap((text) => ['', 'Subtask:', '', text]),
+    card,
     '',
     others.length === 0
       ? 'In flight beside it: no other card in progress has a branch.'
       : `In flight beside it, with the files each branch changes off ${base.remote}/${base.branch}:`,
     ...others,
   ].join('\n'));
+}
+
+// The card alone, for an agent that builds nothing beside the others (columns/run-prompt.ts).
+export const cardAlone = (board: Board, cardId: string): string => cut(cardId, shownCard(board, cardId));
+
+// The card with its trail, and each subtask, or '' for a card not on the board.
+function shownCard(board: Board, cardId: string): string {
+  const shown = show(board, cardId);
+  if (shown === '') return '';
+  return [
+    'The card, as `board show` printed it at dispatch:',
+    '',
+    shown,
+    ...childrenOf(board, cardId).flatMap((child) => ['', 'Subtask:', '', show(board, child.id)]),
+  ].join('\n');
 }
 
 // A brief past the limit ends at the last whole line that fits, saying where the rest is.
