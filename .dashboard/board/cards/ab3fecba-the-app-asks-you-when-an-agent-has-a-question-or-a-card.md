@@ -7,7 +7,7 @@ priority: high
 milestone: v3/column workflows
 parent: null
 createdAt: 2026-12-29T11:52:40.524Z
-updatedAt: 2026-12-29T11:52:40.524Z
+updatedAt: 2026-12-29T18:21:26.892Z
 ---
 
 An agent can end with a question, which you answer and it goes on. A card that fails twice in a column, or keeps coming back to it, stops and waits for you.
@@ -30,3 +30,7 @@ docs/board/column-workflows-spec.md, approved 2026-12-29. Its Approach and "Deci
 ## After
 
 454d6d24-fd99-464b-b7ec-db2e666d30f0 (An instruction you have not seen is shown to you before it runs)
+
+<!-- comment 2026-12-29T18:21:26.892Z -->
+
+Two things to take along. (1) The dialog that shows an unseen instruction (#841) was tried on screen before its review fixes, not after: in your test copy of the app, look at it once with a long text (scrolling, Enter only after the end was on screen, a held Enter does nothing). (2) From #839: when a person types to a run's agent and it then stops without a result, the app does not ask it for one and the card waits. Requirement 13 (an agent that stops without a result is asked once, then the run has ended and the app says so) should hold there too. Test copies never get the person's sign-in.
