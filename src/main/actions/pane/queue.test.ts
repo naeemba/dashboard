@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { NO_CHOICE } from '../../../shared/workers/worker-choice';
 import type { Refused } from '../../../shared/app/bridge';
-import { addCard, BACKLOG_COLUMN, emptyBoard } from '../../../shared/board/board';
+import { addCard, BACKLOG_COLUMN, emptyBoard, newColumn } from '../../../shared/board/board';
 import { boardWith } from '../../../shared/board/test-board';
 import type { QueueEntry } from '../../workers/pane-pool';
 import type { SavedQueue } from '../../workers/pane-queue-store';
@@ -310,6 +310,28 @@ describe('pane.start', () => {
     await expect(run('Docs')).resolves.toMatchObject({ output: expect.stringContaining('q1 is still starting on the card') });
     await finish('q1');
     expect(begun).toEqual(['q1', 'q2']);
+  });
+
+  it.each([
+    ['while the panes come back after a restart', false],
+    ['while it was held', true],
+  ])('starts the run of the column a card moved on to, the run of the one it left queued %s', async (_when, isReady) => {
+    const { cards } = boardWith(BACKLOG_COLUMN, 'a').columns[0];
+    const boardIn = (column: string) => ({ columns: ['QA', 'Docs'].map((name) => newColumn(name, name === column ? cards : [])) });
+    let board = boardIn('QA');
+    const { actions, start, begun, told } = pool({
+      board: () => board,
+      drainBoard: () => board,
+      runHeld: ({ work }) => (work.kind === 'column' && work.column === 'QA' ? 'its files are not committed' : null),
+    });
+    if (isReady) actions.ready();
+    const run = (from: string, into: string) => start({ cardId: 'a', returnTo: { from, into }, work: { kind: 'column', title: 'a', column: into } });
+    await run('Doing', 'QA');
+    board = boardIn('Docs');
+    void run('QA', 'Docs');
+    actions.ready();
+    expect(begun).toEqual(['q2']);
+    expect(told).toEqual([expect.stringContaining('q1 dropped: card a left QA')]);
   });
 
   it('refuses what it cannot read', async () => {

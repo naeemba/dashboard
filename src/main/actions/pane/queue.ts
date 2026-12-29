@@ -2,7 +2,7 @@ import type { Refused } from '../../../shared/app/bridge';
 import type { Board } from '../../../shared/board/board';
 import { failureText } from '../../../shared/errors/failure';
 import type { WorkerCaps } from '../../../shared/settings/settings';
-import { capReached, columnsBack, inStartOrder, liveWaits, nextResume, nextToStart, NO_WAITS, ordinal, placed, queuedWork, queueRefusal, queueText, queueWaits, readiness, waitOf, withdrawnColumn, type NextStart, type QueueEntry, type QueueWaits, type Running } from '../../workers/pane-pool';
+import { capReached, cardGone, columnsBack, inStartOrder, liveWaits, nextResume, nextToStart, NO_WAITS, ordinal, placed, queuedWork, queueRefusal, queueText, queueWaits, readiness, waitOf, withdrawnColumn, type NextStart, type QueueEntry, type QueueWaits, type Running } from '../../workers/pane-pool';
 import type { AskingAgent } from '../../workers/asking-agent';
 import type { SavedQueue } from '../../workers/pane-queue-store';
 import { action, bind, isNeedless, isRefused, needless, type BoundAction } from '../action';
@@ -301,13 +301,13 @@ const paneStart = action<PaneQueuePorts, PaneStartInput, { output: string }>('pa
       ports.pool.next += 1;
       return begin(ports, entry, true);
     }
-    const twinned = () => queueRefusal([...ports.pool.entries, ...(entry.work.kind === 'column' ? [] : ports.pool.starting.values())], entry, board);
-    // A start queued for a column the card has left goes at the next drain, so that is made first.
-    if (twinned() !== null) drainQueue(ports);
-    const refusal = twinned();
+    // A start queued for a column the card has left is no twin: a drain drops it, and none does while a
+    // restart is not done.
+    const queued = ports.pool.entries.filter((each) => board === null || cardGone(board, each) === null);
+    const refusal = queueRefusal([...queued, ...(entry.work.kind === 'column' ? [] : ports.pool.starting.values())], entry, board);
     if (refusal !== null) {
       // Moved out of its column and back while its run waits: that run is still the one to come.
-      const isQueuedRun = entry.work.kind === 'column' && ports.pool.entries.some((each) => each.cardId === entry.cardId && each.work.kind === 'column');
+      const isQueuedRun = entry.work.kind === 'column' && queued.some((each) => each.cardId === entry.cardId && each.work.kind === 'column');
       return isQueuedRun ? needless(refusal) : { refused: refusal };
     }
     ports.pool.next += 1;

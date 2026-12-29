@@ -136,9 +136,9 @@ export function budgetHold(budget: Settings['budget'], verdict: () => BudgetVerd
 export type Readiness = { state: 'ready' | 'wait' | 'drop'; why: string };
 
 // What an entry's start waits on, given the facts about it now. A card already finished or
-// cancelled is dropped, so one cancelled while queued never starts an hour later, and so is a card
-// deleted, or moved out of the column whose move queued it: dragged back out of Ship, it is not shipped
-// twenty minutes later. A board that cannot be read drops nothing, and holds a ship or a review, which
+// cancelled is dropped, unless the start is that column's own run, so one cancelled while queued never
+// starts an hour later, and so is a card deleted, or moved out of the column whose move queued it:
+// dragged back out of Ship, it is not shipped twenty minutes later. A board that cannot be read drops nothing, and holds a ship or a review, which
 // only starts for a card it can find: a card file caught mid-write comes back once it parses. A closed
 // project waits, unless the start opens it (--project, as `pane claim --project` does), and so does a
 // closed page of the main that queued it, which is the one told how the start went. An --after card
@@ -146,7 +146,7 @@ export type Readiness = { state: 'ready' | 'wait' | 'drop'; why: string };
 // for an entry with a card or an --after card.
 export function readiness(entry: QueueEntry, open: (path: string) => boolean, boardOf: () => Board | null): Readiness {
   const board = entry.cardId === null && entry.after === null ? null : boardOf();
-  const gone = entry.cardId === null || board === null ? null : cardGone(board, entry.cardId, entry.returnTo, entry.work.kind === 'column');
+  const gone = board === null ? null : cardGone(board, entry);
   if (gone !== null) return { state: 'drop', why: gone };
   const opensItself = entry.work.kind === 'run' && entry.work.project !== null;
   if (!open(entry.projectPath) && !opensItself) return { state: 'wait', why: `${baseName(entry.projectPath)} is not open` };
@@ -163,9 +163,10 @@ function cardNamed(board: Board | null, cardId: string): string {
 }
 
 // Why a queued card's start is over before it began, or null. A finished column can have an instruction of
-// its own, which `isRun` says the start is on: that card is where it should be.
-function cardGone(board: Board, cardId: string, returnTo: ReturnTo | null, isRun: boolean): string | null {
-  const finished = isRun ? null : finishedColumnOf(board, cardId);
+// its own, which a column's run is on: that card is where it should be.
+export function cardGone(board: Board, { cardId, returnTo, work }: QueueEntry): string | null {
+  if (cardId === null) return null;
+  const finished = work.kind === 'column' ? null : finishedColumnOf(board, cardId);
   if (finished !== null) return `card ${cardId} is ${finished}`;
   const at = selectionOf(board, cardId);
   if (at === null) return `card ${cardId} is not on the board`;
