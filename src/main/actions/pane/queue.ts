@@ -80,7 +80,7 @@ export type PaneQueuePorts = {
   move(projectPath: string, cardId: string, column: string): Promise<{ output: string } | Refused>;
   // An entry taken out without starting, dropped or withdrawn, for what waited on its start.
   gone(entry: QueueEntry): void;
-  // Why a column's run waits though its card is ready, or null (column-runs.ts).
+  // Why a column's run, or a ship, waits though its card is ready, or null (column-runs.ts).
   runHeld(entry: QueueEntry): string | null;
   // The columns' runs looked at, at each drain asked for from outside: one may be over, or its agent have
   // stopped without a result.
@@ -134,7 +134,7 @@ function standing(ports: PaneQueuePorts): Parameters<typeof nextToStart> {
       const off = commandRefusal('pane', entry.projectPath);
       if (off !== null) return { state: 'wait', why: off };
       const read = readiness(entry, ports.open, () => boardOf(entry.projectPath));
-      const held = read.state === 'ready' && entry.work.kind === 'column' ? runHeld(entry) : null;
+      const held = read.state === 'ready' && (entry.work.kind === 'column' || entry.work.kind === 'ship') ? runHeld(entry) : null;
       return held === null ? read : { state: 'wait', why: held };
     },
   ];

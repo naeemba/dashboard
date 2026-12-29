@@ -277,6 +277,19 @@ describe('pane.start', () => {
     expect(moves).toEqual([]);
   });
 
+  it('holds a ship while a run is on its card, and never a review', async () => {
+    let held: string | null = 'the run of QA on the card is not over';
+    const { actions, start, begun, finish } = pool({ runHeld: () => held });
+    actions.ready();
+    void start({ cardId: 'a', work: { kind: 'review' } });
+    await finish('q1');
+    await start({ cardId: 'a', work: { kind: 'ship', title: 'A' } });
+    expect(begun).toEqual(['q1']);
+    held = null;
+    actions.drain();
+    expect(begun).toEqual(['q1', 'q2']);
+  });
+
   it('holds a column\'s run while its worktree is not free, and starts it once it is', async () => {
     let held: string | null = 'its files are not committed';
     const { actions, start, begun } = pool({ runHeld: () => held });

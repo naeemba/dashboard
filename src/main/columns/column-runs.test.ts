@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { WorktreeEntry } from '../../shared/app/bridge';
 import { addComment, columnNamed, moveCardById, newColumn, selectionOf, type Board, type Card } from '../../shared/board/board';
 import { terminalId } from '../../shared/panes/terminals';
+import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import { keptInMemory } from '../testing/kept-state';
 import { STOP_SETTLE_MS, type QueueEntry } from '../workers/pane-pool';
 import type { WorkerStop } from '../workers/worker-stops';
@@ -247,5 +248,18 @@ describe('holding the next run', () => {
     expect(project({ agentWorksIn: () => true }, [made]).runs.held(queued)).toContain('an agent is still at work on the card');
     expect(project({ agentWorksIn: () => true, pausedOn: () => 'waiting on 1 background task (pnpm dev)' }, [made]).runs.held(queued)).toContain('waiting on 1 background task (pnpm dev): stop anything it left running');
     expect(project().runs.held(queued)).toBeNull();
+  });
+
+  it('holds a ship until the run that sent the card there is over', async () => {
+    const { begin, runs, stops } = project();
+    const ship: QueueEntry = { ...queued, work: { kind: 'ship', title: 'Fix login', choice: NO_CHOICE } };
+    expect(runs.held(ship)).toBeNull();
+    await begin();
+    const run = runs.reporting('card');
+    if ('refused' in run) throw new Error(run.refused);
+    runs.reported(run, 'pass');
+    expect(runs.held(ship)).toBe('the run of QA on the card is not over');
+    await stops();
+    expect(runs.held(ship)).toBeNull();
   });
 });

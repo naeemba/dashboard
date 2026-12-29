@@ -144,8 +144,14 @@ export function columnRuns(ports: ColumnRunPorts) {
   }
 
   // Why the next run of a card waits though a slot is free, or null: two agents in one worktree would write
-  // over each other, and a run on files nobody committed would report on work that is on no branch.
-  function held({ id, cardId, projectPath }: QueueEntry): string | null {
+  // over each other, and a run on files nobody committed would report on work that is on no branch. A ship
+  // waits only for the run to be over: begun in the turn that reported, it would be refused for that agent.
+  function held(queued: QueueEntry): string | null {
+    const { id, cardId, projectPath, work } = queued;
+    if (work.kind === 'ship') {
+      const run = cardId === null ? undefined : runs.get(cardId);
+      return run === undefined ? null : `the run of ${run.column} on the card is not over`;
+    }
     const entry = cardId === null ? undefined : entryOf(cardId);
     if (entry === undefined) return null;
     const { worktreePath } = entry;
