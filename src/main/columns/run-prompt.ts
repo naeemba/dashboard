@@ -56,8 +56,10 @@ export function runPrompt({ instruction, column, pass, fail, cardId, inSandbox, 
   ].filter((part) => part !== '').join('\n\n');
 }
 
-// Sent once to an agent that stopped without a result.
-export function askForResult(cardId: string, column: string, inSandbox: boolean): string {
-  return `You stopped without reporting the result of ${column}. ${handover(cardId, inSandbox)}\n\n`
+// Sent once to an agent that stopped without a result. After a restart its turn may have been cut off, and a
+// result asked of half the work would be reported on it.
+export function askForResult(cardId: string, column: string, inSandbox: boolean, isAfterRestart: boolean): string {
+  const goOn = isAfterRestart ? 'The app was restarted while you were on this card. If that cut your work off, go on from where you were and finish it first.\n\n' : '';
+  return `${goOn}You stopped without reporting the result of ${column}. ${handover(cardId, inSandbox)}\n\n`
     + `Then report the result with one of these commands, or the run ends without one:\n\n${resultCommands(cardId, inSandbox)}\n\n${questionCommand(cardId, inSandbox)}`;
 }

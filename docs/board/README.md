@@ -207,6 +207,10 @@ run of its own. What the agent writes in a message moves nothing.
 - A start from Ship, from the review or by `pane start --card` moves the card to Doing without
   running Doing's instruction: an agent is on the card already.
 
+After a restart a run goes on. Its agent comes back in its pane, and when the restart ended its turn
+the app tells it to finish that work and then report. A run that waits in the queue still waits
+there, and one whose agent was just being started is started again.
+
 An instruction runs only once you have read it on this computer (board-decision-24). One that is new
 here, from git, from an agent or from your own edit of the file, is shown once:
 
@@ -800,6 +804,9 @@ board there does not parse, and when it cannot tell which branch on the remote i
   the ship waits for the run to be over (`column-runs.test.ts`).
 - Given a run still starting, when its card is moved on to Ship or Review, then the ship or review
   is queued behind that start, not refused (`queue.test.ts`).
+- Given a run the app closed on, when the app is back, then one still starting is started
+  again (`queue.test.ts`), and an agent whose turn was cut off is told to finish its work
+  (`column-runs.test.ts`).
 - Given an instruction nobody here has read, when a card enters its column, then the run waits and
   the card is marked; when you agree, it goes on, also after a restart; when the text changes, it
   waits again (`column-runs.test.ts`, `move.test.ts`).

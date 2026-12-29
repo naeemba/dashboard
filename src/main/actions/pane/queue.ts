@@ -114,7 +114,12 @@ function taken(ports: PaneQueuePorts): Running {
   for (const projectPath of ports.pool.held) add(projectPath);
   return running;
 }
-const save = (ports: PaneQueuePorts) => ports.save({ next: ports.pool.next, entries: ports.pool.entries });
+// A column's run still starting is kept as queued, so a restart starts it again: its worktree can take minutes,
+// and the card would sit in its column with nothing on it.
+function save(ports: PaneQueuePorts): void {
+  const starting = [...ports.pool.starting.values()].filter((entry) => entry.work.kind === 'column');
+  ports.save({ next: ports.pool.next, entries: [...starting, ...ports.pool.entries] });
+}
 
 // The queue as it stands, for nextToStart and queueWaits. Each project's board is read once.
 function standing(ports: PaneQueuePorts): Parameters<typeof nextToStart> {
@@ -202,7 +207,8 @@ function begin(ports: PaneQueuePorts, entry: QueueEntry, quiet: boolean): Promis
     const line = isRefused(result) ? `${entry.id} did not start: ${result.refused}` : informationOnly(`${entry.id} started: ${result.output}`);
     if (isRefused(result) && !isNeedless(result)) recordFailedStart(ports, entry, result.refused);
     settle(ports, entry, line, !quiet && !toldElsewhere);
-    drainQueue(ports);
+    // Saved as starting until now.
+    drainQueue(ports, null, entry.work.kind === 'column');
   });
   return started;
 }

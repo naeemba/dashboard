@@ -73,7 +73,7 @@ export type ColumnRunPorts = {
 };
 
 // `startedAt` is null until its agent is in its pane, which can take minutes. Such a run is not kept
-// over a restart: nothing was started. The person's answer to a question sets it again.
+// over a restart: its start is still in the pool's queue. The person's answer to a question sets it again.
 // `inSandbox` is absent on one started by a version that did not write it. `question` is what its agent waits
 // for the person to answer (board-decision-25), kept but not shown from `answeredAt` until that turn ends.
 // Not a mark: those go when the card moves on, and the agent waits all the same.
@@ -98,7 +98,11 @@ export type ColumnRuns = ReturnType<typeof columnRuns>;
 export function columnRuns(ports: ColumnRunPorts) {
   const read = ports.kept.read();
   const kept = isRecord(read) ? read : {};
-  const runs = new Map<string, ColumnRun>(listed(kept.runs, isRun).map((run) => [run.cardId, run]));
+  // An agent asked for its result as the app closed is asked anew: the restart may have ended the turn it
+  // was answering in, and a second stop ends the run.
+  const runs = new Map<string, ColumnRun>(listed(kept.runs, isRun).map((run) => [run.cardId, { ...run, askedAt: undefined }]));
+  // The runs a restart came to, whose agent it may have cut off in the middle of its work.
+  const cameBack = new Set(runs.values());
   const marks = new Map<string, KeptMark>(listed(kept.marks, isMark).map((mark) => [mark.cardId, mark]));
   // The branches an agent in the sandbox worked on. Kept past their worktrees' records, which go with the
   // folder: a run that made the worktree again from the card's branch would take its files for a person's.
@@ -422,7 +426,8 @@ export function columnRuns(ports: ColumnRunPorts) {
         endQuestion(run);
         run.askedAt = ports.now();
         save();
-        ports.ask(pane, askForResult(run.cardId, run.column, run.inSandbox ?? entry?.sandboxed === true));
+        const isAfterRestart = cameBack.delete(run);
+        ports.ask(pane, askForResult(run.cardId, run.column, run.inSandbox ?? entry?.sandboxed === true, isAfterRestart));
       }
     }
   }

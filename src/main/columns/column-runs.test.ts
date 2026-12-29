@@ -514,3 +514,20 @@ describe('holding the next run', () => {
     expect(runs.held(ship)).toBeNull();
   });
 });
+
+describe('a run over a restart', () => {
+  it('has its agent finish the work the restart cut off before the result, though it was asked for one already', async () => {
+    const before = project();
+    await before.begin();
+    await before.stops();
+    expect(before.seen.asked).toEqual([expect.not.stringContaining('restarted')]);
+    const after = project({}, before.state.worktrees, before.kept);
+    after.agents.add(PANE);
+    after.state.now = before.state.now + 1;
+    await after.stops();
+    expect(after.seen.asked).toEqual([expect.stringMatching(/^The app was restarted.*finish it first\.\n\nYou stopped/)]);
+    expect(after.runs.isOn('card')).toBe(true);
+    await after.stops();
+    expect(after.marks()).toMatchObject({ card: { ended: 'no result' } });
+  });
+});
