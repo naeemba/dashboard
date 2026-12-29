@@ -146,7 +146,7 @@ describe('rebaseBoardChange', () => {
     expect(titles(rebaseBoardChange(base, next, latest))).toEqual([['a']]);
   });
 
-  // The disk never holds a blank card: reading the board drops it.
+  // `onDisk` stands for what a read gives: the blank card's file is there, and a read drops it.
   it('adds a card the screen gave its title after saving it blank', () => {
     const onDisk = board(['a'], ['b']);
     const blank = addCard(onDisk, { column: 0, card: 0 }, 'new', '');
