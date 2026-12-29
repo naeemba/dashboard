@@ -1,16 +1,17 @@
 ---
 id: cf6a94ce-7259-4c7c-9786-9d9d9a061f5b
 title: A card shows its run, and can run its column again
-column: Doing
+column: Review
 order: 0
 priority: high
 milestone: v3/column workflows
 parent: null
 branch: a-card-shows-its-run-and-can-run-its-column
+pullRequest: 843
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:52:52.448Z
-updatedAt: 2026-12-29T20:19:19.696Z
+updatedAt: 2026-12-29T20:40:57.236Z
 ---
 
 The card says which column's run it is in and what it waits for, and a key or a click runs its column again.
@@ -33,3 +34,7 @@ docs/board/column-workflows-spec.md, approved 2026-12-29. Its Approach and "Deci
 ## After
 
 ab3fecba-441f-42c4-b509-1089cfe85b41 (The app asks you when an agent has a question or a card keeps failing)
+
+<!-- comment 2026-12-29T20:40:57.092Z -->
+
+Pull request #843 opened: feat(board): a card shows its run, and can run its column again https://github.com/naeemba/dashboard/pull/843
