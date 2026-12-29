@@ -7,6 +7,7 @@ import { keptInMemory } from '../testing/kept-state';
 import { STOP_SETTLE_MS, type QueueEntry } from '../workers/pane-pool';
 import type { WorkerStop } from '../workers/worker-stops';
 import { columnRuns, FILES_ASKED_MS, type ColumnRunPorts } from './column-runs';
+import { ASKED_MS } from './run-steps';
 import { seenInstructions } from './seen-instructions';
 
 const PROJECT = '/work/api';
@@ -316,6 +317,22 @@ describe('a question of a run', () => {
     expect(seen.asked).toHaveLength(1);
   });
 
+  it('is shown again when the turn of the answer was interrupted, also over a restart, and goes with the next answer', async () => {
+    const before = await asking();
+    before.runs.personTyped(PANE);
+    expect(before.marks()).toEqual({});
+    const { runs, state, seen, marks, agents, stops } = project({}, before.state.worktrees, before.kept);
+    agents.add(PANE);
+    state.now = before.state.now + ASKED_MS;
+    runs.look();
+    expect(marks()).toMatchObject(shown);
+    expect(seen.asked).toEqual([]);
+    runs.personTyped(PANE);
+    expect(marks()).toEqual({});
+    await stops();
+    expect(seen.asked).toHaveLength(1);
+  });
+
   it('is still shown, and its agent left waiting, after a restart and a move of the card', async () => {
     const before = await asking();
     const after = project({}, before.state.worktrees, before.kept);
@@ -348,7 +365,21 @@ describe('a question of a run', () => {
     const before = await asking();
     before.state.board = moveCardById(before.state.board, 'card', columnNamed(before.state.board, 'Doing'))!;
     await expect(before.begin()).resolves.toMatchObject({ needless: true });
-    expect(project({}, before.state.worktrees, before.kept).marks()).toEqual({});
+    expect(before.runs.reporting('card')).toMatchObject({ column: 'QA' });
+    for (const each of [before, project({}, before.state.worktrees, before.kept)]) expect(each.marks()).toMatchObject(shown);
+  });
+
+  it('goes when the run that was to take its place closed its agent and then did not start', async () => {
+    let isOffline = false;
+    const started = await asking({ baseBranch: async () => {
+      if (isOffline) throw new Error('no remote');
+      return { remote: 'origin', branch: 'main' };
+    } });
+    isOffline = true;
+    await expect(started.begin()).resolves.toHaveProperty('refused');
+    expect(started.seen.released).toEqual([PANE]);
+    expect(started.runs.reporting('card')).toHaveProperty('refused');
+    expect(started.marks()).toMatchObject({ card: { ended: 'not started' } });
   });
 });
 

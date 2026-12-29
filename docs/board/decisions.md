@@ -835,13 +835,19 @@ said before the question.
 
 **A question belongs to the run, not to the card's mark.** A mark goes when the card moves on, while
 the agent still waits. Where the card then waits for you in its new column, that is shown first: it
-is what holds the card.
+is what holds the card. A run of that column takes the question's place only once it has started or
+closed the agent: a start refused before that left an agent at work whose result was then refused.
 
-**Only what you type counts as the answer.** A finished job's result or a message from another agent
-starts a turn as well, and the question would be gone unread. A screen's message box says itself
-that you sent something: the prompt hook's `source`, which says so for a terminal, can be missing
-(in the SDK's own types: "Payloads may omit it while the field rolls out"). When main passes your
-words on with `pane send`, the agent goes on, but the question stays listed until it reports.
+**Only what you type counts as the answer.** A finished job's result, the app's `continue` or a
+message from another agent starts a turn as well, and the question would be gone unread. A screen's
+message box says itself that you sent something: the prompt hook's `source`, which says so for a
+terminal, can be missing (in the SDK's own types: "Payloads may omit it while the field rolls out").
+When main passes your words on with `pane send`, the agent goes on, but the question stays listed
+until it reports. So it does when all you type is `continue`, which reads as the app's own.
+
+**The question is kept until the turn of your answer ends.** A turn you interrupt runs no Stop hook,
+so the card would wait with nothing shown. The question is shown again rather than the agent asked
+for a result: you may be typing the answer anew, or the turn may have ended on the usage limit.
 
 **The counts are per card and column, and start over on your move. A pass there clears only the
 fail.** The limit on runs is for two columns that pass a card back and forth, and every run of such

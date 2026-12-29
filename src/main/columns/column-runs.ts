@@ -75,16 +75,16 @@ export type ColumnRunPorts = {
 // `startedAt` is null until its agent is in its pane, which can take minutes. Such a run is not kept
 // over a restart: nothing was started. The person's answer to a question sets it again.
 // `inSandbox` is absent on one started by a version that did not write it. `question` is what its agent waits
-// for the person to answer (board-decision-25). Not a mark: those go when the card moves on, and the agent
-// waits all the same.
-export type ColumnRun = { projectPath: string; cardId: string; title: string; column: string; startedAt: number | null; inSandbox?: boolean; askedAt?: number; question?: { text: string; since: number }; result?: RunVerdict };
+// for the person to answer (board-decision-25), kept but not shown from `answeredAt` until that turn ends.
+// Not a mark: those go when the card moves on, and the agent waits all the same.
+export type ColumnRun = { projectPath: string; cardId: string; title: string; column: string; startedAt: number | null; inSandbox?: boolean; askedAt?: number; question?: { text: string; since: number; answeredAt?: number }; result?: RunVerdict };
 type KeptMark = RunMark & { projectPath: string; cardId: string };
 
 const isCard = (value: Record<string, unknown>): boolean => isFilledText(value.projectPath) && isFilledText(value.cardId) && isFilledText(value.column);
 const isTimeOrUndefined = (value: unknown): boolean => value === undefined || typeof value === 'number';
 const isRun = (value: unknown): value is ColumnRun => isRecord(value) && isCard(value) && typeof value.title === 'string'
   && typeof value.startedAt === 'number' && isTimeOrUndefined(value.askedAt)
-  && (value.inSandbox === undefined || typeof value.inSandbox === 'boolean') && (value.question === undefined || (isRecord(value.question) && typeof value.question.text === 'string' && typeof value.question.since === 'number'))
+  && (value.inSandbox === undefined || typeof value.inSandbox === 'boolean') && (value.question === undefined || (isRecord(value.question) && typeof value.question.text === 'string' && typeof value.question.since === 'number' && isTimeOrUndefined(value.question.answeredAt)))
   && (value.result === undefined || isRunVerdict(value.result));
 const isMark = (value: unknown): value is KeptMark => isRecord(value) && isCard(value) && (isRunWait(value.ended) || RUN_ENDS.some((ended) => ended === value.ended))
   && typeof value.reason === 'string' && typeof value.since === 'number';
@@ -379,11 +379,10 @@ export function columnRuns(ports: ColumnRunPorts) {
     else close(run, pane);
   }
 
-  // The question is answered, or moot: its agent goes on, and is asked for a result as if it had not been yet.
+  // The question is moot: its answer's turn ended, or the result is in.
   function endQuestion(run: ColumnRun): void {
     if (run.question === undefined) return;
     delete run.question;
-    delete run.askedAt;
     save();
     ports.marked(run.projectPath);
   }
@@ -406,7 +405,12 @@ export function columnRuns(ports: ColumnRunPorts) {
       if (step === 'lost') lost(run, pane);
       else if (step === 'forget') over(run);
       else if (pane !== undefined && step === 'close') close(run, pane);
-      else if (pane !== undefined && step === 'ask') {
+      else if (step === 'reopen') {
+        delete run.question?.answeredAt;
+        save();
+        ports.marked(run.projectPath);
+      } else if (pane !== undefined && step === 'ask') {
+        endQuestion(run);
         run.askedAt = ports.now();
         save();
         ports.ask(pane, askForResult(run.cardId, run.column, run.inSandbox ?? entry?.sandboxed === true));
@@ -472,7 +476,10 @@ export function columnRuns(ports: ColumnRunPorts) {
       for (const run of runs.values()) {
         if (run.question === undefined || paneOf(entryOf(run.cardId)) !== pane) continue;
         run.startedAt = ports.now();
-        endQuestion(run);
+        run.question.answeredAt = run.startedAt;
+        delete run.askedAt;
+        save();
+        ports.marked(run.projectPath);
       }
     },
     personMoved: counts.startOver,
@@ -491,7 +498,7 @@ export function columnRuns(ports: ColumnRunPorts) {
         return [];
       });
       const questions = [...runs.values()].flatMap(({ projectPath: of, cardId, column, question }): [string, RunMark][] => (
-        question === undefined || of !== projectPath || selectionOf(board, cardId) === null ? [] : [[cardId, { column, ended: 'question', reason: question.text, since: question.since }]]
+        question === undefined || question.answeredAt !== undefined || of !== projectPath || selectionOf(board, cardId) === null ? [] : [[cardId, { column, ended: 'question', reason: question.text, since: question.since }]]
       ));
       // The mark over the question: what the card waits for where it is now is the next thing to do.
       return Object.fromEntries([...questions, ...left]);

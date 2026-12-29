@@ -41,6 +41,16 @@ describe('nextStep', () => {
     expect(nextStep(run, { ...stopped, ...look })).toBe('wait');
   });
 
+  it('shows the question again once an answer\'s turn was interrupted, which leaves no stop, and not while it is on or just begun', () => {
+    const answered: RunSoFar = { startedAt: STOPPED, question: { answeredAt: STOPPED } };
+    const idle: RunLook = { ...stopped, stop: undefined, now: STOPPED + ASKED_MS };
+    expect(nextStep(answered, idle)).toBe('reopen');
+    expect(nextStep(answered, { ...idle, now: idle.now - 1 })).toBe('wait');
+    expect(nextStep(answered, { ...idle, isAtWork: true })).toBe('wait');
+    expect(nextStep(answered, { ...idle, stop: { state: 'blocked', since: STOPPED + 1, byUser: true } })).toBe('wait');
+    expect(nextStep({ ...answered, question: {} }, idle)).toBe('wait');
+  });
+
   it('ends the run of an agent that is gone, lost unless its result is in', () => {
     expect(nextStep(run, { ...stopped, hasAgent: false })).toBe('lost');
     expect(nextStep({ ...run, result: 'fail' }, { ...stopped, hasAgent: false })).toBe('forget');

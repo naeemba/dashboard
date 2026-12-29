@@ -786,7 +786,8 @@ board there does not parse, and when it cannot tell which branch on the remote i
   once (`run-steps.test.ts`).
 - Given a run's agent that asks a question, when it stops, then the card stays and the question is
   in what needs you; when you type in its pane, the question goes and the same agent's next result
-  moves the card (`result.test.ts`, `column-runs.test.ts`, `needs-you.test.ts`).
+  moves the card; when a job's result starts its turn instead, the question stays
+  (`session-cli.test.ts`, `result.test.ts`, `column-runs.test.ts`, `needs-you.test.ts`).
 - Given a card that failed in a column, when it fails there again, then it stays with both reasons;
   when it ran there six times, passes too, a seventh run does not start; when it passed
   there, its next fail is the first again; when you moved it, both counts start over
