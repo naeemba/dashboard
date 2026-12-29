@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PRIORITY, type Board, type Card } from '../../shared/board/board';
+import { DEFAULT_PRIORITY, type Board, type Card, newColumn } from '../../shared/board/board';
 import { cardFields } from './card-fields';
 
 const now = Date.parse('2026-09-08T12:00:00.000Z');
@@ -10,7 +10,7 @@ function card(fields: Partial<Card> = {}): Card {
 }
 
 function board(...cards: Card[]): Board {
-  return { columns: [{ name: 'Todo', cards }] };
+  return { columns: [newColumn('Todo', cards)] };
 }
 
 function ago(days: number): string {

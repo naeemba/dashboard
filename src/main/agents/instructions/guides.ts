@@ -66,7 +66,8 @@ const WRITING_ON_BOARD = `Writing:
 - Leave the columns Ship and Review to the person: a card moved there starts
   work in the app, which refuses it from you. A card your workers worked on is
   reviewed only once the person starts it: say when it is ready.
-- A card that will not be done goes to Cancelled. None is deleted.
+- A card that will not be done goes to the cancelled column. None is
+  deleted.
 `;
 
 const OPEN_TO_READER = `What you can write: your temporary folder ($TMPDIR), your own cache and the folder

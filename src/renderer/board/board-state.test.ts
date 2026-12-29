@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PRIORITY, cardAt, deleteCard, dropCard, renameCard, type Board, type Selection } from '../../shared/board/board';
+import { DEFAULT_PRIORITY, cardAt, deleteCard, dropCard, newColumn, renameCard, type Board, type Selection } from '../../shared/board/board';
 import {
   addBlankCard,
   applyAutomaticChange,
@@ -147,13 +147,10 @@ describe('commitTitle', () => {
   // confirmation for it — so the keystroke costs nothing rather than stranding the family.
   it('keeps a card with subtasks when its title is blanked', () => {
     const withChild: Board = {
-      columns: [{
-        name: 'Column 0',
-        cards: [
-          { id: 'a', title: 'a', notes: '', priority: DEFAULT_PRIORITY, parent: null },
-          { id: 'child', title: 'child', notes: '', priority: DEFAULT_PRIORITY, parent: 'a' },
-        ],
-      }],
+      columns: [newColumn('Column 0', [
+        { id: 'a', title: 'a', notes: '', priority: DEFAULT_PRIORITY, parent: null },
+        { id: 'child', title: 'child', notes: '', priority: DEFAULT_PRIORITY, parent: 'a' },
+      ])],
     };
     const parentSelected = state(withChild, { column: 0, card: 0 });
     expect(commitTitle(parentSelected, '')).toBe(parentSelected);
@@ -173,13 +170,10 @@ describe('commitTitle', () => {
 // written by an agent) with trailing whitespace is the case both commits have to compare against.
 describe('untrimmed text already on the card', () => {
   const written: Board = {
-    columns: [{
-      name: 'Todo',
-      cards: [
-        { id: 'a', title: 'a', notes: '', priority: DEFAULT_PRIORITY, parent: null },
-        { id: 'b', title: 'b ', notes: 'Check the logs\n', priority: DEFAULT_PRIORITY, parent: null },
-      ],
-    }],
+    columns: [newColumn('Todo', [
+      { id: 'a', title: 'a', notes: '', priority: DEFAULT_PRIORITY, parent: null },
+      { id: 'b', title: 'b ', notes: 'Check the logs\n', priority: DEFAULT_PRIORITY, parent: null },
+    ])],
   };
   const selection: Selection = { column: 0, card: 1 };
   const moved = applyChange(state(written, selection), dropCard(written, selection, selection.column, selection.card - 1));

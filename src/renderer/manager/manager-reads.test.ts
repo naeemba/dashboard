@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Board } from '../../shared/board/board';
+import { type Board, newColumn } from '../../shared/board/board';
 import type { PullRequestShown } from '../../shared/board/pull-request-status';
 import type { ScannedWorktree } from '../../shared/ship/git-worktrees';
 import { BOARD_STALE_MS, BUDGET_STALE_MS, DIRTY_STALE_MS, createManagerReads, sameDirtiness } from './manager-reads';
@@ -7,7 +7,7 @@ import type { BudgetReading } from '../../shared/manager/budget-line';
 import { isStale } from '../../shared/app/stale';
 import { nextTurn } from '../../shared/testing/until';
 
-const named = (name: string): Board => ({ columns: [{ name, cards: [] }] });
+const named = (name: string): Board => ({ columns: [newColumn(name, [])] });
 
 // A scan's answer: these worktrees of /api, the first list dirty, the second clean and the third
 // unreadable.

@@ -1,14 +1,11 @@
-import { DEFAULT_PRIORITY, emptyBoard, type Board, type Card } from './board';
+import { DEFAULT_PRIORITY, emptyBoard, newColumn, type Board, type Card } from './board';
 
 const card = (id: string): Card => ({ id, title: id, notes: '', priority: DEFAULT_PRIORITY, parent: null });
 
 // One array of titles per column. Each title is also its card's id.
 export function board(...columns: string[][]): Board {
   return {
-    columns: columns.map((titles, index) => ({
-      name: `Column ${index}`,
-      cards: titles.map(card),
-    })),
+    columns: columns.map((titles, index) => newColumn(`Column ${index}`, titles.map(card))),
   };
 }
 

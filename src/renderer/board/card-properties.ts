@@ -1,4 +1,4 @@
-import type { Board, Card, Priority } from '../../shared/board/board';
+import { columnNamed, type Board, type Card, type Priority } from '../../shared/board/board';
 import type { PullRequestShown } from '../../shared/board/pull-request-status';
 import { capital } from '../app/capital';
 import type { IconName } from '../app/icons';
@@ -23,9 +23,9 @@ export type CardProperty = {
 export type PropertyGroup = { title: string; properties: CardProperty[] };
 
 // How one value of a picked field is written and marked, in its row and in the list that sets it.
-export function valueFace(field: PickedField, value: string): { name: string; glyph: Glyph | IconName } {
+export function valueFace(board: Board, field: PickedField, value: string): { name: string; glyph: Glyph | IconName } {
   switch (field) {
-    case 'column': return { name: value, glyph: columnGlyph(value) };
+    case 'column': return { name: value, glyph: columnGlyph(board.columns[columnNamed(board, value)]) };
     case 'priority': return { name: capital(value), glyph: priorityGlyph(value as Priority) };
     case 'milestone': return { name: value, glyph: 'milestone' };
     case 'assignee': return { name: value, glyph: 'assignee' };
@@ -38,7 +38,7 @@ export function propertyGroups(board: Board, card: Card, pullRequest: PullReques
     (field === undefined ? [] : [{ label: field.label, value: field.text, glyph, action: field.action }]);
   // `unset` is what the row says with no value: never the menu's word for one.
   const picked = (field: PickedField, label: string, value: string | undefined, unset?: string): CardProperty => {
-    const { name, glyph } = valueFace(field, value ?? '');
+    const { name, glyph } = valueFace(board, field, value ?? '');
     return { label, value: value === undefined ? null : name, unset, glyph, action: { kind: 'pick', field } };
   };
   const column = fields.get('Column');

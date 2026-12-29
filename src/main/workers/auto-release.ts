@@ -3,9 +3,9 @@ import { entryForPane } from '../ship/worktree-store';
 import { isFinishedColumn, selectionOf, type Board } from '../../shared/board/board';
 
 // Whether a worker pane may close now that main's own command put its work in: `pr land` merged the
-// branch of the worktree it works in, or a board move put its card in Done or Cancelled
-// (workers-decision-1). Nothing closes a pane on a timer: a sweep that did closed a pane the user was
-// still reading, and kept three paused review workers open with their cards Done.
+// branch of the worktree it works in, or a board move put its card in a finished or
+// cancelled column (workers-decision-1). Nothing closes a pane on a timer: a sweep that did closed a
+// pane the user was still reading, and kept three paused review workers open with their cards Done.
 //
 // Never one nobody handed to a main, one with the keyboard (which a zoomed pane always has), one waiting
 // on a question, one you typed into since main last sent it work (that turn is yours), or one mid-turn.

@@ -51,7 +51,7 @@ export const NEED_LABELS: Record<NeedKind, string> = {
   exited: 'died',
   stalled: 'agent gone quiet',
   review: 'in Review, no review running',
-  leftover: 'Done or Cancelled, uncommitted work left',
+  leftover: 'finished or cancelled, uncommitted work left',
   failed: 'checks failed',
   job: 'job failed',
   memory: 'near its memory cap',
@@ -61,7 +61,7 @@ export const NEED_LABELS: Record<NeedKind, string> = {
 // last read it, and the time now.
 export type MachineReads = { jobs: readonly ListedJob[]; now: number };
 
-export function columnCards(board: Board | undefined, name: string): Card[] {
+function columnCards(board: Board | undefined, name: string): Card[] {
   return board?.columns[columnNamed(board, name)]?.cards ?? [];
 }
 
@@ -90,7 +90,7 @@ function worktreeNeeds(
 ): Need[] {
   // Asked of the worktree record, not the card's column: the agent moves its card on the worktree's
   // own board, and the project's board still has it wherever the ship put it back. A Review card is
-  // listed as one already, and a Done or Cancelled card's pane is finished, not stalled.
+  // listed as one already, and a finished or cancelled card's pane is over, not stalled.
   const review = new Set(columnCards(board, REVIEW_COLUMN).map((card) => card.id));
   const finished = new Map(board?.columns.flatMap((column, index) => (
     isFinishedColumn(board, index) ? column.cards.map((card) => [card.id, card] as const) : []
@@ -101,9 +101,9 @@ function worktreeNeeds(
     if (working && isStalled(pane)) {
       return [{ ...base, subject: entry.title, kind: 'stalled', since: pane.silentSince, target: { kind: 'pane', index: pane.index } }];
     }
-    // The app removes a Done or Cancelled card's worktree on its own once no shell stands in it. One
-    // still here and dirty is one git refused to remove, and it stays until you commit or throw the
-    // change away.
+    // The app removes a finished or cancelled card's worktree on its own once no shell stands in it.
+    // One still here and dirty is one git refused to remove, and it stays until you commit or throw
+    // the change away.
     const card = finished.get(entry.cardId);
     if (card && dirty.has(entry.worktreePath)) {
       const since = timeOf(card.updatedAt) ?? timeOf(entry.startedAt) ?? 0;
@@ -139,8 +139,8 @@ export function failedTarget(row: ManagerRow, cardId: string, url: string): Need
 
 // A card's pull request whose checks failed, by what the pull request sweep last heard of it,
 // so it leaves once they pass, run again, or the pull request closes. A ready one is no need: main
-// lands those. A Done or Cancelled card is left off: the sweep stops asking about it, and its red
-// would never clear.
+// lands those. A finished or cancelled card is left off: the sweep stops asking about it, and its
+// red would never clear.
 function failedChecksNeeds(
   row: ManagerRow, base: Base, board: Board | undefined, pulls: Readonly<Record<string, PullRequestShown>>,
 ): Need[] {

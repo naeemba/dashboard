@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Board, Card } from '../../shared/board/board';
+import { type Board, type Card, newColumn } from '../../shared/board/board';
 import type { PullRequestShown } from '../../shared/board/pull-request-status';
 import type { PaneSummary } from '../../shared/manager/manager';
 import {
@@ -11,7 +11,7 @@ const card = (id: string, fields: Partial<Card> = {}): Card => ({
 });
 
 const board = (columns: Record<string, Card[]>): Board => ({
-  columns: Object.entries(columns).map(([name, cards]) => ({ name, cards })),
+  columns: Object.entries(columns).map(([name, cards]) => (newColumn(name, cards))),
 });
 
 const pane = (fields: Partial<PaneSummary> = {}): PaneSummary => ({

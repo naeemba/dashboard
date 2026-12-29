@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { newColumn } from '../../shared/board/board';
 import { columnIcon, titleWithKey } from './icons';
 
 describe('titleWithKey', () => {
@@ -10,11 +11,16 @@ describe('titleWithKey', () => {
 
 describe('columnIcon', () => {
   it('knows the shipped columns whatever their case', () => {
-    expect(columnIcon('Todo')).toBe('todo');
-    expect(columnIcon(' REVIEW ')).toBe('review');
+    expect(columnIcon(newColumn('Todo', []))).toBe('todo');
+    expect(columnIcon(newColumn(' REVIEW ', []))).toBe('review');
   });
 
   it('gives a column it does not know the plain board icon', () => {
-    expect(columnIcon('Icebox')).toBe('board');
+    expect(columnIcon(newColumn('Icebox', []))).toBe('board');
+  });
+
+  it('draws a finished or cancelled column as one, whatever its name', () => {
+    expect(columnIcon(newColumn('Shipped', [], { type: 'finished' }))).toBe('done');
+    expect(columnIcon(newColumn('Todo', [], { type: 'cancelled' }))).toBe('cancelled');
   });
 });

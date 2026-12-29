@@ -31,6 +31,7 @@ import { columnEntry } from '../../shared/board/column-entry';
 import { inMilestone, milestoneFrom } from '../../shared/board/milestones';
 import { readFlagList, readFlagMap } from '../command/flags';
 import { USAGE } from './board-usage';
+import { AND_LIST } from '../app/and-list';
 
 // Every decision the command line makes. The board it is handed and the board it answers with are
 // the app's own, through the app's own operations in board.ts — a card added here carries the same
@@ -156,9 +157,9 @@ export function wholeId(board: Board, id: string): string | { message: string } 
   return matches.length === 0 ? id : cardAt(board, matches[0])!.id;
 }
 
-// The whole id of the card a move put into Done or Cancelled, whose worker the app is then asked to
-// release (`pane landed --card`, workers-decision-1), or null: another verb, or a move that changed
-// nothing.
+// The whole id of the card a move put into a finished or cancelled column, whose worker the app is
+// then asked to release (`pane landed --card`, workers-decision-1), or null: another verb, or a move
+// that changed nothing.
 export function finishedByMove(commandArguments: readonly string[], result: CommandResult): string | null {
   const [verb, id] = commandArguments;
   if (verb !== 'move' || id === undefined || !result.ok || result.board === null) return null;
@@ -180,7 +181,7 @@ function commentCount(card: Card): string {
 }
 
 // Which columns `list` prints: one named with --column, every one with --all, and otherwise every one
-// but Done and Cancelled. Those two hold most of an old board — 283 of 313 lines on this project's —
+// but the finished and cancelled. Those hold most of an old board — 283 of 313 lines on this project's —
 // and are the cards nobody listing the board is looking for.
 // `hidden` is how many cards that left out, counted only when it was the default that did.
 function listedColumns(board: Board, flags: Map<string, string>): { columns: number[]; hidden: number } | { message: string } {
@@ -220,12 +221,16 @@ function titleWithParts(card: Card): string {
   return card.title + (parts.length === 0 ? '' : `  (${parts.join(' · ')})`);
 }
 
+function finishedNames(board: Board): string {
+  return AND_LIST.format(board.columns.filter((_column, index) => isFinishedColumn(board, index)).map((column) => column.name));
+}
+
 // One line per card in the columns asked for, left to right and top to bottom — the order the board
 // draws them in, so reading this and reading the screen give the same answer about what is where.
-// With Done and Cancelled left out, a last line says how many cards that hid and how to see them.
+// With the finished columns left out, a last line says how many cards that hid and how to see them.
 export function formatList(board: Board, columns: readonly number[] = board.columns.map((_, index) => index), hidden = 0): string {
   const cards = columns.flatMap((index) => board.columns[index].cards.map((card) => ({ column: board.columns[index].name, card })));
-  const footer = hidden === 0 ? [] : [`${hidden} ${hidden === 1 ? 'card' : 'cards'} in Done and Cancelled not shown; board list --all shows them, --column <name> one column`];
+  const footer = hidden === 0 ? [] : [`${hidden} ${hidden === 1 ? 'card' : 'cards'} in ${finishedNames(board)} not shown; board list --all shows them, --column <name> one column`];
   if (cards.length === 0) return ['No cards.', ...footer].join('\n');
   const columnWidth = Math.max(...cards.map((row) => row.column.length));
   const priorityWidth = Math.max(...PRIORITIES.map((priority) => priority.length));

@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { emptyBoard, type Board } from '../../shared/board/board';
 import { runBoardCommand } from './board-cli';
+import { COLUMN_SETTINGS_FILE } from '../../shared/board/column-type';
+import { COLUMNS_FILE } from './column-files';
 import { BOARD_FOLDER_PATH, EXPLANATION_FOR_AGENTS, openBoard, peekBoard, writeBoard } from './board-store';
 import { syncBoard, type BoardEdit } from './board-sync-git';
 import { boardOn, dropsFirstConnection, git, remote, useGitTestEnvironment } from './create-task-git-fixture';
@@ -261,6 +263,28 @@ describe('syncBoard', () => {
     const setAside = await syncBoard(checkout);
     expect(!setAside.synced && setAside.reason).toMatch(/do not parse \(\.dashboard\/board\/cards\/a-card-a\.md\)/);
     expect(columns(boardOn(bare))).toEqual({ a: 'Todo', b: 'Todo' });
+  });
+
+  // Origin's board is read with the typo still in it, so it has a Cancelled the app added.
+  it('brings no second cancelled column when origin moved on before a misspelt type was mended', async () => {
+    const { bare, checkout } = project();
+    const names = ['Backlog', 'Todo', 'Ship', 'Doing', 'Review', 'Done', 'Dropped'];
+    const writeDroppedType = (type: string): void => {
+      const settings = { Done: { type: 'finished' }, Dropped: { type } };
+      writeFileSync(join(checkout, BOARD_FOLDER_PATH, COLUMN_SETTINGS_FILE), JSON.stringify({ columns: settings }));
+    };
+    writeFileSync(join(checkout, BOARD_FOLDER_PATH, COLUMNS_FILE), JSON.stringify({ columns: names }));
+    writeDroppedType('cancelled');
+    git(checkout, 'commit', '--quiet', '-am', 'a cancelled column of its own name');
+    git(checkout, 'push', '--quiet', 'origin', 'HEAD:main');
+    writeDroppedType('canceled');
+    expect(await syncBoard(checkout)).toMatchObject({ synced: true });
+    writeDroppedType('cancelled');
+    pushFromElsewhere(bare, command('move', 'b', 'Doing'));
+
+    expect(await syncBoard(checkout)).toMatchObject({ synced: true });
+    expect(columns(boardOn(bare))).toEqual({ a: 'Todo', b: 'Doing' });
+    expect(boardOn(bare)?.columns.map((column) => column.name)).toEqual(names);
   });
 
   // git-lfs installs a post-checkout hook that fails where git-lfs is not on PATH.

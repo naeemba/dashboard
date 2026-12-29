@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { Board, Card } from '../../shared/board/board';
+import { type Board, type Card, newColumn } from '../../shared/board/board';
 import type { ListedJob } from '../../shared/jobs/listed-job';
 import type { ManagerRow } from '../../shared/manager/manager';
 import { pageLive } from './pages-live';
 
 const card = (id: string, extra: Partial<Card> = {}): Card => ({ id, title: `card ${id}`, notes: '', priority: 'medium', parent: null, ...extra });
-const board = (columns: Record<string, Card[]>): Board => ({ columns: Object.entries(columns).map(([name, cards]) => ({ name, cards })) } as Board);
+const board = (columns: Record<string, Card[]>): Board => ({ columns: Object.entries(columns).map(([name, cards]) => (newColumn(name, cards))) } as Board);
 const job = (state: ListedJob['state'], ended: string | null, command = 'pnpm test'): ListedJob => ({ state, ended, command } as ListedJob);
 
 const now = new Date(2026, 11, 23, 9).getTime();

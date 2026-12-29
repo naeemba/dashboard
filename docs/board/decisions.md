@@ -65,6 +65,8 @@ was. A finished card cannot be walked back from Done by key at all (board-decisi
 
 ## board-decision-3: A card in Done moves only by dragging it
 
+Done here is any column of the type `finished` (board-decision-21).
+
 **Shift with an arrow on a card in Done is refused with an error naming the
 card; a drag still moves it.** A finished card is merged, so a keystroke on it
 is more likely the highlight on the wrong card than a decision, and under
@@ -75,6 +77,8 @@ command (`dashboard board move`) is not a keystroke on a highlight and is not
 refused.
 
 ## board-decision-4: A card that will not be done is cancelled, not deleted
+
+Cancelled here is the first column of the type `cancelled` (board-decision-21).
 
 **`d` moves a card into Cancelled, the last column, and deletes only a card
 already there.** Deleting threw away the card's notes, trail and the record that
@@ -99,17 +103,16 @@ Done card, a duplicate say, and every action must be reachable by key
 unasked. Drag a Done card to Cancelled to keep it as cancelled.
 
 **A cancelled card does not wait for review, wherever Cancelled sits.**
-`awaitsReview` answers false for it by name, so a board that already had a
+`awaitsReview` answers false for it by its type, so a board that already had a
 Cancelled column in front of Review does not pull the card back into Review. The
 sweep leaves a cancelled card's worktree alone, unlike a Done card's: the card
 may be taken back up, and the worktree dialog removes it when it will not.
 
-**Finished is decided by name, not position.** `isFinishedColumn` counts Done
-and Cancelled; the subtask bar used to count the last column, so that renaming a
-column did not change it. With two finished columns, last no longer says
-finished, so a board whose finished column has another name (`Shipped`) shows
-its subtasks as under way. That is the price of one rule the bar, the manager's
-counts and its stalled panes all share.
+**Finished is decided by type, not position (board-decision-21).**
+`isFinishedColumn` counts the columns of the types `finished` and `cancelled`;
+the subtask bar used to count the last column. With two such columns, last no
+longer says finished. The bar, the manager's counts and its stalled panes all
+share this one rule.
 
 ## board-decision-9: A card's pull request glyph is read with its column and held in memory
 
@@ -658,3 +661,48 @@ and the line of a card in flight on this machine, which the owner's list does no
 
 Hiding a field changes the drawing only. Its key still opens its box on the card, and sorts, filters
 and `/` still read it.
+
+## board-decision-21: A column has a type, kept in a file older apps do not touch
+
+**Every column is not started, in progress, finished or cancelled, and the app asks that, never the
+column's name.** With Done and Cancelled known by name, a board with Shipped in place of Done never
+had a finished card. The owner approved the four types on 2026-12-29
+([spec](column-workflows-spec.md), requirements 1, 3, 21, 22, 25, 29 and 31). The name is read in
+one place, `typeFromName` in `column-type.ts`, for a column with nothing saved about it. Ship,
+Review, Doing and the column a merged pull request goes to are still found by name, until a column
+can say what it does.
+
+**The types are in `column-settings.json`, not in `columns.json`.** An app from before them reads
+`columns.json` as a list of names and writes it whole at every save. Types kept in it would be gone
+after the first card a colleague on that version moved, and a list of objects would show that
+colleague no columns at all. It leaves a file it does not know alone, and commits it with the board.
+It does put an empty Cancelled back beside a cancelled column of another name; one with no settings
+and no card is left out on read. While any column has a mistake this app fills in no type either, so
+the Cancelled it adds while `cancelled` is misspelt is gone again after the mend.
+
+**An older app moves the cards of a finished column of another name.** It knows a finished card by
+Done and Cancelled alone. Each save by a colleague on one moves every card in Shipped from
+`archive/<month>/` back to `cards/` and drops its `finishedAt`; the next save by this version files
+them again by `updatedAt`, so a card finished in November and commented on in December is now under
+December. With 200 shipped cards that is 200 renamed files each way, until everyone who saves the
+board has updated. Nothing here can change the older app: update everyone before renaming Done on a
+shared board.
+
+**A file that cannot be read stays where it is.** A damaged card file is set aside as `.broken`,
+because the rest of the board does without it. Set a column file aside, and the next write would put
+one made of guesses in its place: every type gone over a missing comma. So the write keeps the
+bytes, and a finished card's file stays in the archive while its column's type is unknown.
+
+**While a type is unknown the app leaves the card be.** `canceled` for `cancelled` reads as in
+progress, and a card right of Review that is not cancelled has been reviewed: the review sweep would
+remove the worktree a cancelled card keeps (board-decision-4). It waits for the mend instead
+(`columnUnclear` in `review.ts`).
+
+**A field the app does not know is a mistake.** A misspelt one would otherwise do nothing in
+silence. One from a newer app asks for something this one cannot do, and a column that starts
+nothing is safer than one that starts the wrong thing.
+
+**A sync carries a column or a type written by hand**, field by field, over what the remote holds
+(`mergedColumns` in `board-merge.ts`). The types the app fills in from names are not a change of
+yours, so they never go over one a colleague chose. A column taken out of the files by hand on a
+board git tracks comes back at the next sync, until the app can delete one.

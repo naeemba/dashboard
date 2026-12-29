@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Board, Card, Selection } from '../../shared/board/board';
+import { type Board, type Card, type Selection, newColumn } from '../../shared/board/board';
 import type { WorktreeEntry } from '../../shared/app/bridge';
 import { ALL_CARDS } from '../../shared/board/milestones';
 import {
@@ -14,7 +14,7 @@ function card(fields: Partial<Card>): Card {
   return { id: fields.title ?? 'x', title: 'x', notes: '', priority: 'medium', parent: null, ...fields };
 }
 function boardOf(...columns: Card[][]): Board {
-  return { columns: columns.map((cards, index) => ({ name: `c${index}`, cards })) };
+  return { columns: columns.map((cards, index) => (newColumn(`c${index}`, cards))) };
 }
 function filter(fields: Partial<BoardFilter>): BoardFilter {
   return { ...emptyFilter(), ...fields };
@@ -418,8 +418,8 @@ describe('quick filters', () => {
 
 describe('cardFacts', () => {
   const board: Board = { columns: [
-    { name: 'Doing', cards: [card({ id: 'asking' }), card({ id: 'idle' }), card({ id: 'failing' })] },
-    { name: 'Review', cards: [card({ id: 'waiting' }), card({ id: 'reviewed' })] },
+    newColumn('Doing', [card({ id: 'asking' }), card({ id: 'idle' }), card({ id: 'failing' })]),
+    newColumn('Review', [card({ id: 'waiting' }), card({ id: 'reviewed' })]),
   ] };
   const entry = (cardId: string, pane: number | null) => ({ cardId, pane } as WorktreeEntry);
   const facts = cardFacts(
@@ -439,9 +439,9 @@ describe('cardFacts', () => {
 
 describe('Done and Cancelled show the last 14 days', () => {
   const board: Board = { columns: [
-    { name: 'Todo', cards: [card({ id: 'old todo', updatedAt: daysAgo(40) })] },
-    { name: 'Done', cards: [card({ id: 'old', updatedAt: daysAgo(20) }), card({ id: 'recent', updatedAt: daysAgo(3) }), card({ id: 'undated' })] },
-    { name: 'Cancelled', cards: [card({ id: 'gone', createdAt: daysAgo(15) })] },
+    newColumn('Todo', [card({ id: 'old todo', updatedAt: daysAgo(40) })]),
+    newColumn('Done', [card({ id: 'old', updatedAt: daysAgo(20) }), card({ id: 'recent', updatedAt: daysAgo(3) }), card({ id: 'undated' })]),
+    newColumn('Cancelled', [card({ id: 'gone', createdAt: daysAgo(15) })]),
   ] };
 
   it('hides a finished card older than 14 days, and never a card in an open column or one with no date', () => {

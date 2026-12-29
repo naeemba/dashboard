@@ -178,7 +178,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     followed(projectPath) {
       const { board } = read(projectPath);
       return board.columns.flatMap((column) => column.cards
-        .filter((card) => followedBranch(card, column.name, worktreeBranch(projectPath, card.id), Date.now()) !== undefined)
+        .filter((card) => followedBranch(card, column, worktreeBranch(projectPath, card.id), Date.now()) !== undefined)
         .map((card) => card.id));
     },
     // A refusal is a card the board no longer has, or a file that does not parse: the card is left

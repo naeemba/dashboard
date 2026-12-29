@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Board, Card } from '../board/board';
+import { type Board, type Card, newColumn } from '../board/board';
 import type { ManagerRow, PaneSummary } from './manager';
 import { FAILED_JOB_MS } from '../jobs/job-result';
 import { needKey, needsInTurn, needsYou, nextLanding, type MachineReads } from './needs-you';
@@ -32,7 +32,7 @@ const row = (panes: PaneSummary[], worktrees: WorktreeEntry[] = []): ManagerRow 
 });
 
 const board = (columns: Record<string, Card[]>): Board => ({
-  columns: Object.entries(columns).map(([name, cards]) => ({ name, cards })),
+  columns: Object.entries(columns).map(([name, cards]) => (newColumn(name, cards))),
 });
 
 const noPulls = () => ({});

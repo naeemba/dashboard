@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCard, CANCELLED_COLUMN, columnNamed, DONE_COLUMN, emptyBoard } from '../../shared/board/board';
+import { addCard, CANCELLED_COLUMN, columnNamed, DONE_COLUMN, emptyBoard, newColumn } from '../../shared/board/board';
 import { deleteKeyOutcome } from './card-delete';
 
 const empty = emptyBoard();
@@ -23,9 +23,18 @@ describe('deleteKeyOutcome', () => {
     expect(deleteKeyOutcome(board, selection)).toEqual({ kind: 'delete' });
   });
 
-  it('deletes as before on a board with no Cancelled column', () => {
-    const { board, selection } = addCard({ columns: [{ name: 'Todo', cards: [] }] }, { column: 0, card: 0 }, 'a', 'Card');
+  it('deletes on a board with no cancelled column', () => {
+    const { board, selection } = addCard({ columns: [newColumn('Todo', [])] }, { column: 0, card: 0 }, 'a', 'Card');
     expect(deleteKeyOutcome(board, selection)).toEqual({ kind: 'delete' });
+  });
+
+  it('goes by the type of the columns, whatever their names', () => {
+    const columns = [newColumn('Ideas', []), newColumn('Shipped', [], { type: 'finished' }), newColumn('Dropped', [], { type: 'cancelled' })];
+    const outcomes = columns.map((_column, index) => {
+      const { board, selection } = addCard({ columns }, { column: index, card: 0 }, 'a', 'Card');
+      return deleteKeyOutcome(board, selection);
+    });
+    expect(outcomes).toEqual([{ kind: 'cancel', column: 2 }, { kind: 'delete' }, { kind: 'delete' }]);
   });
 
   it('does nothing with no card selected', () => {

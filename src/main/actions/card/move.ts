@@ -1,4 +1,4 @@
-import { columnNamed, moveCardById, selectionOf, type Board } from '../../../shared/board/board';
+import { columnNamed, columnProblem, moveCardById, selectionOf, type Board } from '../../../shared/board/board';
 import { columnEntry, isMoveSource, type MoveSource } from '../../../shared/board/column-entry';
 import type { CardMoveResult, Refused } from '../../../shared/app/bridge';
 import { brokenFilesRefusal, runBoardCommand } from '../../board/board-cli';
@@ -63,8 +63,9 @@ export const cardMove = action<CardMovePorts, CardMoveInput, CardMoveResult>('ca
     if (source === 'user' && movedOn(board, id, column)) return { output: `card ${id} has moved on from ${column}`, ran: 'nothing', started: '' };
     const moved = runBoardCommand(board, ['move', id, column]);
     if (!moved.ok) return { refused: moved.message };
+    const target = columnNamed(board, column);
     const entry = columnEntry({
-      column: board.columns[columnNamed(board, column)].name,
+      column: board.columns[target].name,
       source,
       autoLoop: ports.autoLoop(),
       projectBoard: ports.projectBoard(projectPath),
@@ -81,6 +82,9 @@ export const cardMove = action<CardMovePorts, CardMoveInput, CardMoveResult>('ca
     }
     if (moved.board !== null) ports.write(projectPath, moved.board, source);
     if (entry === 'nothing') return { output: moved.output, ran: entry, started: '' };
+    // What the column is to do cannot be told until its settings are mended (board-decision-21).
+    const problem = columnProblem(board, target);
+    if (problem !== null) return { refused: `${moved.output}; nothing started: ${problem}` };
     // A ship cuts its branch off origin, so the Ship move is on origin first, the screen's own save of it
     // included: the worktree's board then shows the card where main has it. The ship itself writes no
     // board on the branch (ship-decision-3).

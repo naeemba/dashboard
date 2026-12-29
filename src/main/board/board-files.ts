@@ -3,31 +3,42 @@ import { join } from 'node:path';
 import { orMissing, readText } from '../app/missing-file';
 import { replaceFile } from '../app/replace-file';
 import { BROKEN_SUFFIX, setAsidePath } from '../app/set-aside';
-import { isFinishedColumnName, type Card, type Column } from '../../shared/board/board';
+import { failureText } from '../../shared/errors/failure';
+import { COLUMN_SETTINGS_FILE } from '../../shared/board/column-type';
+import { DASHBOARD_FOLDER_NAME } from '../app/dashboard-folder';
+import { isFinishedType, type Card, type Column } from '../../shared/board/board';
 import { cardOrders, storedOrder } from './card-order';
+import { COLUMNS_FILE, columnNamesText, columnSettingsText, parseColumnNames, parseColumnSettings, parsedOrNull, type ColumnSettings } from './column-files';
 import { ARCHIVE_FOLDER, CARDS_FOLDER, MARKDOWN_SUFFIX, cardFileName, cardFromFile, cardToMarkdown, isCardPath, markdownCardPath, newestCards, shortIdClashes, shortId, type CardFile, type CardRecord, type StoredCard } from './card-file.mjs';
 
-// The board as files on disk: `.dashboard/board/columns.json` for the columns and their order, and one
-// file per card, holding the card, its column and its place in it. What a card means is board-store.ts's;
-// this file only knows where the bytes go, and card-file.mjs what they say.
+// The board as files on disk: `.dashboard/board/columns.json` for the columns and their order,
+// `column-settings.json` for what each one is (column-files.ts), and one file per card, holding the
+// card, its column and its place in it. What a card means is board-store.ts's; this file only knows
+// where the bytes go, and card-file.mjs what they say.
 //
-// A card is written as `cards/<id8>-<slug>.md`, or `archive/<YYYY-MM>/<id8>-<slug>.md` once it is Done
-// or Cancelled, and read from those or an old `cards/<id>.json` (board-decision-11). Every write writes
-// every card at its path, so the first write by this build converts a whole board of JSON at once.
+// A card is written as `cards/<id8>-<slug>.md`, or `archive/<YYYY-MM>/<id8>-<slug>.md` once it is
+// finished or cancelled, and read from those or an old `cards/<id>.json` (board-decision-11). Every
+// write writes every card at its path, so the first write by this build converts a whole board of JSON
+// at once.
 //
 // One file per card because one file for the whole board was in 82 of 115 conflicted merges: every
 // card branch rewrote it. Now a branch that adds a card adds a file, and one that moves a card rewrites
 // that card's file and nothing else (card-order.ts is how), so two branches touching different cards
-// merge with no conflict. columns.json changes only when a column is added, renamed or moved.
+// merge with no conflict. The column files change only when a column does.
 
 export const BOARD_FOLDER = 'board';
-const COLUMNS_FILE = 'columns.json';
 const MARKDOWN_BROKEN_SUFFIX = `${MARKDOWN_SUFFIX}${BROKEN_SUFFIX}`;
-// What the folder holds, before board-store.ts decides what any of it means. `text` is every byte that
-// was read, for the ids a card written without one is given — the same for the same files. brokenFiles
-// is every file that did not parse: where this read set it aside, or, without salvage, where it still is.
+// What the folder holds, before board-store.ts decides what any of it means. `text` is the bytes of
+// columns.json and the cards, for the ids a card written without one is given — the same for the same
+// files. brokenFiles is every file that did not parse: where this read set it aside, or, without
+// salvage, where it still is.
 export type StoredBoard = {
-  columns: unknown;
+  // The names in order, and each column's settings; null for a file that is not there or cannot be read.
+  columns: string[] | null;
+  settings: ColumnSettings | null;
+  // Why a column file cannot be read. It is left where it is, on every kind of read, and every write
+  // leaves it as it stands.
+  problem?: string;
   cards: Record<string, unknown>[];
   text: string;
   brokenFiles: string[];
@@ -131,7 +142,8 @@ function writtenCard(known: Map<string, WrittenCard>, used: Map<string, WrittenC
 export function readBoardFolder(folder: string, salvage: boolean): StoredBoard | null {
   const paths = cardFilePaths(folder);
   const columnsText = readText(join(folder, COLUMNS_FILE));
-  if (columnsText === null && paths.length === 0) return null;
+  const settingsText = readText(join(folder, COLUMN_SETTINGS_FILE));
+  if (columnsText === null && settingsText === null && paths.length === 0) return null;
   const brokenFiles: string[] = [];
   function setAside(file: string): void {
     if (!salvage) {
@@ -143,14 +155,21 @@ export function readBoardFolder(folder: string, salvage: boolean): StoredBoard |
     brokenFiles.push(target);
   }
 
-  let columns: unknown = null;
-  if (columnsText !== null) {
+  const problems: string[] = [];
+  function columnFile<T>(name: string, fileText: string | null, parse: (text: string) => T): T | null {
+    if (fileText === null) return null;
     try {
-      columns = JSON.parse(columnsText);
-    } catch {
-      setAside(join(folder, COLUMNS_FILE));
+      return parse(fileText);
+    } catch (error: unknown) {
+      // Named for a write to refuse on. With `salvage`, brokenFiles says what was moved, and `problem`
+      // tells the screen.
+      if (!salvage) brokenFiles.push(join(folder, name));
+      problems.push(`${DASHBOARD_FOLDER_NAME}/${BOARD_FOLDER}/${name} cannot be read: ${failureText(error)}`);
+      return null;
     }
   }
+  const columns = columnFile(COLUMNS_FILE, columnsText, parseColumnNames);
+  const settings = columnFile(COLUMN_SETTINGS_FILE, settingsText, parseColumnSettings);
   const files: CardFile[] = [];
   const memo = memoOf(folder);
   const parsed = new Map<string, ParsedFile>();
@@ -166,20 +185,21 @@ export function readBoardFolder(folder: string, salvage: boolean): StoredBoard |
     }
   }
   memo.parsed = parsed;
-  return { columns, cards: newestCards(files).map((file) => file.card), text, brokenFiles };
+  const problem = problems.length === 0 ? {} : { problem: `${problems.join('; ')}. No column starts anything until it is mended.` };
+  return { columns, settings, ...problem, cards: newestCards(files).map((file) => file.card), text, brokenFiles };
 }
 
 // What the folder holds, as one string, for the watcher to compare against what the app last wrote.
 // Not a format anybody parses: only ever compared with another snapshot, which is why writeBoardFolder
 // builds its own from the bytes it wrote with this same function rather than reading them back.
-function snapshotOf(columnsText: string | null, cards: readonly (readonly [string, string])[]): string | null {
-  if (columnsText === null && cards.length === 0) return null;
-  return [columnsText ?? '', ...cards.map(([name, text]) => `${name}\0${text}`)].join('\0');
+function snapshotOf(columnsText: string | null, settingsText: string | null, cards: readonly (readonly [string, string])[]): string | null {
+  if (columnsText === null && settingsText === null && cards.length === 0) return null;
+  return [columnsText ?? '', settingsText ?? '', ...cards.map(([name, text]) => `${name}\0${text}`)].join('\0');
 }
 
 export function boardFolderSnapshot(folder: string): string | null {
   const cards = cardFilePaths(folder).map((path) => [path, readText(join(folder, path)) ?? ''] as const);
-  return snapshotOf(readText(join(folder, COLUMNS_FILE)), cards);
+  return snapshotOf(readText(join(folder, COLUMNS_FILE)), readText(join(folder, COLUMN_SETTINGS_FILE)), cards);
 }
 
 // Writes only the files whose bytes change, then removes every card file the board no longer wants
@@ -213,15 +233,21 @@ export function writeBoardFolder(folder: string, columns: readonly Column[]): st
   const wanted = new Map<string, string>();
   const clashing = shortIdClashes(columns.flatMap((column) => column.cards.map((card) => card.id)));
   const now = new Date().toISOString();
+  const settingsOnDisk = readText(join(folder, COLUMN_SETTINGS_FILE));
+  const settingsRead = settingsOnDisk === null || parsedOrNull(parseColumnSettings, settingsOnDisk) !== null;
   for (const column of columns) {
     const orders = cardOrders(column.cards.map((card) => {
       const was = previous.get(card.id)?.card;
       return { id: card.id, previous: was?.column === column.name ? storedOrder(was.order) : undefined };
     }));
-    const finished = isFinishedColumnName(column.name);
+    // With the column's type unreadable, a card already filed as finished there stays so: a typo in the
+    // settings would otherwise move every finished card's file out of the archive and lose its date.
+    const typeKnown = settingsRead && column.problem === undefined;
     column.cards.forEach((card, index) => {
+      const was = previous.get(card.id)?.card;
+      const finished = isFinishedType(column.type) || (!typeKnown && was?.column === column.name && was.finishedAt !== undefined);
       const storedCard: StoredCard = {
-        ...card, column: column.name, order: orders[index], finishedAt: finished ? finishedAtOf(card, previous.get(card.id)?.card, now) : undefined,
+        ...card, column: column.name, order: orders[index], finishedAt: finished ? finishedAtOf(card, was, now) : undefined,
       };
       // Two names come out the same only for hand-written ids of other lengths. The full id alone can
       // still be a name another card took (id `a` titled `b` and id `a-b` titled in Persian), so the
@@ -235,13 +261,15 @@ export function writeBoardFolder(folder: string, columns: readonly Column[]): st
   for (const [path, text] of wanted) {
     if (onDisk.get(path) !== text) replaceFile(join(folder, path), text);
   }
-  const columnsText = `${JSON.stringify({ columns: columns.map((column) => column.name) }, null, 2)}\n`;
-  const columnsFile = join(folder, COLUMNS_FILE);
-  if (readText(columnsFile) !== columnsText) replaceFile(columnsFile, columnsText);
+  const columnsOnDisk = readText(join(folder, COLUMNS_FILE));
+  const columnsText = columnNamesText(columns, columnsOnDisk);
+  if (columnsOnDisk !== columnsText) replaceFile(join(folder, COLUMNS_FILE), columnsText);
+  const settingsText = columnSettingsText(columns, settingsOnDisk);
+  if (settingsOnDisk !== settingsText) replaceFile(join(folder, COLUMN_SETTINGS_FILE), settingsText);
   for (const path of removable) {
     if (!wanted.has(path)) rmSync(join(folder, path), { force: true });
   }
   memo.parsed = parsed;
   memo.written = written;
-  return snapshotOf(columnsText, [...wanted].sort(([first], [second]) => (first < second ? -1 : first > second ? 1 : 0))) ?? '';
+  return snapshotOf(columnsText, settingsText, [...wanted].sort(([first], [second]) => (first < second ? -1 : first > second ? 1 : 0))) ?? '';
 }

@@ -1,11 +1,59 @@
 import { describe, expect, it } from 'vitest';
-import { addCard, addComment, deleteCard, dropCard, moveCardToColumn, renameCard, selectionOf, setBranch, type Board, type Card } from './board';
+import { addCard, addComment, deleteCard, dropCard, moveCardToColumn, newColumn, renameCard, selectionOf, setBranch, type Board, type Card } from './board';
 import { rebaseBoardChange, sameBoard } from './board-merge';
 import { board, titles } from './test-board';
 
 function moved(from: Board, id: string, column: number): Board {
   return moveCardToColumn(from, selectionOf(from, id)!, column).board;
 }
+
+describe('the columns of a rebased save', () => {
+  const columns = (...settings: [string, unknown?][]): Board => ({ columns: settings.map(([name, value]) => newColumn(name, [], value)) });
+  const meanings = (result: Board) => result.columns.map(({ name, type, settings }) => [name, type, settings]);
+
+  it('keeps a type and a column written on disk since the save\'s board was read', () => {
+    const base = columns(['Todo'], ['Shipped', { type: 'in progress' }]);
+    const latest = columns(['Todo'], ['Building', { type: 'in progress' }], ['Shipped', { type: 'finished' }]);
+    const next = addCard(base, { column: 0, card: 0 }, 'new', 'new').board;
+    const result = rebaseBoardChange(base, next, latest);
+    expect(meanings(result)).toEqual(meanings(latest));
+    expect(titles(result)).toEqual([['new'], [], []]);
+  });
+
+  it('lays a setting the save changed over the disk\'s, field by field', () => {
+    const base = columns(['Shipped', { type: 'in progress' }]);
+    const latest = columns(['Shipped', { type: 'in progress', colour: 'red' }]);
+    expect(rebaseBoardChange(base, columns(['Shipped', { type: 'finished' }]), latest).columns[0])
+      .toMatchObject({ type: 'finished', settings: { type: 'finished', colour: 'red' } });
+  });
+
+  it('does not take the type the app fills in from a name for a change', () => {
+    const latest = columns(['Shipped', { type: 'finished' }]);
+    expect(rebaseBoardChange(columns(['Shipped']), columns(['Shipped', { type: 'in progress' }]), latest)).toEqual(latest);
+  });
+
+  it('adds a column only the save has beside its neighbours, with its settings', () => {
+    const base = columns(['Todo'], ['Done']);
+    const latest = columns(['Ideas'], ['Todo'], ['Done']);
+    const next = columns(['Todo'], ['Shipped', { type: 'finished' }], ['Done']);
+    expect(rebaseBoardChange(base, next, latest).columns.map(({ name, type }) => [name, type]))
+      .toEqual([['Ideas', 'in progress'], ['Todo', 'not started'], ['Shipped', 'finished'], ['Done', 'finished']]);
+  });
+
+  it('keeps an entry of null mended on disk since the save\'s board was read', () => {
+    const latest = columns(['Shipped', { type: 'finished' }]);
+    expect(rebaseBoardChange(columns(['Shipped', null]), columns(['Shipped', null]), latest)).toEqual(latest);
+  });
+
+  it('takes a column both sides added in different case for one, with the save\'s card in it', () => {
+    const latest = columns(['Todo'], ['Shipped', { type: 'finished' }]);
+    const added = columns(['Todo'], ['shipped', { type: 'in progress' }]);
+    const next = addCard(added, { column: 1, card: 0 }, 'new', 'new').board;
+    const result = rebaseBoardChange(columns(['Todo']), next, latest);
+    expect(meanings(result)).toEqual(meanings(latest));
+    expect(titles(result)).toEqual([[], ['new']]);
+  });
+});
 
 describe('rebaseBoardChange', () => {
   it('writes the screen board as it is when nothing else touched the file', () => {

@@ -97,7 +97,7 @@ export function createBoardToolbar(projectPath: string, ports: ToolbarPorts): Bo
       name: 'board-sort-menu',
       placeholder: 'Sort the board',
       rows: (query) => markedRows([...SORTS], current, (each) => SORT_WORDS[each], query,
-        (each) => (each === 'own' ? 'drag or Shift with an arrow · Done newest first' : 'Done newest first')),
+        (each) => (each === 'own' ? 'drag or Shift with an arrow · Finished newest first' : 'Finished newest first')),
       glyph: () => 'sort',
       opensOn: current,
     });

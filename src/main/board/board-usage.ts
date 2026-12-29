@@ -16,8 +16,9 @@ export const USAGE = `board — the Dashboard board of the project you are in
   board comment <id> "<text>"
   board guard            a PreToolUse hook: reads its input on stdin, refuses a hand edit of the board
 
-list leaves out Done and Cancelled unless --all or --column names them. An <id> can be any start of
-one that only one card's id begins with, such as its first eight characters.
+list leaves out the finished and cancelled columns, Done and Cancelled on a new board, unless --all or
+--column names them. An <id> can be any start of one that only one card's id begins with, such as its
+first eight characters.
 
 A milestone is a free name a card is planned for: 2.85, or a parent and a child as v3/beta. An
 empty --milestone clears it. list --milestone <name> lists that milestone's cards, a parent's
@@ -28,8 +29,8 @@ the person's board shows; when neither is said, ask which: \`board list --column
 Levels: ${PRIORITIES.join(', ')}. An empty --branch, --pull-request, --assignee or --agent clears
 the field. A ship or a pane given to a card's agent sets its assignee (this checkout's git user.name)
 and agent (the pane); a ship of a card someone else's name is on is refused unless it comes out of
-Done or Cancelled. Every command takes --project <name|aka> to work on that project's board, from
-~/.dashboard/projects.yaml, instead of the board of the folder you are in.
+a finished or cancelled column. Every command takes --project <name|aka> to work on that project's
+board, from ~/.dashboard/projects.yaml, instead of the board of the folder you are in.
 
 ship, review and a move into Ship or Review ask the running app, starting it when none answers: a
 move into Ship ships the card to an agent in a worktree, and one into Review starts its review loop.
@@ -42,7 +43,7 @@ queued instead, answering \`queued <queue id>, <position>: <why it waits>\` at o
 main is told when it starts, and in which pane; \`pane queue <queue id>\` says where it went. A ship
 that starts answers with its branch and pane: \`"<title>" shipped on <branch> in pane <id>\`.
 ship --first puts it at the head of the queue, behind any queued review; --after holds it, letting
-later ones go ahead, until that card is Done or Cancelled. --model, --effort and --mode are what the
+later ones go ahead, until that card is finished or cancelled. --model, --effort and --mode are what the
 card's agent runs on, as \`pane start\` takes them (\`pane\` prints the values). On a worktree's board
 a move is only a move.
 Everything else edits the board's files alone. add prints the new card's id: ship or move it once
@@ -54,8 +55,8 @@ remote, else the one the local main, then master, tracks), from the project or a
 the project's checkout is brought up to it. Offline, it is written here, with a warning. So no git
 pull, commit or push is needed before or after a board command: it does its own.
 
-A card that will not be done is kept, not deleted: \`board move <id> Cancelled\` puts it in the
-Cancelled column after Done, which starts nothing.
+A card that will not be done is kept, not deleted: \`board move <id> <column>\` puts it in the
+cancelled column, Cancelled on a new board, which starts nothing.
 
 --notes replaces the card's description. To record what you found, use \`comment\`: it appends to the
 card's trail and takes nothing away. \`show\` prints each card named with its description, its subtasks

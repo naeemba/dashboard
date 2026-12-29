@@ -78,7 +78,7 @@ const tool = (
 ): DashboardTool => ({ name: words.replace(' ', '_'), words: words.split(' '), description, parameters, allowed, image });
 
 export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
-  tool('board list', 'Cards on the board, Done and Cancelled left out unless all or column names them', [
+  tool('board list', 'Cards on the board, the finished and cancelled columns left out unless all or column names them', [
     flag('all', 'every column', 'boolean'), flag('column', 'only this column'), flag('milestone', 'only this milestone\'s cards, a parent\'s children\'s too'), PROJECT]),
   // `id` beside `ids`, as every other card tool takes one: a session called it with `{ "id": … }` and
   // was told show needs a card id (2026-12-07).
@@ -87,10 +87,10 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     flag('brief', 'a few lines a card', 'boolean'), PROJECT]),
   tool('board add', 'Add a card; prints its id, which board_ship and board_move then take: call them after this answers, never in the same batch', [
     word('title', 'title'), flag('column', 'column, Backlog when left out'), PRIORITY, NOTES, MILESTONE, PROJECT]),
-  tool('board move', 'Move a card; into Ship ships it, into Review starts its review, Cancelled for one not to be done', [
+  tool('board move', 'Move a card; into Ship ships it, into Review starts its review, the cancelled column for one not to be done', [
     CARD, word('column', 'column name'), PROJECT]),
   tool('board ship', 'Ship a card to an agent in its own worktree, answering its branch and pane, or queue it while the worker cap is full, its main told the pane when it starts; a ship answers once packages are installed, minutes', [
-    CARD, flag('first', 'at the head of the queue, behind any queued review', 'boolean'), flag('after', 'held until this card is Done or Cancelled'), ...CHOICE, PROJECT]),
+    CARD, flag('first', 'at the head of the queue, behind any queued review', 'boolean'), flag('after', 'held until this card is finished or cancelled'), ...CHOICE, PROJECT]),
   tool('board review', 'Start a card\'s review loop', [CARD, PROJECT]),
   tool('board set', 'Change a card\'s fields; an empty branch, pull-request, assignee, agent or milestone clears it', [
     CARD, flag('title', 'renames the card'), flag('branch', 'branch'), flag('pull-request', 'pull request number'),
@@ -103,7 +103,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     flag('terminal', 'Claude Code in the pane\'s terminal rather than a screen', 'boolean'),
     flag('agent', 'an agent of the worker profile, in the sandbox', 'boolean'),
     flag('screen', 'a Claude screen, where the terminal is the default', 'boolean'), NAME,
-    flag('first', 'at the head of the queue, behind any queued review', 'boolean'), flag('after', 'held until this card is Done or Cancelled'), ...CHOICE]),
+    flag('first', 'at the head of the queue, behind any queued review', 'boolean'), flag('after', 'held until this card is finished or cancelled'), ...CHOICE]),
   tool('pane queue', 'What is queued for a worker slot, in order, each with why it waits, and what holds them all; with a queue id, where that one went, the pane it started in included', [
     optionalWord('queue-id', 'queue id, as pane_start or board_ship printed it')]),
   tool('pane unqueue', 'Withdraw a queued start', [word('queue-id', 'queue id, as pane_start or pane_queue prints it')]),
@@ -121,7 +121,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('pane status', 'Each pane with its card, branch, pull request, CI and last message, then open pull requests no pane holds; the call after a compaction', []),
   tool('pane report', 'A worker\'s line from pane_list and its last message', [PANE]),
   tool('pane release', 'Close a worker\'s pane now', [PANE]),
-  tool('pane finish', 'Release a worker whose card is Done or Cancelled or whose branch merged; refused otherwise', [PANE]),
+  tool('pane finish', 'Release a worker whose card is finished or cancelled or whose branch merged; refused otherwise', [PANE]),
 
   tool('project list', 'Every project in ~/.dashboard/projects.yaml, open ones marked', []),
   tool('project find', 'Projects whose name, aka or about match the word', [word('word', 'what to look for')]),
@@ -202,7 +202,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     flag('since', 'only entries from this date (local) or time on'), flag('level', 'only this level', 'string', FRICTION_LEVELS),
     flag('kind', 'only this kind', 'string', FRICTION_KINDS), flag('project', 'only this project, by path or folder name'),
     flag('limit', 'how many of the newest to print, 50 unless set', 'number')]),
-  tool('feedback link', 'Link friction entries, and every repeat of each, to a card; the card moved to Done, they count as handled', [
+  tool('feedback link', 'Link friction entries, and every repeat of each, to a card; once the card is finished, they count as handled', [
     word('entries', 'entry ids, as feedback_list prints them', 'strings'), word('card', 'card id, or any start of it only one card has'), PROJECT]),
   tool('page check', 'Check a manager page against the page format: each Markdoc error with its line, or ok; run it after writing a page in ~/.dashboard/pages', [
     word('file', 'the page, a name in ~/.dashboard/pages such as general.md, or a path')]),
@@ -218,7 +218,7 @@ export const COMMAND_ONLY: Record<string, string> = {
   'board guard': 'a hook, reading its input on stdin',
   'pane notify': 'a hook a worker\'s settings call',
   'pane failed': 'a hook every session the app starts calls',
-  'pane landed': 'what pr land and a board move into Done or Cancelled run themselves',
+  'pane landed': 'what pr land and a board move into a finished or cancelled column run themselves',
   'pane conflicted': 'what pr land runs itself when a pull request conflicts',
   'pane held': 'what the worktree guard asks itself when it refuses an edit in another worktree',
   'pane ci': 'what pr wait and pr land run themselves around their wait on CI',

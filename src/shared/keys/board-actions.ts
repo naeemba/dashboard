@@ -66,7 +66,7 @@ export const BOARD_ACTIONS: ActionEntry[] = [
     group: 'board', scope: 'board', action: { kind: 'board-add' }, mac: 'N', other: 'N',
   },
   {
-    name: 'board-delete', description: 'Move the card to Cancelled; in Cancelled, delete it and its subtasks after a confirmation',
+    name: 'board-delete', description: 'Move the card to the cancelled column; in a finished or cancelled one, delete it and its subtasks after a confirmation',
     group: 'board', scope: 'board', action: { kind: 'board-delete' }, mac: 'D', other: 'D',
   },
   {

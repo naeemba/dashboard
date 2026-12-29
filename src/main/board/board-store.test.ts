@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, symlinkSync, writeFi
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { newColumn } from '../../shared/board/board';
 
 // Lets one test make the salvage rename fail the way a held-open file does on Windows; every other
 // test renames for real.
@@ -150,11 +151,11 @@ describe('parseBoard', () => {
   it('reads a well-formed board', () => {
     const board = parseBoard('{"columns":[{"name":"Later","cards":[{"id":"1","title":"a","notes":"n"}]}]}');
     expect(board.columns).toEqual([
-      { name: 'Backlog', cards: [] },
-      { name: 'Later', cards: [{ id: '1', title: 'a', notes: 'n', priority: 'medium', parent: null }] },
-      { name: 'Ship', cards: [] },
-      { name: 'Review', cards: [] },
-      { name: 'Cancelled', cards: [] },
+      newColumn('Backlog', []),
+      newColumn('Later', [{ id: '1', title: 'a', notes: 'n', priority: 'medium', parent: null }]),
+      newColumn('Ship', []),
+      newColumn('Review', []),
+      newColumn('Cancelled', []),
     ]);
   });
 
@@ -380,7 +381,7 @@ describe('peekBoard', () => {
 
   it('answers with the same board readBoard would', () => {
     const root = project();
-    writeBoard(root, { columns: [{ name: 'Todo', cards: [] }] });
+    writeBoard(root, { columns: [newColumn('Todo', [])] });
     expect(peekBoard(root)).toEqual(readBoard(root).board);
   });
 });
@@ -393,7 +394,7 @@ describe('readBoard', () => {
   it('reads back what writeBoard wrote', () => {
     const path = project();
     writeBoard(path, {
-      columns: [{ name: 'Later', cards: [{ id: '1', title: 'a', notes: '', priority: 'medium', parent: null }] }],
+      columns: [newColumn('Later', [{ id: '1', title: 'a', notes: '', priority: 'medium', parent: null }])],
     });
     expect(columnNames(readBoard(path).board)).toEqual(['Backlog', 'Later', 'Ship', 'Review', 'Cancelled']);
   });
@@ -471,7 +472,7 @@ describe('readBoard', () => {
 describe('writeBoard', () => {
   it('creates the folder and writes readable json', () => {
     const path = project();
-    writeBoard(path, { columns: [{ name: 'Todo', cards: [] }] });
+    writeBoard(path, { columns: [newColumn('Todo', [])] });
     const text = readFileSync(join(path, BOARD_FOLDER_PATH, 'columns.json'), 'utf8');
     expect(text).toContain('\n  "columns"');
     expect(text.endsWith('\n')).toBe(true);
@@ -487,10 +488,10 @@ describe('writeBoard', () => {
 
   it('keeps a parent through a write and a read', () => {
     const path = project();
-    writeBoard(path, { columns: [{ name: 'Todo', cards: [
+    writeBoard(path, { columns: [newColumn('Todo', [
       { id: '1', title: 'a', notes: '', priority: 'medium', parent: null },
       { id: '2', title: 'b', notes: '', priority: 'medium', parent: '1' },
-    ] }] });
+    ])] });
     expect(readBoard(path).board.columns[1].cards[1].parent).toBe('1');
   });
 });

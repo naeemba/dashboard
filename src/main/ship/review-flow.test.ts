@@ -565,7 +565,7 @@ describe('reviewSweep', () => {
     writeBoard(projectPath, moveCardById(board, CARD, columnNamed(board, CANCELLED_COLUMN)) ?? board);
     const { ports: made } = ports(entry);
     await expect(reviewSweep(made).review(CARD))
-      .resolves.toEqual({ refused: '"Ship it" is cancelled; move it out of Cancelled to review it' });
+      .resolves.toEqual({ refused: '"Ship it" is cancelled; move it to another column to review it' });
     expect(columnOfCard(projectPath)).toBe('Cancelled');
   });
 

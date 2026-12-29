@@ -142,3 +142,5 @@ One line per merged change: date and why.
   an age among them: the owner wanted to choose what a card says (board-decision-20)
 - 2026-12-28 — The columns keep a width a word fits in and scroll sideways: beside main the board
   has half the page, and seven columns broke every title mid-word
+- 2026-12-29 — Every column has a type, saved with the board, and the app asks it in place of the
+  names Done and Cancelled: a board with other names never had a finished card (board-decision-21)

@@ -52,11 +52,11 @@ export function sessionWorktrees(ports: WorktreePorts, ledger: WorktreeLedger) {
     return worktree !== undefined && (!ports.exists(worktree) || await ports.merged(worktree));
   }
 
-  // Release once the work is in: the pane's card Done or Cancelled, or its branch merged.
+  // Release once the work is in: the pane's card finished or cancelled, or its branch merged.
   async function finish(id: string): Promise<{ output: string } | Refused> {
     if (ports.finishedCard(id, { fresh: true }) === null && !(await branchMerged(id))) {
       const worktree = ownWorktree(id);
-      return { refused: `${id}'s work is not in: no card of its is Done or Cancelled${worktree === undefined ? '' : ` and ${worktree}'s branch has no merged pull request`}` };
+      return { refused: `${id}'s work is not in: no card of its is finished or cancelled${worktree === undefined ? '' : ` and ${worktree}'s branch has no merged pull request`}` };
     }
     return ledger.release(id);
   }

@@ -27,7 +27,7 @@ export type SessionCommand =
   | { kind: 'run'; id: string } & RunWords
   // run's words with no pane: the pool claims one when the start comes (actions/pane/queue.ts). `first`
   // puts it at the head of the queue, behind any queued review, `after` holds it until that card is
-  // Done or Cancelled.
+  // finished or cancelled.
   | { kind: 'start'; project: string | null; first: boolean; after: string | null } & RunWords
   | { kind: 'queue'; queueId: string | null }
   | { kind: 'unqueue'; queueId: string }
@@ -36,16 +36,17 @@ export type SessionCommand =
   | { kind: 'send'; id: string; text: string }
   | { kind: 'model'; id: string; name: string }
   | { kind: 'release'; id: string }
-  // release, refused until the worker's card is Done or Cancelled or its branch's pull request merged.
+  // release, refused until the worker's card is finished or cancelled, or its branch's pull
+  // request merged.
   | { kind: 'finish'; id: string }
   | { kind: 'report'; id: string }
   // Each pane with its card, branch, pull request, CI and last message, then the open pull requests no
   // pane holds: what main rebuilds its state from after a compaction (status-lines.ts).
   | { kind: 'status' }
-  // What `pr land` and a board move into Done or Cancelled ask once the work is in: the worker on that
-  // branch, or in that card's worktree, released unless something keeps it (auto-release.ts). `from`
-  // is the pane the command ran in, never released by its own command: a review pane's own land, or a
-  // worker moving its own card, is still mid-turn waiting on the answer.
+  // What `pr land` and a board move into a finished or cancelled column ask once the work is in: the
+  // worker on that branch, or in that card's worktree, released unless something keeps it
+  // (auto-release.ts). `from` is the pane the command ran in, never released by its own command: a
+  // review pane's own land, or a worker moving its own card, is still mid-turn waiting on the answer.
   | { kind: 'landed'; by: 'branch' | 'card'; name: string; from: string | null }
   // What `pr land` asks when the pull request conflicts with its base: the agent on that branch sent
   // /pr-conflicts, never the pane `from` names, which is the land itself.
@@ -145,7 +146,7 @@ default) and across the app (workers.totalCap, ${DEFAULT_TOTAL_WORKER_CAP} by de
 does, or queues it and answers \`queued <queue id>, <position>: <why it waits>\`; its main is told
 when a queued one starts. Its pane is claimed, as claim --project would, when it starts, and its
 other words are run's. --first puts it at the head of the queue, behind any queued review; --after
-holds it, letting later ones go ahead, until that card is Done or Cancelled. The queue also holds
+holds it, letting later ones go ahead, until that card is finished or cancelled. The queue also holds
 while the 7-day usage is at or over the budget limit. queue lists what is queued, in order, each
 line with why that entry waits, and a held: line for what holds every one; with a queue id, where that
 one is: queued, starting, or the line its main was told, \`started: ... in <pane id>\`, \`dropped\` or
@@ -187,14 +188,14 @@ as its own /model would, refused for a name it does not offer; a terminal's Clau
 /model <name>. list shows the model from then on. --name is what the pane is called while the
 worker is in it, on its bar, the status bar and list's label column; left out, a --card run's pane is
 called by the card's title and any other by its prompt's first words. A name is a label only. finish releases a worker whose work is in: its card is
-Done or Cancelled, or the branch of the worktree it is in has a merged pull request; it refuses
+finished or cancelled, or the branch of the worktree it is in has a merged pull request; it refuses
 otherwise. report prints the pane's line from list and the last
 message its worker ended a turn with. status prints each pane's line with its card, branch, open
 pull request and CI state and the end of its last message, then the open pull requests no pane
 holds, in one call: the one to make after a compaction.
 landed is what pr land runs once it merged, and a board
-move into Done or Cancelled: it releases the worker on that branch or in that card's worktree,
-never the pane --from names, and prints \`released <id>\`, or \`kept <id>: <why>\` for one
+move into a finished or cancelled column: it releases the worker on that branch or in that card's
+worktree, never the pane --from names, and prints \`released <id>\`, or \`kept <id>: <why>\` for one
 something keeps (the keyboard, a question, mid-turn, typed into by you, or no main handed it work).
 conflicted is what pr land runs when the pull request conflicts with its base: it sends
 /pr-conflicts <pull request> to the first agent on that branch, never the pane --from names, and

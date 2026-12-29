@@ -54,8 +54,9 @@ const BOARD_INSTRUCTIONS = [
   'A card with a branch has its column moved by the app from its pull request: Doing when its agent starts,'
     + ' Review when the pull request opens, Done when it merges, Doing again when it closes unmerged. Do not'
     + ' move one yourself or record its pull request; the app finds it from the branch. A card with no'
-    + ' branch, such as research, is moved by whoever works it; a move into Done by main releases its'
-    + ' worker\'s pane, and a worker\'s own move leaves its pane for main to finish.',
+    + ' branch, such as research, is moved by whoever works it; a move into a finished or'
+    + ' cancelled column by main releases its worker\'s pane, and a worker\'s own move leaves its pane for'
+    + ' main to finish.',
 ].join('\n');
 
 // What every worker is told, on a Claude screen or in a terminal: the board, which browser to use
@@ -231,8 +232,8 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
         '                         --project naming another project is refused: see Other projects.',
       ]),
       '                         --first queues it at the head, behind any queued',
-      '                         review; --after holds it until that card is Done or Cancelled, for a',
-      '                         card that would conflict with another\'s open pull request.',
+      '                         review; --after holds it until that card is finished or cancelled, for',
+      '                         a card that would conflict with another\'s open pull request.',
       '  queue [<queue id>]     what is queued, in order, each line ending in why that entry waits;',
       '                         a `held:` line is what holds every entry (the total cap, the budget);',
       '                         with an id, where that one went: `started: ... in <pane id>`, exit 0',
@@ -244,7 +245,8 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
       '  status                 each pane with its card, branch, pull request and CI',
       '  report <id>            a worker\'s line from list and the last message it ended a turn with',
       '  release <id>           close a worker\'s pane now',
-      '  finish <id>            release a worker once its card is Done or its branch merged',
+      '  finish <id>            release a worker once its card is finished or cancelled, or its',
+      '                         branch merged',
       '',
       `A card is dispatched with \`node "$DASHBOARD_BOARD" ship <id>${projectFlag}\`: it makes the card's worktree, a worker`
         + ' pane and its agent, queued like start past the cap and taking the same --first and --after.'
@@ -302,8 +304,9 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
         + ' work. A turn the user typed into a worker is theirs, and you are told nothing of it. Read a worker\'s'
         + ' state with `report`, never its session log.',
       '',
-      '`pr land` releases the worker on the branch it merged, and a board move into Done or Cancelled the'
-        + ' card\'s; one kept is listed `done, work in`. Text you `send` an agent tells it to report to you too.',
+      '`pr land` releases the worker on the branch it merged, and a board move into a finished or'
+        + ' cancelled column the card\'s; one kept is listed `done, work in`. Text you `send` an agent'
+        + ' tells it to report to you too.',
       '',
     ),
     ...guideLines('board-command', projectPath,

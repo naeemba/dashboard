@@ -1,7 +1,7 @@
 # The plan for v3
 
 2026-12-24. For review: nothing here is built yet, but [the trial](v3-trial.md) of stage 0 is done.
-[The details](v3-plan-details.md) hold the sources, the test results and the full workflow files;
+[The details](v3-plan-details.md) hold the sources, the test results and the example columns;
 [the feature list](v3-features.md) has all 246 rows.
 
 If you have ten minutes, read this page and answer [the questions at the
@@ -140,21 +140,29 @@ may give protection there; we have not tested it.
 
 ## Workflows
 
-A workflow is a list of steps in a file, which you can also edit as a form. A step is an agent, a
-command, a wait or a question to you. Each step says what comes next on pass, fail and question, and
-how often it may repeat, and may move the card. This one runs when a card enters a QA column:
+Corrected on 2026-12-29 by [the approved spec](../board/column-workflows-spec.md): a workflow is no
+longer a file of steps. A board column says what happens to a card in it.
 
-| Step | Who | Pass | Fail | Question |
-|---|---|---|---|---|
-| 1. Try the feature, at most 3 times | An agent, "testing" | move the card to Review, end | step 2 | ask me |
-| 2. Fix what it found | The card's own worker | step 1 | ask me | ask me |
+A column has a type (not started, in progress, finished or cancelled) and, if you want, an
+instruction: text for an agent, which can name a skill or say the work in plain words. A card that
+enters the column starts one fresh agent on it. The agent ends with pass, fail or a question, and
+the app moves the card to the column you named for that. A QA column between Doing and Review:
 
-- A new board has no workflow. The empty screen offers a few general examples to add, and nothing
-  runs until you add one.
-- Today's Ship and Review become two files of their owner. The details show both.
-- If you move a card while its workflow runs, the app asks whether to stop the run or let it finish.
+| Setting | Value |
+|---|---|
+| Instruction | "Try the feature as a user would, and say what is broken" |
+| On pass | Review |
+| On fail | Doing, with the reason as a comment on the card |
+| On a question | The card stays, and you are asked |
+
+- A new board has To do, Doing, Done and Cancelled, and no instruction. A few examples can be added,
+  and nothing runs until you add one.
+- Boards of today get a type for each column and no instruction. Ship, Review and pull requests go
+  on as today until the last step of stage 5; then a column does only what you set it to.
+- If you move a card while its agent runs, the app asks whether to stop the run or let it finish.
   Today it moves the card and the agent carries on.
-- After a restart, a run goes on from the step it was in.
+- After a second fail in the same column, the app asks you instead of moving the card.
+- After a restart, a run goes on.
 
 ## Stages
 
@@ -193,8 +201,9 @@ protected", and what else follows is not decided yet.
 | Every limit is a switch, open where it would block work | Fixed limits | Projects differ, and an agent that cannot reach the test database is no use |
 | Agents share your `~/.claude` and package store | A folder and a store of their own | A second sign-in and more disk, against accidents that any agent can cause today |
 | Workers keep git worktrees | A full clone each | Clones cost disk and work, for a rare problem |
-| Example workflows can be added | An empty screen | They show what a workflow can do, and apply to nobody by default |
-| The app asks when a card with a running workflow is moved | The move stops the run | An accidental drag would throw work away |
+| A column says what to run and where the card goes | A list of steps in a file | Steps repeat what skills already do, at several times the work |
+| Example columns can be added | An empty form | They show what a column can do, and apply to nobody by default |
+| The app asks when a card with a running agent is moved | The move stops the run | An accidental drag would throw work away |
 
 ## What we would like you to check
 
@@ -204,8 +213,8 @@ protected", and what else follows is not decided yet.
 3. **Windows.** Is "runs, but not protected" good enough for you?
 4. **Internet.** The sandbox leaves it open, so package installs work. An agent tricked by a web
    page could then send out files it can read. Would you rather have it closed by default?
-5. **Changed workflow files.** The app asks before it runs a workflow whose file changed, because a
-   workflow can run any command. Is that right, or a nuisance?
-6. **Your own workflow.** Can you write yours with these four kinds of step? If not, what is
-   missing?
+5. **Changed instructions.** The app shows you a column's instruction that came from git or an agent
+   once, before its first run, because an agent can run any command. Is that right, or a nuisance?
+6. **Your own workflow.** Can you write yours with an instruction, pass and fail on each column? If
+   not, what is missing?
 7. **The order.** Is anything in the wrong stage?

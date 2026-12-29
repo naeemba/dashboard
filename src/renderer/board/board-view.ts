@@ -54,6 +54,7 @@ import { putEditBack, takeEdit } from '../app/carried-edit';
 import { bringHome, shipsAway } from '../ship/ships-away';
 import { failureText } from '../../shared/errors/failure';
 import { screenMoveEntry } from '../../shared/board/column-entry';
+import { problemLines } from './board-problem';
 import { deleteKeyOutcome } from './card-delete';
 import { keyboardMoveRefusal } from './done-lock';
 import {
@@ -566,26 +567,25 @@ export function createBoardView(options: BoardOptions): BoardView {
       count.textContent = visible[columnIndex].length < column.cards.length
         ? `${visible[columnIndex].length}/${column.cards.length}`
         : String(column.cards.length);
-      heading.append(icon(columnIcon(column.name)), column.name, count);
+      heading.append(icon(columnIcon(column)), column.name, count);
       const list = document.createElement('ul');
       list.append(...visible[columnIndex].map((cardIndex) =>
         renderCard(column.cards[cardIndex], columnIndex === state.selection.column && cardIndex === state.selection.card, fields)));
       dragging.column(section, list, columnIndex);
+      section.append(heading, ...problemLines(column.problem), list);
       if (visible[columnIndex].length === 0) {
         const empty = document.createElement('p');
         empty.className = 'board-empty';
         empty.textContent = column.cards.length === 0
           ? `${options.binding('board-add')} adds a card`
           : HIDDEN_WORDS[whatHidesColumn(state.board, filter, shown, columnIndex)].empty(viewLabel(shown));
-        section.append(heading, list, empty);
-        return section;
+        section.append(empty);
       }
-      section.append(heading, list);
       return section;
     }));
     const right = toolbar.element(filter, showing.sort, visible.flat().length, allCards(state.board).length);
     const scrolled = element.querySelector('.board-columns')?.scrollLeft ?? 0;
-    element.replaceChildren(milestones.element(state.board, shown, asked, right), columns);
+    element.replaceChildren(milestones.element(state.board, shown, asked, right), ...problemLines(state.board.problem), columns);
     columns.scrollLeft = scrolled;
     showSelection(element, state.selection.column, SELECTED_CARD, follows);
     options.onChanged();
@@ -604,8 +604,8 @@ export function createBoardView(options: BoardOptions): BoardView {
     options.onChanged();
   }
 
-  // The delete key. Outside Cancelled and Done it moves the card to Cancelled, a move like any other
-  // and undone like one (card-delete.ts says why). In Cancelled or Done it deletes for good, after
+  // The delete key. Outside a finished or cancelled column it cancels the card, a move like any other
+  // and undone like one (card-delete.ts says why). In those columns it deletes for good, after
   // the confirm.
   //
   // The count is descendants, not direct children, because that is how many cards vanish — and most

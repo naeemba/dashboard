@@ -1,6 +1,6 @@
 import {
   BACKLOG_COLUMN, DOING_COLUMN, REVIEW_COLUMN, SHIP_COLUMN, TODO_COLUMN,
-  isColumnNamed, isFinishedColumnName, pullRequestLabel, type Board, type Card, type Column,
+  isColumnNamed, isFinishedType, pullRequestLabel, type Board, type Card, type Column,
 } from '../../shared/board/board';
 import { ranked, type SearchRow } from '../../shared/app/fuzzy';
 import { relativeAge, timeOf } from '../../shared/app/age';
@@ -14,7 +14,7 @@ export type CardRow = SearchRow<string>;
 
 // The columns still in play, in the order the search lists them: the work under way, then what is
 // waiting on someone to look, then what is picked and what is not. A column of the board's own that
-// is none of these comes after them, and Done and Cancelled last.
+// is none of these comes after them, and the finished and cancelled last.
 const LIVE_COLUMNS = [DOING_COLUMN, REVIEW_COLUMN, SHIP_COLUMN, TODO_COLUMN, BACKLOG_COLUMN];
 
 // How many finished cards opening the search lists before anything is typed. A board keeps hundreds in
@@ -38,7 +38,7 @@ function liveFirst(board: Board): { live: Placed[]; finished: Placed[] } {
     return at === -1 ? LIVE_COLUMNS.length : at;
   };
   const [finishedColumns, liveColumns] = [true, false]
-    .map((finished) => board.columns.filter((column) => isFinishedColumnName(column.name) === finished));
+    .map((finished) => board.columns.filter((column) => isFinishedType(column.type) === finished));
   const live = liveColumns.sort((one, other) => rank(one.name) - rank(other.name)).flatMap(placedIn);
   // Each card's time read once, not on every comparison: this runs on every keystroke.
   const finished = finishedColumns.flatMap(placedIn)

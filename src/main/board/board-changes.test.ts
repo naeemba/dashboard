@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { Board } from '../../shared/board/board';
+import { type Board, newColumn } from '../../shared/board/board';
 import { boardChanges } from './board-changes';
 import type { LogDraft } from '../../shared/app/log-entry';
 
 const card = { id: 'a', title: 'Fix login' } as never;
-const inTodo: Board = { columns: [{ name: 'Todo', cards: [card] }, { name: 'Doing', cards: [] }] };
-const inDoing: Board = { columns: [{ name: 'Todo', cards: [] }, { name: 'Doing', cards: [card] }] };
+const inTodo: Board = { columns: [newColumn('Todo', [card]), newColumn('Doing', [])] };
+const inDoing: Board = { columns: [newColumn('Todo', []), newColumn('Doing', [card])] };
 
 const ignored = () => undefined;
 
@@ -18,8 +18,8 @@ describe('boardChanges', () => {
     onDisk = inTodo;
     changes.changed('/work/shop');
     expect(moved).toEqual([
-      ['/work/shop', { card: 'a', title: 'Fix login', from: 'Todo', to: 'Doing' }, 'app'],
-      ['/work/shop', { card: 'a', title: 'Fix login', from: 'Doing', to: 'Todo' }, 'outside'],
+      ['/work/shop', { card: 'a', title: 'Fix login', from: 'Todo', to: 'Doing', toType: 'in progress' }, 'app'],
+      ['/work/shop', { card: 'a', title: 'Fix login', from: 'Doing', to: 'Todo', toType: 'not started' }, 'outside'],
     ]);
   });
   it('logs a move the app wrote, as a card entry', () => {

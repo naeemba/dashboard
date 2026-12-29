@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Board, Card } from '../../shared/board/board';
+import { type Board, type Card, newColumn } from '../../shared/board/board';
 import type { PullRequestShown } from '../../shared/board/pull-request-status';
 import { paneAge, type ManagerLine, type ManagerRow, type PaneSummary, type ProjectMember } from '../../shared/manager/manager';
 import type { Need } from '../../shared/manager/needs-you';
@@ -22,7 +22,7 @@ const asking = pane({
 
 const row = (panes: PaneSummary[]): ManagerRow => ({ slot: 1, name: 'shop', path: '/shop', panes, tokens: NO_TOTALS, worktrees: [] });
 
-const board: Board = { columns: [{ name: 'Review', cards: [card('c1', { branch: 'fix-cart', pullRequest: 12 })] }] };
+const board: Board = { columns: [newColumn('Review', [card('c1', { branch: 'fix-cart', pullRequest: 12 })])] };
 
 function reads(pulls: Record<string, PullRequestShown> = {}): PreviewReads {
   return {

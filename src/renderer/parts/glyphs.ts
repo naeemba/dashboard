@@ -1,7 +1,7 @@
 import { createElement, type IconNode } from 'lucide';
 import { icon, type IconName } from '../app/icons';
 import {
-  BACKLOG_COLUMN, CANCELLED_COLUMN, DOING_COLUMN, DONE_COLUMN, REVIEW_COLUMN, SHIP_COLUMN, isColumnNamed, type Priority,
+  BACKLOG_COLUMN, DOING_COLUMN, REVIEW_COLUMN, SHIP_COLUMN, isColumnNamed, type Column, type Priority,
 } from '../../shared/board/board';
 
 // A priority drawn as filling bars and a column as a filling circle, so either is told by its shape
@@ -38,12 +38,14 @@ const COLUMNS: Record<string, Glyph> = {
   [SHIP_COLUMN]: { colour: 'yellow', nodes: [ring(), filled(0.25)] },
   [DOING_COLUMN]: { colour: 'yellow', nodes: [ring(), filled(0.5)] },
   [REVIEW_COLUMN]: { colour: 'green', nodes: [ring(), filled(0.75)] },
-  [DONE_COLUMN]: { colour: 'blue', nodes: solid('M5 8.3l2.1 2.1L11 6') },
-  [CANCELLED_COLUMN]: { colour: 'muted', nodes: solid('M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4') },
 };
+const FINISHED: Glyph = { colour: 'blue', nodes: solid('M5 8.3l2.1 2.1L11 6') };
+const CANCELLED: Glyph = { colour: 'muted', nodes: solid('M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4') };
 
 // Column names are free text: one this list does not know, like Todo, is an empty circle.
-export function columnGlyph(name: string): Glyph {
+export function columnGlyph({ name, type }: Pick<Column, 'name' | 'type'>): Glyph {
+  if (type === 'finished') return FINISHED;
+  if (type === 'cancelled') return CANCELLED;
   const known = Object.keys(COLUMNS).find((column) => isColumnNamed(column, name));
   return known === undefined ? { colour: 'muted', nodes: [ring()] } : COLUMNS[known];
 }

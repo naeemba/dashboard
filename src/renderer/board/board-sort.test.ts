@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Board, Card } from '../../shared/board/board';
+import { type Board, type Card, newColumn } from '../../shared/board/board';
 import { sortedReorderRefusal, sortedRows, sortFromStored } from './board-sort';
 
 const day = (date: number): string => `2026-12-${String(date).padStart(2, '0')}T10:00:00Z`;
@@ -13,8 +13,8 @@ const todo = [
   card('d', { priority: 'urgent', createdAt: day(2), updatedAt: day(5) }),
 ];
 const board: Board = { columns: [
-  { name: 'Todo', cards: todo },
-  { name: 'Done', cards: [card('old', { updatedAt: day(1) }), card('new', { updatedAt: day(8) }), card('made', { createdAt: day(4) })] },
+  newColumn('Todo', todo),
+  newColumn('Done', [card('old', { updatedAt: day(1) }), card('new', { updatedAt: day(8) }), card('made', { createdAt: day(4) })]),
 ] };
 const ids = (column: number, rows: number[]) => rows.map((row) => board.columns[column].cards[row].id);
 const all = [0, 1, 2, 3];

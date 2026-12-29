@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boardWith } from './test-board';
-import { setMilestone, emptyBoard, type Board } from './board';
+import { setMilestone, emptyBoard, newColumn, type Board } from './board';
 import {
   ALL_CARDS, UNPLANNED, milestoneFrom, milestoneNames, milestoneStatus, nextView, shownView, statusText, storedMilestone,
   switcherRows, viewFromStored, closedFromStored, viewShowing, type MilestoneView,
@@ -97,6 +97,15 @@ describe('milestoneStatus', () => {
   it('counts a card whose checks failed, the same cards the needs me filter keeps', () => {
     const status = milestoneStatus(board, named('v3'), { reviewing: new Set(['r1', 'r2']), asking: new Set(), failing: new Set(['w']) });
     expect(status.needsYou).toBe(1);
+  });
+
+  it('counts by the type of every column, whatever their names', () => {
+    const [ideas, shipped, released, dropped] = board.columns[1].cards.concat(board.columns[4].cards);
+    const typed = { columns: [
+      newColumn('Ideas', [ideas]), newColumn('Shipped', [shipped], { type: 'finished' }),
+      newColumn('Released', [released], { type: 'finished' }), newColumn('Dropped', [dropped], { type: 'cancelled' }),
+    ] };
+    expect(milestoneStatus(typed, named('v3'), { reviewing: new Set(), asking: new Set(), failing: new Set() })).toMatchObject({ done: 2, total: 3 });
   });
 
   it('a child counts only its own', () => {

@@ -39,10 +39,10 @@ rings like a bell and raises a notification, and a green one when its turn is
 over. Going to the pane clears the colour, and so does the worker getting back to
 work. Main only runs a worker in, or closes, a pane it started, one it sent
 work, or one with nothing running in it. Main's own `pr land`, or its move of
-the card into Done or Cancelled, closes the worker's pane and says so on the
-status bar; never the pane you are in on any screen, a pane on the manager
-page, one waiting on a question or mid-turn, or the pane that ran the command.
-Nothing closes one on a timer (workers-decision-1).
+the card into a finished or cancelled column, closes the worker's pane and says
+so on the status bar; never the pane you are in on any screen, a pane on the
+manager page, one waiting on a question or mid-turn, or the pane that ran the
+command. Nothing closes one on a timer (workers-decision-1).
 
 On a project's terminals the **+** button in the title row, left of the view icons, opens a list of
 three, New Terminal, New Claude and New Agent: the arrows walk it, Enter or a row's digit

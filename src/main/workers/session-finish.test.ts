@@ -42,7 +42,7 @@ describe('session finish', () => {
     await inWorktree.ask(['claim']);
     await inWorktree.ask(['run', '2:1', '--card', 'card-1', 'work it']);
     expect(await inWorktree.ask(['finish', '2:1'])).toEqual({
-      ok: false, output: '2:1\'s work is not in: no card of its is Done or Cancelled and /work/api.worktrees/card-one\'s branch has no merged pull request',
+      ok: false, output: '2:1\'s work is not in: no card of its is finished or cancelled and /work/api.worktrees/card-one\'s branch has no merged pull request',
     });
     expect(inWorktree.closed).toEqual([]);
   });
@@ -52,7 +52,7 @@ describe('session finish', () => {
     const api = project({ merged: async () => true });
     await api.ask(['claim']);
     await api.ask(['run', '2:1', 'research it']);
-    expect(await api.ask(['finish', '2:1'])).toEqual({ ok: false, output: '2:1\'s work is not in: no card of its is Done or Cancelled' });
+    expect(await api.ask(['finish', '2:1'])).toEqual({ ok: false, output: '2:1\'s work is not in: no card of its is finished or cancelled' });
   });
 
   it('refuses main as release does', async () => {

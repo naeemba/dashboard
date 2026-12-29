@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardById, columnNamed, emptyBoard, type Board, type Card } from '../../shared/board/board';
+import { cardById, columnNamed, emptyBoard, newColumn, type Board, type Card } from '../../shared/board/board';
 import {
   DONE_FOLLOWED_MS, followedBranch, followStep, latestPullRequest, pullRequestComment, type PullRequest,
 } from './pull-request-column';
@@ -38,15 +38,26 @@ describe('latestPullRequest', () => {
 
 describe('followedBranch', () => {
   const followed = (column: string, fields: Partial<Card> = {}, branch: string | undefined = 'fix-login') =>
-    followedBranch(card(boardWith(column, { branch, ...fields }))!, column, undefined, NOW) !== undefined;
-  const branchless = followedBranch(card(boardWith('Doing'))!, 'Doing', undefined, NOW);
+    followedBranch(card(boardWith(column, { branch, ...fields }))!, newColumn(column, []), undefined, NOW) !== undefined;
+  const branchless = followedBranch(card(boardWith('Doing'))!, newColumn('Doing', []), undefined, NOW);
 
   it('asks about a card with a branch, never one without or one cancelled', () => {
     expect(followed('Doing')).toBe(true);
     expect(branchless).toBeUndefined();
-    expect(followedBranch(card(boardWith('Doing'))!, 'Doing', 'from-the-record', NOW)).toBe('from-the-record');
-    expect(followedBranch(card(boardWith('Doing', { branch: 'own' }))!, 'Doing', 'from-the-record', NOW)).toBe('own');
+    expect(followedBranch(card(boardWith('Doing'))!, newColumn('Doing', []), 'from-the-record', NOW)).toBe('from-the-record');
+    expect(followedBranch(card(boardWith('Doing', { branch: 'own' }))!, newColumn('Doing', []), 'from-the-record', NOW)).toBe('own');
     expect(followed('Cancelled')).toBe(false);
+  });
+
+  it('does not ask about a card whose column has a mistake in its settings: it may be a cancelled one', () => {
+    expect(followedBranch(card(boardWith('Doing', { branch: 'own' }))!, newColumn('Dropped', [], { type: 'canceled' }), undefined, NOW)).toBeUndefined();
+  });
+
+  it('goes by the column\'s type, whatever its name', () => {
+    const undated = card(boardWith('Doing', { branch: 'own' }))!;
+    for (const type of ['finished', 'cancelled']) {
+      expect(followedBranch(undated, newColumn('Doing', [], { type }), undefined, NOW)).toBeUndefined();
+    }
   });
 
   it('stops once the merge is on the card', () => {
@@ -88,6 +99,13 @@ describe('followStep', () => {
     const merged = { ...fields, comments: [said('OPEN'), said('MERGED')] };
     expect(followStep(boardWith('Doing', merged), 'card', 'fix-login', pull('MERGED'))).toEqual({ board: null, column: null });
     expect(followStep(boardWith('Done', fields), 'card', 'fix-login', pull('MERGED')).column).toBeNull();
+  });
+
+  it('takes a finished column of another name as Done: a merge leaves the card there, an open or closed one takes it out', () => {
+    const fields = { id: 'card', title: 'Fix login', notes: '', priority: 'medium' as const, parent: null, branch: 'fix-login' };
+    const board = { columns: [newColumn('Doing', []), newColumn('Review', []), newColumn('Shipped', [fields], { type: 'finished' })] };
+    const into = (state: PullRequest['state']) => followStep(board, 'card', 'fix-login', pull(state)).column;
+    expect([into('MERGED'), into('OPEN'), into('CLOSED')]).toEqual([null, 'Review', 'Doing']);
   });
 
   it('sends a card back to Doing from Review or Done when its pull request closes unmerged, once', () => {

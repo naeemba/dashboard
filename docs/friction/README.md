@@ -52,9 +52,9 @@ cannot.
   its call, or its words when it has none, so every repeat of an entry shares
   it: 33 refusals of `pnpm check` are one id, linked or ticked once, and the
   34th is already triaged. An entry is **new** until it is linked to a card or
-  ticked **handled**; a linked one counts as handled once its card is in Done.
+  ticked **handled**; a linked one counts as handled once its card is finished.
   An entry that happens again after the moment it was handled (its tick, or
-  its card's last change once in Done, the later) makes its group new again:
+  its card's last change once finished, the later) makes its group new again:
   the fix did not hold. A link replaces a tick: the group ticked, seen again
   and then linked reads linked.
   `dashboard feedback link <entry>... <card id> [--project <name>]` links each
@@ -86,15 +86,15 @@ The arrows walk the rows, Enter (or a click) opens a row whole: why, the call,
 the kind, project, card, branch, folder, pane, session and time, on the local
 clock, its id and how often it was seen. On a linked row Enter opens its card
 on its board instead. C links the row to a card: a search over every open
-board's cards (Done and Cancelled once something is typed), then a row per
-board to make a new card in its Backlog from the entry, the entry's own
+board's cards (finished and cancelled ones once something is typed), then a row
+per board to make a new card in its Backlog from the entry, the entry's own
 project first; the new card's description says what the entry said. H ticks
-the row handled, or takes the tick off; on a row its card in Done handles it
+the row handled, or takes the tick off; on a row its finished card handles it
 says so instead, since no tick taken off would bring it back. T, L, K and P (or a click on a chip)
 walk the triage, level, kind and project filters through each value and back
 to all; Escape turns them off, back to only the new. The files are read each
 time you arrive, and again while you are there whenever one changes, or a
-board does (a linked card moved to Done): main watches its data folder for
+board does (a linked card finished): main watches its data folder for
 them, since the hook and the command write them from other processes.
 
 An agent in the sandbox cannot write the log, so its `feedback` is written by the app, under the

@@ -1,6 +1,6 @@
 import {
-  addComment, isPullRequestNumber, CANCELLED_COLUMN, DOING_COLUMN, DONE_COLUMN, isColumnNamed, REVIEW_COLUMN, selectionOf, setBranch, setPullRequest,
-  type Board, type Card,
+  addComment, isPullRequestNumber, DOING_COLUMN, DONE_COLUMN, isColumnNamed, REVIEW_COLUMN, selectionOf, setBranch, setPullRequest,
+  type Board, type Card, type Column,
 } from '../../shared/board/board';
 
 // Every decision behind a card's column following its pull request (board-decision-6): which cards are
@@ -97,15 +97,16 @@ function lastSaid(card: Card, pullRequest: number): PullRequestState | undefined
 }
 
 // Whether the app asks `gh` about this card at all. Not without a branch: a research card has none and
-// main moves it as it always has. Not in Cancelled: it will not be done (board-decision-4). Not once
-// its merge is on it: that is the last thing a pull request does. And a Done card only for a day after
-// it last changed (DONE_FOLLOWED_MS). The branch asked about, the card's own or else its worktree
-// record's, or undefined when the card is not followed.
-export function followedBranch(card: Card, column: string, worktreeBranch: string | undefined, now: number): string | undefined {
+// main moves it as it always has. Not in a cancelled column: it will not be done (board-decision-4).
+// Not in one whose settings have a mistake: it may be a cancelled one. Not once its merge is on it:
+// that is the last thing a pull request does. And a finished card only for a day after it last changed
+// (DONE_FOLLOWED_MS). The branch asked about, the card's own or else its worktree record's, or
+// undefined when the card is not followed.
+export function followedBranch(card: Card, { type, problem }: Pick<Column, 'type' | 'problem'>, worktreeBranch: string | undefined, now: number): string | undefined {
   const branch = card.branch ?? worktreeBranch;
-  if (branch === undefined || isColumnNamed(column, CANCELLED_COLUMN)) return undefined;
+  if (branch === undefined || type === 'cancelled' || problem !== undefined) return undefined;
   if (merged(card)) return undefined;
-  if (!isColumnNamed(column, DONE_COLUMN)) return branch;
+  if (type !== 'finished') return branch;
   const changed = card.updatedAt === undefined ? Number.NaN : Date.parse(card.updatedAt);
   return now - changed < DONE_FOLLOWED_MS ? branch : undefined;
 }
@@ -117,16 +118,16 @@ export type FollowStep = { board: Board | null; column: string | null };
 // Each state moves the card once, when it differs from the last line said about that pull request,
 // and says so on the card, so a person who moves the card on afterwards is not overruled every tick.
 // A reopened pull request is a new open. One exception: an open pull request takes a card out of
-// Done every time, since Done says merged.
+// a finished column every time, since finished says merged.
 //
 // - open: into Review.
-// - merged: into Done.
-// - closed unmerged: back to Doing, from Review or Done; from anywhere else it only says so.
+// - merged: into Done, unless it is in a finished column already.
+// - closed unmerged: back to Doing, from Review or a finished column; from anywhere else it only says so.
 export function followStep(board: Board, cardId: string, branch: string, pull: PullRequest | null): FollowStep {
   const at = selectionOf(board, cardId);
   if (at === null || pull === null) return { board: null, column: null };
   const card = board.columns[at.column].cards[at.card];
-  const column = board.columns[at.column].name;
+  const column = board.columns[at.column];
   const first = lastSaid(card, pull.number) !== pull.state;
   const into = target(column, pull.state, first);
   let next = board;
@@ -136,10 +137,10 @@ export function followStep(board: Board, cardId: string, branch: string, pull: P
   return { board: next === board ? null : next, column: into };
 }
 
-function target(column: string, state: PullRequestState, first: boolean): string | null {
+function target({ name: column, type }: Column, state: PullRequestState, first: boolean): string | null {
   const into = (name: string) => (isColumnNamed(column, name) ? null : name);
-  if (state === 'OPEN') return first || isColumnNamed(column, DONE_COLUMN) ? into(REVIEW_COLUMN) : null;
+  if (state === 'OPEN') return first || type === 'finished' ? into(REVIEW_COLUMN) : null;
   if (!first) return null;
-  if (state === 'MERGED') return into(DONE_COLUMN);
-  return isColumnNamed(column, REVIEW_COLUMN) || isColumnNamed(column, DONE_COLUMN) ? DOING_COLUMN : null;
+  if (state === 'MERGED') return type === 'finished' ? null : into(DONE_COLUMN);
+  return isColumnNamed(column, REVIEW_COLUMN) || type === 'finished' ? DOING_COLUMN : null;
 }

@@ -124,8 +124,8 @@ export type SessionPorts = {
   branch(worktreePath: string): Promise<string>;
   removeWorktree(worktreePath: string, projectPath: string): Promise<void>;
   // What `pane landed` asks of a worker beside what is held here (auto-release.ts): whether its page
-  // puts the keyboard back on it. And the column its card is in when that is Done or Cancelled, which
-  // `pane finish` releases on and `pane list` marks. `fresh` reads it off the disk, for the one
+  // puts the keyboard back on it. And the column its card is in when that is finished or cancelled,
+  // which `pane finish` releases on and `pane list` marks. `fresh` reads it off the disk, for the one
   // question a `board move` made just before must count in; the rest read the move log's copy.
   hasKeyboard(id: string): boolean;
   finishedCard(id: string, read?: { fresh: boolean }): string | null;

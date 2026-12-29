@@ -45,8 +45,9 @@ reviewer is not who the card belongs to. a edits the person on the board;
 `board set <id> --assignee <person> --agent <name>` sets either, an empty one
 clears it, and an agent of main's own work writes `--agent main`. The name stays
 when the card lands, so Done says who did it. A ship of a card another person's
-name is on is refused unless it comes out of Done or Cancelled, saying whose it
-is and that clearing its assignee lets it ship (board-decision-12). The move to
+name is on is refused unless it comes out of a finished or cancelled column,
+saying whose it is and that clearing its assignee lets it ship
+(board-decision-12). The move to
 Ship is refused with it, before it is written; a card the board itself moved
 there goes back. `pane run --card` and a restore take another person's card
 over without asking.
@@ -91,16 +92,56 @@ Backlog is where a card waits until somebody picks it; Todo holds only what has
 been picked. Every board gets Backlog in front of Todo, and the board command
 puts a card there when it is not told a column.
 
-A card that will not be done is kept, in Cancelled, the last column, which every board gets on read
-the way it gets Backlog. `d` on a card moves it there, a move like any other that undo takes back;
-only `d` on a card already in Cancelled deletes it, with its subtasks, after the confirm. Its
-subtasks stay where they are. Entering Cancelled starts nothing, from the board or from
-`board move <id> Cancelled`, and a card leaves it like any column, by key too (board-decision-4). A
-cancelled card is never pulled into Review, and its worktree stays, even once its agent has opened a
-pull request, until the worktree dialog removes it. `d` on a card in Done asks and then deletes it,
-since no key moves a card out of Done. Whatever treats Done as finished treats Cancelled the same:
-the manager's column counts leave both out, the subtask bar counts both as finished, a pane working
-a cancelled card is not stalled, and the release notes' What's new lists only Done.
+### What a column is
+
+Every column has a type, and the app asks it wherever it treats a card as waiting, done or
+cancelled; a column's name says nothing about that (board-decision-21):
+
+| Type | A card in it |
+|---|---|
+| `not started` | Waits: the subtask bar draws it as not begun |
+| `in progress` | Is under way |
+| `finished` | Counts as finished in its parent's progress, its milestone and the manager, moves only by dragging, and is filed in the archive |
+| `cancelled` | Will not be done, and counts in no milestone total |
+
+A board with Ideas, Building and Shipped, Shipped of the type `finished`, so has finished cards.
+On a shared board, update everyone's app before renaming Done: every save by one from before column
+types takes the cards of a finished column of another name out of the archive, and they are filed
+again by their last change, not the month they finished (board-decision-21).
+The types are in `.dashboard/board/column-settings.json`, by the column's name:
+
+    {
+      "$schema": "https://raw.githubusercontent.com/naeemba/dashboard/main/docs/board/column-settings.schema.json",
+      "columns": {
+        "Building": { "type": "in progress" },
+        "Shipped": { "type": "finished" }
+      }
+    }
+
+Nobody has to write it: a column with no entry has the type its name says, Backlog and Todo
+`not started`, Done `finished`, Cancelled `cancelled` and any other `in progress`, and the next
+write of the board saves that, unless a column has a mistake. A column written only here is on the
+board too, beside the ones it stands between here. An editor that knows JSON schemas marks a mistake
+as you type it.
+
+A mistake in one column, such as `"type": "finishd"`, is written in red over that column with the
+file and the field, and the column keeps the type its name says. A card moved into it stays there
+and starts nothing, a move into Ship or Review saying why, until the entry is mended. Until then the
+app does not follow its cards' pull requests, start their reviews or remove their worktrees. When
+this file or `columns.json` cannot be read at all, one line above the columns says so, and no column
+starts anything. Neither is ever written over in that state, and the `board` command refuses to
+change the board.
+
+A card that will not be done is kept, in the cancelled column. A board with no column of that type
+gets Cancelled on read, last. `d` on a card moves it there, a move like any other that undo takes
+back; only `d` on a card already in one deletes it, with its subtasks, after the confirm. Its
+subtasks stay where they are. Entering Cancelled starts nothing, from the board or from `board move
+<id> Cancelled`, and a card leaves it like any column, by key too (board-decision-4). A cancelled
+card is never pulled into Review, and its worktree stays, even once its agent has opened a pull
+request, until the worktree dialog removes it. `d` on a card in Done asks and then deletes it, since
+no key moves a card out of Done. Most of what treats Done as finished treats Cancelled the same: the
+manager's column counts leave both out, the subtask bar counts both as finished, a pane working a
+cancelled card is not stalled, and the release notes' What's new lists only Done.
 
 There is a Ship column, just right of Todo. Moving a card into it — Shift with either arrow, a drop
 from either side, or `dashboard board move <id> Ship` — hands it to an agent, and `dashboard board
@@ -260,12 +301,12 @@ One sort orders every column: own order, priority (urgent first), last changed o
 first, picked from the sort menu or with s. It orders the drawing only; the file keeps your own
 order, which a drag or Shift with an arrow makes. Shift with Up or Down says so, and a drag within
 its own column draws no line and the cursor says no, rather than reorder under another sort, or in
-Done and Cancelled (board-decision-15).
-Done and Cancelled always put the newest first and show only the cards that finished in the last 14
-days; a filter that is on, and / with the search box beside it, reach every finished card, archived
-ones too, and a card picked there stays drawn until you step off it (board-decision-16). A narrow
-row folds sort, filter and Display to their icons and the filter's count, then the search to its
-icon; the switcher never hides.
+a finished or cancelled column (board-decision-15).
+Finished and cancelled columns always put the newest first and show only the cards that finished
+in the last 14 days; a filter that is on, and / with the search box beside it, reach every finished
+card, archived ones too, and a card picked there stays drawn until you step off it
+(board-decision-16). A narrow row folds sort, filter and Display to their icons and the filter's
+count, then the search to its icon; the switcher never hides.
 
 The Display button, or v, opens a list of the fields a card can show: priority (the stripe down its
 edge), milestone, branch, pull request with its checks, who works it, age since it was written,
@@ -322,11 +363,11 @@ manager's list.
 Every pane also carries DASHBOARD_COMMAND, the path to a command whose board words list cards and
 move them from a shell: run `node "$DASHBOARD_COMMAND" board` in a project to see what it takes, or
 DASHBOARD_BOARD, the older path to the same program, with no word in front. It is how an agent
-working a card moves its own. `board list` leaves out Done and Cancelled, most of an old board, and
-says in a last line how many cards that hid; `--all` lists them, `--column <name>` one column.
-Wherever a verb takes an id, any start of one that a single card's id begins with stands for it,
-such as its first eight characters; a start two cards share is refused, naming both. A ship, a
-review or a move the app answers goes as typed, and the app makes it whole against the project's
+working a card moves its own. `board list` leaves out the finished and cancelled columns, most of an
+old board, and says in a last line how many cards that hid; `--all` lists them, `--column <name>`
+one column. Wherever a verb takes an id, any start of one that a single card's id begins with stands
+for it, such as its first eight characters; a start two cards share is refused, naming both. A ship,
+a review or a move the app answers goes as typed, and the app makes it whole against the project's
 board, as it does every card id that reaches one of its actions from any door: the screen, the
 command, an MCP tool, a sweep, and `pane start`, `pane run` and `pane landed` with `--card` or
 `--after` (`wholeCardIds` in `actions/action.ts`, which runs `wholeId` from `board-cli.ts`). The
@@ -445,6 +486,10 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   `board-watch.ts`, `board-writes.ts`, `board-changes.ts`, `card-moves.ts`, `board-merge.ts` (an app
   save replayed onto the file as it is now), `src/main/app/set-aside.ts` (the name a damaged file is
   moved to, shared with `worktrees.json`)
+- What a column is: `src/shared/board/column-type.ts` (the types, and what is wrong with an entry),
+  `src/main/board/column-files.ts` (the text of the two column files), the schema in
+  `column-settings.schema.json` beside this page, `src/renderer/board/board-problem.ts` (a mistake
+  as the board shows it)
 - Milestones: `src/shared/board/milestones.ts` (the name, the switcher, the status line),
   `milestone-lists.ts` (the two lists' rows), `milestone-row.ts` (the top row and its storage),
   `card-item.ts` (one card as the board draws it), the keys in `src/shared/keys/board-actions.ts`
@@ -600,6 +645,18 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given you deleted a card, when you undo, then it comes back where it was.
 - Given a card in Doing, when you press `d`, then it moves to Cancelled with no question; `d` on it
   there asks, and Enter deletes it for good.
+- Given a board with Ideas, Building and Shipped, Shipped of the type `finished`, when a card is in
+  Shipped, then it counts in its milestone and the manager as finished, and only a drag moves it
+  (`milestones.test.ts`, `away.test.ts`, `done-lock.test.ts`).
+- Given a board with no `column-settings.json`, when it is next written, then the file holds every
+  column with the type its name says (`column-files.test.ts`).
+- Given a mistake in one column's settings, when a card moves into it, then the card is there and
+  nothing starts, and the reason names the file and the field (`move.test.ts`).
+- Given a `columns.json` or `column-settings.json` that cannot be read, when the board is read and
+  written, then the file is as it was and is named (`column-files.test.ts`).
+- Given an app from before column types saved the board, when this one reads it, then every column
+  and type is there, and an empty Cancelled it put back beside another cancelled column is not
+  (`column-files.test.ts`).
 - Given a board written before Cancelled existed, when the app or the command reads it, then it has
   an empty Cancelled column last.
 - Given the board's first read failed, when you press a key, then the board refuses it instead of
@@ -648,9 +705,9 @@ board there does not parse, and when it cannot tell which branch on the remote i
   `finishedAt`, and no JSON card is left (`board-files.test.ts`).
 - Given a card moved into Done, when the board writes, then its file is
   `archive/<YYYY-MM>/<id8>-<slug>.md` for the month of the move; an edit later leaves it in that
-  month; a move out of Done puts it back in `cards/` and a move into Done or Cancelled again files
-  it under the month of that move. A retitle renames the file, and a card that did not change is
-  never rewritten (`board-files.test.ts`).
+  month; a move out of Done puts it back in `cards/` and a move into a finished or cancelled column
+  again files it under the month of that move. A retitle renames the file, and a card that did not
+  change is never rewritten (`board-files.test.ts`).
 - Given two cards whose ids start with the same eight characters, when the board writes, then both
   files are named by the full id; given two cards whose names still come out the same, then the
   second is named by the full id alone, then the full id and `.2`, `.3` until one is free; given a
