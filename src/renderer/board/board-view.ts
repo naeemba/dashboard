@@ -504,14 +504,15 @@ export function createBoardView(options: BoardOptions): BoardView {
   function moveThenAsk(from: Selection, next: Change): void {
     const moving = cardAt(state.board, from);
     const home = shipHome(state.board, from, shipsAway.away(options.projectPath));
+    // Before the change, which takes an unlisted column off with its last card.
+    const fromColumn = state.board.columns[from.column].name;
     const written = apply(applyChange(state, next));
     const landed = cardAt(state.board, state.selection);
     if (!moving || !landed) return;
     const column = state.board.columns[state.selection.column];
-    const fromColumn = state.board.columns[from.column].name;
     // Which moves ask main at all, and what the screen does while main works: the notice and the home
     // a shipped card walks back to. Main still says no for a worktree's board.
-    const entry = screenMoveEntry(options.projectPath, column, from.column, state.selection.column);
+    const entry = screenMoveEntry(options.projectPath, column, from.column, next.selection.column);
     if (entry === 'nothing') return;
     const shipping = entry === 'ship';
     void written.then((saved) => {

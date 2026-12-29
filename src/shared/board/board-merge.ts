@@ -1,4 +1,4 @@
-import { listedColumn, neighbourRow, newColumn, selectionOf, spelledIn, unlistedColumn, type Board, type Card, type CardComment, type Column, type Selection } from './board';
+import { listedColumn, neighbourRow, newColumn, selectionOf, spelledIn, unlistedColumn, withoutEmptyUnlisted, type Board, type Card, type CardComment, type Column, type Selection } from './board';
 import { typeFromName } from './column-type';
 import { isRecord } from '../app/is-record';
 
@@ -71,13 +71,6 @@ export function rebaseBoardChange(baseRead: Board, saved: Board, latest: Board |
     }
   }
   return withoutEmptyUnlisted(result);
-}
-
-// The same board when there is nothing to drop: board:write answers the screen only for a board that is
-// not the one it sent.
-function withoutEmptyUnlisted(board: Board): Board {
-  const columns = board.columns.filter((column) => column.unlisted !== true || column.cards.length > 0);
-  return columns.length === board.columns.length ? board : { ...board, columns };
 }
 
 // The board with its columns named as `latest` spells them. A name is one column whatever its case

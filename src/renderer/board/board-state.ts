@@ -15,6 +15,7 @@ import {
   setMilestone,
   setNotes,
   setPullRequest,
+  withoutEmptyUnlisted,
   type Board,
   type Change,
   type Selection,
@@ -87,11 +88,21 @@ export function applyChange(state: BoardState, next: Change): BoardState {
   if (next.board === state.board) return state;
   return {
     ...state,
-    board: next.board,
-    selection: next.selection,
+    ...withoutEmptied(next),
     previous: state.nextChangeIsAutomatic ? state.previous : { board: state.board, selection: state.selection },
     nextChangeIsAutomatic: false,
   };
+}
+
+// An unlisted column goes in the change that empties it, not first in the save: main would answer the
+// save with another board than it was sent, and reading that in loses the undo step.
+function withoutEmptied(change: Change): Change {
+  const { selection } = change;
+  const board = withoutEmptyUnlisted(change.board);
+  if (board === change.board) return change;
+  const column = board.columns.indexOf(change.board.columns[selection.column]);
+  if (column !== -1) return { board, selection: { column, card: selection.card } };
+  return { board, selection: { column: clampIndex(selection.column, board.columns.length - 1), card: 0 } };
 }
 
 // The other way in to the same rule, for a change nothing marked in advance: the ship's move-back

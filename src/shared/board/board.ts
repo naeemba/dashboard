@@ -203,6 +203,13 @@ export function withoutEmptyShipColumn(board: Board): Board {
   return withColumns(board, board.columns.filter((_column, index) => index !== ship));
 }
 
+// An unlisted column goes with its last card. The same board when there is nothing to drop: board:write
+// answers the screen only for a board that is not the one it sent.
+export function withoutEmptyUnlisted(board: Board): Board {
+  const columns = board.columns.filter((column) => column.unlisted !== true || column.cards.length > 0);
+  return columns.length === board.columns.length ? board : withColumns(board, columns);
+}
+
 // Where a card nobody has placed belongs: Backlog, wherever it sits, else the first not started column,
 // else the first.
 export function backlogColumnIndex(board: Board): number {
