@@ -1,4 +1,4 @@
-import { neighbourRow, newColumn, selectionOf, type Board, type Card, type CardComment, type Column, type Selection } from './board';
+import { isColumnNamed, neighbourRow, newColumn, selectionOf, type Board, type Card, type CardComment, type Column, type Selection } from './board';
 import { typeFromName } from './column-type';
 import { isRecord } from '../app/is-record';
 
@@ -23,8 +23,10 @@ import { isRecord } from '../app/is-record';
 //
 // ponytail: field-level, newest card wins, with no lock between the read and the write. A card deleted
 // on one side and edited on the other stays deleted.
-export function rebaseBoardChange(base: Board, next: Board, latest: Board | null): Board {
-  if (latest === null || sameBoard(base, latest)) return next;
+export function rebaseBoardChange(baseRead: Board, saved: Board, latest: Board | null): Board {
+  if (latest === null || sameBoard(baseRead, latest)) return saved;
+  const base = spelledAs(latest, baseRead);
+  const next = spelledAs(latest, saved);
   const result: Board = { ...latest, columns: mergedColumns(base, next, latest) };
   const before = cardsById(base);
   const after = cardsById(next);
@@ -70,6 +72,14 @@ export function rebaseBoardChange(base: Board, next: Board, latest: Board | null
     }
   }
   return result;
+}
+
+// The board with its columns named as `latest` spells them. A name is one column whatever its case
+// (columnNamed), so two people adding `shipped` and `Shipped` by hand get one column, not two.
+function spelledAs(latest: Board, board: Board): Board {
+  const names = latest.columns.map((column) => column.name);
+  const spelled = (name: string) => (names.includes(name) ? name : names.find((each) => isColumnNamed(each, name)) ?? name);
+  return { ...board, columns: board.columns.map((column) => ({ ...column, name: spelled(column.name) })) };
 }
 
 // The columns on disk, with what the save says about them: a column only the save has is added beside

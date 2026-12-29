@@ -44,6 +44,15 @@ describe('the columns of a rebased save', () => {
     const latest = columns(['Shipped', { type: 'finished' }]);
     expect(rebaseBoardChange(columns(['Shipped', null]), columns(['Shipped', null]), latest)).toEqual(latest);
   });
+
+  it('takes a column both sides added in different case for one, with the save\'s card in it', () => {
+    const latest = columns(['Todo'], ['Shipped', { type: 'finished' }]);
+    const added = columns(['Todo'], ['shipped', { type: 'in progress' }]);
+    const next = addCard(added, { column: 1, card: 0 }, 'new', 'new').board;
+    const result = rebaseBoardChange(columns(['Todo']), next, latest);
+    expect(meanings(result)).toEqual(meanings(latest));
+    expect(titles(result)).toEqual([[], ['new']]);
+  });
 });
 
 describe('rebaseBoardChange', () => {
