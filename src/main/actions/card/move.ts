@@ -30,7 +30,7 @@ export type CardMovePorts = CardIdPorts & {
   // folder a `board move` ran in, whose main the start tells.
   ship(input: CardInput & { returnTo: ReturnTo | null; askedFrom: string | null }): Promise<{ output: string } | Refused>;
   review(input: CardInput & { returnTo: ReturnTo | null; askedFrom: string | null; source: MoveSource }): Promise<{ output: string } | Refused>;
-  // An agent on the instruction of the column the card went into.
+  // An agent on the instruction of the column the card is in.
   run(input: CardInput & { column: string; returnTo: ReturnTo | null; askedFrom: string | null; source: MoveSource }): Promise<{ output: string } | Refused>;
   // Held for the whole move: the card is in its new column before its run is asked for, and card.run would run
   // the column too.

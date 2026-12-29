@@ -560,7 +560,7 @@ export function columnRuns(ports: ColumnRunPorts) {
       }
     },
     personMoved: counts.startOver,
-    // Why the card does not run here again until the person moves it, or null.
+    // Why the card does not run here again until the person moves it or runs it again, or null.
     spent(run: Pick<ColumnRun, 'projectPath' | 'cardId' | 'title' | 'column'>): Refused | null {
       if (!counts.isSpent(run)) return null;
       return waitsForPerson(run, 'too many runs', `it ran there ${MOST_RUNS} times already. Run ${run.column} again on the board, or move the card out of it and back`);
@@ -576,7 +576,6 @@ export function columnRuns(ports: ColumnRunPorts) {
       return isQueued ? `${column} waits to run on this card already` : null;
     },
     queueChanged,
-    // What the board shows.
     shown: (projectPath: string, board: Board): RunsShown => ({ runs: marksOn(projectPath, board), underWay: underWayOn(projectPath, board) }),
   };
 }

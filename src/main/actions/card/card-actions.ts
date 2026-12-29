@@ -186,7 +186,8 @@ export function cardActions(main: CardActionsMain): CardActions {
         ?? main.startWork({ askedFrom, projectPath, cardId: id, after: null, first: false, returnTo, work: { kind: 'review', ...(byHand && { byHand }) } });
     },
   });
-  // A card entered a column with an instruction. What was said of its last run goes as this one is asked for.
+  // A column's instruction to run on a card, for a move into it or asked for again. What was said of its last
+  // run goes as this one is asked for.
   async function run({ projectPath, id, column, returnTo, askedFrom, source }: Parameters<CardMovePorts['run']>[0]): Promise<{ output: string } | Refused> {
     const title = cardById(board(projectPath), id)?.title ?? id;
     const spent = runs.spent({ projectPath, cardId: id, title, column });

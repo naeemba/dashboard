@@ -29,9 +29,9 @@ export type QueuedWork =
   | { kind: 'ship'; title: string; choice: WorkerChoice }
   // `byHand` when a person or a session with their rights asked for it, not the app itself.
   | { kind: 'review'; byHand?: true }
-  // A column's instruction on a card that entered it (columns/column-runs.ts).
-  // `byHand` when a person, or a session with their rights, moved it there on a branch an agent in the sandbox
-  // had worked on.
+  // A column's instruction on a card in it (columns/column-runs.ts).
+  // `byHand` when a person, or a session with their rights, moved it there or ran it again, on a branch an agent
+  // in the sandbox had worked on.
   | { kind: 'column'; title: string; column: string; byHand?: true };
 
 export type ReturnTo = { from: string; into: string };
