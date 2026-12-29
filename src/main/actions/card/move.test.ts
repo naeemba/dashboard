@@ -3,12 +3,14 @@ import { addCard, columnNamed, emptyBoard, moveCardById, newColumn, type Board }
 import type { Refused } from '../../../shared/app/bridge';
 import type { MoveSource } from '../../../shared/board/column-entry';
 import { channels } from '../../app/channels';
-import { writeBoard } from '../../board/board-store';
+import { readBoard, writeBoard } from '../../board/board-store';
 import { git, useGitTestEnvironment } from '../../board/create-task-git-fixture';
 import { seenInstructions } from '../../columns/seen-instructions';
 import { keptInMemory } from '../../testing/kept-state';
 import { temporaryFolder } from '../../testing/temporary-folder';
 import { bind, needless } from '../action';
+import { noticeText } from '../../messages/notice';
+import type { QueueEntry } from '../../workers/pane-pool';
 import { cardActions, type CardActionsMain } from './card-actions';
 import { cardMove, type CardMovePorts } from './move';
 
@@ -239,17 +241,17 @@ describe('card.move as card-actions.ts writes it', () => {
   function qaProject(hasRead: boolean, over: Partial<CardActionsMain>) {
     const projectPath = temporaryFolder('dashboard-card-move-');
     git(projectPath, 'init', '--quiet');
-    const board: Board = { columns: [newColumn('Doing', []), newColumn('QA', boardWithCard().columns[1].cards, { type: 'in progress', instruction: '/qa' })] };
+    const board: Board = { columns: [newColumn('Doing', []), newColumn('QA', boardWithCard().columns[1].cards, { type: 'in progress', instruction: '/qa' }), newColumn('Check', [], { type: 'in progress', instruction: '/check' })] };
     writeBoard(projectPath, board);
     const keptSeen = keptInMemory();
     if (hasRead) seenInstructions(keptSeen).add(projectPath, '/qa');
-    const { actions, marks } = cardActions({
+    const { actions, marks, pool } = cardActions({
       table: channels(), columns: { kept: keptInMemory(), keptSeen, marked: () => undefined, workers: () => ({ pool: { drain: () => undefined } }) }, worktrees: () => [], autoLoop: () => false,
       boardSync: { sync: async () => undefined }, tellMain: () => undefined, ...over,
     } as unknown as CardActionsMain);
     const { call } = actions.find((each) => each.name === 'card.move')!;
     const enter = (source: MoveSource = 'user') => call({ projectPath, id: 'card', column: 'QA', from: 'Doing', source });
-    return { projectPath, marks: () => marks(projectPath, board), enter };
+    return { projectPath, marks: () => marks(projectPath, readBoard(projectPath, false).board), enter, call, pool };
   }
 
   it('marks a card whose run was refused, and takes the mark off when its run is asked for again', async () => {
@@ -266,6 +268,26 @@ describe('card.move as card-actions.ts writes it', () => {
     const { marks, enter } = qaProject(false, { startWork: async () => ({ output: 'queued q1, 1st' }) });
     await enter();
     expect(marks()).toMatchObject({ card: { column: 'QA', ended: 'instruction to read' } });
+  });
+
+  it('keeps the mark of a card moved from one unread column on to another, whose first start is dropped only then', async () => {
+    const told: string[] = [];
+    let waiting: QueueEntry | undefined;
+    const made = qaProject(false, {
+      tellMain: (_projectPath, text) => { told.push(noticeText(text)); },
+      // The pool at its cap: it drops the start for the column the card left, and starts nothing.
+      startWork: async (start) => {
+        if (waiting !== undefined) made.pool.gone(waiting);
+        waiting = { ...start, id: 'q1', queuedAt: '', dispatcherPath: start.projectPath } as QueueEntry;
+        return { output: 'queued' };
+      },
+    });
+    await made.enter();
+    await made.call({ projectPath: made.projectPath, id: 'card', column: 'Check', source: 'command' });
+    expect(made.marks()).toMatchObject({ card: { column: 'Check', ended: 'instruction to read' } });
+    expect(told).toHaveLength(2);
+    made.pool.gone(waiting!);
+    expect(made.marks()).toEqual({});
   });
 
   it('asks for a run on a sandboxed agent\'s branch as by hand for the person alone', async () => {

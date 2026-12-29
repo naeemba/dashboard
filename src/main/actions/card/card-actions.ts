@@ -245,7 +245,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     gone: ({ cardId, work }) => {
       if (cardId === null) return;
       if (work.kind === 'review') reviews.unqueued(cardId);
-      if (work.kind === 'column') runs.unmark(cardId);
+      if (work.kind === 'column') runs.unmark(cardId, work.column);
     },
     runHeld: runs.held,
     look: runs.look,

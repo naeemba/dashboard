@@ -115,9 +115,10 @@ export function columnRuns(ports: ColumnRunPorts) {
     save();
     ports.marked(projectPath);
   }
-  function unmark(cardId: string): void {
+  // With `column`, only the mark of a run of that one: the card can wait in the next column already.
+  function unmark(cardId: string, column?: string): void {
     const gone = marks.get(cardId);
-    if (gone === undefined) return;
+    if (gone === undefined || (column !== undefined && gone.column !== column)) return;
     marks.delete(cardId);
     save();
     ports.marked(gone.projectPath);
