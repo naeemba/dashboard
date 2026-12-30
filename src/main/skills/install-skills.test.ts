@@ -74,16 +74,36 @@ describe('installSkills', () => {
     expect(readFileSync(skillFile(fresh, 'dashboard-browser'), 'utf8')).toBe('my own');
   });
 
-  // skills-decision-7: the app installs neither any more, so its old copies go.
-  it.each([
-    ['work-card', 'Work the board card with this id, start to finish'],
-    ['start-task', 'Start a ticket (Jira key, Notion link, GitHub or GitLab issue, board card id, or pasted text) by proving it, planning it and only then building it'],
-  ])('removes the /%s it wrote before, and its folder', (name, description) => {
+  // skills-decision-7: the app installs neither /work-card nor /start-task any more, so its old copies go.
+  it('removes the /work-card it wrote before, and its folder', () => {
     const home = folder();
-    mkdirSync(skillFolder(home, name), { recursive: true });
-    writeFileSync(skillFile(home, name), `---\nname: ${name}\ndescription: ${description}\n---\n`);
+    mkdirSync(skillFolder(home, 'work-card'), { recursive: true });
+    writeFileSync(skillFile(home, 'work-card'), '---\nname: work-card\ndescription: Work the board card with this id, start to finish\n---\n');
     expect(installSkills(home, build(), home)).toEqual([]);
-    expect(existsSync(skillFolder(home, name))).toBe(false);
+    expect(existsSync(skillFolder(home, 'work-card'))).toBe(false);
+  });
+
+  it('removes the /start-task it last wrote, and leaves one edited or put back since', () => {
+    const home = folder();
+    const written = '---\nname: start-task\ndescription: Start a ticket\n---\n';
+    const put = (text: string): void => {
+      mkdirSync(skillFolder(home, 'start-task'), { recursive: true });
+      writeFileSync(skillFile(home, 'start-task'), text);
+    };
+    const record = (): void => { writeFileSync(join(home, 'skills-written.json'), JSON.stringify({ 'start-task': createHash('sha256').update(written).digest('hex') })); };
+    record();
+    put(written);
+    expect(installSkills(home, build(), home)).toEqual([]);
+    expect(existsSync(skillFolder(home, 'start-task'))).toBe(false);
+
+    put(written);
+    installSkills(home, build(), home);
+    expect(readFileSync(skillFile(home, 'start-task'), 'utf8')).toBe(written);
+
+    record();
+    put(`${written}my own step\n`);
+    installSkills(home, build(), home);
+    expect(readFileSync(skillFile(home, 'start-task'), 'utf8')).toBe(`${written}my own step\n`);
   });
 
   it('leaves a work-card skill of the person\'s own, and a file of theirs beside the app\'s', () => {

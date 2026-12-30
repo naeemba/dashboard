@@ -63,9 +63,11 @@ A worker is started on a card in plain words, never on a skill (skills-decision-
 `ship/work-prompt.ts` ([ship](../ship/README.md)). No other text the app gives an agent names a
 skill the app does not install, but for the app's own review.
 
-Each launch removes the `/start-task` and `/work-card` skills an earlier build wrote, known by their
-opening lines, and their folders when nothing else is in them. A skill of the person's own by one of
-those names, or a file beside the app's, is left.
+Each launch removes the `/start-task` and `/work-card` skills an earlier build wrote, and their
+folders when nothing else is in them. `/start-task` goes only while its text is the one the app last
+wrote (skills-decision-5), so a copy you edited, or put back after it was removed, is left.
+`/work-card` is older than that record and is known by its opening lines. A skill of the person's
+own by one of those names, or a file beside the app's, is left.
 
 ## Rolling /adopt-docs out to every project
 
@@ -115,7 +117,8 @@ Folders: `src/main/skills/`.
 - Given Claude installed while the app is open, when a worker is started on it, then the guard is
   written before its session starts.
 - Given a `start-task` or `work-card` skill an earlier build wrote, when the app launches, then it
-  and its folder are gone; given one of the person's own by that name, then it is left.
+  and its folder are gone; given one of the person's own by that name, or a `start-task` they
+  edited, then it is left.
 - Given the browser off for every project, when the app launches or the switch turns, then the
   `dashboard-browser` skill it wrote is gone; given one you edited, then it is left.
 - Given a launch whose skill files already match this build, when it runs, then no file is

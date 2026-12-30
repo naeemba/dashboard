@@ -52,23 +52,25 @@ export function installSkills(home: string, buildFolder: string, userData: strin
       lines.push(`${name} not installed: ${failureLine(error)}`);
     }
   }
+  for (const [name, isOwn] of Object.entries(RETIRED_SKILLS)) {
+    const failed = removeOwnSkill(home, name, (found) => isOwn(found, written[name]));
+    // The record goes with the file, so a copy the person puts back later is theirs and stays.
+    if (failed === null) delete written[name];
+    else lines.push(failed);
+  }
   try {
     replaceFileIfChanged(writtenFile, JSON.stringify(written));
   } catch (error: unknown) {
     lines.push(`the skills written not recorded: ${failureLine(error)}`);
   }
-  for (const [name, opening] of Object.entries(RETIRED_SKILLS)) {
-    const failed = removeOwnSkill(home, name, (found) => found.startsWith(opening));
-    if (failed !== null) lines.push(failed);
-  }
   return lines;
 }
 
-// The skills the app no longer installs (skills-decision-7), by how every copy it wrote began, so no
-// stale one is left for a person to type.
-const RETIRED_SKILLS = {
-  'work-card': '---\nname: work-card\ndescription: Work the board card with this id',
-  'start-task': '---\nname: start-task\ndescription: Start a ticket (Jira key, Notion link, GitHub or GitLab issue',
+// The skills the app no longer installs (skills-decision-7), by how a copy it wrote is told, so no stale
+// one is left for a person to type. /work-card is older than the record of hashes: only its opening tells.
+const RETIRED_SKILLS: Record<string, (found: string, writtenHash: string | undefined) => boolean> = {
+  'work-card': (found) => found.startsWith('---\nname: work-card\ndescription: Work the board card with this id'),
+  'start-task': (found, writtenHash) => hashOf(found) === writtenHash,
 };
 
 // Takes away a skill whose text `isOwn` says the app wrote. One of the person's by that name, or that
