@@ -10,7 +10,7 @@ branch: the-app-has-no-process-of-its-own-for-a-col
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-29T11:54:24.450Z
-updatedAt: 2026-12-30T14:18:30.813Z
+updatedAt: 2026-12-30T14:21:15.209Z
 ---
 
 The person decided on 2026-12-30: the app has no default process for any column. If a column has no instruction, a card that enters it starts nothing. No skill is built into the app: everyone brings their own. Started on the person's word, 2026-12-30.
@@ -44,3 +44,22 @@ The person decided on 2026-12-30: this card also takes the /start-task skill out
 <!-- comment 2026-12-30T14:18:08.687Z -->
 
 The person gave the word to start on 2026-12-30: what comment 1 says about waiting no longer holds.
+
+<!-- comment 2026-12-30T14:21:15.209Z -->
+
+Nothing was built, committed or opened. The card is too big for one pull request a person can review: it reaches about 88 files in src (tests included) and about 25 docs, and holds three changes that can each merge alone.
+
+What has to change: split it into three cards, in this order. The spec is already approved, so /break-down can do it.
+
+1. Skills out of the prompts. Remove /start-task and delete its installed copy, as was done for work-card. A start by command uses plain words: agentWorkPrompt in src/main/ship/work-prompt.ts already does that for sandboxed agents. A land with a conflict asks in plain words (src/main/workers/session-worktrees.ts). No /build-task or other skill in any prompt.
+2. The app's own review out. Remove the review start, its prompt, the pr-loop install check (review-loop-install.ts) and review.autoLoop. src/main/ship/review-flow.ts cannot simply be deleted: it also removes the worktrees of finished cards, and that has to stay, or every merged card leaves a folder on disk.
+3. Column names do nothing. Ship and Review start nothing without an instruction (src/shared/board/column-entry.ts), and pull requests move cards by settings only (pullRequestColumnIndex in src/shared/board/board.ts falls back to names today). Plus the docs on how to set a column up.
+
+Already there: column types from their names, instructions, results and the pull request settings.
+
+For the person to decide:
+- Does review.autoMerge go with autoLoop, and autoMerge in projects.yaml? The card names only autoLoop, but autoMerge would switch nothing once the review is gone. Suggested: remove both.
+- Do `board review` and the board_review tool go? They only start the app's review. Suggested: remove.
+- A start by command moves the card to Doing by the column's name (src/main/actions/card/start.ts). Does that stop? Suggested: yes, in part 3.
+
+Before parts 2 and 3 run in the app: on this branch, this project's column-settings.json gives only Ship an instruction (/build-task), Review has none, and no column has a pull request setting. After part 2 a card in Review gets no review; after part 3 a merged card does not go to Done.
