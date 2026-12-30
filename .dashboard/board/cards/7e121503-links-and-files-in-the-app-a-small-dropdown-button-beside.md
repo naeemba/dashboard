@@ -7,26 +7,20 @@ priority: medium
 milestone: v3
 parent: null
 createdAt: 2026-12-28T15:33:11.249Z
-updatedAt: 2026-12-28T15:33:36.079Z
+updatedAt: 2026-12-30T14:11:48.035Z
 ---
 
-Asked for by the person, 2026-12-28. Not to be started until they say so.
+Asked for by the person. Started on their word, 2026-12-30. Links and files shown in the app get a small dropdown button beside them, to choose where to open that one thing.
 
-Links, files and the like shown in the app get a small dropdown button beside them. It asks where to open the thing:
-- in the editor
-- in the project's browser
-- copy
+Where, in this card: links and file paths in a Claude screen. Other screens (Files, Explorer, quick open, diffs, cards, pages) come later, if the person wants them.
 
-It is a choice made for one link or file at a time. It is separate from the 'Open files in' setting (editor.code, #818), which stays as it is.
+The choices:
+- A web link: open in the project's browser, or copy the link.
+- A file: open in the editor, or copy its path. An HTML file, an image or a PDF can also be opened in the project's browser.
 
-To settle with the person before building:
-- Which places get the button: links and paths in a Claude screen, Files, Explorer, quick open, diffs, cards, pages. Text in a terminal pane is drawn by the terminal, so a button beside it may not be possible there.
-- What copy copies: the path, the link, or the file's content.
-- Which choices show for what: a web link has no editor, and a code file in the browser is plain text.
+It is a choice made for one link or file at a time. A plain click does what it does today, and the "Open files in" setting (editor.code, #818) stays as it is; the editor choice follows it.
 
 Holds from the project's rules: every choice is reachable from the keyboard (conventions-rule-1), and a new key or screen change updates help.ts (keys-rule-2).
-
-Found while discussing it: the Files view already renders Markdown, images and PDFs, so the browser choice matters most for HTML files. Alt+V already opens a single file in VS Code.
 
 <!-- comment 2026-12-28T15:33:36.079Z -->
 
