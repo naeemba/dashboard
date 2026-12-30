@@ -143,7 +143,8 @@ conversation key. The word ultrathink anywhere in a prompt asks for deeper
 thinking on that turn alone.
 
 Every tool call is folded to one line: a mark saying whether it is still
-running, worked or failed, the tool and what it touched. The selection keys walk
+running, worked or failed, the tool and what it touched, wrapped to read whole
+while the call is selected. The selection keys walk
 the conversation one entry at a time, scrolling as they go, and the unfold key
 opens the call under the selection to show its command or its diff and what came
 back; a click does the same.

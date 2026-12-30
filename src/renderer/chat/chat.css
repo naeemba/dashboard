@@ -354,6 +354,11 @@
   text-overflow: ellipsis;
 }
 
+/* Selected, it reads whole: Alt+Shift+G's menu opens at a link's button, and a cut line leaves that over the next pane. */
+.chat-entry.selected .chat-tool-summary {
+  white-space: normal;
+}
+
 .chat-tool-usage {
   flex: none;
   color: var(--muted);
