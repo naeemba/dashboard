@@ -10,7 +10,7 @@ branch: a-better-markdown-viewer-the-fields-on-top
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-28T15:56:08.645Z
-updatedAt: 2026-12-30T14:12:30.313Z
+updatedAt: 2026-12-30T14:13:40.866Z
 ---
 
 Asked for by the person: a better viewer for .md files, clean and improved, with Obsidian as the example (fields on top, the text below). Started on their word, 2026-12-30. Viewing only: no editing in the viewer.
@@ -24,3 +24,7 @@ What to build:
 - A cleaner page for the text: line width, spacing, headings, lists, tables, code.
 
 Not in this card: editing in the viewer; opening the file elsewhere, which is card 7e121503.
+
+<!-- comment 2026-12-30T14:13:40.866Z -->
+
+Made the picture of the look, nothing built yet: /tmp/markdown-viewer-look/look.png (dark left, light right). It draws card a2b55e13, a small made-up file with tags (no card has a list field), and docs/app/windows-setup.md. Its CSS is /tmp/markdown-viewer-look/viewer.css, drawn from the v3 tokens. Waiting for the person's answer before building.
