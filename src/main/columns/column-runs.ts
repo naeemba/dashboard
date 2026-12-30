@@ -588,11 +588,14 @@ export function columnRuns(ports: ColumnRunPorts) {
     agreed(projectPath: string, instruction: string): void {
       seen.add(projectPath, instruction);
       const board = ports.board(projectPath);
-      for (const { projectPath: of, cardId, column, ended } of [...marks.values()]) {
-        if (of === projectPath && ended === 'instruction to read' && textToAgreeOf(board, column) === instruction) marks.delete(cardId);
+      const waiting = [...marks.values()].filter(({ projectPath: of, column, ended }) => (
+        of === projectPath && ended === 'instruction to read' && textToAgreeOf(board, column) === instruction));
+      for (const { cardId } of waiting) marks.delete(cardId);
+      // Only for a card that shows it: the board reads itself again, and undo is gone with that.
+      if (waiting.length > 0) {
+        save();
+        ports.marked(projectPath);
       }
-      save();
-      ports.marked(projectPath);
       ports.drain();
     },
     // Before a start is asked of the pool, so that one with nothing in its way starts in the same breath.

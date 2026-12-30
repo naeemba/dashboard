@@ -150,6 +150,7 @@
 /* A text of many lines, under its row's name and as wide as the row. */
 .settings-row.with-text {
   flex-wrap: wrap;
+  row-gap: var(--space-4);
 }
 
 .settings-row.with-text .settings-label {

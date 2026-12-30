@@ -184,8 +184,8 @@ the type has to be set; every other field can be empty.
 - A pull request setting that another column has says so on its row, and saving takes it from there.
 - The agents are the ones the app knows, with those not installed here marked. A model not in the
   list can be typed.
-- A mistake written in the file is in red over the form, as it is over the column. Saving mends a
-  value the column could not read, and leaves a field this version does not know.
+- Saving mends a value the column could not read, such as a misspelt type. A mistake that saving
+  leaves, such as a field this version does not know, is in red over the form.
 - What was written to the column while the form was open stays, but for the fields you changed.
 - A column only a card names has no form, nor has the manager's own board, nor any column while one
   of the two files cannot be read.
