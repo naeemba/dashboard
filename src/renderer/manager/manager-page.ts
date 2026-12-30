@@ -57,6 +57,9 @@ export type ManagerPageOptions = {
   binding(actionName: string): string;
   // Redraws the status bar and, when it is in front, the manager's list.
   onChanged(): void;
+  // The launch is still opening the saved projects, or the pages are being put back on coming home from
+  // a host.
+  isRestoring(): boolean;
   // The status bar's error span, which only the owner that wrote a message may clear.
   onError(owner: string, message: string): void;
   // The same span for what is not a failure, which the log leaves out. status-error.ts says why.
@@ -87,6 +90,7 @@ export function createManagerPage(options: ManagerPageOptions): Page {
     peekBoard: (projectPath) => options.bridge.peekBoard(projectPath),
     scanWorktrees: (projectPaths) => options.bridge.scanWorktrees(projectPaths),
     readBudget: () => options.bridge.readBudget(),
+    isRestoring: options.isRestoring,
     onRead: options.onChanged,
     now: () => Date.now(),
   });

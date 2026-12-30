@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { addCard, columnNamed, emptyBoard, moveCardById, renameCard, selectionOf, type Board } from '../../shared/board/board';
-import { readBoard, writeBoard } from '../board/board-store';
+import { peekBoard, readBoard, writeBoard } from '../board/board-store';
 import { runBoardCommand } from '../board/board-cli';
 import type { RunMark, RunProgress } from '../../shared/board/column-run';
-import type { BoardChanges } from '../board/board-changes';
+import { boardChanges, type BoardChanges } from '../board/board-changes';
 import type { BoardWatchers } from '../board/board-watch';
+import { boardWith } from '../../shared/board/test-board';
 import { channels } from './channels';
-import { registerProjectFiles } from './project-files-ipc';
+import { projectBoardWatch, registerProjectFiles } from './project-files-ipc';
 import { temporaryFolder } from '../testing/temporary-folder';
 
 const PASSED: RunMark = { column: 'QA', ended: 'passed', reason: 'it works', since: 1 };
@@ -104,5 +105,85 @@ describe('registerProjectFiles', () => {
     const onDisk = readBoard(projectPath).board;
     expect(onDisk.columns[selectionOf(onDisk, 'new')!.column]).toMatchObject({ name: 'Todo', cards: [{ title: 'Buy milk' }] });
     expect(answer).toBeNull();
+  });
+});
+
+describe('projectBoardWatch', () => {
+  function projectsWithACard() {
+    const board = boardWith('Todo', 'card');
+    const projectPaths = ['first-', 'second-', 'third-'].map((name) => temporaryFolder(name));
+    for (const projectPath of projectPaths) writeBoard(projectPath, board);
+    const boardsRead: string[] = [];
+    const logged: string[] = [];
+    const changes = boardChanges((draft) => logged.push(`${draft.project}: ${draft.message}`), (projectPath) => {
+      boardsRead.push(projectPath);
+      return peekBoard(projectPath);
+    }, () => undefined);
+    const { promise: restored, resolve: restore } = Promise.withResolvers<void>();
+    const open = projectBoardWatch({ watch: () => undefined } as unknown as BoardWatchers, changes, restored);
+    const moveOnDisk = (projectPath: string, column: string) => writeBoard(projectPath, moveCardById(board, 'card', columnNamed(board, column))!);
+    return { board, projectPaths, boardsRead, logged, changes, restore, open, moveOnDisk };
+  }
+
+  const turn = () => new Promise((resolve) => { setImmediate(resolve); });
+  // More turns than there are boards to read, so every queued read is over.
+  const turns = async () => { for (let count = 0; count < 10; count += 1) await turn(); };
+
+  it('reads no board until every project is open again, then one each turn of the event loop', async () => {
+    const { projectPaths, boardsRead, restore, open } = projectsWithACard();
+    for (const projectPath of projectPaths) {
+      open(projectPath);
+      await turns();
+    }
+    expect(boardsRead).toEqual([]);
+
+    restore();
+    const readPerTurn: number[] = [];
+    for (let count = 0; count < 10; count += 1) {
+      const before = boardsRead.length;
+      await turn();
+      readPerTurn.push(boardsRead.length - before);
+    }
+    expect(boardsRead).toEqual(projectPaths);
+    expect(Math.max(...readPerTurn)).toBe(1);
+  });
+
+  it('logs a card moved outside the app in every project opened', async () => {
+    const { projectPaths, logged, changes, restore, open, moveOnDisk } = projectsWithACard();
+    projectPaths.forEach(open);
+    restore();
+    await turns();
+
+    for (const projectPath of projectPaths) {
+      moveOnDisk(projectPath, 'Done');
+      changes.changed(projectPath);
+    }
+    expect(logged).toEqual(projectPaths.map((projectPath) => `${projectPath}: moved outside the app: "card" Todo → Done`));
+  });
+
+  it('logs a move made after the board was on screen but before its queued read', async () => {
+    const { board, projectPaths: [projectPath], logged, changes, restore, open, moveOnDisk } = projectsWithACard();
+    open(projectPath);
+    changes.seen(projectPath, board);
+    moveOnDisk(projectPath, 'Done');
+    restore();
+    await turns();
+
+    changes.changed(projectPath);
+    expect(logged).toEqual([`${projectPath}: moved outside the app: "card" Todo → Done`]);
+  });
+
+  it('compares a project opened again with the board on disk now, not the one from its earlier open', async () => {
+    const { projectPaths: [projectPath], logged, changes, restore, open, moveOnDisk } = projectsWithACard();
+    open(projectPath);
+    restore();
+    await turns();
+    moveOnDisk(projectPath, 'Review');
+    open(projectPath);
+    await turns();
+
+    moveOnDisk(projectPath, 'Done');
+    changes.changed(projectPath);
+    expect(logged).toEqual([`${projectPath}: moved outside the app: "card" Review → Done`]);
   });
 });

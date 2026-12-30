@@ -784,7 +784,7 @@ async function start(): Promise<void> {
     worktrees: () => worktrees,
     askingPanes: (projectPath) => askingPanes(projectPages().find((page) => page.project.path === projectPath)),
     binding: (actionName) => bindingName(settings, actionName),
-    onChanged: renderStatus,
+    onChanged: renderStatus, isRestoring: () => sessionKeeper.isRestoring(),
     onError: showError,
     onNotice: showNotice,
     onJump: goToPane,

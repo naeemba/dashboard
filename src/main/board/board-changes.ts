@@ -13,6 +13,8 @@ export type BoardChanges = {
   changed(projectPath: string): void;
   // The project's board as last read, written or changed, or as it is on disk when this has not seen it.
   latest(projectPath: string): Board | null;
+  // Drops the board kept from an earlier open: nothing watched the folder since, so it may be out of date.
+  forget(projectPath: string): void;
 };
 
 export function boardChanges(
@@ -52,6 +54,7 @@ export function boardChanges(
       if (board) last.set(projectPath, board);
       return board;
     },
+    forget: (projectPath) => { last.delete(projectPath); },
     changed: (projectPath) => {
       const board = peek(projectPath);
       if (board) record(projectPath, last.get(projectPath), board, 'outside');
