@@ -220,9 +220,10 @@ takes one. Escape adds nothing.
   when to pass and when to fail. A later version of the app changes no column made from it.
 - When the board has a column of that name, the name is left for you to type.
 - An example sets nothing else. Say in the form where a pass and a fail send the card. Without that
-  it stays, and is in what needs you, unless its pull request is open and the board has
-  [a column for those](#columns-pull-requests-bring-cards-to), such as Review: the card then goes
-  there once the run ends, and a review can start. A card from Building does.
+  it stays, and is in what needs you, unless its pull request opened during the run and the board
+  has [a column for those](#columns-pull-requests-bring-cards-to), such as Review: the card then
+  goes there once the run ends, and a review can start. A card from Building does. One whose pull
+  request was open before the run stays, as a card in QA usually does: name a pass column there.
 
 #### Rename, move and delete a column
 
@@ -257,8 +258,9 @@ on the card as a comment, and the card goes to the column named for that result,
 run of its own. What the agent writes in a message moves nothing.
 
 - These fields are all optional. With no `instruction` the column starts nothing. With no column
-  named for a result the card stays, marked passed or failed, and is in what needs you, until an
-  open pull request takes it to [the column for those](#columns-pull-requests-bring-cards-to).
+  named for a result the card stays, marked passed or failed, and is in what needs you. A pull
+  request opened during the run then takes it to
+  [the column for those](#columns-pull-requests-bring-cards-to); one open before the run does not.
 - An agent that stops without a result is asked for it once, after a turn you typed too. If it stops
   again, or its pane is gone, the run has ended: the card stays, marked, and main is told.
 - A question ends nothing (board-decision-25). The card stays, and the question is in what needs
