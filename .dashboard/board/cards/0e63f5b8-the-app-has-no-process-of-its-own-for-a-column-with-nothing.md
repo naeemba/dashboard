@@ -7,7 +7,7 @@ priority: high
 milestone: v3/column workflows
 parent: null
 createdAt: 2026-12-29T11:54:24.450Z
-updatedAt: 2026-12-30T14:18:00.847Z
+updatedAt: 2026-12-30T14:18:08.687Z
 ---
 
 The person decided on 2026-12-30: the app has no default process for any column. If a column has no instruction, a card that enters it starts nothing. No skill is built into the app: everyone brings their own. Started on the person's word, 2026-12-30.
@@ -37,3 +37,7 @@ docs/board/column-workflows-spec.md, approved 2026-12-29. Its Approach and "Deci
 <!-- comment 2026-12-30T13:52:33.607Z -->
 
 The person decided on 2026-12-30: this card also takes the /start-task skill out of the app. Everyone brings their own skills and the app forces no way of working. Remove the skill, its tests and docs, and what still names it, and have the app delete the copy it installed under ~/.claude/skills, as it did for work-card. A start on a card by command must not name the skill either. Still starts only once the person's boards are set up; 185ac1ea would make that quicker.
+
+<!-- comment 2026-12-30T14:18:08.687Z -->
+
+The person gave the word to start on 2026-12-30: what comment 1 says about waiting no longer holds.
