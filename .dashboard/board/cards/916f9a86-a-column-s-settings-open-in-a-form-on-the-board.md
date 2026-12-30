@@ -11,7 +11,7 @@ pullRequest: 854
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:53:49.716Z
-updatedAt: 2026-12-30T02:24:05.434Z
+updatedAt: 2026-12-30T02:56:18.207Z
 ---
 
 Everything a column can have is set in one form, by key and by mouse, and saved to the board's file.
@@ -48,3 +48,7 @@ For whoever builds this:
 <!-- comment 2026-12-30T02:24:05.316Z -->
 
 Pull request #854 opened: Open a column's settings in a form on the board https://github.com/naeemba/dashboard/pull/854
+
+<!-- comment 2026-12-30T02:56:18.207Z -->
+
+Converged, ready to merge. Review loop on #854: 2 rounds, 9 findings fixed, 0 rejected, nothing open. CI passed on the head commit, b4cb43d7b. No round changed what the card asked for.
