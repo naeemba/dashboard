@@ -222,7 +222,7 @@ describe('ending a run', () => {
 
   it('drops the mark of a card that has left the column', () => {
     const { runs, state, marks } = project();
-    runs.mark({ projectPath: PROJECT, cardId: 'card', column: 'QA' }, 'passed', 'it works');
+    runs.mark({ projectPath: PROJECT, cardId: 'card', title: 'Fix login', column: 'QA' }, 'passed', 'it works');
     expect(marks()).toMatchObject({ card: { ended: 'passed', reason: 'it works' } });
     const inQa = state.board;
     state.board = moveCardById(inQa, 'card', columnNamed(inQa, 'Review'))!;

@@ -1,5 +1,6 @@
+import type { AgentPick } from '../../shared/agents/agent-pick';
 import type { WorktreeEntry } from '../../shared/app/bridge';
-import { newColumn, type Board, type Card } from '../../shared/board/board';
+import { columnNamed, moveCardById, newColumn, type Board, type Card } from '../../shared/board/board';
 import { terminalId } from '../../shared/panes/terminals';
 import type { QueuedStart } from '../actions/pane/queue';
 import { keptInMemory } from '../testing/kept-state';
@@ -33,7 +34,7 @@ function readAlready() {
 // One open project with the card in QA. A start puts an agent in pane 1.
 export function project(over: Partial<ColumnRunPorts> = {}, worktrees: WorktreeEntry[] = [], kept = keptInMemory()) {
   const state = { board: boardInQa(), worktrees, now: 1_000_000, stop: undefined as WorkerStop | undefined, files: [] as string[] };
-  const seen = { made: 0, prompts: [] as string[], asked: [] as string[], released: [] as string[], told: [] as string[], marked: 0 };
+  const seen = { made: 0, prompts: [] as string[], asked: [] as string[], released: [] as string[], told: [] as string[], marked: 0, models: [] as (string | null)[], picks: [] as (AgentPick | undefined)[] };
   const waiting: QueuedStart[] = [];
   const agents = new Set<string>();
   const putAgent = () => {
@@ -64,8 +65,9 @@ export function project(over: Partial<ColumnRunPorts> = {}, worktrees: WorktreeE
     release: async (pane) => { agents.delete(pane); seen.released.push(pane); return { output: '' }; },
     workerAgent: () => null,
     sandboxRefusal: async () => null,
-    startAgentOnCard: async (_projectPath, _cardId, prompt) => { seen.prompts.push(prompt); putAgent(); return { output: '' }; },
-    attachPane: async (_entry, _slot, prompt) => { seen.prompts.push(prompt); putAgent(); return { ok: true, entry: made, pane: PANE }; },
+    startAgentOnCard: async (_projectPath, _cardId, prompt, pick) => { seen.prompts.push(prompt); seen.picks.push(pick); putAgent(); return { output: '' }; },
+    attachPane: async (_entry, _slot, prompt, { model }) => { seen.prompts.push(prompt); seen.models.push(model); putAgent(); return { ok: true, entry: made, pane: PANE }; },
+    sit: async (_projectPath, id, _from, to) => { state.board = moveCardById(state.board, id, columnNamed(state.board, to)) ?? state.board; return null; },
     queue: (_projectPath, run) => run(),
     forgetReview: () => undefined,
     drain: () => undefined,

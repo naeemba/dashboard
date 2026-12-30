@@ -22,6 +22,16 @@ describe('a pane whose chat goes on with another agent', () => {
     expect(told).toEqual(['open s1', 'open s2']);
   });
 
+  it('opens a worker on the agent that was named for its work, over a restart too', async () => {
+    const opened: unknown[] = [];
+    const { panes, kept } = wired({ open: async (input) => { opened.push(input); return { output: '' }; } });
+    const pick = { agent: 'other', model: 'large' };
+    panes.start('2:3', '/work/api', '/work/api', { prompt: 'Check it', dispatcherPath: '/work/api', taskName: null, pick });
+    await settled();
+    expect(opened).toEqual([{ folder: '/work/api', session: 's1', isWorker: true, pick }]);
+    expect(kept()).toMatchObject([{ index: 3, pick }]);
+  });
+
   it('puts a chat nothing was said in on another agent, and /new back on what the settings say', async () => {
     const opened: unknown[] = [];
     const { panes, lines } = wired({ open: async (input) => { opened.push(input); return { output: '' }; } });

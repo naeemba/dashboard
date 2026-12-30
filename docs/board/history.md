@@ -177,3 +177,6 @@ One line per merged change: date and why.
   closed: only Review, Done and Doing got them, by name, so a merged card could not wait for a
   release. A run holds an open or closed one until it ends, and a merge ends the run and starts the
   cards that waited for it (board-decision-28)
+- 2026-12-30 — A column can name the agent and model of its runs, and the column a card sits in
+  while one works: every run was on the project's one agent, so the agent that built a card also
+  checked it, and a card at work in Ship could not show in Doing (board-decision-32)

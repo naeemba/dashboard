@@ -1,8 +1,11 @@
+import type { AgentPick } from '../../shared/agents/agent-pick';
 import type { Refused, ShipResult, WorktreeEntry } from '../../shared/app/bridge';
-import { cardById, columnProblem, instructionOf, isColumnNamed, listedColumn, selectionOf, type Board, type Column } from '../../shared/board/board';
+import { cardById, columnProblem, isColumnNamed, listedColumn, selectionOf, textToAgreeOf, type Board, type Column } from '../../shared/board/board';
 import { isRunVerdict, isRunWait, RUN_ENDS, type RunMark, type RunMarks, type RunProgress, type RunsShown, type RunVerdict, type RunWait } from '../../shared/board/column-run';
+import { textToAgree } from '../../shared/board/column-type';
 import { mergedAt } from '../../shared/board/pull-request-line';
 import { isRecord } from '../../shared/app/is-record';
+import { NO_CHOICE, type WorkerChoice } from '../../shared/workers/worker-choice';
 import { failureText } from '../../shared/errors/failure';
 import { paneFromId, paneLabel, terminalId } from '../../shared/panes/terminals';
 import { namedFiles } from '../../shared/ship/named-files';
@@ -58,13 +61,17 @@ export type ColumnRunPorts = {
   ask(pane: string, text: string): void;
   // pane.release: the agent closed with its pane.
   release(pane: string): Promise<{ output: string } | Refused>;
-  // The agent of the runner's the rules name for the project's workers, null for a Claude's; and its start on a card.
-  workerAgent(projectPath: string): string | Refused | null;
-  startAgentOnCard(projectPath: string, cardId: string, prompt: string): Promise<{ output: string } | Refused>;
+  // The agent of the runner's the rules name for the project's workers, or `named` where a column names one, null
+  // for a Claude's; and its start on a card, `pick` for the column's own.
+  workerAgent(projectPath: string, named?: string): string | Refused | null;
+  startAgentOnCard(projectPath: string, cardId: string, prompt: string, pick?: AgentPick): Promise<{ output: string } | Refused>;
   // Why such an agent would not be held in the sandbox now, or null when it would. Refused when no agent can
   // start there at all.
-  sandboxRefusal(projectPath: string): Promise<string | Refused | null>;
-  attachPane(entry: WorktreeEntry, slot: number, prompt: string): Promise<ShipResult>;
+  sandboxRefusal(projectPath: string, pick?: AgentPick): Promise<string | Refused | null>;
+  attachPane(entry: WorktreeEntry, slot: number, prompt: string, choice: WorkerChoice): Promise<ShipResult>;
+  // card.sit: the card moved between two columns, starting nothing. Written when it returns; answers why it
+  // was not, or null when it was or the card is in `from` no more.
+  sit(projectPath: string, cardId: string, from: string, to: string): Promise<string | null>;
   queue<T>(projectPath: string, run: () => Promise<T>): Promise<T>;
   // What the review sweep holds of the card's last review is over.
   forgetReview(cardId: string): void;
@@ -86,15 +93,18 @@ export type ColumnRunPorts = {
 // `begunAt` is when it began, whatever its answers did to `startedAt`; absent on one an older version began.
 // `isLeft` is of a run left to finish, whose card was moved as its agent came up, or by the person while it
 // worked: its result moves the card no more, and the card's next run waits for it (board-decision-27).
-export type ColumnRun = { projectPath: string; cardId: string; title: string; column: string; startedAt: number | null; begunAt?: number; inSandbox?: boolean; askedAt?: number; question?: { text: string; since: number; answeredAt?: number }; result?: RunVerdict; isLeft?: boolean };
+// `sitsIn` is the column its card was put in to sit in while it works, until the person moves the card
+// (board-decision-32).
+export type ColumnRun = { projectPath: string; cardId: string; title: string; column: string; startedAt: number | null; begunAt?: number; inSandbox?: boolean; askedAt?: number; question?: { text: string; since: number; answeredAt?: number }; result?: RunVerdict; isLeft?: boolean; sitsIn?: string };
 type KeptMark = RunMark & { projectPath: string; cardId: string };
+type EndedRun = Pick<ColumnRun, 'projectPath' | 'cardId' | 'title' | 'column' | 'sitsIn'>;
 
 const isCard = (value: Record<string, unknown>): boolean => isFilledText(value.projectPath) && isFilledText(value.cardId) && isFilledText(value.column);
 const isTimeOrUndefined = (value: unknown): boolean => value === undefined || typeof value === 'number';
 const isRun = (value: unknown): value is ColumnRun => isRecord(value) && isCard(value) && typeof value.title === 'string'
   && typeof value.startedAt === 'number' && isTimeOrUndefined(value.askedAt) && isTimeOrUndefined(value.begunAt)
   && (value.inSandbox === undefined || typeof value.inSandbox === 'boolean') && (value.question === undefined || (isRecord(value.question) && typeof value.question.text === 'string' && typeof value.question.since === 'number' && isTimeOrUndefined(value.question.answeredAt)))
-  && (value.result === undefined || isRunVerdict(value.result)) && (value.isLeft === undefined || typeof value.isLeft === 'boolean');
+  && (value.result === undefined || isRunVerdict(value.result)) && (value.isLeft === undefined || typeof value.isLeft === 'boolean') && (value.sitsIn === undefined || isFilledText(value.sitsIn));
 const isMark = (value: unknown): value is KeptMark => isRecord(value) && isCard(value) && (isRunWait(value.ended) || RUN_ENDS.some((ended) => ended === value.ended))
   && typeof value.reason === 'string' && typeof value.since === 'number';
 const listed = <T>(value: unknown, is: (each: unknown) => each is T): T[] => (Array.isArray(value) ? value.filter(is) : []);
@@ -134,11 +144,22 @@ export function columnRuns(ports: ColumnRunPorts) {
 
   const save = () => ports.kept.write({ runs: [...runs.values()].filter((run) => run.startedAt !== null), marks: [...marks.values()], sandboxedBranches: [...sandboxedBranches] });
 
+  // The card of a run that ends without moving it on, put back from where it sat: its column says what became of
+  // it, and is the one to run again. One that sits there no more stays where it is. Main hears of one that could
+  // not be put back: it has no mark, and looks like work under way.
+  function comeBack({ projectPath, cardId, title, column, sitsIn }: EndedRun): void {
+    if (sitsIn === undefined) return;
+    void ports.sit(projectPath, cardId, sitsIn, column).then((refused) => {
+      if (refused !== null) ports.tellMain(projectPath, `The run of ${column} on "${title}" is over, but the card is still in ${sitsIn}, where it sat meanwhile, and could not be put back in ${column}: ${refused}. Tell the person: nobody works on it.`);
+    });
+  }
+
   // A card has one mark. Not for a card moved on, which can have the mark of where it is now. One the board
   // cannot read now gets it, and shows it once its file is mended. An end is not shown on a card that is back
   // and waits to run there again: that run is the one to come.
-  function mark(run: Pick<ColumnRun, 'projectPath' | 'cardId' | 'column'>, ended: RunMark['ended'], reason: string): void {
+  function mark(run: EndedRun, ended: RunMark['ended'], reason: string): void {
     const { projectPath, cardId, column } = run;
+    comeBack(run);
     if (isElsewhere(ports.board(projectPath), cardId, column) || (!isRunWait(ended) && isQueued(projectPath, cardId, column))) return;
     marks.set(cardId, { projectPath, cardId, column, ended, reason, since: ports.now() });
     save();
@@ -154,7 +175,7 @@ export function columnRuns(ports: ColumnRunPorts) {
   }
   // The card marked as one that waits for the person, and main told, once for as long as it waits.
   // `agentsWords` go last, under a line that says whose they are: main must not read them as the app's.
-  function markWaiting(run: Pick<ColumnRun, 'projectPath' | 'cardId' | 'title' | 'column'>, wait: RunWait, reason: string, onCard = reason, agentsWords = ''): void {
+  function markWaiting(run: EndedRun, wait: RunWait, reason: string, onCard = reason, agentsWords = ''): void {
     const before = marks.get(run.cardId);
     if (before?.ended === wait && before.column === run.column) return;
     mark(run, wait, onCard);
@@ -253,11 +274,13 @@ export function columnRuns(ports: ColumnRunPorts) {
     return column.instruction === undefined ? needless(`${name} has no instruction any more`) : { ...column, instruction: column.instruction };
   }
 
+  const hasAgreed = (projectPath: string, column: Column & { instruction: string }): boolean => seen.has(projectPath, textToAgree(column));
+
   // Why the run waits for the person to read its column's instruction, or null (board-decision-24). One that is
   // over before it began is not held: its start says why.
   function unreadHold(projectPath: string, cardId: string, { title, column: name }: { title: string; column: string }, board?: Board): string | null {
     const column = columnOf(projectPath, cardId, name, board);
-    if (isRefused(column) || seen.has(projectPath, column.instruction)) return null;
+    if (isRefused(column) || hasAgreed(projectPath, column)) return null;
     const reason = `nobody at this computer has read the instruction of ${name}, which came from git, an agent or an edit of the file`;
     markWaiting({ projectPath, cardId, title, column: name }, 'instruction to read', reason, 'it is new on this computer');
     return reason;
@@ -302,17 +325,21 @@ export function columnRuns(ports: ColumnRunPorts) {
 
   async function start(run: ColumnRun, byHand: boolean): Promise<{ output: string } | Refused> {
     const { projectPath, cardId, title, column: name } = run;
-    const agent = ports.workerAgent(projectPath);
-    if (isRefused(agent)) return agent;
     const before = columnOf(projectPath, cardId, name);
     if (isRefused(before)) return before;
+    // The whole start goes by the agent the column names now.
+    const model = before.model ?? null;
+    const pick = before.agent === undefined ? undefined : { agent: before.agent, model };
+    const agent = ports.workerAgent(projectPath, pick?.agent);
+    if (isRefused(agent)) return agent;
     const isSandboxed = isOnSandboxedBranch(projectPath, cardId);
     // Asked even where the project's workers are the runner's: a machine or a profile can leave them unheld.
-    // Not where the person has said yes to such an agent, held or not.
-    const refusal = isSandboxed && !(byHand && agent !== null) ? await ports.sandboxRefusal(projectPath) : null;
+    // One the column names is asked about always: the reason it cannot start, a model it does not have say, is
+    // then on the card and not only in its pane.
+    const refusal = isSandboxed || (agent !== null && pick !== undefined) ? await ports.sandboxRefusal(projectPath, pick) : null;
     // Such an agent never starts outside the sandbox, so nothing here is for the person to say yes to.
     if (agent !== null && isRefused(refusal)) return refusal;
-    const unheld = isRefused(refusal) ? refusal.refused : refusal;
+    const unheld = !isSandboxed ? null : isRefused(refusal) ? refusal.refused : refusal;
     if (unheld !== null && !byHand) return leftForPerson(run, unheld);
     const inSandbox = agent !== null || (isSandboxed && unheld === null);
     run.inSandbox = inSandbox;
@@ -331,14 +358,14 @@ export function columnRuns(ports: ColumnRunPorts) {
     const column = columnOf(projectPath, cardId, name);
     if (isRefused(column)) return column;
     // Held for this in the queue already, so only a text written since then gets here.
-    if (!seen.has(projectPath, column.instruction)) return { refused: `the instruction of ${name} changed as the run was starting, and you have not read the new one: run ${name} again on the board, or move the card out of it and back` };
+    if (!hasAgreed(projectPath, column)) return { refused: `the instruction of ${name} changed as the run was starting, and you have not read the new one: run ${name} again on the board, or move the card out of it and back` };
     ports.forgetReview(cardId);
     const prompt = runPrompt({
       ...column, column: column.name, cardId, inSandbox, branch: entry.branch, base,
       recipe: ports.recipe(projectPath), card: cardAlone(ports.board(projectPath), cardId),
     });
     if (inSandbox) {
-      const started = await ports.startAgentOnCard(projectPath, cardId, prompt);
+      const started = await ports.startAgentOnCard(projectPath, cardId, prompt, pick);
       if (isRefused(started)) return started;
     } else {
       // Queued as a ship is, so two starts of one project never pick the same free pane.
@@ -350,7 +377,7 @@ export function columnRuns(ports: ColumnRunPorts) {
         const now = entryOf(cardId) ?? entry;
         // What the person said yes to was the branch as it was when they asked.
         const refused = !byHand && isSandboxedBranch(projectPath, now.branch) ? leftForPerson(run, 'that agent came to it while the run was starting') : ports.worktreeHeld(now.worktreePath);
-        return refused ?? ports.attachPane({ ...now, reviewing: false }, slot, prompt);
+        return refused ?? ports.attachPane({ ...now, reviewing: false }, slot, prompt, { ...NO_CHOICE, model });
       });
       if ('refused' in started) return started;
       if (!started.ok) return { refused: started.message };
@@ -389,7 +416,19 @@ export function columnRuns(ports: ColumnRunPorts) {
     // Merged while it came up, when endAtMerge had no agent to close yet.
     const card = cardById(board, cardId);
     if (card !== undefined && mergedAt(card) >= begunAt) await endMerged(run);
+    else sitDown(run, board);
     return answer;
+  }
+
+  // The card put where its column has it sit while the run works. Once the agent is up and not before: a card
+  // whose run did not start would sit there with nobody on it.
+  function sitDown(run: ColumnRun, board: Board): void {
+    const { projectPath, cardId, column: name } = run;
+    const column = columnOf(projectPath, cardId, name, board);
+    if (isRefused(column) || column.working === undefined || isColumnNamed(column.working, name)) return;
+    run.sitsIn = column.working;
+    save();
+    void ports.sit(projectPath, cardId, name, column.working);
   }
 
   function over(run: ColumnRun): void {
@@ -423,9 +462,9 @@ export function columnRuns(ports: ColumnRunPorts) {
   // `pane` while the run's agent is still in it.
   function lost(run: ColumnRun, pane: string | undefined): void {
     const why = pane !== undefined ? 'its agent stopped again without reporting one' : 'its agent is gone';
-    const stays = isInColumn(ports.board(run.projectPath), run.cardId, run.column);
     endQuestion(run);
     mark(run, 'no result', why);
+    const stays = isInColumn(ports.board(run.projectPath), run.cardId, run.column);
     // A card moved on has no mark, and is on this run no more.
     ports.marked(run.projectPath);
     ports.tellMain(run.projectPath, `The run of ${run.column} on "${run.title}" ended without a result: ${why}.${stays ? ` The card stays in ${run.column}; tell the person.` : ''}`);
@@ -543,13 +582,13 @@ export function columnRuns(ports: ColumnRunPorts) {
     unmark,
     isOnSandboxedBranch,
     unreadHold,
-    instructionOf: (projectPath: string, name: string): string | undefined => instructionOf(ports.board(projectPath), name),
+    textToAgreeOf: (projectPath: string, name: string): string | undefined => textToAgreeOf(ports.board(projectPath), name),
     // The person has read this text: the runs that waited for that go on.
     agreed(projectPath: string, instruction: string): void {
       seen.add(projectPath, instruction);
       const board = ports.board(projectPath);
       for (const { projectPath: of, cardId, column, ended } of [...marks.values()]) {
-        if (of === projectPath && ended === 'instruction to read' && instructionOf(board, column) === instruction) marks.delete(cardId);
+        if (of === projectPath && ended === 'instruction to read' && textToAgreeOf(board, column) === instruction) marks.delete(cardId);
       }
       save();
       ports.marked(projectPath);
@@ -616,6 +655,7 @@ export function columnRuns(ports: ColumnRunPorts) {
       const run = runs.get(cardId);
       if (run === undefined || run.startedAt === null) return;
       run.isLeft = isUnderWay(run);
+      delete run.sitsIn;
       save();
       if (run.result === undefined && !closing.has(run)) ports.movedPast(run.projectPath, cardId);
     },
@@ -643,12 +683,14 @@ export function columnRuns(ports: ColumnRunPorts) {
       if (!counts.isSpent(run)) return null;
       return waitsForPerson(run, 'too many runs', `it ran there ${MOST_RUNS} times already. Run ${run.column} again on the board, or move the card out of it and back`);
     },
-    // Why a run of this column on the card is not over, or null.
+    // Why a run of this column on the card is not over, or null. The run of another column that has the card sit
+    // here is one too.
     underWay(projectPath: string, cardId: string, column: string): string | null {
       const run = runs.get(cardId);
-      if (run !== undefined && isColumnNamed(run.column, column)) {
-        if (isUnderWay(run)) return `${column} runs on this card already`;
-        if (isAsking(run)) return `${column} waits for your answer, in its agent's pane`;
+      const isSitting = run?.sitsIn !== undefined && isColumnNamed(run.sitsIn, column);
+      if (run !== undefined && (isColumnNamed(run.column, column) || isSitting)) {
+        if (isUnderWay(run)) return `${run.column} runs on this card already`;
+        if (isAsking(run)) return `${run.column} waits for your answer, in its agent's pane`;
       }
       return isQueued(projectPath, cardId, column) ? `${column} waits to run on this card already` : null;
     },

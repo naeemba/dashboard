@@ -15,7 +15,7 @@ import type { WorkerStops } from './worker-stops';
 
 // What a worker is started on. Whether it is a Claude screen or Claude Code in the pane's terminal,
 // and what either is started with, is pane.dispatch's (actions/pane/dispatch.ts).
-export type WorkerStart = Pick<RunWords, 'prompt' | 'as' | 'choice' | 'name' | 'asker'> & { directory: string; cardId: string | null; dispatcherPath: string };
+export type WorkerStart = Pick<RunWords, 'prompt' | 'as' | 'choice' | 'name' | 'asker' | 'pick'> & { directory: string; cardId: string | null; dispatcherPath: string };
 
 export type SessionPorts = {
   // The open project a folder is in — its checkout or one of its worktrees — or -1.

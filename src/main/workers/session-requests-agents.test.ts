@@ -83,6 +83,9 @@ describe('an agent of the runner\'s that starts a worker', () => {
     const answer = readyRequests(world.ports);
     expect(await answer.startAgentOnCard('/work/api', 'card-7', 'work the card')).toMatchObject({ output: expect.stringContaining('started api-terminal-2') as string });
     expect(world.started).toMatchObject([{ as: 'agent', cardId: 'card-7', dispatcherPath: '/work/api', prompt: expect.stringMatching(/^work the card/) as string }]);
+    const pick = { agent: 'other', model: 'large' };
+    await answer.startAgentOnCard('/work/api', 'card-7', 'check the card', pick);
+    expect(world.started.at(-1)).toMatchObject({ as: 'agent', pick });
     expect(await answer.startAgentOnCard('/work/api', 'card-9', 'work the card')).toEqual({ refused: 'card card-9 is not on the board' });
   });
 

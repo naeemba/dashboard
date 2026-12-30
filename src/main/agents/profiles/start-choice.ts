@@ -231,22 +231,22 @@ async function withSecond({ profile, notes, mistakes }: Found, why: string[], as
 }
 
 // Why what is started for the purpose now would not be held in the sandbox, or null when it would. Refused when
-// nothing can start.
-export async function unheldReason(asked: Asked, given: Choices, ports: StartPorts): Promise<string | Refused | null> {
+// nothing can start. `pick` is an agent named for the start in place of the rules' own.
+export async function unheldReason(asked: Asked, given: Choices, ports: StartPorts, pick?: AgentPick): Promise<string | Refused | null> {
   if (ports.noSandbox !== null) return ports.noSandbox;
-  const choice = await startChoice(asked, given, ports);
+  const choice = await (pick === undefined ? startChoice(asked, given, ports) : pickedChoice(asked.purpose, pick, undefined, given, ports));
   return 'refused' in choice ? choice : whyUnprotected(choice.profile, ports);
 }
 
-// The agent and the model the person picked on the screen. How it is held is not theirs to change there: that is
-// as the chat it goes on from is held (`before`), else as the rules say for the purpose.
+// The agent and the model the person picked on the screen, or a column of the board names. Neither changes how it
+// is held: that is as the chat it goes on from is held (`before`), else as the rules say for the purpose.
 export async function pickedChoice(purpose: string, { agent, model }: AgentPick, before: { level: Profile['level']; switches: Profile['sandbox'] } | undefined, given: Choices, ports: StartPorts): Promise<StartChoice | Refused> {
   const { profile: ruled, passedOver } = ruledFor(purpose, given);
   if (before === undefined && ruled !== null && passedOver.length > 0 && isUnheld(ruled)) return mistakeRefusal(purpose, passedOver);
   const { level, sandbox } = before === undefined ? ruled ?? plainProfile('') : { level: before.level, sandbox: before.switches };
   const profile = { ...plainProfile(agent), name: 'picked', model, level, sandbox };
   const reason = await whyNot(profile, ports);
-  return reason === null ? chosen(profile, ['the person picked it'], ports) : { refused: reason };
+  return reason === null ? chosen(profile, ['it was picked for this start'], ports) : { refused: reason };
 }
 
 export async function startChoice(asked: Asked, given: Choices, ports: StartPorts): Promise<StartChoice | Refused> {

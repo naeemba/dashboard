@@ -15,7 +15,7 @@ type CardStartPorts = CardIdPorts & {
   write(projectPath: string, board: Board): void;
   // The project's `git config user.name`, or undefined when it has none.
   person(projectPath: string): Promise<string | undefined>;
-  // Whether the card is on a run of the column it is in, which it stays in until the run's result.
+  // Whether the card is on a column's run, which alone moves it.
   stays(id: string): boolean;
 };
 

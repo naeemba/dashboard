@@ -1,6 +1,7 @@
 import type { AgentPick } from '../../../shared/agents/agent-pick';
 import type { Refused } from '../../../shared/app/bridge';
 import { MANAGER_SLOT } from '../../../shared/manager/manager';
+import { isRefused } from '../../actions/action';
 import type { AgentRecipe } from '../recipes/recipe';
 import { isUnheld, mistakeRefusal, noAgent, ruledFor, type Choices } from './start-choice';
 
@@ -22,4 +23,15 @@ export function runnerAgent(purpose: string, choices: Choices, recipes: readonly
   const isRunners = hasWayOn || (profile !== null && recipe !== undefined && recipe.hasOwnScreen !== true && !isUnheld(profile));
   if (mistakes.length > 0 && !isRunners) return mistakeRefusal(purpose, mistakes);
   return profile === null || recipe?.hasOwnScreen === true ? null : { agent: profile.agent, model: profile.model };
+}
+
+// Who runs a worker that a column of the board names the agent of (board-decision-32), as runnerAgent answers it,
+// where `ruled` is whom the rules name. Null for the app's own screen only where the rules leave workers to it:
+// that screen has no sandbox, and a board that came from git must not take a worker out of the person's.
+export function namedAgent(named: string, ruled: string | Refused | null, recipes: readonly Pick<AgentRecipe, 'id' | 'name' | 'hasOwnScreen' | 'untried'>[], platform: NodeJS.Platform): string | Refused | null {
+  const recipe = recipes.find(({ id }) => id === named);
+  if (recipe === undefined) return { refused: noAgent(named, recipes) ?? named };
+  if (isRefused(ruled)) return ruled;
+  if (ruled === null && recipe.hasOwnScreen === true) return null;
+  return platform === 'win32' ? { refused: `${recipe.name} runs in the sandbox alone, and there is none on Windows` } : named;
 }

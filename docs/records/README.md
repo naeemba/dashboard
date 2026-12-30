@@ -52,7 +52,7 @@ costs that value.
 | `screen-workers` | The workers on a Claude screen | When it changes |
 | `worker-stops` | What each worker's last turn ended as and whose it was, by project and pane | When a turn ends, and when the next begins |
 | `column-runs` | The columns' runs under way, the marks of those that ended, and the branches an agent in the sandbox worked on | When one of them changes |
-| `seen-instructions` | The columns' instructions you have read and agreed to, as hashes, each for one project | When you agree to one |
+| `seen-instructions` | The columns' instructions you have read and agreed to, with the agent and model named beside them, as hashes, each for one project | When you agree to one |
 | `run-counts` | How often each card ran in a column, and why it last failed there | When a run starts or ends, and when you move the card |
 | `run-moves` | The cards a run's result has moved since the forge was last asked about them | When one is moved, and when the forge has answered |
 | `agent-panes` | The panes with an agent of the runner's, each with its folder and session, the agent picked for it and the session it goes on from | When one opens, closes or gets a new conversation |

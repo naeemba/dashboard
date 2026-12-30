@@ -1104,3 +1104,47 @@ turns, at a load of 14 to 22 on 16 threads, median:
 **A card moved outside the app before its board is read is not in the log**: there is no board yet
 to compare it with. The board itself shows the move. That is about the first second or two of a
 launch, and closing it would take the read this puts off.
+
+## board-decision-32: A card can sit in another column while its run works, and a column names its agent
+
+2026-12-30. The owner approved both fields ([spec](column-workflows-spec.md), requirement 4). How
+they work was left open.
+
+**A card sits there only while the run works.** Once the agent is up it moves, and when the run ends
+without moving it on, it goes back to the run's column. It could have stayed in Doing with the mark,
+but then `Shift+R` on a failed card of Ship would run Doing. It does not move before the agent is
+up: a card whose start failed would sit in Doing with nobody on it.
+
+**When it cannot be put back, main is told.** A file of the board does not parse, say, or Ship is
+renamed. The card then stays in Doing with no mark, and looks like work under way.
+
+**The move is `card.sit` and not `card.move`,** since entering a column is what starts its
+instruction. The result is asked of card.move as a move from the run's own column. Without that a QA
+that sits in Doing and fails to Doing would leave the card there and start nothing.
+
+**A merge does not put it back.** The pull request says where the card goes then
+(board-decision-28).
+
+**Another app leaves a sitting card's pull request alone for five minutes, not for good.** A card in
+a column with an instruction may be on a run only the other app sees, and is left for good. Doing is
+also where cards are worked with no run, and those would never follow their pull request. The cost:
+with your card at work on your other computer for longer than that, this one can move it to Review
+in the middle of the run. The run's result then moves nothing. Ship passes, the card stays in
+Review, and the check in QA is skipped. Its comment says that Ship passed, and the main session on
+the computer of the run is told that the pass went nowhere. Had QA passed to Review instead, the
+card would be where the pass sends it, and nobody is told.
+
+**The column chooses the agent and never how it is held.** Its rights and its sandbox are what the
+person's rules say of workers, as for an agent picked on the screen. So Claude named by a column
+runs in the sandbox where workers do: a board pulled from git could otherwise take a worker out of
+it, onto a screen with all your rights.
+
+**The agent and model are read by the person with the instruction** (board-decision-24). They say
+who gets the project's code: a pull that puts QA on another host's model would otherwise send it
+there unasked.
+
+**A model needs its agent.** The project's own agent differs from one computer to the next, and
+`opus` means nothing to another one.
+
+**An agent that cannot start is told on the card, with no other in its place.** QA is given to
+another agent so that it is not the one that built the thing.

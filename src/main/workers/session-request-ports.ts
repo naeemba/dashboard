@@ -131,7 +131,7 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     // A card's worker is the card's agent from here on, so its record names the pane, the way a ship's does,
     // and the card's last review is over, both halves of it as a ship clears them: left marked, the fix
     // this worker pushes would never be reviewed.
-    startWorker(id, { directory: asked, prompt, as, choice, cardId, dispatcherPath, name, asker }) {
+    startWorker(id, { directory: asked, prompt, as, choice, cardId, dispatcherPath, name, asker, pick }) {
       const entry = cardId === null ? undefined : entryForCard(worktrees.entries(), cardId);
       const { slot, index } = paneFromId(id);
       // Once, so that a link an agent changes meanwhile leads the mark below and the start to one place.
@@ -151,7 +151,7 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
         }
         worktrees.takePane(projectIn(slot)?.path ?? '', index, '');
       }
-      return pane.dispatch.call({ id, projectPath: projectIn(slot)?.path ?? directory, directory, prompt, resume: null, cardId, dispatcherPath, as, choice, name: startName(name, entry?.title, prompt), asker });
+      return pane.dispatch.call({ id, projectPath: projectIn(slot)?.path ?? directory, directory, prompt, resume: null, cardId, dispatcherPath, as, choice, name: startName(name, entry?.title, prompt), asker, pick });
     },
     close: (id) => pane.close.call({ id }),
     modelOf: pane.modelOf,

@@ -9,7 +9,7 @@ import { cacheHome } from '../app/config-home';
 import { isRefused } from '../actions/action';
 import { agentActions } from '../actions/agent/agent-actions';
 import { startPorts, writtenChoices, type AskAgent } from '../agents/profiles/machine-choice';
-import { mainPurpose, runnerAgent } from '../agents/profiles/runner-agent';
+import { mainPurpose, namedAgent, runnerAgent } from '../agents/profiles/runner-agent';
 import { pickedChoice, startChoice, unheldReason } from '../agents/profiles/start-choice';
 import { RECIPES } from '../agents/recipes/recipes';
 import { runProgram } from '../app/git';
@@ -176,15 +176,17 @@ export function appAgents(ports: AppAgentsPorts) {
   return {
     panes,
     mainAgent,
-    workerAgent(project: string): string | Refused | null {
+    // `named` is an agent a column of the board names in place of the project's own.
+    workerAgent(project: string, named?: string): string | Refused | null {
       const agent = agentFor('worker', project);
-      return agent === null || isRefused(agent) ? agent : agent.agent;
+      const ruled = agent === null || isRefused(agent) ? agent : agent.agent;
+      return named === undefined ? ruled : namedAgent(named, ruled, RECIPES, process.platform);
     },
     // Why a worker started there now would not be held in the sandbox, or null when it would; refused when
     // none can start. What cannot be asked counts as not held.
-    async sandboxRefusal(project: string): Promise<string | Refused | null> {
+    async sandboxRefusal(project: string, pick?: AgentPick): Promise<string | Refused | null> {
       try {
-        return await runners.machineRefusal() ?? await unheldReason({ purpose: 'worker' }, writtenChoices(project), startPorts(await ports.searchPath(), askAgent));
+        return await runners.machineRefusal() ?? await unheldReason({ purpose: 'worker' }, writtenChoices(project), startPorts(await ports.searchPath(), askAgent), pick);
       } catch (error: unknown) {
         return failureText(error);
       }

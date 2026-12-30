@@ -36,6 +36,17 @@ describe('isOthersTurn', () => {
     expect(isOthersTurn(turn('QA', 'Checking', { pull: MERGED }))).toBe(false);
   });
 
+  it('leaves a card that may sit there for a run in the other app a while, and for good when it is somebody else\'s', () => {
+    const sits = (over: Partial<Turn> = {}, fields: Partial<Card> = {}) => {
+      const made = turn('Doing', 'Checking', over, fields);
+      return isOthersTurn({ ...made, board: { columns: made.board.columns.map((column) => (column.name === 'QA' ? { ...column, working: 'Doing' } : column)) } });
+    };
+    expect(sits()).toBe(true);
+    expect(sits(waited)).toBe(false);
+    expect(sits(waited, { assignee: 'Robin' })).toBe(true);
+    expect([sits({ hasWorktree: true }), sits({ pull: MERGED })]).toEqual([false, false]);
+  });
+
   it('takes an open one out of a finished column with an instruction, once it has waited', () => {
     const released = turn('QA', 'Checking', waited);
     const columns = released.board.columns.map((column) => (column.name === 'QA' ? { ...column, type: 'finished' as const } : column));

@@ -3,7 +3,7 @@ import { newColumn, type Board } from '../../shared/board/board';
 import type { RunMark, RunProgress } from '../../shared/board/column-run';
 import { runLine } from './run-line';
 
-const board: Board = { columns: [newColumn('Doing', []), newColumn('QA', [], { type: 'in progress', instruction: '/qa' }), newColumn('Check', [], { type: 'in progress', instruction: '/check', pass: 'Nowhere' })] };
+const board: Board = { columns: [newColumn('Doing', []), newColumn('QA', [], { type: 'in progress', instruction: '/qa' }), newColumn('Check', [], { type: 'in progress', instruction: '/check', pass: 'Nowhere' }), newColumn('Ship', [], { type: 'in progress', instruction: '/ship', working: 'qa' })] };
 const [DOING, QA, CHECK] = [0, 1, 2];
 const mark = (ended: RunMark['ended'], column = 'QA'): RunMark => ({ column, ended, reason: 'the reason', since: 1 });
 const on = (stage: RunProgress['stage'], reason = ''): RunProgress => ({ column: 'QA', stage, reason });
@@ -36,6 +36,10 @@ describe('runLine', () => {
   it('offers no run while the agent of this one waits for its answer, but one of the column the card was moved on to', () => {
     expect(line({ mark: mark('question') })).toMatchObject({ look: 'waits', offer: null });
     expect(line({ mark: mark('question', 'Doing') })).toMatchObject({ offer: { does: 'again', text: 'Run QA again (Shift+R)' } });
+  });
+
+  it('offers no run of the column a card sits in while the run it is on asks', () => {
+    expect(line({ mark: mark('question', 'Ship') })).toMatchObject({ look: 'waits', offer: null });
   });
 
   it('offers no run of a column that has one queued under the question of another', () => {

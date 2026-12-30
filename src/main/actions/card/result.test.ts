@@ -100,6 +100,45 @@ describe('card.result', () => {
     expect(comments()).toHaveLength(1);
   });
 
+  it('takes a card that sits elsewhere for its run where the run\'s own column says', async () => {
+    const board = (goes: { pass?: string }) => moveCardById(boardInQa(goes), 'card', 0)!;
+    const sits = { reporting: () => ({ ...run, sitsIn: 'Doing' }) };
+    for (const pass of ['Review', 'Doing']) {
+      const { report, seen } = reporting(sits, board({ pass }));
+      await report('pass');
+      expect(seen).toMatchObject({ marks: [], moves: [{ column: pass, from: 'QA' }] });
+    }
+    const nowhere = reporting(sits, board({}));
+    await nowhere.report('pass');
+    expect(nowhere.seen).toMatchObject({ moves: [], marks: ['passed: the button is dead'] });
+    const left = reporting({ reporting: () => ({ ...run, sitsIn: 'Doing', isLeft: true }) }, board({ pass: 'Review' }));
+    await left.report('pass');
+    expect(left.seen).toMatchObject({ moves: [], marks: [] });
+  });
+
+  it('leaves a sitting card where another app moved it, with the reason on it, and tells main', async () => {
+    // Nobody told this app of the move, so the run still says that the card sits in Doing.
+    const moved = moveCardById(boardInQa({ pass: 'Doing' }), 'card', 2)!;
+    const { report, seen, comments } = reporting({ reporting: () => ({ ...run, sitsIn: 'Doing' }) }, moved);
+    await expect(report('pass')).resolves.toMatchObject({ output: expect.stringContaining('so it stays where it is') });
+    expect(seen).toMatchObject({ moves: [], marks: [], told: [expect.stringMatching(/"Fix login" passed QA, and that moved nothing.*moved to Review/)] });
+    expect(comments()).toEqual(['QA passed: the button is dead']);
+  });
+
+  it('says nothing to main of a sitting card that was moved to where its result sends it', async () => {
+    const moved = moveCardById(boardInQa({ pass: 'Review' }), 'card', 2)!;
+    const { report, seen, comments } = reporting({ reporting: () => ({ ...run, sitsIn: 'Doing' }) }, moved);
+    await report('pass');
+    expect(seen).toMatchObject({ moves: [], marks: [], told: [] });
+    expect(comments()).toEqual(['QA passed: the button is dead']);
+  });
+
+  it('does not say that a card stays in a column that is off the board', async () => {
+    const renamed: Board = { columns: [newColumn('Doing', [card]), newColumn('Checks', [])] };
+    const { report } = reporting({ reporting: () => ({ ...run, sitsIn: 'Doing' }) }, renamed);
+    await expect(report('fail')).resolves.toMatchObject({ output: expect.stringContaining('QA is not on the board any more, so the card stays where it is') });
+  });
+
   it('tells main what the next column refused, and nothing of a start no longer needed', async () => {
     const refused = reporting({ move: async () => ({ refused: 'no pane is free' }) });
     await expect(refused.report('pass')).resolves.toHaveProperty('output');
@@ -307,6 +346,36 @@ describe('card.result as card-actions.ts wires it', () => {
     await project.appMovesToQa();
     expect(project.seen.prompts).toHaveLength(6);
   }
+
+  // QA works in Doing, whose own instruction is another.
+  const doingSits = (goes: { pass?: string; fail?: string }): Board => ({ columns: [
+    newColumn('Todo', [card]), newColumn('Doing', [], { type: 'in progress', instruction: '/build' }),
+    newColumn('QA', [], { type: 'in progress', instruction: '/qa', working: 'Doing', ...goes }), newColumn('Review', []),
+  ] });
+
+  it('has the card sit in Doing without running that, and puts it back when the run moves it nowhere', async () => {
+    const project = qaProject(doingSits({ pass: 'Review' }));
+    await project.appMovesToQa();
+    expect(project.column()).toBe('Doing');
+    expect(project.seen.prompts).toEqual([expect.stringMatching(/^\/qa\n/)]);
+    await runEnds(project, 'fail', 'the button is dead');
+    expect(project.column()).toBe('QA');
+    expect(project.mark()).toMatchObject({ column: 'QA', ended: 'failed' });
+    expect(project.seen).toMatchObject({ prompts: { length: 1 }, released: [terminalId(0, 1)] });
+  });
+
+  it('moves the sitting card to the column of its result, and runs Doing when that is the one', async () => {
+    const passed = qaProject(doingSits({ pass: 'Review' }));
+    await passed.appMovesToQa();
+    await runEnds(passed, 'pass', 'it works');
+    expect(passed.column()).toBe('Review');
+    const failed = qaProject(doingSits({ fail: 'Doing' }));
+    await failed.appMovesToQa();
+    await runEnds(failed, 'fail', 'the button is dead');
+    expect(failed.column()).toBe('Doing');
+    // Doing's instruction is one nobody has read, so its run says so rather than starting.
+    expect(failed.mark()).toMatchObject({ column: 'Doing', ended: 'instruction to read' });
+  });
 
   it('leaves the card and its agent in place on a question, shows it, and moves the card on what the same agent reports once answered', async () => {
     const project = qaProject();

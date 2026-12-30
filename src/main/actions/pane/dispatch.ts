@@ -1,4 +1,5 @@
 import type { Refused } from '../../../shared/app/bridge';
+import { isAgentPick, type AgentPick } from '../../../shared/agents/agent-pick';
 import { agentArguments, agentResumeArguments } from '../../../shared/panes/shell';
 import { isPaneId, paneFromId, paneTaskLabel } from '../../../shared/panes/terminals';
 import { workerArguments, workerPrompt, workerResumeArguments, workerSessionName } from '../../workers/dispatch';
@@ -42,6 +43,8 @@ export type PaneDispatchInput = {
   name: string | null;
   // The agent of the runner's that asked for the worker. It hears the report in place of the page's main.
   asker?: AskingAgent;
+  // The agent and model `as` agent is to be, in place of whom the rules name. Refused with any other kind.
+  pick?: AgentPick;
 };
 
 type PaneStarting = { projectPath: string; dispatcherPath: string | null; model: string | null; name: string | null };
@@ -109,7 +112,7 @@ export function startChoice(input: Pick<PaneDispatchInput, 'resume' | 'dispatche
 export const NOT_A_PANE_KIND: Refused = { refused: 'a pane runs a screen or a terminal' };
 
 function paneDispatchInput(raw: Record<string, unknown>): PaneDispatchInput | Refused {
-  const { id, projectPath, directory, prompt, resume, cardId, dispatcherPath, as, name } = raw;
+  const { id, projectPath, directory, prompt, resume, cardId, dispatcherPath, as, name, pick } = raw;
   const choice = workerChoiceOf(raw.choice);
   if (!isPaneId(id)) return NO_PANE;
   if (!isFilledText(projectPath) || !isFilledText(directory)) return { refused: 'no folder was given' };
@@ -122,8 +125,10 @@ function paneDispatchInput(raw: Record<string, unknown>): PaneDispatchInput | Re
   if (as === 'agent' && (prompt === null || resume !== null || dispatcherPath === null)) return { refused: 'an agent is started here on a task of a main\'s' };
   const refusedKind = kindRefusal(asker, as);
   if (refusedKind !== null) return { refused: refusedKind };
+  if (pick !== undefined && !isAgentPick(pick)) return { refused: 'the agent that was picked was not one the app could read' };
+  if (pick !== undefined && as !== 'agent') return { refused: 'only an agent the app runs itself is picked for a pane' };
   if (choice === undefined) return { refused: 'the worker\'s model, effort or mode was not one the app could read' };
-  return { id, projectPath, directory, prompt, resume, cardId, dispatcherPath, as, choice, name, ...(asker && { asker }) };
+  return { id, projectPath, directory, prompt, resume, cardId, dispatcherPath, as, choice, name, ...(asker && { asker }), ...(pick !== undefined && { pick }) };
 }
 
 // The action's whole run, synchronous: every pane it touches is set before the first await, so a door
@@ -140,7 +145,7 @@ function startPane(ports: PaneDispatchPorts, input: PaneDispatchInput): { output
   if (kind === 'agent') {
     if (prompt === null || dispatcherPath === null) throw new Error(`${id} was to start an agent with no task`);
     if (screenNeedsShell(ports.shellOf(id), directory)) ports.plainShell(id, directory);
-    ports.agent(id, projectPath, directory, { prompt, dispatcherPath, taskName, asker: input.asker });
+    ports.agent(id, projectPath, directory, { prompt, dispatcherPath, taskName, asker: input.asker, pick: input.pick });
     return { output: `started an agent in ${id}` };
   }
   if (resume !== null) ports.ranAs(resume, kind);

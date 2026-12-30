@@ -361,6 +361,15 @@ it('says why a start would not be held in the sandbox, and nothing of one that w
   expect(await reason({}, ports({ one: 'signed out' }))).toEqual({ refused: expect.stringContaining('signed out') as string });
 });
 
+it('asks about an agent named for the start in place of the rules\' own, held as the rules say', async () => {
+  const reason = (agent: string, sandbox: object, given = ports({})) => unheldReason({ purpose: 'worker' }, {
+    project: null, personHere: null, person: readChoices('settings.json', { profiles: { mine: { agent: 'one', sandbox } }, rules: { worker: 'mine' } }),
+  }, given, { agent, model: null });
+  expect(await reason('two', {}, ports({ one: 'signed out' }))).toBeNull();
+  expect(await reason('two', {}, ports({ two: 'signed out' }))).toEqual({ refused: expect.stringContaining('signed out') as string });
+  expect(await reason('one', { sandbox: false })).toBe('its sandbox is switched off');
+});
+
 it('tells each mistake once', () => {
   const person = unreadChoices('settings.json', ['settings.json: Unexpected token']);
   const project = readChoices('projects.yaml, crm', { profiles: { mine: { agent: 'one', sandbox: { sandbox: false } } }, rules: { main: 'mine' } });
