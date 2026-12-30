@@ -1,13 +1,16 @@
 ---
 id: 309b502f-4707-4e0d-9c20-bff57d234029
 title: Add, rename, reorder and delete columns in the app
-column: Backlog
-order: 126
+column: Doing
+order: 0
 priority: high
 milestone: v3/column workflows
 parent: null
+branch: add-rename-reorder-and-delete-columns-in-th
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-29T11:54:00.553Z
-updatedAt: 2026-12-30T03:04:12.045Z
+updatedAt: 2026-12-30T09:40:54.522Z
 ---
 
 Today columns change only by editing a file.
