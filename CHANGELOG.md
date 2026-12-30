@@ -1,5 +1,63 @@
 # Changelog
 
+## v3.0.0-alpha.2 (2026-12-30)
+
+### What's new
+
+- Setting: open files and folders in nvim or VS Code
+- Main becomes part of the project page, with nothing changed on screen
+- Main stays on the left beside every project view
+- Main collapses, from the left icon strip or a key
+- One + button for New Terminal, New Claude and New Agent
+- The project views are icons in the project row
+- Every column has a type, and the app stops knowing Done and Cancelled by name
+- A board can have any columns, with any names
+- [Bug] A card added with n is lost when you press Enter on its title
+- A card that enters a column with an instruction starts an agent, and its pass or fail moves the card
+- An instruction you have not seen is shown to you before it runs
+- The app asks you when an agent has a question or a card keeps failing
+- A card shows its run, and can run its column again
+- [Bug] A card moved out of a column and back stays in the wrong column on origin while the checkout has uncommitted changes
+- Moving a card while its agent works asks: stop it, or let it finish
+- Performance review of v3: measure the app again and rank what is slow or heavy
+- A column says which pull requests bring cards to it
+- A column chooses its agent and model, and where the card sits while it works
+- A column's settings open in a form on the board
+- Add, rename, reorder and delete columns in the app
+- Start a column from an example: building a card, QA or review
+
+### What's Changed
+* settings: open files in nvim or VS Code, from every door by @beny1993 in https://github.com/naeemba/dashboard/pull/818
+* docs: spec for main on the left of every project view by @naeemba in https://github.com/naeemba/dashboard/pull/827
+* Move main out of the Terminals view, onto the project page by @naeemba in https://github.com/naeemba/dashboard/pull/828
+* Main stays on the left beside every view of a project by @naeemba in https://github.com/naeemba/dashboard/pull/829
+* [Feat] Collapse main from the left icon strip or by a key by @naeemba in https://github.com/naeemba/dashboard/pull/831
+* Fold the new-pane buttons into one + menu on a project by @naeemba in https://github.com/naeemba/dashboard/pull/832
+* feat(app): show a project's views as icons in the title row by @naeemba in https://github.com/naeemba/dashboard/pull/834
+* [Docs] Add the spec for a workflow per board column by @naeemba in https://github.com/naeemba/dashboard/pull/836
+* feat(board): give every column a type and stop asking for Done by name by @naeemba in https://github.com/naeemba/dashboard/pull/837
+* A board can have any columns, with any names by @naeemba in https://github.com/naeemba/dashboard/pull/838
+* fix(board): keep a card added with n when Enter saves its title by @naeemba in https://github.com/naeemba/dashboard/pull/840
+* A column's instruction starts an agent, and pass or fail moves the card by @naeemba in https://github.com/naeemba/dashboard/pull/839
+* feat(board): run a column's instruction only once you have read it by @naeemba in https://github.com/naeemba/dashboard/pull/841
+* feat(board): ask the person when an agent asks or a card keeps failing by @naeemba in https://github.com/naeemba/dashboard/pull/842
+* feat(board): a card shows its run, and can run its column again by @naeemba in https://github.com/naeemba/dashboard/pull/843
+* Keep a card moved out of a column and back in that column on origin by @naeemba in https://github.com/naeemba/dashboard/pull/846
+* Ask to stop a card's run or let it finish when the card is moved by @naeemba in https://github.com/naeemba/dashboard/pull/844
+* [Fix] Keep the parsed boards of all folders in use in memory by @naeemba in https://github.com/naeemba/dashboard/pull/849
+* [Docs] Report the second performance review and add its measurements by @naeemba in https://github.com/naeemba/dashboard/pull/847
+* Let columns say which pull requests bring cards to them by @naeemba in https://github.com/naeemba/dashboard/pull/848
+* [Fix] Open every project at launch before reading a board by @naeemba in https://github.com/naeemba/dashboard/pull/851
+* [Perf] Read only the card files that changed by @naeemba in https://github.com/naeemba/dashboard/pull/850
+* Let a column choose its agent and model, and where its card sits meanwhile by @naeemba in https://github.com/naeemba/dashboard/pull/852
+* Open a column's settings in a form on the board by @naeemba in https://github.com/naeemba/dashboard/pull/854
+* [Perf] Read a conversation when its screen is first shown by @naeemba in https://github.com/naeemba/dashboard/pull/853
+* [Feat] Add, rename, reorder and delete columns in the app by @naeemba in https://github.com/naeemba/dashboard/pull/856
+* [Feat] Start a new column from an example, on a new board of four by @naeemba in https://github.com/naeemba/dashboard/pull/857
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v3.0.0-alpha.1...v3.0.0-alpha.2
+
 ## v3.0.0-alpha.1 (2026-12-27)
 
 ### What's new
