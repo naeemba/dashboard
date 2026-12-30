@@ -270,8 +270,10 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   shown rendered as markdown: tables, highlighted code, and the images the file
   points at.
 - Given a markdown file with YAML front matter, when it opens, then its fields are a table above the
-  text: names on the left, values as typed on the right, a list as tags, `null` or nothing as
-  "empty". Front matter that does not parse is shown as written.
+  text: names on the left, values as typed on the right, a list as tags, a map as YAML,
+  `null`, nothing or an empty list as "empty". Front matter that does not parse is shown as written.
+- Given a markdown file that opens on a `---` rule with a blank line under it, when it opens, then
+  it has no fields and all of its text is shown.
 - Given a card's file, when it opens, then the marker line above each comment is small and grey.
 - Given any other text file, `src/main.ts` or a `Makefile`, when you press
   Enter, then it is shown highlighted as the language its extension (or, with
