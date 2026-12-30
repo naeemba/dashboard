@@ -4,6 +4,7 @@ import {
 } from '../../shared/settings/settings';
 import { DEFAULT_JOB_SETTINGS, JOB_SETTING_TAKES, jobSetting, type JobSettingField } from '../../shared/settings/job-settings';
 import { builtInThemeOf, shippedTheme, storedTheme } from '../../shared/settings/theme-choice';
+import type { RowControl, RowDrawing } from './settings-look';
 import type { SectionTitle } from './settings-sections';
 import { AGENT_CAP_TAKES, agentCap, DEFAULT_AGENT_CAPS, type AgentCapField } from '../../shared/settings/agent-caps';
 
@@ -164,10 +165,6 @@ export function shownValue(row: SettingsRow): string {
   }
 }
 
-// What the v3 look draws at a row's end, by what Enter does on the row: turns it over, lists its values, takes a
-// key or a typed value, or does the one thing it is for.
-export type RowControl = 'switch' | 'list' | 'key' | 'value' | 'copy' | 'open' | 'reset';
-
 export function controlOf(row: SettingsRow): RowControl {
   switch (row.kind) {
     case 'toggle': return 'switch';
@@ -192,6 +189,19 @@ export function controlOf(row: SettingsRow): RowControl {
     case 'reset-section':
     case 'reset-all': return 'reset';
   }
+}
+
+export function drawingOf(row: SettingsRow): RowDrawing {
+  return {
+    label: row.label,
+    about: row.about,
+    control: controlOf(row),
+    text: shownValue(row),
+    isUnset: 'value' in row && row.value === '',
+    ...(row.kind === 'toggle' && { isOn: row.value === 'on' }),
+    ...(row.kind === 'key' && { binding: row.binding }),
+    ...(row.kind === 'color' && { swatch: row.value }),
+  };
 }
 
 // Whether a row has a shipped value to go back to. The host token has none: it is made once and pairs
