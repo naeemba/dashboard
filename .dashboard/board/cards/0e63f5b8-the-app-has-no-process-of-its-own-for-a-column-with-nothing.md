@@ -7,10 +7,10 @@ priority: high
 milestone: v3/column workflows
 parent: null
 createdAt: 2026-12-29T11:54:24.450Z
-updatedAt: 2026-12-30T14:16:33.095Z
+updatedAt: 2026-12-30T14:18:00.847Z
 ---
 
-The person decided on 2026-12-30: the app has no default process for any column. If a column has no instruction, a card that enters it starts nothing. No skill is built into the app: everyone brings their own. **Start this only when the person says so**, as their other projects still ship through these columns.
+The person decided on 2026-12-30: the app has no default process for any column. If a column has no instruction, a card that enters it starts nothing. No skill is built into the app: everyone brings their own. Started on the person's word, 2026-12-30.
 
 Words: an instruction is the text a column gives an agent; it can name a skill or say the work in plain words. A run is one agent working on one card for one column's instruction. A result is how a run ends: pass, fail or question, with a short reason. Numbers are the spec's.
 
@@ -21,6 +21,7 @@ Words: an instruction is the text a column gives an agent; it can name a skill o
 - A card of today's board in Ship or Review with no instruction starts nothing, and a merged one stays where it is.
 - `/start-task` is out of the app: the skill, its tests and docs, and every prompt that names it. The copy the app installed under ~/.claude/skills is deleted, as was done for work-card. A start on a card by command names no skill.
 - The app never starts `/pr-loop` or `/mr-loop`, or any other review of its own, and nothing it says to an agent names them.
+- A land that finds a conflict asks the agent on the branch in plain words to resolve it and push, in place of sending `/pr-conflicts`.
 - No text the app gives an agent names `/build-task` or any other skill the app does not ship. An instruction the person wrote is theirs and is passed on as written.
 - A column that has an instruction works as before.
 - The docs of the board, ship, workers and settings say how to set a column up.
