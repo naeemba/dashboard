@@ -110,11 +110,12 @@ right](docs/screenshots/terminals.png)
   anything else waits on auto mode's, as it would run directly. A refusal names what tripped it
   and prints the line to queue. A job shows on the Claude screen as a live card.
   [Jobs](docs/jobs/README.md)
-- **The board.** Backlog, Todo, Ship, Doing, Review, Done and Cancelled, one file per card under
-  `.dashboard/board/`. Moving a card into Ship makes a branch and a worktree and starts an agent on
-  it; its pull request moves the card from then on, and a review runs `/pr-loop` on it. With merging
-  on, `dashboard pr land` merges it once CI is green, and starts over when another merge moved the
-  base under it; a failed check is printed as the failing tests, each said to be in the diff or not.
+- **The board.** To do, Doing, Done and Cancelled, or any columns you like, one file per card under
+  `.dashboard/board/`. On a board with a column named Ship, moving a card there makes a branch and a
+  worktree and starts an agent on it; its pull request moves the card from then on, and a review
+  runs `/pr-loop` on it. With merging on, `dashboard pr land` merges it once CI is green, and starts
+  over when another merge moved the base under it; a failed check is printed as the failing tests,
+  each said to be in the diff or not.
   A card says who works it, the person and their agent, and another person's card is not shipped. A
   column says in `column-settings.json` whether its cards are not started, in progress, finished or
   cancelled, so a board can have any columns: one with Ideas, Building and Shipped counts the same,
@@ -130,7 +131,8 @@ right](docs/screenshots/terminals.png)
   the column a card sits in while one works, as a card dropped in Ship sits in Doing. `O`, or the
   gear on a column, opens all of that as a form; nothing needs writing in the file. The form also
   renames, moves and deletes the column, its cards and the settings that name it following a rename,
-  and Shift+N, or the + after the last column, adds one.
+  and Shift+N, or the + after the last column, adds one: empty, or from an example for building a
+  card, QA or review, whose text you then change as you like.
   A column can also say that cards come to it when their pull request opens, merges or is closed
   without merging, so merged cards can wait in a Ready to release until you release them.
   Agents edit the board only through the `board` command. Enter or a click opens a card's window,

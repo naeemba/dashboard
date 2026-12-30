@@ -2,7 +2,7 @@
 
 A project's kanban board under Ctrl+B, kept in `.dashboard/board/`, one file per
 card: cards with priority, notes, subtasks, a comment trail, a branch and a pull
-request, in Backlog, Todo, Ship, Doing, Review, Done and Cancelled, or any other columns. The
+request, in To do, Doing, Done and Cancelled, or any other columns. The
 `board` command writes the same files, so an agent can work its own card. A card file is a Markdown
 page with YAML front matter, named by its short id and title: `cards/<id8>-<slug>.md` while open,
 `archive/<YYYY-MM>/<id8>-<slug>.md` from the month it finished. An old `cards/<id>.json` is still
@@ -82,8 +82,8 @@ cards: each open milestone, a parent with its children under it, then `unplanned
 the next and Shift+M opens them as a list the arrows walk, with each one's open cards counted; a
 click on the switcher opens it too. The status line says how many of the milestone's cards are Done
 of all but Cancelled, how many need you (the cards `needs me` keeps, below), and the next card, the
-top of the last not started column, Todo on a new board; a parent sums its children. A narrow window
-cuts the status line, never the switcher. `n` under a milestone plans the new card for it, and a
+top of the last not started column, To do on a new board; a parent sums its children. Narrow windows
+cut the status line, never the switcher. `n` under a milestone plans the new card for it, and a
 card that leaves the shown milestone says so, as does a card key in a column with none of its cards.
 The list also closes the shown milestone, which leaves the switcher, its children with a parent, and
 lists the closed ones to reopen; a closed milestone's cards stay under `all`, `/` and `f`, whose
@@ -92,15 +92,21 @@ own, or to `all` for a closed one. The view and the closed milestones are this m
 per project in the window's storage, so nothing is added to the project; a remembered milestone no
 longer on the board shows `all`.
 
-Backlog is where a card waits until somebody picks it; Todo holds only what has
-been picked. The board command puts a card in Backlog when it is not told a
-column, and on a board without one in the first not started column.
+The board command puts a card in Backlog when it is not told a column, and on a board without one,
+as a new one is, in the first not started column. On a board with Backlog and Todo, a card waits in
+Backlog until somebody picks it, and Todo holds only what has been picked.
 
 ### Which columns a board has
 
-Any, with any names (board-decision-22). A new board has the seven above; the app adds none to a
-board that leaves some out. Shift+N, or the + after the last column, adds one, and a column's
+Any, with any names (board-decision-22). A new board has the four above, with a type each and
+nothing else, so moving a card on it starts nothing (board-decision-35). The app adds none to a
+board that leaves some out. Shift+N, or the + after the last column, adds one,
+[empty or from an example](#a-new-column-from-an-example), and a column's
 [form](#a-columns-settings-in-a-form) renames, moves and deletes it (board-decision-34).
+
+Until 2026-12-30 a new board had seven: Backlog, Todo, Ship, Doing, Review, Done and Cancelled. One
+made then keeps them, and so does a board folder with cards in it whose files name no column.
+
 `.dashboard/board/columns.json` names them in order. To take one off by hand, remove its name there
 and its entry in `column-settings.json` (below): a name left in either file is still a column. The
 next sync takes it off for everyone.
@@ -170,8 +176,7 @@ change the board.
 column's heading (board-decision-33). The form has the column's name and place and every field this
 page names below: the type, the instruction with its agent and model, where the card goes, and the
 three pull request settings. Only the name and the type have to be set; every other field can be
-empty. Shift+N, or the + after the last column, opens the same form for a new column, its name
-first.
+empty. A new column has the same form, its name first.
 
 | Key | Does |
 |---|---|
@@ -195,6 +200,27 @@ first.
 - What was written to the column while the form was open stays, but for the fields you changed.
 - A column only a card names has no form, nor has the manager's own board, nor any column while one
   of the two files cannot be read.
+
+#### A new column from an example
+
+Shift+N, or the + after the last column, first lists what the column can start from
+(board-decision-35). The arrows walk the list, with the text of each beside it, and Enter or a click
+takes one. Escape adds nothing.
+
+| Start from | Column | Its agent |
+|---|---|---|
+| Empty column | No name yet | None: cards are moved by hand |
+| Building a card | Building | Builds what the card asks for, and opens a pull request |
+| QA | QA | Tries the change as a person would, and changes no code |
+| Review | Review | Reads the change for mistakes, and changes no code |
+
+- The form then opens with the name and the instruction filled in, in progress, to the right of the
+  selected column. Nothing is on the board until you press `S`.
+- The text is yours: change it in the form, now or later. It names no skill and no agent, and says
+  when to pass and when to fail. A later version of the app changes no column made from it.
+- When the board has a column of that name, the name is left for you to type.
+- An example sets nothing else. Say in the form where a pass and a fail send the card: without that
+  it stays, and is in what needs you.
 
 #### Rename, move and delete a column
 
@@ -396,8 +422,9 @@ no key moves a card out of Done. Most of what treats Done as finished treats Can
 manager's column counts leave both out, the subtask bar counts both as finished, a pane working a
 cancelled card is not stalled, and the release notes' What's new lists only Done.
 
-A new board has a Ship column, just right of Todo. Moving a card into it — Shift with either arrow,
-a drop from either side, or `dashboard board move <id> Ship` — hands it to an agent, and
+A column named Ship starts work. A new board has none, and gets one when you add a column of that
+name. Moving a card into it — Shift with either arrow, a drop from either side, or
+`dashboard board move <id> Ship` — hands it to an agent, and
 `dashboard board ship <id>` does the same without the move, taking `--model`, `--effort` and
 `--mode` for the agent as `pane start` does ([workers](../workers/README.md)). The command answers
 only once the project's packages are installed in the card's worktree, minutes for a cold `npm ci`,
@@ -732,7 +759,7 @@ write the project's board from its worktree: `board comment` on its own card is 
 which writes it (card.comment), and any other card is refused
 ([command](../command/README.md#from-the-sandbox)).
 
-Asked to start the next cards, main and a worker start those in the last `not started` column, Todo
+Asked to start the next cards, main and a worker start those in the last `not started` column, To do
 on a new board, of the milestone named, or the one the person's board shows, and ask which when
 neither is said: the board command's usage says so. The command cannot read the shown milestone,
 which is kept in the window.
@@ -764,7 +791,8 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
 - A column's form: `src/renderer/board/column-form.ts` (its rows, what a save writes and what counts
   as read by it), `column-form-view.ts` (its keys, clicks and boxes) and its stylesheet; the rows
   are the settings screen's ([settings](../settings/README.md)); `column-setup.ts` (the gear and the
-  +), `column-work.ts` (what a column's name does, and a delete's words), and
+  +), `column-examples.ts` (what a new column can start from, and those texts),
+  `column-work.ts` (what a column's name does, and a delete's words), and
   `src/shared/board/column-changes.ts` (a column added, renamed, moved or deleted, and how a rename
   is told from two boards)
 - An instruction read before it runs: `src/main/columns/seen-instructions.ts` (what was read),
@@ -1025,6 +1053,11 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given a column's form, when you save it, then every field is in `column-settings.json`, what was
   written there meanwhile stays, and a pull request setting is on in no other column
   (`column-form.test.ts`).
+- Given no board yet, when it is read, then it has To do, Doing, Done and Cancelled, each with a
+  type and nothing else, also after an older app saved it (`board.test.ts`, `board-store.test.ts`,
+  `column-files.test.ts`).
+- Given any board, when you add a column from an example, then its instruction is that text or what
+  you made of it, it counts as read here, and it names no skill (`column-examples.test.ts`).
 - Given a column with cards that others' settings name, when you rename it, then its cards and those
   settings have the new name, no card counts as moved, and a card a command put there meanwhile
   comes along (`column-changes.test.ts`, `card-moves.test.ts`, `board-merge.test.ts`).

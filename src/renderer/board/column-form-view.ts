@@ -17,6 +17,7 @@ import { newLook } from '../settings/settings-v3';
 import { keepAsking } from '../welcome/keep-looking';
 import { problemLines } from './board-problem';
 import { sendAgreement } from './instruction-dialog';
+import { withExample, type ColumnExample } from './column-examples';
 import {
   addRefusal, agentRows, columnSpelled, deleteRefusal, draftOf, formGroups, formRefusal, isChanged, modelRefusal, modelRows, modelsNote, newColumnDraft, NO_NAME, placeRows,
   readBySaving, targetRows, withDraft, withField, type ColumnDraft, type FormField, type FormRow,
@@ -54,13 +55,16 @@ type ListField = Exclude<FormField, TextField | PullRequestSetting>;
 
 // A column's settings as a form (board-decision-33). Nothing is written until it is saved, and then all of it at
 // once: written field by field, a card could enter between two of them and start an agent on half of it.
-// With `isNew` it is the form of a column to add beside the one at `index`.
-export function openColumnForm(ports: ColumnFormPorts, index: number, isNew = false): void {
+// With an `example` it is the form of a column to add beside the one at `index`, filled in from that.
+export function openColumnForm(ports: ColumnFormPorts, index: number, example?: ColumnExample): void {
+  const isNew = example !== undefined;
   const refusal = isNew ? addRefusal(ports.board(), ports.isProjectBoard) : formRefusal(ports.board(), index, ports.isProjectBoard);
   if (refusal !== null) return ports.onNotice(refusal);
   const name = isNew ? null : ports.board().columns[index].name;
   const opened = isNew ? newColumnDraft(ports.board(), index) : draftOf(ports.board(), index);
-  let draft: ColumnDraft = opened;
+  // What leaving would lose is measured from here: an example nobody touched is no work.
+  const started = isNew ? withExample(ports.board(), opened, example) : opened;
+  let draft: ColumnDraft = started;
   let highlighted: FormRow['field'] = 'name';
   // The row's value as last drawn, where the box of a text opens.
   let valueDrawn: HTMLElement | undefined;
@@ -229,7 +233,7 @@ export function openColumnForm(ports: ColumnFormPorts, index: number, isNew = fa
 
   async function leave(): Promise<void> {
     endTyping();
-    if (!isChanged(opened, draft)) return close();
+    if (!isChanged(started, draft)) return close();
     const isLeft = await confirmOverlay(name === null ? 'Leave without adding the column?' : `Leave the settings of ${name} without saving them?`, 'Enter leaves. Escape goes back to them.');
     if (isLeft) return close();
     dialog.focus();

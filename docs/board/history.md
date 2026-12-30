@@ -186,3 +186,7 @@ One line per merged change: date and why.
 - 2026-12-30 — Shift+N, or the + after the last column, adds a column, and a column's form renames,
   moves and deletes it: that took an edit of two files, and a column renamed there left its cards
   behind under the old name (board-decision-34)
+- 2026-12-30 — A new board has To do, Doing, Done and Cancelled and starts nothing by itself, and a
+  new column can start from an example, building a card, QA or review: seven columns, two of which
+  start agents, were a lot to meet first, and an instruction had to be written from nothing
+  (board-decision-35)
