@@ -290,7 +290,8 @@ same for both.
   ([workers](../workers/README.md)), such as one in the middle of its turn. One with background work
   running is kept too: it may be the `pr land` that merged. What was queued on the card before the
   merge is dropped, and a card that waits for it with `--after` starts. Moved back before the column
-  for merged ones, the card is at work again, and a card queued `--after` it then waits.
+  for merged ones, the card is at work again: its new worktree stays, and a card queued `--after` it
+  then waits.
 - With two people's apps on one board, the one with the card's worktree makes a move that starts a
   run. An app without it leaves the card for five minutes, and for good when somebody else is on the
   card. It also leaves an open or closed pull request of a card in a column with an instruction,

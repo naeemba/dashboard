@@ -1013,4 +1013,5 @@ that card waits until their app is open.
 
 **The app's review stays with the name Review.** It is one of the things still done by name. On a
 board with these settings the sweep makes no move of its own, and a card's place says nothing about
-being past review: only a merge or a finished column does.
+being past review: only a merge or a finished column does, and a merge no longer once the card is
+moved back to work, so the worktree of its new work stays.

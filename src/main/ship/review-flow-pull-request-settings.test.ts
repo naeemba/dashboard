@@ -54,4 +54,10 @@ describe('the review sweep on a board with pull request settings', () => {
     await sweep.run();
     expect(log).toMatchObject({ started: [], removed: [expect.any(String)] });
   });
+
+  it('keeps the worktree of a merged card moved back to work', async () => {
+    const { sweep, log } = project('Doing', 'merged');
+    await sweep.run();
+    expect(log).toMatchObject({ started: [], removed: [] });
+  });
 });

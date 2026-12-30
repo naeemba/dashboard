@@ -1,5 +1,5 @@
 import { addComment, cardAt, cardById, hasPullRequestSettings, isPullRequestUnclear, typeProblem, isBefore, isFinishedColumn, moveCardById, reviewColumnIndex, reviewsByName, selectionOf, type Board } from '../../shared/board/board';
-import { merged } from '../../shared/board/pull-request-line';
+import { isWorkOver } from '../../shared/board/pull-request-line';
 import { isClosedUnmerged } from '../board/pull-request-column';
 import { posixQuoted } from '../../shared/panes/shell';
 import { guideLines } from '../../shared/features/features';
@@ -103,12 +103,13 @@ export function columnUnclear(board: Board, cardId: string): boolean {
 // of Review. A cancelled one will not be done, so it is never pulled into Review. The sweep asks
 // isCancelled before this and leaves its worktree alone (board-decision-4).
 //
-// With pull request settings the merge itself ends the wait, wherever it sent the card, and no place does.
+// With pull request settings no place tells a card past its review, only a merge does, until the card is moved
+// back to work: its worktree is then a new one, and removing it would take what the agent left there.
 export function awaitsReview(board: Board, cardId: string): boolean | null {
   const at = selectionOf(board, cardId);
   if (!at) return null;
   if (isFinishedColumn(board, at.column)) return false;
-  if (hasPullRequestSettings(board)) return !merged(board.columns[at.column].cards[at.card]);
+  if (hasPullRequestSettings(board)) return !isWorkOver(board, at.column, board.columns[at.column].cards[at.card]);
   const review = reviewColumnIndex(board);
   return review === -1 || at.column === review || isBefore(board, at.column, review);
 }
