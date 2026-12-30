@@ -182,8 +182,10 @@ the type has to be set; every other field can be empty.
   for one you had read. A text with characters the box cannot show is still shown before its first
   run.
 - A pull request setting that another column has says so on its row, and saving takes it from there.
-- The agents are the ones the app knows, with those not installed here marked. A model not in the
-  list can be typed.
+- The agents are the ones the app knows, each with what stands in its way: not installed here, not
+  signed in, cannot start, or still looking for its models. The one the column has is always listed.
+- A model not in the list can be typed. Once the list of agents was open, the Model row says when
+  the chosen agent starts nothing without one, and the list then offers no "the agent's own".
 - Saving mends a value the column could not read, such as a misspelt type. A mistake that saving
   leaves, such as a field this version does not know, is in red over the form.
 - What was written to the column while the form was open stays, but for the fields you changed.

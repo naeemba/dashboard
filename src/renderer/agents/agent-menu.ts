@@ -16,19 +16,33 @@ export type MenuChat = { agent: string | null; models: ChoiceOption | undefined 
 
 const keyOf = ({ agent, model }: AgentPick): string => JSON.stringify([agent, model]);
 
-function itemsOf({ id, name, state, models, needsModel, signIn, reason, isUntried }: WelcomeAgent): MenuItem[] {
-  const marked = (detail: string): string => [isUntried ? 'Not tried yet' : '', detail].filter(Boolean).join('. ');
-  const without = (detail: string, why?: string): MenuItem[] => [{ agent: id, model: null, agentName: name, name, detail: marked(detail), ...(why !== undefined && { why }) }];
+const marked = ({ isUntried }: WelcomeAgent, detail: string): string => [isUntried ? 'Not tried yet' : '', detail].filter(Boolean).join('. ');
+
+// What is said of an agent that has no models to list, and why it cannot be picked without one.
+function withoutModels({ name, state, needsModel, signIn, reason }: WelcomeAgent): Pick<MenuItem, 'detail' | 'why'> {
   switch (state) {
-    case 'missing': return [];
-    case 'looking': return without('Looking for its models…', `${name} has not said yet which models it has.`);
-    case 'signed-out': return without(`Not signed in. Run ${signIn} in a terminal`, `${name} is not signed in. Run ${signIn} in a terminal, then pick it again.`);
-    case 'cannot-start': return without('Cannot start', reason ?? `${name} cannot start.`);
+    case 'missing': return { detail: 'Not installed here', why: `${name} is not installed here.` };
+    case 'looking': return { detail: 'Looking for its models…', why: `${name} has not said yet which models it has.` };
+    case 'signed-out': return { detail: `Not signed in. Run ${signIn} in a terminal`, why: `${name} is not signed in. Run ${signIn} in a terminal, then pick it again.` };
+    case 'cannot-start': return { detail: 'Cannot start', why: reason ?? `${name} cannot start.` };
     case 'ready':
-      if (models.length > 0) return models.map((model) => ({ agent: id, model: model.id, agentName: name, name: model.id, detail: marked(model.goesTo) }));
       // Without one it would choose a hosted one by itself.
-      return needsModel ? without('No model yet', `${name} has no model to choose from. Sign in with ${signIn} in a terminal, then pick it again.`) : without('On its own model');
+      return needsModel ? { detail: 'No model yet', why: `${name} has no model to choose from. Sign in with ${signIn} in a terminal, then pick it again.` } : { detail: 'On its own model' };
   }
+}
+
+// What stands in the way of an agent, for a list of the agents themselves: '' for one that is ready.
+export function agentNote(agent: WelcomeAgent): string {
+  const { detail, why } = withoutModels(agent);
+  return marked(agent, why === undefined || (agent.state === 'ready' && agent.models.length > 0) ? '' : detail);
+}
+
+function itemsOf(agent: WelcomeAgent): MenuItem[] {
+  const { id, name, state, models } = agent;
+  if (state === 'missing') return [];
+  if (state === 'ready' && models.length > 0) return models.map((model) => ({ agent: id, model: model.id, agentName: name, name: model.id, detail: marked(agent, model.goesTo) }));
+  const { detail, why } = withoutModels(agent);
+  return [{ agent: id, model: null, agentName: name, name, detail: marked(agent, detail), ...(why !== undefined && { why }) }];
 }
 
 // The chat's own agent first, with its models as it names them itself.

@@ -1,12 +1,13 @@
 import type { Refused } from '../../shared/app/bridge';
 import { isRecord } from '../../shared/app/is-record';
 import {
-  hasPullRequestSettings, isFinishedType, listedColumn, newColumn, spelledIn, type Board, type Column,
+  hasPullRequestSettings, isFinishedType, listedColumn, newColumn, spelledIn, writtenSettings, type Board, type Column,
 } from '../../shared/board/board';
 import { changedSettings } from '../../shared/board/board-merge';
 import { COLUMN_TARGETS, PULL_REQUEST_SETTINGS, textToAgree, type ColumnMeaning, type PullRequestSetting } from '../../shared/board/column-type';
 import type { WelcomeAgent } from '../../shared/welcome/welcome';
 import { markedRows, type SearchRow } from '../../shared/app/fuzzy';
+import { agentNote } from '../agents/agent-menu';
 import type { RowDrawing } from '../settings/settings-look';
 import { shownInstruction } from './shown-instruction';
 
@@ -62,7 +63,7 @@ const isFormField = (field: string): field is FormField => FORM_FIELDS.some((eac
 
 function withSettings(column: Column, fields: ColumnDraft): Column {
   // A column with nothing saved about it has the type its name says, and saving that is no change.
-  const written = column.settings === undefined ? { type: column.type } : column.settings;
+  const written = writtenSettings(column);
   const before = isRecord(written) ? written : {};
   const order = [...Object.keys(before), ...FORM_FIELDS.filter((field) => !(field in before))];
   const settings = Object.fromEntries(order.map((field) => [field, isFormField(field) ? fields[field] : before[field]]).filter(([, value]) => value !== undefined));
@@ -105,7 +106,18 @@ const NO_MODEL = 'the agent\'s own';
 
 const chosen = (value: string | undefined, none: string) => ({ text: value ?? none, isUnset: value === undefined });
 
-export function formGroups(board: Board, name: string, draft: ColumnDraft): FormGroup[] {
+const agentCalled = (agents: readonly WelcomeAgent[], id: string | undefined): WelcomeAgent | undefined => agents.find((agent) => agent.id === id);
+
+// Why the model cannot be changed, or null. One written by hand without its agent can still be taken away.
+export const modelRefusal = ({ agent, model }: ColumnDraft): string | null =>
+  (agent === undefined && model === undefined ? 'Choose the agent first: a model is one of that agent\'s.' : null);
+
+// `agents` are those heard of so far, none before a list of them was opened.
+export function formGroups(board: Board, name: string, draft: ColumnDraft, agents: readonly WelcomeAgent[]): FormGroup[] {
+  const agent = agentCalled(agents, draft.agent);
+  const modelDrawing = agent?.needsModel && draft.model === undefined
+    ? { about: `${agent.name} starts nothing until a model is chosen.`, ...chosen(undefined, 'none') }
+    : chosen(draft.model, NO_MODEL);
   const targetRow = (field: ColumnTarget): FormRow => {
     const { label, about, none } = TARGET_ROWS[field];
     return { field, drawing: { label, about, control: 'list', ...chosen(draft[field], none) } };
@@ -122,7 +134,7 @@ export function formGroups(board: Board, name: string, draft: ColumnDraft): Form
       rows: [
         { field: 'instruction', drawing: { label: 'Instruction', about: 'What an agent is told to do with each card that enters: a skill to run, or the work in plain words.', control: 'text', ...chosen(draft.instruction, 'none') } },
         { field: 'agent', drawing: { label: 'Agent', control: 'list', ...chosen(draft.agent, NO_AGENT) } },
-        { field: 'model', drawing: { label: 'Model', control: 'list', ...chosen(draft.model, NO_MODEL) } },
+        { field: 'model', drawing: { label: 'Model', control: 'list', ...modelDrawing } },
       ],
     },
     { title: 'Where the card goes', rows: [targetRow('working'), targetRow('pass'), targetRow('fail')] },
@@ -145,17 +157,31 @@ export function targetRows(board: Board, name: string, field: ColumnTarget, on: 
   return markedRows(['', ...columns.map((column) => column.name)], columnSpelled(board, on), (each) => each || TARGET_ROWS[field].none, query);
 }
 
+// Said once the agents have come, as before that none is known.
+const unknownNote = (agents: readonly WelcomeAgent[]): string => (agents.length === 0 ? '' : 'Not known here');
+
 export function agentRows(agents: readonly WelcomeAgent[], on: string | undefined, query: string): SearchRow<string>[] {
-  const known = new Map(agents.map((agent) => [agent.id, agent.state === 'missing' ? `${agent.name}, not installed here` : agent.name]));
+  const known = new Map(agents.map((agent) => [agent.id, [agent.name, agentNote(agent)].filter(Boolean).join('. ')]));
+  if (on !== undefined && !known.has(on)) known.set(on, unknownNote(agents));
   return markedRows(['', ...known.keys()], on ?? '', (each) => each || NO_AGENT, query, (each) => known.get(each) ?? '');
 }
 
+// Why the list has no models of the agent, or '' when it has.
+export function modelsNote(agents: readonly WelcomeAgent[], id: string | undefined): string {
+  if (id === undefined) return '';
+  const agent = agentCalled(agents, id);
+  if (agent === undefined) return unknownNote(agents);
+  return agent.models.length > 0 ? '' : agentNote(agent);
+}
+
 // The models that agent says it has, and what is typed when none is called that: a board is shared, and an agent
-// can have a model on another computer that it has not on this one.
-export function modelRows(agents: readonly WelcomeAgent[], agent: string | undefined, on: string | undefined, query: string): SearchRow<string>[] {
-  const goesTo = new Map(agents.find((each) => each.id === agent)?.models.map((model) => [model.id, model.goesTo]));
-  const names = [...new Set(['', ...(on === undefined ? [] : [on]), ...goesTo.keys()])];
+// can have a model on another computer that it has not on this one. An agent that needs a model has no row for none.
+export function modelRows(agents: readonly WelcomeAgent[], id: string | undefined, on: string | undefined, query: string): SearchRow<string>[] {
+  const agent = agentCalled(agents, id);
+  const goesTo = new Map(agent?.models.map((model) => [model.id, model.goesTo]));
+  const note = modelsNote(agents, id);
+  const names = [...new Set([...(agent?.needsModel ? [] : ['']), ...(on === undefined ? [] : [on]), ...goesTo.keys()])];
   const typed = query.trim();
-  const rows = markedRows(names, on ?? '', (each) => each || NO_MODEL, query, (each) => goesTo.get(each) ?? '');
-  return typed === '' || names.includes(typed) ? rows : [...rows, { name: `Use "${typed}"`, detail: 'not in the list', choice: typed }];
+  const rows = markedRows(names, on ?? '', (each) => each || NO_MODEL, query, (each) => goesTo.get(each) ?? note);
+  return id === undefined || typed === '' || names.includes(typed) ? rows : [...rows, { name: `Use "${typed}"`, detail: 'not in the list', choice: typed }];
 }

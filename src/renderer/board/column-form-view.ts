@@ -17,7 +17,7 @@ import { keepAsking } from '../welcome/keep-looking';
 import { problemLines } from './board-problem';
 import { sendAgreement } from './instruction-dialog';
 import {
-  agentRows, columnSpelled, draftOf, formGroups, formRefusal, isChanged, modelRows, readBySaving, targetRows, withDraft, withField,
+  agentRows, columnSpelled, draftOf, formGroups, formRefusal, isChanged, modelRefusal, modelRows, modelsNote, readBySaving, targetRows, withDraft, withField,
   type ColumnDraft, type ColumnTarget, type FormField, type FormRow,
 } from './column-form';
 
@@ -54,6 +54,8 @@ export function openColumnForm(ports: ColumnFormPorts, index: number): void {
   let valueDrawn: HTMLElement | undefined;
   let typing: HTMLElement | null = null;
   let message = '';
+  // Those heard of since a list of them was opened: asking before that could start each one for nothing.
+  let agents: readonly WelcomeAgent[] = [];
 
   const { dialog, frame, keys, remove } = openOverlay('column-form', () => void leave(), { size: 'medium', title: ['settings', `Settings of ${name}`] });
   dialog.dataset.zone = 'rows';
@@ -63,7 +65,7 @@ export function openColumnForm(ports: ColumnFormPorts, index: number): void {
   // Neither takes the keyboard: the rows keep it, and S and Escape do the same.
   for (const button of keys.querySelectorAll('button')) button.tabIndex = -1;
 
-  const rows = (): FormRow[] => formGroups(ports.board(), name, draft).flatMap((group) => group.rows);
+  const rows = (): FormRow[] => formGroups(ports.board(), name, draft, agents).flatMap((group) => group.rows);
 
   function close(): void {
     remove();
@@ -98,7 +100,7 @@ export function openColumnForm(ports: ColumnFormPorts, index: number): void {
     const problem = 'refused' in next ? next.refused : ownProblem(next, listedColumn(next, name));
     const nameRow = look.row({ label: 'Name', control: 'value', text: name }, { isSelected: false, isArmed: false, usual: null }).element;
     nameRow.classList.add('column-form-name');
-    dialog.replaceChildren(...problemLines(problem), ...formGroups(board, name, draft).map(({ title, note, rows: each }, at) => part('section', 'settings-group',
+    dialog.replaceChildren(...problemLines(problem), ...formGroups(board, name, draft, agents).map(({ title, note, rows: each }, at) => part('section', 'settings-group',
       part('h3', 'settings-heading', title),
       note === undefined ? null : part('p', 'settings-note', note),
       look.list(title, [...(at === 0 ? [nameRow] : []), ...each.map(rowElement)]))));
@@ -140,7 +142,7 @@ export function openColumnForm(ports: ColumnFormPorts, index: number): void {
     box.setSelectionRange(box.value.length, box.value.length);
   }
 
-  function choicesOf(field: ListField, agents: readonly WelcomeAgent[], query: string): SearchRow<string>[] {
+  function choicesOf(field: ListField, query: string): SearchRow<string>[] {
     if (field === 'type') return markedRows<ColumnType>([...COLUMN_TYPES], draft.type, (each) => each, query);
     if (field === 'agent') return agentRows(agents, draft.agent, query);
     if (field === 'model') return modelRows(agents, draft.agent, draft.model, query);
@@ -149,12 +151,11 @@ export function openColumnForm(ports: ColumnFormPorts, index: number): void {
 
   // One of a field's choices, '' for none. The agents and their models come in while the list is open.
   async function pick(field: ListField): Promise<void> {
-    let agents: readonly WelcomeAgent[] = [];
     const choice = await searchOverlay<string>({
       name: 'column-form-list',
       placeholder: 'Search',
-      rows: (query) => choicesOf(field, agents, query),
-      empty: 'Nothing matches.',
+      rows: (query) => choicesOf(field, query),
+      empty: () => (field === 'model' && modelsNote(agents, draft.agent)) || 'Nothing matches.',
       glyph: () => (field === 'type' || isTarget(field) ? 'board' : 'settings'),
       opensOn: isTarget(field) ? columnSpelled(ports.board(), draft[field]) : draft[field] ?? '',
       ...((field === 'agent' || field === 'model') && {
@@ -177,7 +178,8 @@ export function openColumnForm(ports: ColumnFormPorts, index: number): void {
   function change(field: FormField): void {
     if (field === 'instruction') return type();
     if (isSwitch(field)) return set(field, draft[field] ? undefined : true);
-    if (field === 'model' && draft.agent === undefined) return say('Choose the agent first: a model is one of that agent\'s.');
+    const refused = field === 'model' ? modelRefusal(draft) : null;
+    if (refused !== null) return say(refused);
     void pick(field);
   }
 

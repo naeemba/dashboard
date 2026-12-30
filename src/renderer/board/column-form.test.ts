@@ -2,13 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { newColumn, ownProblem, textToAgreeOf, unlistedColumn, type Board } from '../../shared/board/board';
 import type { WelcomeAgent } from '../../shared/welcome/welcome';
 import {
-  agentRows, draftOf, formGroups, formRefusal, isChanged, modelRows, readBySaving, targetRows, withDraft, withField, type ColumnDraft, type FormField,
+  agentRows, draftOf, formGroups, formRefusal, isChanged, modelRefusal, modelRows, modelsNote, readBySaving, targetRows, withDraft, withField, type ColumnDraft, type FormField,
 } from './column-form';
 
 const boardOf = (settings: Record<string, unknown>): Board => ({ columns: Object.entries(settings).map(([name, each]) => newColumn(name, [], each)) });
 const board = boardOf({
   Todo: { type: 'not started' }, Doing: { type: 'in progress' }, QA: { type: 'in progress', instruction: '/qa', agent: 'claude', model: 'opus' },
   Review: { type: 'in progress', pullRequestOpened: true }, Done: { type: 'finished' },
+});
+const agent = (id: string, more: Partial<WelcomeAgent>): WelcomeAgent => ({
+  id, name: id, state: 'ready', isSignedIn: true, isUntried: false, reason: null, signIn: '', signInNote: null, install: '', installNote: null, needsModel: false, models: [], ...more,
 });
 const qa = draftOf(board.columns[2]);
 // The settings of each column once the form is saved.
@@ -114,7 +117,7 @@ describe('readBySaving', () => {
 });
 
 describe('formGroups', () => {
-  const drawn = (on: Board, draft: ColumnDraft) => Object.fromEntries(formGroups(on, 'QA', draft).flatMap(({ rows }) => rows).map(({ field, drawing }) => [field, drawing])) as Record<FormField, unknown>;
+  const drawn = (on: Board, draft: ColumnDraft, agents: WelcomeAgent[] = []) => Object.fromEntries(formGroups(on, 'QA', draft, agents).flatMap(({ rows }) => rows).map(({ field, drawing }) => [field, drawing])) as Record<FormField, unknown>;
 
   it('has a row for every field, an empty one in words', () => {
     expect(drawn(board, { type: 'in progress' })).toMatchObject({
@@ -129,17 +132,21 @@ describe('formGroups', () => {
     expect(drawn(board, withField(qa, 'pullRequestOpened', true)).pullRequestOpened).toMatchObject({ about: 'Saving takes this from Review.' });
   });
 
+  it('says that an agent which needs a model starts nothing without one', () => {
+    const agents = [agent('opencode', { name: 'OpenCode', needsModel: true })];
+    const about = 'OpenCode starts nothing until a model is chosen.';
+    expect(drawn(board, { type: 'in progress', agent: 'opencode' }, agents).model).toMatchObject({ about, text: 'none', isUnset: true });
+    expect(drawn(board, { type: 'in progress', agent: 'opencode', model: 'big/one' }, agents).model).not.toHaveProperty('about');
+  });
+
   it('says that pull requests go by the columns\' names only while no column has a setting', () => {
-    const notes = (on: Board) => formGroups(on, 'QA', qa).flatMap(({ note }) => note ?? []);
+    const notes = (on: Board) => formGroups(on, 'QA', qa, []).flatMap(({ note }) => note ?? []);
     expect(notes(board)).toEqual([]);
     expect(notes(boardOf({ QA: { type: 'in progress' } }))).toHaveLength(1);
   });
 });
 
 describe('the lists', () => {
-  const agent = (id: string, more: Partial<WelcomeAgent>): WelcomeAgent => ({
-    id, name: id, state: 'ready', isSignedIn: true, isUntried: false, reason: null, signIn: '', signInNote: null, install: '', installNote: null, needsModel: false, models: [], ...more,
-  });
   const agents = [agent('claude', { name: 'Claude Code', models: [{ id: 'opus', goesTo: 'Anthropic' }] }), agent('opencode', { name: 'OpenCode', state: 'missing' })];
   const names = (rows: { name: string }[]) => rows.map(({ name }) => name);
 
@@ -152,8 +159,32 @@ describe('the lists', () => {
 
   it('offers every agent, saying which is not installed here', () => {
     expect(agentRows(agents, 'claude', '').map(({ name, detail }) => [name, detail])).toEqual([
-      ['your workers\' agent', ''], ['● claude', 'Claude Code'], ['opencode', 'OpenCode, not installed here'],
+      ['your workers\' agent', ''], ['● claude', 'Claude Code'], ['opencode', 'OpenCode. Not installed here'],
     ]);
+  });
+
+  it('keeps the agent on now in the list, not known here once the agents have come', () => {
+    expect(agentRows(agents, 'gone', '').at(-1)).toMatchObject({ name: '● gone', detail: 'Not known here' });
+    expect(agentRows([], 'gone', '').at(-1)).toMatchObject({ name: '● gone', detail: '' });
+  });
+
+  it('says why an agent has no models to list', () => {
+    const signedOut = agent('codex', { state: 'signed-out', signIn: 'codex login' });
+    expect(modelsNote([...agents, signedOut], 'codex')).toBe('Not signed in. Run codex login in a terminal');
+    expect(modelsNote(agents, 'gone')).toBe('Not known here');
+    expect(modelsNote(agents, 'claude')).toBe('');
+  });
+
+  it('offers no row for none to an agent that needs a model', () => {
+    const needing = [agent('opencode', { needsModel: true, models: [{ id: 'big/one', goesTo: '' }] })];
+    expect(names(modelRows(needing, 'opencode', undefined, ''))).toEqual(['big/one']);
+  });
+
+  it('lets a model without an agent be taken away, never chosen', () => {
+    expect(modelRefusal({ type: 'in progress' })).toContain('Choose the agent first');
+    expect(modelRefusal({ type: 'in progress', model: 'opus' })).toBeNull();
+    expect(names(modelRows(agents, undefined, 'opus', ''))).toEqual(['the agent\'s own', '● opus']);
+    expect(modelRows(agents, undefined, 'opus', 'haiku')).toEqual([]);
   });
 
   it('offers the agent\'s models, the one on now and the one typed', () => {
