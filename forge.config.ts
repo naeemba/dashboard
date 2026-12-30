@@ -211,6 +211,12 @@ const config: ForgeConfig = {
           config: 'vite.usage-worker.config.ts',
           target: 'main',
         },
+        // The process main's short programs are started from (src/main/app/program-helper.ts).
+        {
+          entry: 'src/main/app/program-helper-entry.ts',
+          config: 'vite.program-helper.config.ts',
+          target: 'main',
+        },
       ],
       renderer: [
         {

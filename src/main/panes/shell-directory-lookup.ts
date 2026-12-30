@@ -1,8 +1,7 @@
-import { execFile } from 'node:child_process';
 import { readlink } from 'node:fs/promises';
-import { promisify } from 'node:util';
 import { parentProcesses } from '../workers/pane-sessions';
 import { realPath } from '../app/real-path';
+import { runFile } from '../app/run-file';
 import {
   anyShellStandsIn, answerDespiteFailure, familiesOf, lsofDirectories, oneQuestionAtATime, type ShellDirectories,
 } from './shell-directory';
@@ -19,8 +18,6 @@ import {
 // pids and answers for all of them in about the time it takes for one, so twenty shells cost what
 // one does; one call per shell would be twenty processes every five seconds for as long as a pane
 // sits in a finished worktree.
-
-const runCommand = promisify(execFile);
 
 // Long enough for a slow machine, short enough that `lsof` stuck on an unreachable network mount
 // cannot have the next tick's call start on top of it.
@@ -83,7 +80,7 @@ export async function directoriesOf(pids: readonly number[]): Promise<Map<number
 // answerDespiteFailure's, in shell-directory.ts.
 export async function commandOutput(command: string, commandArguments: string[]): Promise<string | null> {
   try {
-    return (await runCommand(command, commandArguments, { timeout: ASK_TIMEOUT_MS })).stdout;
+    return (await runFile(command, commandArguments, { timeout: ASK_TIMEOUT_MS })).stdout;
   } catch (error) {
     return answerDespiteFailure(error);
   }

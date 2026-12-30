@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { codeOf, sourceFiles } from '../testing/source-files';
-import { readOnce, readUntilAnswered, readWithCoolDown } from './read-once';
+import { readKept, readOnce, readUntilAnswered, readWithCoolDown } from './read-once';
 
 describe('readOnce', () => {
   it('runs the reader once, on the first ask, for concurrent and later callers', async () => {
@@ -70,5 +70,26 @@ describe('readWithCoolDown', () => {
     const read = readWithCoolDown(() => Promise.resolve({ ok: true, output: `${++runs}` }), 60_000);
     expect(await Promise.all([read(), read()])).toEqual([{ ok: true, output: '1' }, { ok: true, output: '1' }]);
     expect(runs).toBe(1);
+  });
+});
+
+describe('readKept', () => {
+  it('keeps each key\'s answer for the time given, then reads it again', async () => {
+    let runs = 0;
+    let clock = 0;
+    const read = readKept((key) => Promise.resolve(`${key}:${++runs}`), 60_000, () => clock);
+    expect(await Promise.all([read.of('/a'), read.of('/a'), read.of('/b')])).toEqual(['/a:1', '/a:1', '/b:2']);
+    clock = 59_999;
+    expect(await read.of('/a')).toBe('/a:1');
+    clock = 60_000;
+    expect(await read.of('/a')).toBe('/a:3');
+  });
+
+  it('reads again after a read that failed or found nothing', async () => {
+    const answers = [() => Promise.reject(new Error('no git')), () => Promise.resolve(undefined), () => Promise.resolve('Ada')];
+    const read = readKept<string | undefined>(() => answers.shift()!(), 60_000, () => 0);
+    await expect(read.of('/a')).rejects.toThrow('no git');
+    expect(await read.of('/a')).toBeUndefined();
+    expect(await read.of('/a')).toBe('Ada');
   });
 });

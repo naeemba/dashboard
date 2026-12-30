@@ -12,8 +12,7 @@ const STARTS_PROCESSES = [
   // The pane and screen hosts themselves: one process for every pane, left where the app runs on
   // purpose; only what they start is scoped.
   'src/main/panes/pane-host-client.ts',
-  // The scope check's two probes, daemon-reload and stopping a pane's scope at its close; each ends in
-  // seconds.
+  // Stopping this run's mains at quit, which cannot wait for an answer; it ends in seconds.
   'src/main/processes/launch-scopes.ts',
   // The Agent SDK's Claude, its command put in its scope before it gets here.
   'src/main/processes/spawn-scoped.ts',
@@ -21,13 +20,12 @@ const STARTS_PROCESSES = [
   'src/main/command/start-app.ts',
   // The app started again by its own restart on Linux, which is the app, not an agent.
   'src/main/update/relaunch.ts',
-  // Git, nvim's remote calls, ps and lsof, an update's unpacking, the login shell's PATH, the systemd
-  // user environment's SSH agent: each ends in seconds.
+  // Git's blocking calls, every short program main waits for (git, gh, ps, du, systemctl, nvim's remote
+  // calls), an update's unpacking, the login shell's PATH, the systemd user environment's SSH agent: each
+  // ends in seconds.
   'src/main/app/git.ts',
+  'src/main/app/run-file.ts',
   'src/main/board/create-task-git-fixture.ts',
-  'src/main/ship/worktree-scan.ts',
-  'src/main/nvim/nvim-remote.ts',
-  'src/main/panes/shell-directory-lookup.ts',
   'src/main/update/install.ts',
   'src/main/app/shell-path.ts',
   'src/main/app/ssh-agent.ts',

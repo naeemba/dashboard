@@ -1,4 +1,5 @@
 import type { Installer } from './actions/update/update-actions';
+import type { HelperProcess } from './app/program-helper';
 import type { MakeBrowserViews } from './browser/view-ports';
 import type { Settings } from '../shared/settings/settings';
 
@@ -26,6 +27,8 @@ export type CorePorts = {
   chooseFolder(): Promise<string | null>;
   browser: { views: MakeBrowserViews; fetchFile(url: string): Promise<Response> };
   updates: { squirrel: Installer; relaunch(): void };
+  // The process short programs are started from (run-file.ts); null while the app cannot start one.
+  startProgramHelper(): HelperProcess | null;
   // The quit that asks its question first, and the one that has its answer.
   quit(): void;
   quitNow(): void;

@@ -63,6 +63,15 @@ const COUNT_WORK = `(() => {
   const work = globalThis.__work = { spawns: [], files: {}, holds: [] };
   const spawn = ChildProcess.prototype.spawn;
   ChildProcess.prototype.spawn = function (options) { const at = performance.now(); const answer = spawn.call(this, options); work.spawns.push([(options.args ?? [options.file]).join(' '), performance.now() - at]); return answer; };
+  // The program helper's starts, by what main asks of it: main is held only for the asking. It is known from its first answer.
+  const { EventEmitter } = load('node:events'); const emit = EventEmitter.prototype.emit;
+  EventEmitter.prototype.emit = function (event, message, ...rest) {
+    if (event === 'message' && message?.answer !== undefined && !Object.hasOwn(this, 'postMessage')) {
+      const post = this.postMessage;
+      this.postMessage = function (request) { const at = performance.now(); post.call(this, request); work.spawns.push([[request.call.file, ...request.call.args].join(' '), performance.now() - at]); };
+    }
+    return emit.call(this, event, message, ...rest);
+  };
   for (const name of ['execFileSync', 'spawnSync', 'execSync']) {
     const own = programs[name];
     programs[name] = function (file, ...values) { const at = performance.now(); try { return own.call(this, file, ...values); } finally { work.spawns.push([[file, ...(Array.isArray(values[0]) ? values[0] : [])].join(' '), performance.now() - at]); } };
@@ -83,10 +92,26 @@ export function dayMeasurements(demo, print) {
     const { spawns, files, holds } = await main.evaluate(TAKE_WORK);
     const calls = Object.entries(files).map(([name, [count, ms]]) => [name, count, ms]);
     print(step, {
-      seconds, mainPrivateMB: Math.round(privateMemory(await main.evaluate('process.pid')).privateMB), processes: spawns.length, medianSpawnMs: +(spawns.map(([, ms]) => ms).sort((one, other) => one - other)[spawns.length >> 1] ?? 0).toFixed(1), spawnHeldMs: Math.round(spawns.reduce((sum, [, ms]) => sum + ms, 0)), fileCalls: calls.reduce((sum, [, count]) => sum + count, 0), fileMs: Math.round(calls.reduce((sum, [,, ms]) => sum + ms, 0)),
+      seconds, mainPrivateMB: Math.round(privateMemory(await main.evaluate('process.pid')).privateMB), processes: spawns.length, medianSpawnMs: +(spawns.map(([, ms]) => ms).sort((one, other) => one - other)[spawns.length >> 1] ?? 0).toFixed(1), longestSpawnMs: Math.round(Math.max(0, ...spawns.map(([, ms]) => ms))), spawnHeldMs: Math.round(spawns.reduce((sum, [, ms]) => sum + ms, 0)), fileCalls: calls.reduce((sum, [, count]) => sum + count, 0), fileMs: Math.round(calls.reduce((sum, [,, ms]) => sum + ms, 0)),
       holds: holds.length, longestHold: Math.max(0, ...holds), heldMs: holds.reduce((sum, ms) => sum + ms, 0),
       spawned: callTotals(spawns.map(([name, ms]) => [name, 1, ms]), projects), files: callTotals(calls, projects),
     });
+  }
+
+  // <each> cards moved to Ship on alpha and on beta, a worktree each, and the wait until no process was started for
+  // a sweep and a half.
+  async function shipCards(page, main, each) {
+    let commented;
+    for (const [chord, project] of [['Ctrl+3', 'beta'], ['Ctrl+2', 'alpha']]) {
+      const folder = path.join(projects, project, '.dashboard', 'board', 'cards');
+      const ids = readdirSync(folder).map((file) => /^id: *"?([0-9a-f-]{36})/m.exec(readFileSync(path.join(folder, file), 'utf8'))?.[1]).filter(Boolean).slice(0, Number(each));
+      commented = ids[0];
+      await keys(page, chord); await openWorkers(page);
+      await run(page, `for card in ${ids.join(' ')}; do node "$DASHBOARD_BOARD" move $card Ship; done`);
+    }
+    const started = Date.now();
+    for (let quiet = 0; quiet < 3 && Date.now() - started < 30000;) { await wait(1000); quiet = await main.evaluate('(() => { const { spawns } = globalThis.__work; const none = spawns.length === 0; spawns.length = 0; return none; })()') ? quiet + 1 : 0; }
+    return { commented, started };
   }
 
   return {
@@ -169,17 +194,7 @@ export function dayMeasurements(demo, print) {
   cards: (each = '4', seconds = '11') => onDayWithModel(demo, { settle: 4000 }, async ({ page }) => {
     const main = await connectMain();
     await main.evaluate(COUNT_WORK);
-    let commented;
-    for (const [chord, project] of [['Ctrl+3', 'beta'], ['Ctrl+2', 'alpha']]) {
-      const folder = path.join(projects, project, '.dashboard', 'board', 'cards');
-      const ids = readdirSync(folder).map((file) => /^id: *"?([0-9a-f-]{36})/m.exec(readFileSync(path.join(folder, file), 'utf8'))?.[1]).filter(Boolean).slice(0, Number(each));
-      commented = ids[0];
-      await keys(page, chord); await openWorkers(page);
-      await run(page, `for card in ${ids.join(' ')}; do node "$DASHBOARD_BOARD" move $card Ship; done`);
-    }
-    // Still when no process was started for a sweep and a half.
-    const started = Date.now();
-    for (let quiet = 0; quiet < 3 && Date.now() - started < 30000;) { await wait(1000); quiet = await main.evaluate('(() => { const { spawns } = globalThis.__work; const none = spawns.length === 0; spawns.length = 0; return none; })()') ? quiet + 1 : 0; }
+    const { commented, started } = await shipCards(page, main, each);
     print('in-flight', { worktrees: readdirSync(projects).filter((name) => name.endsWith('.worktrees')).flatMap((name) => readdirSync(path.join(projects, name))).length, settledSeconds: Math.round((Date.now() - started) / 1000) });
     await page.send('Performance.enable');
     await main.evaluate(TAKE_WORK);
@@ -193,6 +208,19 @@ export function dayMeasurements(demo, print) {
     for (const chord of ['Ctrl+6', 'Ctrl+7']) print('switch-quiet', { chord, ...(await arrival(page, chord, 700)) });
     await keys(page, 'Ctrl+2', 'Alt+2'); await comment('two');
     for (const chord of ['Ctrl+6', 'Ctrl+7', 'Ctrl+6', 'Ctrl+7']) print('switch-after-comment', { chord, ...(await arrival(page, chord, 350)) });
+    main.close();
+  }),
+
+  // The programs main starts with cards in flight and the manager on screen, and how long each start holds it.
+  // <ballast> MB are held in main first: a start takes longer the bigger main is, and a demo's main is small.
+  starts: (each = '4', seconds = '120', ballast = '300') => onDayWithModel(demo, { settle: 4000 }, async ({ page }) => {
+    const main = await connectMain();
+    await main.evaluate(COUNT_WORK);
+    await shipCards(page, main, each);
+    await main.evaluate(`(() => { globalThis.__ballast = Buffer.alloc(${Number(ballast)} * 1024 * 1024, 1); return true; })()`);
+    await press(page, 'Ctrl+1'); await wait(2000);
+    await main.evaluate(TAKE_WORK);
+    await wait(Number(seconds) * 1000); await takeWork(main, 'starts', seconds);
     main.close();
   }),
 

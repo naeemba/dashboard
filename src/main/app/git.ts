@@ -1,10 +1,8 @@
-import { execFile, execFileSync } from 'node:child_process';
-import { promisify } from 'node:util';
+import { execFileSync } from 'node:child_process';
 import { failureText } from '../../shared/errors/failure';
+import { runFile } from './run-file';
 
-const runCommand = promisify(execFile);
-
-// execFile, never a shell, so a card titled with a quote in it cannot become a command. Awaited
+// runFile, never a shell, so a card titled with a quote in it cannot become a command. Awaited
 // rather than sync: main is the process every pane's bytes flow through, and a fetch on a slow
 // network would otherwise stop all five shells painting until it returned.
 //
@@ -104,18 +102,12 @@ export function gitNowOrNull(gitArguments: string[], cwd: string): string | null
 
 // The same for another program: gh and glab asking about pull requests.
 export async function runProgram(program: string, programArguments: string[], cwd: string, options: GitOptions = {}): Promise<string> {
-  const running = runCommand(program, programArguments, {
+  const { stdout } = await runFile(program, programArguments, {
     cwd,
     maxBuffer: 64 * 1024 * 1024,
     timeout: options.timeout,
     env: programEnvironment(process.env, await programPath(), options.environment),
-  });
-  if (options.input !== undefined) {
-    // A program that exits before reading all of it closes the pipe: its exit code is the answer, the EPIPE is not.
-    running.child.stdin?.on('error', () => {});
-    running.child.stdin?.end(options.input);
-  }
-  const { stdout } = await running;
+  }, options.input);
   return stdout.trimEnd();
 }
 

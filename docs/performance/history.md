@@ -5,6 +5,36 @@ number, where in the code, what you notice, and a fix sized small, medium or
 large. Findings are ranked by what you notice. Commands are in
 [README.md](README.md).
 
+## 2026-12-30: main starts fewer programs, and none holds the window
+
+A 20-minute recording of the installed app had 12% of main's work in starting programs, with single
+starts of 0.25 to 0.4 s. It did not say who asked. `measure.mjs starts` does: the day demo, four
+cards moved to Ship on each of two projects, the manager on screen, main made 300 MB bigger, 120 s.
+Same machine, the two builds in turns, at a load of 27 to 39 from other work, so read the times as
+rough and the counts as exact.
+
+| | Before | After |
+|---|---|---|
+| Programs started | 564, 564 | 232, 232 |
+| Longest one start held main | 33, 58 ms | 3, 3 ms |
+| Median | 13.6, 5.8 ms | 0.1, 0.1 ms |
+| Main held by starts, together | 7.8, 5.9 s | 0.05, 0.05 s |
+| Main's longest hold, whatever the cause | 995, 1,036 ms | 186, 145 ms |
+
+- **Who asked, before.** 370 of the 564 were the same five git calls, asking which forge a project
+  is on: 340 for the pull request sweep, once for every followed card every minute, and 30 for the
+  leftover sweep. 60 listed worktrees, 40 of them for the manager's scan. 70 were the sweep's
+  `gh pr list`, one a card, and 20 its git name.
+- **Dropped.** The sweep keeps a project's forge and git name for ten minutes. The scan asks nothing
+  about a repository that has no worktrees.
+- **Moved.** With only that, 232 starts still held main for a median of 10.6 ms, 35 ms at most and
+  2.5 s together, so they now start from a helper process (app-decision-6). It is one more process,
+  about 115 MB RSS, most of it shared with the app's others.
+- **Not covered.** The 0.25 to 0.4 s were not reproduced: the demo's worst was 58 ms. The installed
+  app has to be recorded again to see them gone. What still starts in main is in app-decision-6; the
+  board sync's fast-forward is the one that recurs. Its git calls block main and were not in this
+  window.
+
 ## 2026-12-30: finding 4 of the second review, fixed
 
 A conversation is read when its screen is first shown, and only its end (chat-decision-25). Same

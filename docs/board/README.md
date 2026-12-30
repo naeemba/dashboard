@@ -519,7 +519,9 @@ main receives a worker's report, when the board is shown, and every minute, and 
 it finds. On a project whose remote's host does not name github it asks
 `glab mr list --source-branch <branch>` instead, and records the merge request the same way, its iid
 as the number (ship-decision-5, `merge-request.ts`); its glyph is read from the merge status alone,
-which says running and mergeable but not a failed pipeline:
+which says running and mergeable but not a failed pipeline. Which of the two it asks is found once
+and kept for ten minutes, or until the one asked cannot answer, so a remote moved to another forge
+can take that long to be followed there. What the answer does:
 
 - open: the card goes into Review, as the app's own move, so the review loop
   starts the way it does when the sweep moves it (autoLoop decides). A card in

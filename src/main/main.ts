@@ -1,4 +1,5 @@
-import { app, BrowserWindow, dialog, nativeTheme, net, Notification, shell } from 'electron';
+import { app, BrowserWindow, dialog, nativeTheme, net, Notification, shell, utilityProcess } from 'electron';
+import path from 'node:path';
 // First: a launch that is not going to be the app stops inside it, before any line below runs.
 import { whenLaunchedAgain } from './electron/launch-gate';
 import { startCore } from './core';
@@ -95,6 +96,7 @@ const core = startCore({
     // Electron's own relaunch everywhere but Linux, where it leaves sudo refused in every terminal (updates-rule-2).
     relaunch: () => (process.platform === 'linux' ? relaunchDetached() : app.relaunch()),
   },
+  startProgramHelper: () => (app.isReady() ? utilityProcess.fork(path.join(__dirname, 'program-helper.js'), [], { serviceName: 'Dashboard programs' }) : null),
   quit: () => app.quit(),
   quitNow() {
     liveWindow()?.destroy();

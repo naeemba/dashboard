@@ -6,9 +6,11 @@ import { existingProjects, projectFromPath, readRecentPaths, RECENTS_FILE, remem
 import { proxyMoved } from '../shared/browser/proxy';
 import { holdProjectName, readProjectNames } from './workers/project-names';
 import { runProgram, runProgramsOn } from './app/git';
+import { runFilesIn } from './app/run-file';
+import { programHelper } from './app/program-helper';
 import { loginShellPathRead, reportingFallback } from './app/shell-path';
 import { isExecutableFile, warningWithoutNode } from './app/node-on-path';
-import { branchPullRequest } from './board/merge-request';
+import { branchPullRequests } from './board/merge-request';
 import { failedCheckNames, pullRequestStatus, pullRequestStatuses } from './board/pull-request-status';
 import { projectWebAddress, projectWebAddresses } from './board/project-web-address';
 import { FOLLOW_TIMER_MS, projectsToFollow } from './board/pull-request-sweep';
@@ -217,6 +219,7 @@ export function startCore(ports: CorePorts) {
   // now, so the first of them seldom waits on it (git.ts). A PATH it answered without node is said in
   // the log and on the bar, once a run: the hooks, the MCP server and the commands all need it.
   const shellPathRead = warningWithoutNode(loginShellPathRead, process.platform, isExecutableFile, tellPerson);
+  runFilesIn(programHelper(ports.startProgramHelper));
   runProgramsOn(reportingFallback(shellPathRead, appWarning));
   // Read at each worker's start, so a change in the settings reaches the next one.
   const workerOffNow = () => workerOff(settings.workers, claudeFolder(process.env, home));
@@ -608,6 +611,7 @@ export function startCore(ports: CorePorts) {
   // Each card's pull request glyph, from the answers card.follow gets: a glyph that changes is a
   // board:change, so the board on screen reads it again.
   const FORGE_ANSWER_TIMEOUT_MS = 20_000;
+  const pullRequestOfBranch = branchPullRequests(runProgram, FORGE_ANSWER_TIMEOUT_MS, now);
   const knownPullRequestStatuses = pullRequestStatuses(now, projectWebAddresses(
     (projectPath) => projectWebAddress(runProgram, projectPath, FORGE_ANSWER_TIMEOUT_MS), (projectPath) => sendToRenderer('board:change', projectPath),
   ));
@@ -698,7 +702,7 @@ export function startCore(ports: CorePorts) {
     columns: { kept: kept.value('column-runs'), keptSeen: kept.value('seen-instructions'), keptCounts: kept.value('run-counts'), keptMoves: kept.value('run-moves'), sandboxRefusal: agents.sandboxRefusal, agentIn, makeWorktree: worktree.makeThrowaway, workers: () => workerAnswers, marked: (projectPath) => sendToRenderer('board:change', projectPath) },
     log: (draft) => logStore.log(draft),
     pullRequestOf: async (projectPath, branch) => {
-      const pull = await branchPullRequest(runProgram, projectPath, branch, FORGE_ANSWER_TIMEOUT_MS);
+      const pull = await pullRequestOfBranch(projectPath, branch);
       if (knownPullRequestStatuses.record(projectPath, branch, pull === null ? null : { status: pullRequestStatus(pull), url: pull.url, failedChecks: failedCheckNames(pull.statusCheckRollup) })) sendToRenderer('board:change', projectPath);
       return pull;
     },
