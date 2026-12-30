@@ -64,8 +64,9 @@ costs that value.
 | `snoozes` | The Needs you rows you snoozed | On every change |
 | `usage-counts` | Each session log's token counts | After the first sweep, then every ten minutes |
 
-A write is done when the call returns, so a crash loses what was not written
-yet and nothing else. One that fails (a full disk) is an error in the log, and
+A write does not wait for the disk (records-decision-1): a crash of the app
+loses only what was not written yet, a power cut can lose the last records too.
+One that fails (a full disk) is an error in the log, and
 the app goes on with what it holds in memory.
 
 ## The agents' sessions

@@ -16,3 +16,5 @@ One line per merged change: date and why.
   read every word any agent of the project ever said
 - 2026-12-25 — The secret of the agents' line to the app is kept, so an agent that outlives the app
   is known to the next launch (command-decision-19)
+- 2026-12-30 — A record is saved without waiting for the disk: each save held main, 503 ms of 8 s
+  with three OpenCode agents at work (records-decision-1)
