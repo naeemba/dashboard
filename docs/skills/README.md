@@ -65,7 +65,8 @@ skill the app does not install, but for the app's own review.
 
 Each launch removes the `/start-task` and `/work-card` skills an earlier build wrote, and their
 folders when nothing else is in them. `/start-task` goes only while its text is the one the app last
-wrote (skills-decision-5), so a copy you edited, or put back after it was removed, is left.
+wrote (skills-decision-5), so a copy you edited, or put back after it was removed, is left. So is
+one from 2.x, which kept no record of what it wrote: delete `~/.claude/skills/start-task` by hand.
 `/work-card` is older than that record and is known by its opening lines. A skill of the person's
 own by one of those names, or a file beside the app's, is left.
 
@@ -116,9 +117,9 @@ Folders: `src/main/skills/`.
   `~/.claude/dashboard/board.js`, the guard its own Claude sessions run, is written.
 - Given Claude installed while the app is open, when a worker is started on it, then the guard is
   written before its session starts.
-- Given a `start-task` or `work-card` skill an earlier build wrote, when the app launches, then it
-  and its folder are gone; given one of the person's own by that name, or a `start-task` they
-  edited, then it is left.
+- Given a `work-card` skill an earlier build wrote, or a `start-task` a 3.0 alpha wrote, when the
+  app launches, then it and its folder are gone; given one of the person's own by that name, or a
+  `start-task` they edited or 2.x wrote, then it is left.
 - Given the browser off for every project, when the app launches or the switch turns, then the
   `dashboard-browser` skill it wrote is gone; given one you edited, then it is left.
 - Given a launch whose skill files already match this build, when it runs, then no file is

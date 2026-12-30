@@ -297,7 +297,9 @@ Claude's on the machine it writes none of this, until you have Claude:
   into the `docs/<feature>/` pattern and opens one pull request. [Skills](docs/skills/README.md) has
   the rest.
 
-The `/start-task` and `/work-card` skills an older build wrote there are removed.
+The `/work-card` skill an older build wrote there is removed, and the `/start-task` one a 3.0 alpha
+wrote, unless you edited it. A `/start-task` from 2.x is left: delete `~/.claude/skills/start-task`
+to be rid of it.
 
 The installed app reads `$XDG_CONFIG_HOME/dashboard/.env` (falling back to
 `~/.config/dashboard/.env`) instead of the repo `.env`.

@@ -68,6 +68,7 @@ export function installSkills(home: string, buildFolder: string, userData: strin
 
 // The skills the app no longer installs (skills-decision-7), by how a copy it wrote is told, so no stale
 // one is left for a person to type. /work-card is older than the record of hashes: only its opening tells.
+// A /start-task from 2.x, which kept no record, cannot be told from an edited one and is left.
 const RETIRED_SKILLS: Record<string, (found: string, writtenHash: string | undefined) => boolean> = {
   'work-card': (found) => found.startsWith('---\nname: work-card\ndescription: Work the board card with this id'),
   'start-task': (found, writtenHash) => hashOf(found) === writtenHash,
