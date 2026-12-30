@@ -355,6 +355,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
   const settled = new Set<string>();
   // How long each card's review has stood on a dirty worktree with its worker idle.
   const waits = dirtyWaits();
+  const sweptBoards = boardsWhenChanged();
   // The holds main was told of, so each reason is said once.
   const held = heldNotices();
   // A review is a worker, and reads and answers its card through the board's command: with either
@@ -368,6 +369,14 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
   // `passes`: whether the hold ends by itself (reviewHeldNotice).
   function tellHeld(entry: WorktreeEntry, pullRequest: number | null, reason: string, passes: boolean, key = reason): void {
     if (held.due(entry.cardId, key)) ports.tellMain(entry.projectPath, reviewHeldNotice(entry.title, pullRequest, reason, passes));
+  }
+
+  // A board found out of date is let go, so the next tick acts on the card's new column instead of
+  // finding it moved again every five seconds.
+  function isStillThere(kept: Board, entry: WorktreeEntry): boolean {
+    const isThere = isStillWhereKept(kept, entry);
+    if (!isThere) sweptBoards.forget(entry.projectPath);
+    return isThere;
   }
 
   // One card, start to finish. Every guard in it runs before the first await, and so does the mark,
@@ -422,7 +431,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       // tick after the last one is closed. What waiting costs is one `ps` and one `lsof` every five
       // seconds, shared by every card waiting on that tick.
       settled.add(entry.cardId);
-      if (await ports.shellLivesIn(entry.worktreePath) || !isStillWhereKept(board, entry)) {
+      if (await ports.shellLivesIn(entry.worktreePath) || !isStillThere(board, entry)) {
         settled.delete(entry.cardId);
         return;
       }
@@ -467,7 +476,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     // still seen above and its worktree cleared. No pane is waited for here: the move's review starts
     // through card.review, whose pane.start queues it while every worker slot is held.
     if (entry.reviewing || !takesReviews(entry.projectPath)) return;
-    if (board !== null && !isStillWhereKept(board, entry)) return;
+    if (board !== null && !isStillThere(board, entry)) return;
     // Marked whatever the move goes on to do. With review.autoLoop off the card waits in Review, and
     // unmarked the sweep would move it there again every five seconds; `review` takes the mark off
     // again for a card that was only early: its agent back at work, its project closed, or its
@@ -737,11 +746,10 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
   //
   // Each project's board is asked for once per run, on the first worktree that gets far enough to ask:
   // the cards each look only at themselves, and every write below reads the board afresh.
-  const sweptBoard = boardsWhenChanged();
   async function run(): Promise<void> {
     const boards = new Map<string, Board | null>();
     const boardOf = (projectPath: string): Board | null => {
-      if (!boards.has(projectPath)) boards.set(projectPath, sweptBoard(projectPath));
+      if (!boards.has(projectPath)) boards.set(projectPath, sweptBoards.boardOf(projectPath));
       return boards.get(projectPath) ?? null;
     };
     await Promise.all(ports.worktrees().map((entry) => sweepOne(entry, boardOf)));

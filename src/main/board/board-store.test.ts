@@ -427,7 +427,7 @@ describe('boardsWhenChanged', () => {
     for (const path of readdirSync(folder, { recursive: true, encoding: 'utf8' })) utimesSync(join(folder, path), 0, 0);
     // A folder changed in the last two seconds is always read again.
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 10_000 });
-    const boardOf = boardsWhenChanged();
+    const { boardOf } = boardsWhenChanged();
     const first = boardOf(root);
     expect(first).toEqual(readBoard(root).board);
     expect(boardOf(root)).toBe(first);
@@ -455,7 +455,7 @@ describe('boardsWhenChanged', () => {
   it('reads a board changed a moment ago again', () => {
     const root = project();
     writeBoard(root, boardWith('Todo', 'one'));
-    const boardOf = boardsWhenChanged();
+    const { boardOf } = boardsWhenChanged();
     expect(boardOf(root)).not.toBe(boardOf(root));
   });
 });

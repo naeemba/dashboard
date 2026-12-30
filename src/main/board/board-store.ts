@@ -402,9 +402,11 @@ export function peekCard(projectPath: string, id: string): Card | null {
 
 // A project's board for a reader that asks again every few seconds: read again only when its folder
 // changed. A board that could not be read is null and not kept, as that can pass with no change on disk.
-export function boardsWhenChanged(): (projectPath: string) => Board | null {
+// `forget` is for a caller that found a card file saved in place, which changes no folder: the next
+// answer is read again.
+export function boardsWhenChanged(): { boardOf: (projectPath: string) => Board | null; forget: (projectPath: string) => void } {
   const known = new Map<string, { stamp: string; board: Board }>();
-  return (projectPath) => {
+  const boardOf = (projectPath: string): Board | null => {
     try {
       // Before the read, so a change between the two is read next time.
       const stamp = boardFolderStamp(boardFolderPath(projectPath), boardPath(projectPath));
@@ -417,6 +419,7 @@ export function boardsWhenChanged(): (projectPath: string) => Board | null {
       return null;
     }
   };
+  return { boardOf, forget: (projectPath) => { known.delete(projectPath); } };
 }
 
 // Null for the board when there is none at all. Without `salvage`, a board.json that will not parse

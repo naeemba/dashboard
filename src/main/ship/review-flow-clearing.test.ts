@@ -195,6 +195,27 @@ describe('reviewSweep clearing a finished worktree', () => {
     expect(log.removed).toEqual([]);
   });
 
+  it('reviews a card edited in place from Done to Review once its terminal is closed', async () => {
+    const { entry, projectPath } = flight(12);
+    writeBoard(projectPath, inDone(12));
+    letTheBoardSettle();
+    let open = true;
+    const moved: string[] = [];
+    const { ports: made, log } = ports(entry, {
+      shellLivesIn: async () => open,
+      arrived: async ({ cardId }) => { moved.push(cardId); return MOVED; },
+    });
+    const sweep = reviewSweep(made);
+    await sweep.run();
+    editColumnInPlace(projectPath, 'Done', REVIEW_COLUMN);
+    open = false;
+    // The first tick finds the card moved, the second acts on it.
+    await sweep.run();
+    await sweep.run();
+    expect(moved).toEqual([CARD]);
+    expect(log.removed).toEqual([]);
+  });
+
   it('keeps a finished worktree while the board cannot be read, and removes it once it can', async () => {
     const { entry, projectPath } = flight(12);
     writeBoard(projectPath, inDone(12));

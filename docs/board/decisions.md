@@ -1248,14 +1248,16 @@ stamp.** It asked the file system about every card of every such board every 5 s
 times for four cards in two projects, to learn one pull request number for each. The numbers are in
 [the performance history](../performance/history.md).
 
-**A card file saved in place is not seen by the sweep** until something else on that board changes.
-The app, the `board` command and git replace the file, which changes its folder. Move a card to
-Done by hand in an editor that writes over the file, and its worktree stays until the next change to
-the board. The board screen still shows the move, as it asks about every card (board-decision-30).
+**A card file saved in place is not seen by the sweep** until something else on that board changes,
+or the sweep is about to act on a card and finds it moved. The app, the `board` command and git
+replace the file, which changes its folder. Move a card to Done by hand in an editor that writes
+over the file, and its worktree stays until the next change to the board. The board screen still
+shows the move, as it asks about every card (board-decision-30).
 
 **Before it removes a worktree or moves a card into Review, the sweep reads the board itself**, and
-does neither when the card is in another column by then. Change a card's file back from Done to
-Doing in such an editor while a terminal stands in its worktree, and closing the terminal would
-otherwise remove the worktree of a card at work.
+does neither when the card is in another column by then. It also lets go of the board it kept, so
+the next sweep acts on the new column. Change a card's file back from Done to Doing in such an
+editor while a terminal stands in its worktree, and closing the terminal would otherwise remove the
+worktree of a card at work.
 
 **Not by the folder watch**, for the reason in board-decision-30: a platform can refuse one.
