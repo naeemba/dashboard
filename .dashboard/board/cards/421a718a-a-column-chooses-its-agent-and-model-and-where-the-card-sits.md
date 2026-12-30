@@ -1,13 +1,16 @@
 ---
 id: 421a718a-e240-4fdd-b83b-ec17dc028779
 title: A column chooses its agent and model, and where the card sits while it works
-column: Backlog
-order: 124
+column: Doing
+order: 0
 priority: high
 milestone: v3/column workflows
 parent: null
+branch: a-column-chooses-its-agent-and-model-and-wh
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-29T11:53:39.400Z
-updatedAt: 2026-12-30T01:02:39.883Z
+updatedAt: 2026-12-30T01:02:50.639Z
 ---
 
 A column can name the agent and model its runs use, so one agent builds and another does the QA. It can also name a column the card sits in while the run works, as a card dropped in Ship sits in Doing.
