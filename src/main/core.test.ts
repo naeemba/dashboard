@@ -7,7 +7,7 @@ import { addCard, columnNamed, emptyBoard } from '../shared/board/board';
 import { LOCAL_SCREEN } from '../shared/remote-host/screens';
 import { builtInThemeOf } from '../shared/settings/theme-choice';
 import { fakePorts } from './actions/browser/browser-fixture';
-import type { CorePorts } from './core';
+import type { CorePorts } from './core-ports';
 import { temporaryFolder } from './testing/temporary-folder';
 
 // app-rule-3: whatever core reaches, however far down, none of it is Electron.

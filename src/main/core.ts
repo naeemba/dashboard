@@ -33,7 +33,7 @@ import { paneActions } from './actions/pane/pane-actions';
 import { stopOrWarn } from './actions/pane/close';
 import { projectActions, registerProjectChannels } from './actions/project/project-actions';
 import { actionRequests, isRefused, registerActions } from './actions/action';
-import { updateActions, type Installer } from './actions/update/update-actions';
+import { updateActions } from './actions/update/update-actions';
 import { sessionRequests } from './workers/session-requests';
 import { budgetInForce, poolPorts } from './workers/pane-pool-ports';
 import { projectRequests } from './projects/project-requests';
@@ -87,13 +87,13 @@ import { registerDrawer } from './drawer/drawer-ipc';
 import { sessionStore } from './app/session-store';
 import { mainResume, type PaneConversation } from './workers/claude-resume';
 import { workingPanes, WORKING_REPORT_MS } from '../shared/panes/working-panes';
+import type { CorePorts } from './core-ports';
 import { keepHostToken } from './remote-host/host-token';
 import { configFolder, settingsFilePath, tidySettingsFile, writeSettings } from './settings/settings-store';
 import { settingsAtLaunch } from './settings/settings-at-launch';
 import { settingsActions } from './actions/settings/settings-actions';
 import { registerPages } from './pages/pages-ipc';
 import { browserActions } from './actions/browser/browser-actions';
-import type { MakeBrowserViews } from './browser/view-ports';
 import { runsAProgram, runsAnAgent, type PaneCommand } from '../shared/panes/pane-reading';
 import { capMoved, type Settings } from '../shared/settings/settings';
 import { oneAtATime } from './ship/ship';
@@ -120,34 +120,6 @@ import { registerWelcome } from './welcome/welcome-channels';
 // The app's logic, wired: projects, cards, the queue, messages, limits, settings and records. It imports
 // nothing from Electron, itself or through what it imports (app-rule-3), so it starts in plain Node:
 // what only a desktop app has is handed over in `ports`. main.ts is the caller that has it.
-export type CorePorts = {
-  version: string;
-  // The installed app, rather than a run from a checkout.
-  packaged: boolean;
-  paths: {
-    home: string; userData: string; temporary: string;
-    // The app's own files, `.vite/build` among them, and the folder an install unpacks them in.
-    app: string; resources: string;
-  };
-  // The clock of what is wired here; what is only called from here still reads its own.
-  now(): number;
-  // Something that failed at a known cost, said on the bar now or once there is one (failure.ts).
-  hold(message: string): void;
-  // The launch cannot go on: say why, and exit.
-  stopLaunch(title: string, detail: string): never;
-  // This machine's own window, which may not be open yet or any more: each is then nothing.
-  window: { send(channel: string, ...payload: unknown[]): void; raise(): void; recolour(settings: Settings): void };
-  notify(title: string, body: string, clicked: () => void): void;
-  openLink(url: string): void;
-  // Null when the person chose none.
-  chooseFolder(): Promise<string | null>;
-  browser: { views: MakeBrowserViews; fetchFile(url: string): Promise<Response> };
-  updates: { squirrel: Installer; relaunch(): void };
-  // The quit that asks its question first, and the one that has its answer.
-  quit(): void;
-  quitNow(): void;
-};
-
 export function startCore(ports: CorePorts) {
   const { version, packaged, paths, now, hold, window } = ports;
   const { home, userData, temporary } = paths;
