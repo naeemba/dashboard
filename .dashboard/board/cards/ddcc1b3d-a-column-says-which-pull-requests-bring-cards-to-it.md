@@ -11,7 +11,7 @@ pullRequest: 848
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:53:28.733Z
-updatedAt: 2026-12-29T23:54:50.884Z
+updatedAt: 2026-12-30T01:01:05.654Z
 ---
 
 Three optional settings on a column: cards come here when their pull request opens, when it merges, and when it is closed without merging.
@@ -57,3 +57,7 @@ Pull request #848 opened: Let columns say which pull requests bring cards to the
 <!-- comment 2026-12-29T23:54:50.884Z -->
 
 Follow-up, not in this branch: a board command run beside the app's own board sync can lose the app's write. updateCheckout in board-sync-git.ts puts the board's files back to HEAD while it fast-forwards; that is safe inside one process, but the app can read or write the board in that moment. Seen once in a test copy: a result's comment and its move to QA were lost with a board comment running beside it. The file is the same on main.
+
+<!-- comment 2026-12-30T01:01:05.654Z -->
+
+The review loop on #848 converged, ready to merge: 3 rounds, 15 findings addressed, 0 rejected, nothing open. main was merged in afterwards (95cd22525, one conflict in docs/board/decisions.md, both decisions kept) and CI passed on that commit. Two behaviours to know before landing: a merge keeps a worker that is not a column's run while it has background work running, since that may be the pr land that merged (requirement 18 says a merge closes the worker); and a merged card moved back before the column for merged ones counts as at work again, so cards queued --after it wait again and its worktree stays.
