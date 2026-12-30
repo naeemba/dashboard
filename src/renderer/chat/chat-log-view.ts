@@ -9,7 +9,7 @@ import { createLiveLineView } from './chat-live-line-view';
 import { createPaintGate } from './chat-paint-gate';
 import { revealed } from './chat-reveal';
 import { fillReachesEnd, nearBottom, nearTop } from './chat-scroll';
-import { createSelection } from './chat-selection';
+import { createSelection, isPressCommand } from './chat-selection';
 import { createSummaryView } from './chat-summary-view';
 
 // The conversation of a session screen: its entries, the block being written, the summary view over them,
@@ -241,7 +241,7 @@ export function createLogView(options: LogViewOptions): LogView {
         if (fold) fold.open = !fold.open;
         else if (chosen === liveLine.element) liveLine.open();
       } else if (command === 'image') showImage(attachments);
-      else if (command === 'copy' || command === 'copy-rich' || command === 'copy-markdown' || command === 'link') selection.press(command);
+      else if (isPressCommand(command)) selection.press(command);
       else return false;
       return true;
     },

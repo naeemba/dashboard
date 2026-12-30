@@ -43,21 +43,22 @@ right](docs/screenshots/terminals.png)
   its log or task.
   A file path in a message is a link: a click, or Alt+O's letters, opens it in a tab of the
   project's Files view, or in VS Code when Settings says so, on the line it names
-  (`main.ts:42`). Alt+Up and Alt+Down walk the conversation;
-  Alt+H/J/K/L still move between panes from it, Alt+F still zooms its pane and
-  Alt+N still names it. Alt+Shift+O unfolds the selected entry, Alt+Shift+N starts a new
-  conversation and Alt+Shift+F turns fast mode on or off.
-  Its running tasks sit in a panel over the box, a row each with what it is, how it stands and its
-  clock; a background command is named by what its call says it does, or its command in a few
-  words, with its exit code once it ends and its command line over its output. The ✕ at a running
-  row's end, or Alt+X on the picked row, stops it; an agent or a workflow asks first. It runs with
-  the project's own CLAUDE.md, settings, skills, hooks and MCP servers. A notice that only says
-  something began or waits (a review started or held, a queued start started) wakes no turn of its
-  own: main reads it with the next report, result or message you type. Text written for pasting
-  elsewhere, a ticket's Summary or a QA guide, is a box of its own with Copy (rich text, pastes
-  formatted into Jira) and MD (markdown, for Notion and Slack) on top, which Alt+Shift+C and
-  Alt+Shift+M press on the selected message. A Persian, Arabic or Hebrew paragraph reads right to
-  left, and such a box (```rtl) is drawn and copied that way. [Chat](docs/chat/README.md)
+  (`main.ts:42`). The button beside a web link or a file link, or Alt+Shift+G, chooses where to open
+  that one: the editor, the project's browser, or copy it. Alt+Up and Alt+Down walk the
+  conversation; Alt+H/J/K/L still move between panes from it, Alt+F still zooms its pane and Alt+N
+  still names it. Alt+Shift+O unfolds the selected entry, Alt+Shift+N starts a new conversation and
+  Alt+Shift+F turns fast mode on or off. Its running tasks sit in a panel over the box, a row each
+  with what it is, how it stands and its clock; a background command is named by what its call says
+  it does, or its command in a few words, with its exit code once it ends and its command line over
+  its output. The ✕ at a running row's end, or Alt+X on the picked row, stops it; an agent or a
+  workflow asks first. It runs with the project's own CLAUDE.md, settings, skills, hooks and MCP
+  servers. A notice that only says something began or waits (a review started or held, a queued
+  start started) wakes no turn of its own: main reads it with the next report, result or message you
+  type. Text written for pasting elsewhere, a ticket's Summary or a QA guide, is a box of its own
+  with Copy (rich text, pastes formatted into Jira) and MD (markdown, for Notion and Slack) on top,
+  which Alt+Shift+C and Alt+Shift+M press on the selected message. A Persian, Arabic or Hebrew
+  paragraph reads right to left, and such a box (```rtl) is drawn and copied that way.
+  [Chat](docs/chat/README.md)
 - **Workers.** Main hands tasks to workers with `node "$DASHBOARD_COMMAND" pane start "<task>"`,
   each in a pane of its own, and hears back when one is done: the worker's report, a long one cut to
   its start and end, and `pane report <id>` prints the whole of it, also after a release. A pool
@@ -170,7 +171,8 @@ right](docs/screenshots/terminals.png)
   signed in for that project, with back, forward and reload buttons beside the address bar. Your
   tabs come back after a restart, the first time the project's browser is shown. Agents
   drive the same tabs with `dashboard browser`: `open` and `go` answer once the page loads, and
-  open a file too (an .html with its relative images, an image, or a folder of images as a gallery),
+  open a file too (an .html with its relative images, an image, a PDF, or a folder of images as a
+  gallery),
   refuse a load that failed with why, and with `--read` print the page too; `snapshot` lists a
   page's controls by section, iframe forms included, with the required fields still empty; `click`,
   `type` and `press` answer what changed, and `type` with no ref types into the focused element;

@@ -403,6 +403,12 @@ describe('the Claude screen in the terminals view', () => {
       .toEqual({ kind: 'chat', command: 'unfold' });
   });
 
+  it('follows a link on Alt+G from it, and opens the menu beside the link on Alt+Shift+G', () => {
+    expect(mapShortcut(alt('KeyG'), keyScreen(keys, { chatFocused: true }))).toEqual({ kind: 'chat', command: 'link' });
+    expect(mapShortcut(key({ code: 'KeyG', altKey: true, shiftKey: true }), keyScreen(keys, { chatFocused: true })))
+      .toEqual({ kind: 'chat', command: 'link-menu' });
+  });
+
   it('still moves to the workers from it', () => {
     expect(mapShortcut(alt('KeyL'), keyScreen(keys, { chatFocused: true }))).toEqual({ kind: 'terminal-move', direction: 'right' });
   });
