@@ -1,0 +1,27 @@
+{
+  "$schema": "https://raw.githubusercontent.com/naeemba/dashboard/main/docs/board/column-settings.schema.json",
+  "columns": {
+    "Backlog": {
+      "type": "not started"
+    },
+    "Todo": {
+      "type": "not started"
+    },
+    "Ship": {
+      "type": "in progress",
+      "instruction": "/build-task"
+    },
+    "Doing": {
+      "type": "in progress"
+    },
+    "Review": {
+      "type": "in progress"
+    },
+    "Done": {
+      "type": "finished"
+    },
+    "Cancelled": {
+      "type": "cancelled"
+    }
+  }
+}
