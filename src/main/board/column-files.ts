@@ -1,5 +1,5 @@
 import { isRecord } from '../../shared/app/is-record';
-import { BACKLOG_COLUMN, CANCELLED_COLUMN, DEFAULT_COLUMNS, isColumnNamed, neighbourRow, REVIEW_COLUMN, SHIP_COLUMN, writtenSettings, type Column } from '../../shared/board/board';
+import { BACKLOG_COLUMN, CANCELLED_COLUMN, FORMER_COLUMNS, isColumnNamed, neighbourRow, REVIEW_COLUMN, SHIP_COLUMN, writtenSettings, type Column } from '../../shared/board/board';
 import { COLUMN_SETTINGS_FILE } from '../../shared/board/column-type';
 import { jsonMistake } from '../settings/json-mistake';
 
@@ -47,7 +47,7 @@ export function settingsFor(settings: ColumnSettings | null, name: string): unkn
 const OLDER_APP_COLUMNS = [BACKLOG_COLUMN, SHIP_COLUMN, REVIEW_COLUMN, CANCELLED_COLUMN];
 
 // The board's columns in order: columns.json's, then one only the settings file names, beside its
-// neighbours there, so a column can be added by hand in that file alone; the default ones when neither
+// neighbours there, so a column can be added by hand in that file alone; the former ones when neither
 // names any.
 //
 // An older app's four are left out while empty and without settings, once that app looks to have listed
@@ -67,7 +67,7 @@ export function boardColumnNames(stored: readonly string[], settings: ColumnSett
   for (const name of order) {
     if (!names.some((each) => isColumnNamed(each, name))) names.splice(neighbourRow(names, order, name) ?? names.length, 0, name);
   }
-  return names.length === 0 ? DEFAULT_COLUMNS : names;
+  return names.length === 0 ? FORMER_COLUMNS : names;
 }
 
 function settingsFile(text: string): { file: Record<string, unknown>; columns: ColumnSettings } {

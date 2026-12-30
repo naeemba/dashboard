@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { addCard, allCards, cardById, emptyBoard, moveCardById, type Board, type Card, newColumn } from '../../shared/board/board';
+import { addCard, allCards, cardById, moveCardById, type Board, type Card, newColumn } from '../../shared/board/board';
+import { formerBoard } from '../../shared/board/test-board';
 import { BOARD_FILE_PATH, BOARD_FOLDER_PATH, BOARD_PATHSPECS, boardFolderPath, boardSnapshot, peekBoard, readBoard, writeBoard } from './board-store';
 import { isCardSetAside, keepBoardFolders } from './board-files';
 import { cardFromFile, cardToMarkdown, isCardPath, shortId, type StoredCard } from './card-file.mjs';
@@ -89,7 +90,7 @@ function writeJsonBoard(path: string, board: Board): void {
 // columns.json is the only file it flushes.
 function emptyFolderBoard(): string {
   const path = project();
-  writeBoard(path, emptyBoard());
+  writeBoard(path, formerBoard());
   mkdirSync(cardsFolder(path), { recursive: true });
   return path;
 }
@@ -101,7 +102,7 @@ function withSavedTypes(board: Board): Board {
 
 // A small board with cards in two columns, the starting point of every merge below.
 function startingBoard(): Board {
-  let board = emptyBoard();
+  let board = formerBoard();
   for (const title of ['one', 'two', 'three']) board = withCard(board, columnIndex(board, 'Todo'), title);
   for (const title of ['four', 'five']) board = withCard(board, columnIndex(board, 'Doing'), title);
   return board;
@@ -214,7 +215,7 @@ describe('the folder', () => {
 
   it('reads a card file changed less than 2 seconds ago again on the next look', () => {
     const path = project();
-    writeBoard(path, withCard(emptyBoard(), 0, 'one'));
+    writeBoard(path, withCard(formerBoard(), 0, 'one'));
     const [card] = cardFiles(path);
     stopClock(0);
     // From the file's own change time, so a slow write cannot use up the 2 seconds.
@@ -226,7 +227,7 @@ describe('the folder', () => {
 
   it('sees an edit that keeps the size of a card file and puts its modification time back', () => {
     const path = project();
-    writeBoard(path, withCard(emptyBoard(), 0, 'old title'));
+    writeBoard(path, withCard(formerBoard(), 0, 'old title'));
     const file = join(path, BOARD_FOLDER_PATH, cardFiles(path)[0]);
     // A whole second, which utimesSync can put back exactly.
     const modifiedAt = new Date('2026-01-01T00:00:00Z');
@@ -327,7 +328,7 @@ describe('the folder', () => {
     writeBoard(path, startingBoard());
     writeFileSync(join(cardsFolder(path), 'broken.json'), '{');
 
-    expect(allCards(peekBoard(path) ?? emptyBoard())).toHaveLength(5);
+    expect(allCards(peekBoard(path) ?? formerBoard())).toHaveLength(5);
     expect(existsSync(join(cardsFolder(path), 'broken.json'))).toBe(true);
 
     const read = readBoard(path);
@@ -342,7 +343,7 @@ describe('the folder', () => {
     writeFileSync(join(cardsFolder(path), 'trailing-comma.json'), '{ "id": "trailing-comma", "title": "B", }');
     writeFileSync(join(cardsFolder(path), 'not-an-object.json'), '[]');
 
-    const looked = peekBoard(path) ?? emptyBoard();
+    const looked = peekBoard(path) ?? formerBoard();
     writeBoard(path, withCard(looked, 1, 'new'));
     expect(readFileSync(join(cardsFolder(path), 'trailing-comma.json'), 'utf8')).toBe('{ "id": "trailing-comma", "title": "B", }');
     expect(readFileSync(join(cardsFolder(path), 'not-an-object.json'), 'utf8')).toBe('[]');
@@ -449,7 +450,7 @@ describe('Markdown cards', () => {
     const id = 'deadbeef-0000-4000-8000-000000000000';
     const file = put(path, 'archive/2026-12/deadbeef-broken.md', '---\nid: [unclosed\n---\n');
 
-    const looked = peekBoard(path) ?? emptyBoard();
+    const looked = peekBoard(path) ?? formerBoard();
     expect(allCards(looked)).toHaveLength(5);
     writeBoard(path, withCard(looked, 1, 'new'));
     expect(readFileSync(file, 'utf8')).toBe('---\nid: [unclosed\n---\n');
@@ -504,7 +505,7 @@ describe('where a card is written', () => {
   it('keeps a finished card in its month through a later edit, and stamps a new one after it comes back', () => {
     const path = project();
     const id = 'c0ffee00-0000-4000-8000-000000000000';
-    writeBoard(path, emptyBoard());
+    writeBoard(path, formerBoard());
     put(path, 'archive/2026-11/c0ffee00-shipped.md', cardToMarkdown({
       id, title: 'shipped', notes: '', priority: 'medium', parent: null, column: 'Done', order: 1, updatedAt: NOVEMBER, finishedAt: NOVEMBER,
     }));

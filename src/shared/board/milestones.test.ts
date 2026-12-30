@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { boardWith } from './test-board';
-import { setMilestone, emptyBoard, newColumn, type Board } from './board';
+import { boardWith, formerBoard } from './test-board';
+import { setMilestone, newColumn, type Board } from './board';
 import {
   ALL_CARDS, UNPLANNED, milestoneFrom, milestoneNames, milestoneStatus, nextView, shownView, statusText, storedMilestone,
   switcherRows, viewFromStored, closedFromStored, viewShowing, type MilestoneView,
@@ -13,7 +13,7 @@ function plan(board: Board, milestones: Record<string, string>): Board {
 
 function columns(cards: Record<string, string[]>): Board {
   return {
-    columns: emptyBoard().columns.map((column) => ({
+    columns: formerBoard().columns.map((column) => ({
       ...column,
       cards: (cards[column.name] ?? []).flatMap((id) => boardWith('Todo', id).columns[1].cards),
     })),

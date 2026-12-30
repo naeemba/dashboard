@@ -1,7 +1,8 @@
 import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { deleteCard, emptyBoard, selectionOf, type Board } from '../../shared/board/board';
+import { deleteCard, selectionOf, type Board } from '../../shared/board/board';
+import { formerBoard } from '../../shared/board/test-board';
 import { runBoardCommand } from './board-cli';
 import { COLUMN_SETTINGS_FILE } from '../../shared/board/column-type';
 import { COLUMNS_FILE } from './column-files';
@@ -33,7 +34,7 @@ function columns(board: Board | null): Record<string, string> {
 }
 
 function seeded(): Board {
-  let board = emptyBoard();
+  let board = formerBoard();
   for (const id of ['a', 'b']) {
     const added = runBoardCommand(board, ['add', `card ${id}`, '--column', 'Todo'], () => id);
     if (!added.ok || added.board === null) throw new Error('seed failed');
@@ -66,7 +67,7 @@ function cloneOf(bare: string, onMain = true): string {
 // Another writer: a clone that makes the edit and pushes it to main.
 function pushFromElsewhere(bare: string, edit: BoardEdit): void {
   const other = cloneOf(bare);
-  writeBoard(other, edit(peekBoard(other) ?? emptyBoard()));
+  writeBoard(other, edit(peekBoard(other) ?? formerBoard()));
   git(other, 'add', '-A');
   git(other, 'commit', '--quiet', '-m', 'elsewhere');
   git(other, 'push', '--quiet', 'origin', 'HEAD:main');
@@ -421,7 +422,7 @@ describe('syncBoard', () => {
     const names = ['Backlog', 'Todo', 'Doing', 'Done'];
     pushFromElsewhere(bare, command('move', 'b', 'Doing'));
     writeFileSync(join(checkout, BOARD_FOLDER_PATH, COLUMNS_FILE), JSON.stringify({ columns: names }));
-    const settings = Object.fromEntries(emptyBoard().columns.filter(({ name }) => names.includes(name)).map(({ name, type }) => [name, { type }]));
+    const settings = Object.fromEntries(formerBoard().columns.filter(({ name }) => names.includes(name)).map(({ name, type }) => [name, { type }]));
     writeFileSync(join(checkout, BOARD_FOLDER_PATH, COLUMN_SETTINGS_FILE), JSON.stringify({ columns: settings }));
 
     expect(await syncBoard(checkout)).toMatchObject({ synced: true });

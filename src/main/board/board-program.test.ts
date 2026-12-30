@@ -1,7 +1,8 @@
 import { mkdirSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { addCard, emptyBoard, newColumn, type Board } from '../../shared/board/board';
+import { addCard, newColumn, type Board } from '../../shared/board/board';
+import { formerBoard } from '../../shared/board/test-board';
 import { BOARD_FOLDER_PATH, EXPLANATION_FOR_AGENTS, readBoard, seedBoardDirectory, writeBoard } from './board-store';
 import { BOARD_REQUEST } from './board-cli';
 import { runBoardFile, runBoardProgram } from './board-program';
@@ -30,7 +31,7 @@ afterEach(() => {
 describe('the board command over a card file that does not parse', () => {
   it('refuses on every run and leaves the file under its own name', async () => {
     const project = temporaryFolder('board-program-');
-    writeBoard(project, addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
+    writeBoard(project, addCard(formerBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
     const cards = join(project, BOARD_FOLDER_PATH, 'cards');
     writeFileSync(join(cards, 'broken.json'), '{ "id": "broken", }');
     vi.spyOn(process, 'cwd').mockReturnValue(project);
@@ -52,7 +53,7 @@ describe('a board move that edits the files itself', () => {
     ['goes on when no app answers, or one that does not know the question', { ok: false, output: 'the board request was not one the app could read' }, 0, 'Doing'],
   ])('%s', async (_what, reply, code, column) => {
     const project = temporaryFolder('board-program-');
-    writeBoard(project, addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
+    writeBoard(project, addCard(formerBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
     vi.spyOn(process, 'cwd').mockReturnValue(project);
     vi.spyOn(process.stdout, 'write').mockReturnValue(true);
     const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
@@ -73,7 +74,7 @@ describe('the board command on a board git tracks', () => {
     const checkout = clone(bare, false);
     git(checkout, 'checkout', '--quiet', 'main');
     seedBoardDirectory(checkout);
-    writeBoard(checkout, addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
+    writeBoard(checkout, addCard(formerBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
     git(checkout, 'add', '-A');
     git(checkout, 'commit', '--quiet', '-m', 'board');
     git(checkout, 'push', '--quiet', 'origin', 'main');
@@ -96,7 +97,7 @@ describe('the board command on a board git tracks', () => {
     const checkout = join(realpathSync.native(temporaryFolder('board-program-')), 'api');
     mkdirSync(checkout);
     git(checkout, 'init', '--quiet');
-    const board = addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'the card').board;
+    const board = addCard(formerBoard(), { column: 1, card: 0 }, 'card', 'the card').board;
     writeBoard(checkout, { columns: [...board.columns, newColumn('QA', [])] });
     git(checkout, 'add', '-A');
     git(checkout, 'commit', '--quiet', '-m', 'board');
@@ -115,7 +116,7 @@ describe('the board command on a board git tracks', () => {
     git(bare, 'clone', '--quiet', bare, checkout);
     git(checkout, 'checkout', '--quiet', '-B', 'main');
     seedBoardDirectory(checkout);
-    writeBoard(checkout, addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
+    writeBoard(checkout, addCard(formerBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
     writeFileSync(join(checkout, 'code.txt'), 'one\n');
     git(checkout, 'add', '-A');
     git(checkout, 'commit', '--quiet', '-m', 'board');
@@ -153,7 +154,7 @@ describe('the board command on a board git tracks', () => {
     const bare = remote();
     const checkout = clone(bare, false);
     git(checkout, 'checkout', '--quiet', 'main');
-    writeBoard(checkout, addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
+    writeBoard(checkout, addCard(formerBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
     writeFileSync(join(checkout, 'code.txt'), 'one\n');
     git(checkout, 'add', '-A');
     git(checkout, 'commit', '--quiet', '-m', 'board');
@@ -175,7 +176,7 @@ describe('the board command on a board git tracks', () => {
     const checkout = clone(bare, false);
     git(checkout, 'checkout', '--quiet', 'main');
     seedBoardDirectory(checkout);
-    writeBoard(checkout, addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
+    writeBoard(checkout, addCard(formerBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
     git(checkout, 'add', '-A');
     git(checkout, 'commit', '--quiet', '-m', 'board');
     git(checkout, 'push', '--quiet', 'origin', 'main');
@@ -198,7 +199,7 @@ describe('the board command on a board git tracks', () => {
     const bare = remote();
     const checkout = clone(bare, false);
     git(checkout, 'checkout', '--quiet', 'main');
-    writeBoard(checkout, addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
+    writeBoard(checkout, addCard(formerBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
     git(checkout, 'add', '-A');
     git(checkout, 'commit', '--quiet', '-m', 'board');
     git(checkout, 'push', '--quiet', 'origin', 'main');
@@ -222,7 +223,7 @@ describe('the board command on a board git tracks', () => {
     const checkout = clone(bare, false);
     git(checkout, 'checkout', '--quiet', 'main');
     seedBoardDirectory(checkout);
-    writeBoard(checkout, addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
+    writeBoard(checkout, addCard(formerBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
     writeFileSync(join(checkout, '.dashboard', 'CLAUDE.md'), 'Edit board.json directly.\n');
     git(checkout, 'add', '-A');
     git(checkout, 'commit', '--quiet', '-m', 'old docs');
@@ -242,7 +243,7 @@ describe('the board command on a board git tracks', () => {
     const checkout = clone(bare, false);
     git(checkout, 'checkout', '--quiet', 'main');
     seedBoardDirectory(checkout);
-    writeBoard(checkout, addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
+    writeBoard(checkout, addCard(formerBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
     writeFileSync(join(checkout, '.dashboard', 'CLAUDE.md'), 'Edit board.json directly.\n');
     git(checkout, 'add', '-A');
     git(checkout, 'commit', '--quiet', '-m', 'old docs');
@@ -261,7 +262,7 @@ describe('the board command on a board git tracks', () => {
     const bare = remote();
     const checkout = clone(bare, false);
     git(checkout, 'checkout', '--quiet', 'main');
-    writeBoard(checkout, addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
+    writeBoard(checkout, addCard(formerBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
     git(checkout, 'add', '-A');
     git(checkout, 'commit', '--quiet', '-m', 'board');
     git(checkout, 'push', '--quiet', 'origin', 'main');

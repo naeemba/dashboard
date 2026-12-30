@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cardById, columnNamed, emptyBoard, moveCardById, newColumn, unlistedColumn, type Board, type Card } from '../../shared/board/board';
+import { cardById, columnNamed, moveCardById, newColumn, unlistedColumn, type Board, type Card } from '../../shared/board/board';
+import { formerBoard } from '../../shared/board/test-board';
 import {
   DONE_FOLLOWED_MS, followedBranch, followStep, latestPullRequest, pullRequestComment, type PullRequest,
 } from './pull-request-column';
@@ -7,7 +8,7 @@ import {
 const NOW = Date.parse('2026-11-09T12:00:00Z');
 
 function boardWith(column: string, fields: Partial<Card> = {}): Board {
-  const board = emptyBoard();
+  const board = formerBoard();
   const card: Card = { id: 'card', title: 'Fix login', notes: '', priority: 'medium', parent: null, ...fields };
   board.columns[columnNamed(board, column)].cards.push(card);
   return board;

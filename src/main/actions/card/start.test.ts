@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { cardById, columnNamed, emptyBoard, unlistedColumn, type Board } from '../../../shared/board/board';
+import { cardById, columnNamed, unlistedColumn, type Board } from '../../../shared/board/board';
+import { formerBoard } from '../../../shared/board/test-board';
 import { cardStart, startAgent, startedBoard } from './start';
 
 function boardOnBranch(column: string, branch?: string): Board {
-  const board = emptyBoard();
+  const board = formerBoard();
   board.columns[columnNamed(board, column)].cards.push({ id: 'card', title: 'Fix login', notes: '', priority: 'medium', parent: null, ...(branch && { branch }) });
   return board;
 }
@@ -23,7 +24,7 @@ describe('startedBoard', () => {
 
   it('puts a card from an unlisted column into Doing, though it stands last', () => {
     const { cards } = boardOnBranch('Backlog').columns[0];
-    const board = { columns: [...emptyBoard().columns, unlistedColumn('Building', cards)] };
+    const board = { columns: [...formerBoard().columns, unlistedColumn('Building', cards)] };
     expect(columnOf(startedBoard(board, 'card', 'fix-login'))).toBe('Doing');
   });
 

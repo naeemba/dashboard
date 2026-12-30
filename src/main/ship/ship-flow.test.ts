@@ -1,7 +1,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { addCard, emptyBoard, setBranch } from '../../shared/board/board';
+import { addCard, setBranch } from '../../shared/board/board';
+import { formerBoard } from '../../shared/board/test-board';
 import type { ShipResult, WorktreeEntry } from '../../shared/app/bridge';
 import { readBoard, writeBoard } from '../board/board-store';
 import { shipFlow, type ShipPorts } from './ship-flow';
@@ -17,7 +18,7 @@ function project(remote = 'origin'): string {
   const projectPath = temporaryFolder('ship-project-');
   git(origin, 'init', '-q', '--bare', '-b', 'trunk');
   git(projectPath, 'init', '-q', '-b', 'trunk');
-  writeBoard(projectPath, addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
+  writeBoard(projectPath, addCard(formerBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
   git(projectPath, 'add', '-A');
   git(projectPath, 'commit', '-qm', 'first');
   git(projectPath, 'remote', 'add', remote, origin);

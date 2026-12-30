@@ -171,10 +171,11 @@ export const DONE_COLUMN = 'Done';
 
 export const CANCELLED_COLUMN = 'Cancelled';
 
-export const DEFAULT_COLUMNS = [BACKLOG_COLUMN, TODO_COLUMN, SHIP_COLUMN, DOING_COLUMN, REVIEW_COLUMN, DONE_COLUMN, CANCELLED_COLUMN];
+// The columns of a new board. A board folder whose files name no column has these.
+export const FORMER_COLUMNS = [BACKLOG_COLUMN, TODO_COLUMN, SHIP_COLUMN, DOING_COLUMN, REVIEW_COLUMN, DONE_COLUMN, CANCELLED_COLUMN];
 
 export function emptyBoard(): Board {
-  return { columns: DEFAULT_COLUMNS.map((name) => newColumn(name, [])) };
+  return { columns: FORMER_COLUMNS.map((name) => newColumn(name, [])) };
 }
 
 // Operations copy rather than mutate so the caller can keep the previous board as its undo step.

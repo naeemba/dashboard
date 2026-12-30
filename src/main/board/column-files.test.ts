@@ -1,7 +1,8 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { emptyBoard, moveCardById, newColumn, type Board, type Card } from '../../shared/board/board';
+import { moveCardById, newColumn, type Board, type Card } from '../../shared/board/board';
+import { formerBoard } from '../../shared/board/test-board';
 import { COLUMN_SETTINGS_FILE, COLUMN_TYPES } from '../../shared/board/column-type';
 import { ALL_CARDS, milestoneStatus, statusText } from '../../shared/board/milestones';
 import { temporaryFolder } from '../testing/temporary-folder';
@@ -51,10 +52,10 @@ function customProject(): string {
 describe('the types of a board\'s columns', () => {
   it('come from their names on a board with no settings file, and the next save writes them down', () => {
     const path = project();
-    writeBoard(path, emptyBoard());
+    writeBoard(path, formerBoard());
     rmSync(file(path, COLUMN_SETTINGS_FILE));
     const { board } = readBoard(path);
-    expect(board).toEqual(emptyBoard());
+    expect(board).toEqual(formerBoard());
 
     expect(writeBoard(path, board)).toBe(boardSnapshot(path));
     expect(JSON.parse(read(path, COLUMN_SETTINGS_FILE))).toEqual({

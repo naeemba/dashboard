@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { columnNamed, emptyBoard, type Board, type Card } from '../../shared/board/board';
+import { columnNamed, type Board, type Card } from '../../shared/board/board';
+import { formerBoard } from '../../shared/board/test-board';
 import { flightLine } from '../../shared/board/pull-request-status';
 import { pullRequestComment, type PullRequest } from './pull-request-column';
 import { checksPassed, failedCheckNames, onlySkipped, pullRequestStatus, pullRequestStatuses } from './pull-request-status';
@@ -57,7 +58,7 @@ describe('pullRequestStatus', () => {
 });
 
 function boardOf(...cards: Partial<Card>[]): Board {
-  const board = emptyBoard();
+  const board = formerBoard();
   board.columns[columnNamed(board, 'Review')].cards.push(...cards.map((fields, index) =>
     ({ id: `card-${index}`, title: 'Fix login', notes: '', priority: 'medium', parent: null, ...fields } as Card)));
   return board;
@@ -147,7 +148,7 @@ describe('pullRequestStatuses', () => {
 
 describe('flightLine', () => {
   it('puts the glyph after the branch and the number', () => {
-    const [card] = boardOf({ branch: 'fix-login', pullRequest: 12 }).columns[columnNamed(emptyBoard(), 'Review')].cards;
+    const [card] = boardOf({ branch: 'fix-login', pullRequest: 12 }).columns[columnNamed(formerBoard(), 'Review')].cards;
     expect(flightLine(card, 'approved')).toBe('fix-login · #12 · ✓');
     expect(flightLine(card, undefined)).toBe('fix-login · #12');
   });

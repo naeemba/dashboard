@@ -1,7 +1,8 @@
 import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { emptyBoard, type Board } from '../../shared/board/board';
+import type { Board } from '../../shared/board/board';
+import { formerBoard } from '../../shared/board/test-board';
 import { BOARD_FILE_PATH, BOARD_FOLDER_PATH, writeBoard } from './board-store';
 import { boardOn as boardOnBranch, clone, dropsFirstConnection, git, remote, useGitTestEnvironment, writeLegacyBoard } from './create-task-git-fixture';
 import { FETCH_TIMEOUT, SYNC_ATTEMPTS } from './board-sync';
@@ -101,7 +102,7 @@ describe('runCreateTask', () => {
     const second = remote();
     git(checkout, 'remote', 'add', 'gitlab', second);
     git(checkout, 'checkout', '--quiet', 'main');
-    writeBoard(checkout, emptyBoard());
+    writeBoard(checkout, formerBoard());
     git(checkout, 'add', BOARD_FOLDER_PATH);
     git(checkout, 'commit', '--quiet', '-m', 'board');
     git(checkout, 'push', '--quiet', 'gitlab', 'main');
@@ -141,7 +142,7 @@ describe('runCreateTask', () => {
   it('creates the board with --seed from the local copy', async () => {
     const bare = remote();
     const checkout = clone(bare, false);
-    const local = emptyBoard();
+    const local = formerBoard();
     local.columns[0].name = 'Ideas';
     writeLegacyBoard(checkout, local);
 

@@ -2,7 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, vi } from 'vitest';
-import { emptyBoard, type Board } from '../../shared/board/board';
+import type { Board } from '../../shared/board/board';
+import { formerBoard } from '../../shared/board/test-board';
 import { BOARD_FILE_PATH, peekBoard } from './board-store';
 import { temporaryFolder } from '../testing/temporary-folder';
 
@@ -57,7 +58,7 @@ export function boardOn(bare: string, branch = 'main'): Board | null {
 
 // A board.json as every project kept it before cards had files of their own — what the default
 // branch of a repository the app has not written to since holds.
-export function writeLegacyBoard(checkout: string, board: Board = emptyBoard()): void {
+export function writeLegacyBoard(checkout: string, board: Board = formerBoard()): void {
   mkdirSync(dirname(join(checkout, BOARD_FILE_PATH)), { recursive: true });
   writeFileSync(join(checkout, BOARD_FILE_PATH), `${JSON.stringify(board, null, 2)}\n`);
 }

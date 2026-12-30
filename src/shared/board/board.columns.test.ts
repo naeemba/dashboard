@@ -8,7 +8,7 @@ import {
   columnProblem,
   deleteCard,
   dropCard,
-  emptyBoard,
+  
   isFinishedColumn,
   isPullRequestUnclear,
   isWaitingColumn,
@@ -28,16 +28,16 @@ import {
   type ShipHome,
   newColumn,
 } from './board';
-import { board, titles } from './test-board';
+import { board, formerBoard, titles } from './test-board';
 
 describe('the Ship column', () => {
-  it('sits just right of Todo on a new board', () => {
-    expect(emptyBoard().columns.map((column) => column.name))
+  it('sits just right of Todo on a board of the former columns', () => {
+    expect(formerBoard().columns.map((column) => column.name))
       .toEqual([BACKLOG_COLUMN, 'Todo', SHIP_COLUMN, 'Doing', REVIEW_COLUMN, 'Done', 'Cancelled']);
   });
 
   it('finds Ship whatever case it is written in', () => {
-    expect(shipColumnIndex(emptyBoard())).toBe(2);
+    expect(shipColumnIndex(formerBoard())).toBe(2);
     expect(shipColumnIndex({ columns: [newColumn('ship', [])] })).toBe(0);
     expect(shipColumnIndex({ columns: [newColumn('Todo', [])] })).toBe(-1);
   });
@@ -45,7 +45,7 @@ describe('the Ship column', () => {
 
 describe('withoutEmptyShipColumn', () => {
   it('takes an empty Ship out, leaving the other columns in their order', () => {
-    expect(withoutEmptyShipColumn(emptyBoard()).columns.map((column) => column.name))
+    expect(withoutEmptyShipColumn(formerBoard()).columns.map((column) => column.name))
       .toEqual([BACKLOG_COLUMN, 'Todo', 'Doing', REVIEW_COLUMN, 'Done', 'Cancelled']);
   });
 
@@ -64,7 +64,7 @@ describe('withoutEmptyShipColumn', () => {
 
 describe('the Review column', () => {
   it('is fifth from the left on a new board', () => {
-    expect(reviewColumnIndex(emptyBoard())).toBe(4);
+    expect(reviewColumnIndex(formerBoard())).toBe(4);
   });
 
   it('finds Review whatever case it is written in', () => {
@@ -344,7 +344,7 @@ describe('dropCard', () => {
 
 describe('isWaitingColumn', () => {
   it('counts Backlog and Todo as waiting, and nothing after', () => {
-    const board = emptyBoard();
+    const board = formerBoard();
     expect([0, 1, 2, 3].map((index) => isWaitingColumn(board, index))).toEqual([true, true, false, false]);
   });
 
@@ -356,7 +356,7 @@ describe('isWaitingColumn', () => {
 
 describe('isFinishedColumn', () => {
   it('counts Done and Cancelled as finished on a new board, nothing else', () => {
-    const board = emptyBoard();
+    const board = formerBoard();
     const finished = board.columns.map((_column, index) => isFinishedColumn(board, index));
     expect(finished).toEqual([false, false, false, false, false, true, true]);
   });
