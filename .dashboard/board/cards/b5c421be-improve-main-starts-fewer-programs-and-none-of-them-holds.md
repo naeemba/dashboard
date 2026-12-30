@@ -7,10 +7,11 @@ priority: high
 milestone: v3
 parent: null
 branch: improve-main-starts-fewer-programs-and-none
+pullRequest: 867
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-30T14:29:05.659Z
-updatedAt: 2026-12-30T15:24:47.377Z
+updatedAt: 2026-12-30T15:24:53.889Z
 ---
 
 - Now: 12% of the main process's work is starting programs such as git. The longest freezes, 0.25 to 0.4 s each, are single starts while the main process is large (340 to 505 MB).
@@ -30,3 +31,7 @@ Seen, with the new `measure.mjs starts` (ten-project demo, main 300 MB bigger, 1
 Done: the sweep keeps forge and git name for ten minutes, the manager's scan skips repositories with no worktrees, and the remaining git, gh, ps, du, systemctl and nvim calls start from a helper process (app-decision-6).
 Checks: pnpm check passes typecheck and lint; one of 9,773 tests, runner-sandbox.test.ts, timed out under load and passes alone (18 of 18); the README step needs only the readme-ok label.
 Open: the 0.25-0.4 s freezes never showed in the test, so record the installed app again after a rebuild and restart. A project whose remote moves forge takes up to ten minutes to be followed. The board sync's fast-forward still runs git in main.
+
+<!-- comment 2026-12-30T15:24:52.729Z -->
+
+Ship passed: PR #867 is open: main starts 232 programs instead of 564 in the same test, and no start holds it over 3 ms (58 before). It needs a human review, and a new recording of the installed app to confirm the 0.25-0.4 s freezes are gone.
