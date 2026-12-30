@@ -1,8 +1,8 @@
 ---
 id: ccbb28ce-bbbf-4963-b372-d6725e87faf7
 title: "A better Markdown viewer: the fields on top drawn properly, and a cleaner page"
-column: Ship
-order: 1
+column: Review
+order: 4
 priority: medium
 milestone: v3
 parent: null
@@ -11,7 +11,7 @@ pullRequest: 865
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-28T15:56:08.645Z
-updatedAt: 2026-12-30T15:15:36.598Z
+updatedAt: 2026-12-30T15:15:53.241Z
 ---
 
 Asked for by the person: a better viewer for .md files, clean and improved, with Obsidian as the example (fields on top, the text below). Started on their word, 2026-12-30. Viewing only: no editing in the viewer.
@@ -37,3 +37,7 @@ Built the approved look in https://github.com/naeemba/dashboard/pull/865 (commit
 <!-- comment 2026-12-30T15:15:36.598Z -->
 
 Ship passed: The Markdown viewer draws the fields on top as a table over a cleaner page, with small grey comment markers, in pull request #865. pnpm check passes and the demo app shows the approved look; review and CI are still to come.
+
+<!-- comment 2026-12-30T15:15:53.196Z -->
+
+Pull request #865 opened: [Feature] Show a markdown file's fields as a table on a cleaner page https://github.com/naeemba/dashboard/pull/865
