@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BOARD_FOLDER_PATH, readBoard, writeBoard } from '../board/board-store';
+import { BOARD_FOLDER_PATH, peekBoard, readBoard, writeBoard } from '../board/board-store';
 import { CANCELLED_COLUMN, columnNamed, moveCardById, newColumn, reviewColumnIndex, REVIEW_COLUMN } from '../../shared/board/board';
 import { COLUMN_SETTINGS_FILE } from '../../shared/board/column-type';
 import { CARD, boardWithCard, columnOfCard, flight, inDone, MOVED, ports, sweepWith } from './review-flow-fixture';
@@ -79,8 +79,10 @@ describe('reviewSweep clearing a finished worktree', () => {
     const sweep = sweepWith(ports(entry).ports);
     await sweep.run();
     vi.mocked(readBoard).mockClear();
+    vi.mocked(peekBoard).mockClear();
     await sweep.run();
     expect(readBoard).not.toHaveBeenCalled();
+    expect(peekBoard).not.toHaveBeenCalled();
   });
 
   // The usual case: nothing on the worktree's board, only the number card.follow put on the card.
@@ -191,6 +193,22 @@ describe('reviewSweep clearing a finished worktree', () => {
     open = false;
     await sweep.run();
     expect(log.removed).toEqual([]);
+  });
+
+  it('keeps a finished worktree while the board cannot be read, and removes it once it can', async () => {
+    const { entry, projectPath } = flight(12);
+    writeBoard(projectPath, inDone(12));
+    letTheBoardSettle();
+    let open = true;
+    const { ports: made, log } = ports({ ...entry, reviewing: true }, { shellLivesIn: async () => open });
+    const sweep = sweepWith(made);
+    await sweep.run();
+    open = false;
+    vi.mocked(readBoard).mockImplementationOnce(() => { throw new Error('EACCES'); });
+    await sweep.run();
+    expect(log.removed).toEqual([]);
+    await sweep.run();
+    expect(log.removed).toEqual([entry.worktreePath]);
   });
 
   it('does not move a card edited in place to Cancelled into Review', async () => {
