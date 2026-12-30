@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { BOARD_FOLDER, boardFolderSnapshot, readBoardFolder, writeBoardFolder, type StoredBoard } from './board-files';
+import { BOARD_FOLDER, boardFolderSnapshot, boardFolderStamp, readBoardFolder, readCardRecord, writeBoardFolder, type StoredBoard } from './board-files';
 import { byPlace, storedOrder } from './card-order';
 import { boardColumnNames, settingsFor } from './column-files';
 import { DASHBOARD_FOLDER_NAME, dashboardPath } from '../app/dashboard-folder';
@@ -14,6 +14,7 @@ import { worktreeCheckoutOf } from './linked-worktree';
 import { isRecord } from '../../shared/app/is-record';
 import {
   backlogColumnIndex,
+  cardById,
   DEFAULT_PRIORITY,
   emptyBoard,
   isCommentBody,
@@ -384,6 +385,38 @@ export function peekBoard(projectPath: string, whole = false): Board | null {
   } catch {
     return null;
   }
+}
+
+// One card, for a reader with no use for the rest of the board. Like peekBoard it writes nothing, and
+// null is a card that is not there or cannot be read.
+export function peekCard(projectPath: string, id: string): Card | null {
+  try {
+    const record = readCardRecord(boardFolderPath(projectPath), id);
+    if (record !== null) return parseCard(record, () => id);
+    const legacy = readBoardFile(projectPath, false).board;
+    return legacy === null ? null : cardById(legacy, id) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// A project's board for a reader that asks again every few seconds: read again only when its folder
+// changed. A board that could not be read is null and not kept, as that can pass with no change on disk.
+export function boardsWhenChanged(): (projectPath: string) => Board | null {
+  const known = new Map<string, { stamp: string; board: Board }>();
+  return (projectPath) => {
+    try {
+      // Before the read, so a change between the two is read next time.
+      const stamp = boardFolderStamp(boardFolderPath(projectPath), boardPath(projectPath));
+      const last = known.get(projectPath);
+      if (last !== undefined && last.stamp === stamp) return last.board;
+      const { board } = readBoard(projectPath);
+      if (stamp !== null) known.set(projectPath, { stamp, board });
+      return board;
+    } catch {
+      return null;
+    }
+  };
 }
 
 // Null for the board when there is none at all. Without `salvage`, a board.json that will not parse

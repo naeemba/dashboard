@@ -1,9 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newColumn } from '../../shared/board/board';
-import { formerBoard } from '../../shared/board/test-board';
+import { boardWith, formerBoard } from '../../shared/board/test-board';
 
 // Lets one test make the salvage rename fail the way a held-open file does on Windows; every other
 // test renames for real.
@@ -37,10 +37,12 @@ import {
   SEEDED_DOCS_VERSION,
   boardFoldersInUse,
   boardPath,
+  boardsWhenChanged,
   isManagerHomeDirectory,
   openBoard,
   parseBoard,
   peekBoard,
+  peekCard,
   projectRoot,
   readBoard,
   seedBoardDirectory,
@@ -370,6 +372,55 @@ describe('peekBoard', () => {
     const root = project();
     writeBoard(root, { columns: [newColumn('Todo', [])] });
     expect(peekBoard(root)).toEqual(readBoard(root).board);
+  });
+});
+
+describe('peekCard', () => {
+  it('answers the card from its own file, and null for one that is not there', () => {
+    const root = project();
+    writeBoard(root, boardWith('Todo', 'one', 'two'));
+    expect(peekCard(root, 'two')).toMatchObject({ id: 'two', title: 'two' });
+    expect(peekCard(root, 'three')).toBeNull();
+  });
+
+  it('answers the card from an old board.json', () => {
+    const root = project();
+    writeRaw(root, JSON.stringify(boardWith('Todo', 'one')));
+    expect(peekCard(root, 'one')).toMatchObject({ id: 'one', title: 'one' });
+    expect(peekCard(root, 'two')).toBeNull();
+  });
+
+  it('answers null for a card whose file does not parse, and leaves the file where it is', () => {
+    const root = project();
+    writeBoard(root, boardWith('Todo', 'one'));
+    const cards = join(root, BOARD_FOLDER_PATH, 'cards');
+    const [name] = readdirSync(cards);
+    writeFileSync(join(cards, name), 'not a card');
+    expect(peekCard(root, 'one')).toBeNull();
+    expect(readdirSync(cards)).toEqual([name]);
+    expect(readFileSync(join(cards, name), 'utf8')).toBe('not a card');
+  });
+});
+
+describe('boardsWhenChanged', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('answers the same board until a card changes', () => {
+    const root = project();
+    writeBoard(root, boardWith('Todo', 'one'));
+    // Both writes can land in one tick of the file system's clock, so the first is dated back.
+    utimesSync(join(root, BOARD_FOLDER_PATH, 'cards'), 0, 0);
+    // A folder changed in the last two seconds is always read again.
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 10_000 });
+    const boardOf = boardsWhenChanged();
+    const first = boardOf(root);
+    expect(first).toEqual(readBoard(root).board);
+    expect(boardOf(root)).toBe(first);
+
+    const changed = boardWith('Todo', 'one');
+    changed.columns.flatMap((column) => column.cards)[0].notes = 'more';
+    writeBoard(root, changed);
+    expect(boardOf(root)?.columns.flatMap((column) => column.cards)[0].notes).toBe('more');
   });
 });
 
