@@ -367,7 +367,7 @@ export async function keyToPaint(page, chords) {
 // frame came if that took longer: `paint` is input to the next frame (Event Timing), null when the browser
 // reported none in ENTRY_MS more, as for a frame under 16 ms; `settled` when the page in front last changed,
 // `late` the long tasks after the key in milliseconds, and layout, style and script are the renderer's own
-// totals. The page needs Performance.enable first.
+// totals. A press with no entry covers <watchMs> alone. The page needs Performance.enable first.
 const ENTRY_MS = 3000;
 export async function arrival(page, chord, watchMs = 1000) {
   await page.evaluate(`(() => {
@@ -386,9 +386,16 @@ export async function arrival(page, chord, watchMs = 1000) {
   const before = await rendererMetrics(page);
   await press(page, chord);
   await wait(watchMs);
+  const framed = () => page.evaluate('window.__arrival.entry !== null');
   const deadline = Date.now() + ENTRY_MS;
-  while (Date.now() < deadline && !(await page.evaluate('window.__arrival.entry !== null'))) await wait(50);
-  const after = await rendererMetrics(page);
+  let came = await framed();
+  let after = await rendererMetrics(page);
+  // Read again only for a frame that came late: a press with no entry must not be charged for the whole wait.
+  while (!came && Date.now() < deadline) {
+    await wait(50);
+    came = await framed();
+    if (came) after = await rendererMetrics(page);
+  }
   const seen = await page.evaluate('({ ...window.__arrival, stop: undefined })');
   const spent = (name) => Math.round(1000 * (after[name] - before[name]));
   return { ...landing(seen), layout: spent('LayoutDuration'), style: spent('RecalcStyleDuration'), script: spent('ScriptDuration') };
