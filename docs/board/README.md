@@ -57,8 +57,9 @@ place; everything said about the card as the work goes on is appended to the
 trail instead, so an agent recording what it found cannot take out what you
 wrote. The card says how many there are, opening it reads them oldest first, a
 click on that count opens the card scrolled to them, and c writes one — from
-the board or from the card. `board comment` refuses text that starts like one of the app's own lines
-about a pull request, such as "Pull request #12 merged": the app reads those lines as its record.
+the board or from the card. Text that starts like one of the app's own lines about a pull request,
+such as "Pull request #12 merged", is refused there and by `board comment`: the app reads those
+lines as its record.
 
 A card can be planned for a milestone, a free name such as `2.85`, where one slash makes a parent
 and a child: `v3/alpha` and `v3/beta` under `v3`. It is one line in the card's header, `milestone:
@@ -286,8 +287,10 @@ same for both.
   Your moving the card past a run at work counts the same.
 - A merge ends the card's run at once and closes its agent, wherever the card goes. The card's
   other worker closes too, or is kept for the reasons `pane landed` keeps one
-  ([workers](../workers/README.md)), such as one in the middle of its turn. What was queued on the
-  card before the merge is dropped, and a card that waits for it with `--after` starts.
+  ([workers](../workers/README.md)), such as one in the middle of its turn. One with background work
+  running is kept too: it may be the `pr land` that merged. What was queued on the card before the
+  merge is dropped, and a card that waits for it with `--after` starts. Moved back before the column
+  for merged ones, the card is at work again, and a card queued `--after` it then waits.
 - With two people's apps on one board, the one with the card's worktree makes a move that starts a
   run. An app without it leaves the card for five minutes, and for good when somebody else is on the
   card. It also leaves an open or closed pull request of a card in a column with an instruction,
@@ -684,6 +687,7 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   here, asking, failing or ended), `src/renderer/app/asking-panes.ts` (which panes ask, and when the
   board in front is drawn again for one), the keys in `src/shared/keys/board-actions.ts`
 - The column from the pull request: `pull-request-column.ts` (its decisions),
+  `src/shared/board/pull-request-line.ts` (the lines it says on a card, and what they mean),
   `pull-request-turn.ts` (which of two apps makes the move),
   `merge-request.ts` (gh or glab, by `src/main/app/forge.ts`), `pull-request-sweep.ts` (when),
   the card.follow and card.start actions in
@@ -957,9 +961,14 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given a run at work, when the card's pull request merges, then its agent is closed and the card
   goes to the column for merged ones (`result.test.ts`, `merge-ends.test.ts`).
 - Given a card queued `--after` another, when that one's pull request merges into a column in
-  progress, then the card starts (`pane-pool.test.ts`).
+  progress, then the card starts; when that one was moved back to Doing first, then it waits
+  (`pane-pool.test.ts`).
+- Given a run on a card that merged, when the app stops while the run's pane closes, then the card
+  is in the column for merged ones already; moved by you meanwhile, it stays where you put it
+  (`follow.test.ts`).
 - Given two apps on one board, when a pull request's move starts a run, then the app with the card's
-  worktree makes it (`pull-request-turn.test.ts`, `follow.test.ts`).
+  worktree makes it, also for a pull request closed and opened again days later
+  (`pull-request-turn.test.ts`, `follow.test.ts`).
 - Given one of the three settings on two columns, when a pull request opens, then no card moves, and
   both columns say so (`board.columns.test.ts`, `follow.test.ts`).
 - Given gh is offline, when the app checks, then no card moves, nothing is written, and the log has

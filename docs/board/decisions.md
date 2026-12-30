@@ -987,14 +987,23 @@ before: you moved it further than the merge would.
 
 **A merge ends the run in the middle of its turn, and another worker only between turns.** The run's
 result has nothing left to decide. A review that has just merged is still writing its report, so any
-other worker is kept as `pr land` keeps one (workers-decision-1). It is closed at the merge the app
-sees and never by a later check: one kept, or found merged at launch, can have new work.
+other worker is kept as `pr land` keeps one (workers-decision-1). One with background work running
+is kept as well, which `pr land` would close: the app cannot tell which pane merged, and closing the
+one whose `pr land` it was would leave the checkout behind the merge and the report unwritten. A
+worker is closed at the merge the app sees and never by a later check: one kept, or found merged at
+launch, can have new work.
+
+**The merge's line and its move are one write, before the run is ended.** The line says never to ask
+about the card again, and closing the run's pane takes seconds: an app that quit in between would
+leave the card in QA for good. What the new column starts still waits for the run to end.
 
 **Waiting cards and queued starts go by the line that says merged, with its time.** Merged cards may
 sit in a column in progress for weeks, so its type cannot say that the work is in. A start queued
-before that time was for work now merged; one queued after is the merged column's own.
-`board comment` refuses such a line, or an agent's words would end a run. An edit of the card's file
-still can.
+before that time was for work now merged; one queued after is the merged column's own. A merged card
+moved back before the column for merged ones is at work again, so `--after` waits for it: only its
+place says so, since its line stays.
+`board comment` and the board's comment box refuse such a line, or an agent's words would end a run.
+An edit of the card's file still can.
 
 **The app with the worktree makes a move that starts a run, and another waits five minutes.** Both
 see the merge. The one without would make the worktree again and run there. It cannot give up for
