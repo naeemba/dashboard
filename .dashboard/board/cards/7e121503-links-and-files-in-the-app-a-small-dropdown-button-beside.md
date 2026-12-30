@@ -7,10 +7,11 @@ priority: medium
 milestone: v3
 parent: null
 branch: links-and-files-in-the-app-a-small-dropdown
+pullRequest: 860
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-28T15:33:11.249Z
-updatedAt: 2026-12-30T14:33:46.950Z
+updatedAt: 2026-12-30T14:33:54.537Z
 ---
 
 Asked for by the person. Started on their word, 2026-12-30. Links and files shown in the app get a small dropdown button beside them, to choose where to open that one thing.
@@ -40,3 +41,7 @@ Saw: pnpm check passes. By hand in a demo app: PDF and web link in the browser, 
 Not tried by hand: VS Code, an agent's conversation sheet, Copy the link, an HTML file or image in the browser, a PDF linked from a web page.
 Left out: links in the question box and /btw answers have no button; a link ending at a line's edge has its button on the next line.
 Needs a human review. Not merged; CI not waited for. The installed app needs a rebuild and restart.
+
+<!-- comment 2026-12-30T14:33:53.803Z -->
+
+Ship passed: Links and files on a Claude screen have a menu button (Alt+Shift+G) to open in the editor or the project's browser, or copy. Pull request #860 is open, local checks pass, and it needs a human review.
