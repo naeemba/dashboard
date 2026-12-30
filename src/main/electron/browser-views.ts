@@ -234,7 +234,6 @@ export function browserViews(main: BrowserViewsCore & { window(): BrowserWindow 
         browserSession.webRequest.onErrorOccurred((details) => failed(details.webContentsId, details.method, details.url, requestFailure(null, details.error)));
         ruled.set(partition, browserSession.setProxy(proxyConfig(main.proxy())).catch(() => undefined));
       }
-      // `plugins` is Chromium's PDF viewer: without it a PDF is downloaded instead of shown.
       // No preload, so a page has no bridge to call; sandboxed and isolated like any browser tab. A
       // popup is already all that, in its opener's partition, which Electron gave it. No load hands the
       // tab the keyboard (browser-rule-4): Chromium's default takes it out of the window's page for a
@@ -242,7 +241,7 @@ export function browserViews(main: BrowserViewsCore & { window(): BrowserWindow 
       const popup = adopting;
       adopting = null;
       const view = new WebContentsView(popup === null
-        ? { webPreferences: { partition, sandbox: true, contextIsolation: true, nodeIntegration: false, focusOnNavigation: false, plugins: true } }
+        ? { webPreferences: { partition, sandbox: true, contextIsolation: true, nodeIntegration: false, focusOnNavigation: false } }
         : { webContents: popup.contents });
       logs.set(id, pageLog());
       wire(projectPath, id, view.webContents, popup?.opener ?? null);

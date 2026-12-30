@@ -130,5 +130,4 @@ One line per merged change: date and why.
 - 2026-12-25 — The browser can be turned off, its sign-ins and your tabs kept
 - 2026-12-25 — Agents of the runner use their project's browser over the app's line, with no file of
   this machine and no tab of another project (command-decision-19)
-- 2026-12-30 — A tab opens a PDF named by its path, and shows one a web page links to rather than
-  downloading it
+- 2026-12-30 — A tab opens a PDF named by its path
