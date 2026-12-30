@@ -6,8 +6,11 @@ order: 1
 priority: medium
 milestone: v3
 parent: null
+branch: a-better-markdown-viewer-the-fields-on-top
+assignee: Naeem Baghi
+agent: terminal 4
 createdAt: 2026-12-28T15:56:08.645Z
-updatedAt: 2026-12-30T14:12:08.210Z
+updatedAt: 2026-12-30T14:12:30.313Z
 ---
 
 Asked for by the person: a better viewer for .md files, clean and improved, with Obsidian as the example (fields on top, the text below). Started on their word, 2026-12-30. Viewing only: no editing in the viewer.

@@ -6,8 +6,11 @@ order: 0
 priority: medium
 milestone: v3
 parent: null
+branch: links-and-files-in-the-app-a-small-dropdown
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-28T15:33:11.249Z
-updatedAt: 2026-12-30T14:12:08.165Z
+updatedAt: 2026-12-30T14:12:29.682Z
 ---
 
 Asked for by the person. Started on their word, 2026-12-30. Links and files shown in the app get a small dropdown button beside them, to choose where to open that one thing.
