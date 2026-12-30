@@ -1,6 +1,7 @@
 import type { AgentPick } from '../../shared/agents/agent-pick';
 import type { Refused, ShipResult, WorktreeEntry } from '../../shared/app/bridge';
-import { cardById, columnProblem, isColumnNamed, listedColumn, selectionOf, textToAgreeOf, type Board, type Column } from '../../shared/board/board';
+import { allCards, cardById, columnProblem, isColumnNamed, listedColumn, selectionOf, textToAgreeOf, type Board, type Column } from '../../shared/board/board';
+import { renamedTo, type ColumnRename } from '../../shared/board/column-changes';
 import { isRunVerdict, isRunWait, RUN_ENDS, type RunMark, type RunMarks, type RunProgress, type RunsShown, type RunVerdict, type RunWait } from '../../shared/board/column-run';
 import { textToAgree } from '../../shared/board/column-type';
 import { mergedAt } from '../../shared/board/pull-request-line';
@@ -324,8 +325,9 @@ export function columnRuns(ports: ColumnRunPorts) {
   }
 
   async function start(run: ColumnRun, byHand: boolean): Promise<{ output: string } | Refused> {
-    const { projectPath, cardId, title, column: name } = run;
-    const before = columnOf(projectPath, cardId, name);
+    const { projectPath, cardId, title } = run;
+    // The run's own column at each look: it can be renamed during the waits below.
+    const before = columnOf(projectPath, cardId, run.column);
     if (isRefused(before)) return before;
     // The whole start goes by the agent the column names now.
     const model = before.model ?? null;
@@ -355,10 +357,10 @@ export function columnRuns(ports: ColumnRunPorts) {
     }
     const base = await ports.baseBranch(projectPath);
     // Asked again after the waits above: a card moved on meanwhile must not get this column's agent.
-    const column = columnOf(projectPath, cardId, name);
+    const column = columnOf(projectPath, cardId, run.column);
     if (isRefused(column)) return column;
     // Held for this in the queue already, so only a text written since then gets here.
-    if (!hasAgreed(projectPath, column)) return { refused: `the instruction of ${name} changed as the run was starting, and you have not read the new one: run ${name} again on the board, or move the card out of it and back` };
+    if (!hasAgreed(projectPath, column)) return { refused: `the instruction of ${run.column} changed as the run was starting, and you have not read the new one: run ${run.column} again on the board, or move the card out of it and back` };
     ports.forgetReview(cardId);
     const prompt = runPrompt({
       ...column, column: column.name, cardId, inSandbox, branch: entry.branch, base,
@@ -372,7 +374,7 @@ export function columnRuns(ports: ColumnRunPorts) {
       // Asked again there: another agent may have come to the worktree during the waits, one in the sandbox too.
       const started = await ports.queue(projectPath, async () => {
         // The project's queue can hold this start for minutes, behind a ship that installs packages.
-        const still = columnOf(projectPath, cardId, name);
+        const still = columnOf(projectPath, cardId, run.column);
         if (isRefused(still)) return still;
         const now = entryOf(cardId) ?? entry;
         // What the person said yes to was the branch as it was when they asked.
@@ -409,7 +411,7 @@ export function columnRuns(ports: ColumnRunPorts) {
     run.startedAt = ports.now();
     // Moved while its agent came up, too late to call that off, and nobody was asked (personMoved).
     const board = ports.board(projectPath);
-    if (isElsewhere(board, cardId, column)) run.isLeft = true;
+    if (isElsewhere(board, cardId, run.column)) run.isLeft = true;
     save();
     counts.began(run);
     ports.marked(projectPath);
@@ -659,6 +661,18 @@ export function columnRuns(ports: ColumnRunPorts) {
       delete run.sitsIn;
       save();
       if (run.result === undefined && !closing.has(run)) ports.movedPast(run.projectPath, cardId);
+    },
+    // A run, its mark and its count go by the column's name, and go on under the new one.
+    renamed(projectPath: string, rename: ColumnRename, board: Board): void {
+      const isTheirs = (each: { projectPath: string }): boolean => each.projectPath === projectPath;
+      for (const run of [...runs.values()].filter(isTheirs)) {
+        run.column = renamedTo(run.column, rename);
+        if (run.sitsIn !== undefined) run.sitsIn = renamedTo(run.sitsIn, rename);
+      }
+      for (const mark of [...marks.values()].filter(isTheirs)) mark.column = renamedTo(mark.column, rename);
+      counts.renamed(new Set(allCards(board).map((card) => card.id)), rename.from, rename.to);
+      save();
+      ports.marked(projectPath);
     },
     // The run of this column on the card ended by the person, its agent closed. One that is over already is
     // what they asked for: it ended while they were being asked.

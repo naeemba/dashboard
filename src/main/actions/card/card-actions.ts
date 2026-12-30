@@ -4,6 +4,7 @@ import { failureText } from '../../../shared/errors/failure';
 import type { LogDraft } from '../../../shared/app/log-entry';
 import { shipEntry } from '../../../shared/app/log-entry';
 import { cardById, REVIEW_COLUMN, type Board } from '../../../shared/board/board';
+import type { ColumnRename } from '../../../shared/board/column-changes';
 import type { RunsShown } from '../../../shared/board/column-run';
 import type { BoardChanges } from '../../board/board-changes';
 import type { BoardSyncQueue } from '../../board/board-sync-queue';
@@ -86,6 +87,8 @@ export type CardActions = {
   runsShown(projectPath: string, board: Board): RunsShown;
   // The person moved the card on the board: what its columns counted of it starts over.
   personMoved(cardId: string): void;
+  // Columns of the project's board have another name: what is held of them outside the board follows.
+  columnsRenamed(projectPath: string, renames: readonly ColumnRename[], board: Board): void;
   // card.start, for main's one place a card's agent is given its pane.
   start: BoundAction;
   actions: BoundAction[];
@@ -308,5 +311,12 @@ export function cardActions(main: CardActionsMain): CardActions {
     personTyped: runs.personTyped,
     queueChanged: runs.queueChanged,
   };
-  return { reviews, pullRequests, runsShown: runs.shown, personMoved: runs.personMoved, start, actions: [move, ship, review, result, comment, bind(cardHeld, { ...runs, board })], pool };
+  const columnsRenamed = (projectPath: string, renames: readonly ColumnRename[], board: Board): void => {
+    for (const rename of renames) {
+      // Before the runs, which read the queue for what a card shows.
+      columns.workers().pool.columnRenamed(projectPath, rename);
+      runs.renamed(projectPath, rename, board);
+    }
+  };
+  return { reviews, pullRequests, runsShown: runs.shown, personMoved: runs.personMoved, columnsRenamed, start, actions: [move, ship, review, result, comment, bind(cardHeld, { ...runs, board })], pool };
 }

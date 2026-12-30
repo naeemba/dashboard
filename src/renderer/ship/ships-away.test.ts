@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { returnFromShip, selectionOf, shipHome, SHIP_COLUMN, type Board, type Card, newColumn } from '../../shared/board/board';
+import { withColumnRenamed } from '../../shared/board/column-changes';
 import { bringHome, createShipsAway, type ShipsAway } from './ships-away';
 
 function card(id: string): Card {
@@ -116,6 +117,17 @@ describe('shipsAway', () => {
     const homes = createShipsAway();
     shipOut(column, 'b', homes, '/web');
     expect(homes.away('/api')).toEqual([]);
+  });
+
+  it('brings a ship home to the new name of the column it left, in that project alone', () => {
+    const homes = createShipsAway();
+    const out = shipOut(column, 'b', homes, '/web');
+    const other = shipOut(column, 'b', homes, '/api');
+    homes.renamed('/web', [{ from: 'Todo', to: 'Next' }]);
+    const back = returnFromShip(withColumnRenamed(out.board, 'Todo', 'Next'), out.home)!.board;
+    expect(back.columns.map(({ name }) => name)).toEqual(['Next', SHIP_COLUMN]);
+    expect(ids(back)).toEqual([['a', 'b', 'c'], []]);
+    expect(other.home.column).toBe('Todo');
   });
 
   it('forgets a ship once it is back or has failed, and only that one', () => {

@@ -1,4 +1,4 @@
-import { unlistedColumn, writtenSettings, type Board, type Column } from '../../shared/board/board';
+import { listedColumns, unlistedColumn, writtenSettings, type Board } from '../../shared/board/board';
 import { cardsById, insertInOrder, same, sameBoard } from '../../shared/board/board-merge';
 import { isPushRefusal } from '../door/pushed-refs';
 import { blockingChanges } from '../ship/ship';
@@ -113,7 +113,7 @@ export function publishesCheckout(branch: string | null, defaultBranch: string):
 // the changes made here since HEAD would be undone on origin.
 //
 // ponytail: some of what a person does looks the same as git's doing, and is not replayed: a card or column
-// added and then taken off again, a column's settings put back, a column taken off and then put back. The
+// added and then taken off again, a column's settings put back, a column taken off and then put back, a rename undone. The
 // order of cards in a column has no date, so git putting the old order back is replayed. And a card edited
 // after git put it back and before a sync is no longer as HEAD has it, so its old column is replayed too.
 // A record of the changes made here when one of these is met.
@@ -143,10 +143,6 @@ export function editsBase(atHead: Board, published: Board | null, local: Board):
 function putBack(atHead: ReadonlyMap<string, unknown>, published: ReadonlyMap<string, unknown>, local: ReadonlyMap<string, unknown>): Set<string> {
   return new Set([...atHead.keys(), ...published.keys()]
     .filter((key) => !same(published.get(key), atHead.get(key)) && same(local.get(key), atHead.get(key))));
-}
-
-function listedColumns(board: Board): Column[] {
-  return board.columns.filter((column) => column.unlisted !== true);
 }
 
 // A column without settings has the type its name says, which the app's next save writes down: no change.

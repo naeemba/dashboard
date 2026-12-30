@@ -1,4 +1,5 @@
 import type { ShipHome } from '../../shared/board/board';
+import { renamedTo, type ColumnRename } from '../../shared/board/column-changes';
 
 // Where each ship not yet back came from, by project. A second ship from the same column needs the
 // first one's home to know where it stood — shipHome says why.
@@ -14,6 +15,8 @@ export type ShipsAway = {
   away(projectPath: string): ShipHome[];
   // Records a ship as out, and hands back what takes it off the list again once it is back or failed.
   leave(projectPath: string, home: ShipHome): () => void;
+  // Columns have another name: a ship from one comes home to it, not to a column of the old name.
+  renamed(projectPath: string, renames: readonly ColumnRename[]): void;
   // A ship came home and `writer`'s board wrote the file. Every other view of that project is told,
   // because main does not announce the app's own writes, and a view left holding the board from
   // before would write it back over this one on your next keystroke — the card put back in Ship for
@@ -37,6 +40,12 @@ export function createShipsAway(): ShipsAway {
         if (left.length === 0) byProject.delete(projectPath);
         else byProject.set(projectPath, left);
       };
+    },
+    renamed(projectPath, renames) {
+      // In place: the view that sent the ship holds this very home.
+      for (const rename of renames) {
+        for (const home of byProject.get(projectPath) ?? []) home.column = renamedTo(home.column, rename);
+      }
     },
     cameHome(projectPath, writer) {
       for (const listener of listeners) {

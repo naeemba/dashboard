@@ -1,4 +1,5 @@
 import { isTitle, listedColumn, neighbourRow, newColumn, selectionOf, spelledIn, unlistedColumn, withoutEmptyUnlisted, type Board, type Card, type CardComment, type Column, type Selection } from './board';
+import { columnRenames, withRenames } from './column-changes';
 import { typeFromName } from './column-type';
 import { isRecord } from '../app/is-record';
 
@@ -9,25 +10,32 @@ import { isRecord } from '../app/is-record';
 // second later the card is in Doing again with nothing on screen saying why.
 //
 // So the save is treated as the card-by-card difference between `base` and `next`, and that
-// difference is applied to `latest`, the board read a moment before the write — the same idea as
-// runBoardCommandOnLatest on the command's side. Whatever the save did not touch stays as `latest`
-// has it. Where both changed the same field of one card, or both moved it, the card with the newer
+// difference is applied to `onDisk`, the board read a moment before the write — the same idea as
+// runBoardCommandOnLatest on the command's side. Whatever the save did not touch stays as the
+// disk has it. Where both changed the same field of one card, or both moved it, the card with the newer
 // `updatedAt` wins that field (the save on a tie), and comments are the union of both trails.
 //
 // The board's git sync replays a checkout's uncommitted board onto origin's with this too
 // (board-sync-git.ts), where `next` can be a copy many commits old: there a save that always won would
 // put a stale card's column back over the newer one origin holds (board-decision-5).
 //
-// A `latest` of null is a file that is gone or will not parse: nothing on disk to keep, so `next` is
+// A column renamed on either side is given its new name on the other two boards first, so the rest sees no
+// rename at all: a card an agent put in QA while you renamed it goes along to the new name.
+//
+// An `onDisk` of null is a file that is gone or will not parse: nothing on disk to keep, so `next` is
 // written as it is. Replaying onto an empty board instead would drop every card the save did not touch.
 //
 // ponytail: field-level, newest card wins, with no lock between the read and the write. A card deleted
 // on one side and edited on the other stays deleted.
-export function rebaseBoardChange(baseRead: Board, saved: Board, latest: Board | null): Board {
+export function rebaseBoardChange(baseRead: Board, saved: Board, onDisk: Board | null): Board {
   const titledBase = withoutUntitled(baseRead);
-  if (latest === null || sameBoard(titledBase, latest)) return withoutEmptyUnlisted(saved);
-  const base = spelledAs(latest, titledBase);
-  const next = spelledAs(latest, saved);
+  if (onDisk === null || sameBoard(titledBase, onDisk)) return withoutEmptyUnlisted(saved);
+  const savedRenames = columnRenames(titledBase, saved);
+  const latest = withRenames(onDisk, savedRenames);
+  const renamedBase = withRenames(titledBase, savedRenames);
+  const diskRenames = columnRenames(renamedBase, latest);
+  const base = spelledAs(latest, withRenames(renamedBase, diskRenames));
+  const next = spelledAs(latest, withRenames(saved, diskRenames));
   const result: Board = { ...latest, columns: mergedColumns(base, next, latest) };
   const before = cardsById(base);
   const after = cardsById(next);
@@ -95,10 +103,9 @@ function spelledAs(latest: Board, board: Board): Board {
 
 // The columns on disk, with what the save says about them: a column only the save has is added beside
 // its neighbours, one the save took off the board is unlisted, so it goes unless a card is still in it,
-// and a setting the save changed is laid over the disk's. Without this a column added, taken out or
-// given a type by hand is as it was again at the next sync, which puts origin's board back over the file.
-//
-// ponytail: a column the save moved stays where the disk has it; nothing in the app moves one yet.
+// a setting the save changed is laid over the disk's, and an order the save changed is the one they have.
+// Without this a column added, taken out or given a type by hand is as it was again at the next sync, which
+// puts origin's board back over the file.
 function mergedColumns(base: Board, next: Board, latest: Board): Column[] {
   const listed = (board: Board, name: string): Column | undefined => board.columns[listedColumn(board, name)];
   const added = next.columns.filter(({ name, unlisted }) => unlisted !== true && listed(base, name) === undefined && listed(latest, name) === undefined);
@@ -115,7 +122,17 @@ function mergedColumns(base: Board, next: Board, latest: Board): Column[] {
     const cards = latest.columns.find((column) => column.name === name)?.cards ?? [];
     columns.splice(neighbourRow(names, order, name) ?? names.length, 0, newColumn(name, [...cards], settings));
   }
-  return columns;
+  return inSavedOrder(base, next, columns);
+}
+
+// The save's order when it moved a column. One only the disk has stays beside its neighbours there.
+function inSavedOrder(base: Board, next: Board, columns: Column[]): Column[] {
+  const names = columns.map((column) => column.name);
+  const orderIn = (board: Board): string[] => board.columns.map((column) => column.name).filter((name) => names.includes(name));
+  const [before, wanted] = [orderIn(base), orderIn(next)];
+  if (same(before.filter((name) => wanted.includes(name)), wanted.filter((name) => before.includes(name)))) return columns;
+  for (const name of names) if (!wanted.includes(name)) wanted.splice(neighbourRow(wanted, names, name) ?? wanted.length, 0, name);
+  return wanted.map((name) => columns[names.indexOf(name)]);
 }
 
 // Field by field, the save's change over the disk's. A column with no settings yet is taken as having
@@ -153,6 +170,10 @@ export function cardsById(board: Board): Map<string, Placed> {
   }
   return placed;
 }
+
+// Where each card of `before` was, by the names its columns have in `after`: a card in a renamed column is where
+// it was (board-decision-34).
+export const placedBefore = (before: Board, after: Board): Map<string, Placed> => cardsById(withRenames(before, columnRenames(before, after)));
 
 function removeAt(board: Board, at: Selection): void {
   board.columns[at.column].cards.splice(at.card, 1);

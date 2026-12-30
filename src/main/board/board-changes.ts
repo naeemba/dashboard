@@ -1,9 +1,11 @@
 import type { Board } from '../../shared/board/board';
+import { columnRenames, type ColumnRename } from '../../shared/board/column-changes';
 import { cardMoves, moveText, type CardMove } from './card-moves';
 import type { MovedBy } from '../records/events';
 import type { LogDraft } from '../../shared/app/log-entry';
 
-// Card moves, for the log and the app's records (`moved`). The last board each project was read or
+// Card moves, for the log and the app's records (`moved`), and columns renamed, for what holds a column's name
+// outside the board (`renamed`). The last board each project was read or
 // written with is kept here, and each new one is compared with it: a write from the app is a `card`
 // entry, a change from anywhere else is a `board` one. `peek` is board-store's, handed in so this is
 // tested without a folder.
@@ -20,11 +22,18 @@ export type BoardChanges = {
 export function boardChanges(
   log: (draft: LogDraft) => void, peek: (projectPath: string) => Board | null,
   moved: (projectPath: string, move: CardMove, by: MovedBy) => void,
+  renamed: (projectPath: string, renames: readonly ColumnRename[], board: Board) => void,
 ): BoardChanges {
   const last = new Map<string, Board>();
 
-  function record(projectPath: string, before: Board | undefined, after: Board, by: MovedBy): void {
+  function keep(projectPath: string, before: Board | undefined, after: Board): void {
     last.set(projectPath, after);
+    const renames = before === undefined ? [] : columnRenames(before, after);
+    if (renames.length > 0) renamed(projectPath, renames, after);
+  }
+
+  function record(projectPath: string, before: Board | undefined, after: Board, by: MovedBy): void {
+    keep(projectPath, before, after);
     if (!before) return;
     for (const move of cardMoves(before, after)) {
       log(by === 'app'
@@ -35,7 +44,8 @@ export function boardChanges(
   }
 
   return {
-    seen: (projectPath, board) => { last.set(projectPath, board); },
+    // A rename is heard here too: a read that comes ahead of the watcher leaves it nothing to compare.
+    seen: (projectPath, board) => { keep(projectPath, last.get(projectPath), board); },
     // The board before is found ahead of the write, so one the app never read — the manager writes every
     // open project's — is compared with what is still on disk. The moves are recorded only after the
     // write returns: a read-only project throws there, and logging first would put a move in the log

@@ -176,7 +176,7 @@ export function startCore(ports: CorePorts) {
   const boardLog = boardChanges((draft) => logStore.log(draft), peekBoard, (project, { card, from, to, toType }, by) => {
     recordEvent({ kind: 'card.moved', project, card, detail: { from, to, by } });
     if (toType === 'finished') mail.cardDone(project);
-  });
+  }, (...renamed) => columnsRenamed(...renamed));
   const boardSync = boardSyncQueue((projectPath) => syncBoard(projectPath), (project, message) => logStore.log({ level: 'warn', kind: 'board', project, message }));
 
   // Empty at launch: every project comes from the picker, and the recents list remembers them across runs.
@@ -701,7 +701,7 @@ export function startCore(ports: CorePorts) {
   // A card moved, shipped or reviewed, from the board, the command or the sweep on the tick above: the
   // card actions in actions/card/, bound here to their channels and, below, to the session socket.
   // What is handed over is only what this file knows — the records, the pages, the panes, the setting.
-  const { reviews, pullRequests, runsShown, personMoved, start: cardStart, actions: cardActionList, pool: cardPool } = cardActions({
+  const { reviews, pullRequests, runsShown, personMoved, columnsRenamed, start: cardStart, actions: cardActionList, pool: cardPool } = cardActions({
     table,
     worktrees: worktrees.entries,
     slotOf: slotOfProject,

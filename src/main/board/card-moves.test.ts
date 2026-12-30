@@ -18,4 +18,7 @@ describe('cardMoves', () => {
     expect(cardMoves(board({ Todo: ['a', 'b'] }), board({ Todo: ['b', 'a', 'c'] }))).toEqual([]);
     expect(cardMoves(board({ Todo: ['a'] }), board({ Todo: [] }))).toEqual([]);
   });
+  it('takes no card of a renamed column for moved, but one that left it', () => {
+    expect(cardMoves(board({ Todo: ['a', 'b', 'c'], Doing: [] }), board({ Next: ['a', 'b'], Doing: ['c'] }))).toMatchObject([{ card: 'c', from: 'Next', to: 'Doing' }]);
+  });
 });

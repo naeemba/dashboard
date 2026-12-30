@@ -258,6 +258,22 @@ describe('pane.start', () => {
     expect(gone).toEqual(['q1']);
   });
 
+  it('keeps a run queued for a column that was renamed, and withdraws its card to a renamed one', async () => {
+    const { actions, start, begun, gone, board, moves, saves } = pool({ cap: total(0) });
+    actions.ready();
+    await start({ cardId: 'a', returnTo: { from: 'Todo', into: BACKLOG_COLUMN }, work: { kind: 'column', title: 'A', column: BACKLOG_COLUMN } });
+    board.columns[0].name = 'Ideas';
+    board.columns[1].name = 'Next';
+    actions.columnRenamed('/work/crm', { from: BACKLOG_COLUMN, to: 'Elsewhere' });
+    actions.columnRenamed('/work/api', { from: BACKLOG_COLUMN, to: 'Ideas' });
+    actions.columnRenamed('/work/api', { from: 'Todo', to: 'Next' });
+    actions.drain();
+    expect([begun, gone]).toEqual([[], []]);
+    expect(saves.at(-1)?.entries).toMatchObject([{ returnTo: { from: 'Next', into: 'Ideas' }, work: { column: 'Ideas' } }]);
+    await actions.unqueue.call({ queueId: 'q1', dispatcherPath: '/work/api' });
+    expect(moves).toEqual(['a Next']);
+  });
+
   // A board sync mid-write: the drain cannot read the card, so the ship waits for it, never dropped.
   it('holds a ship while its card file does not parse, and starts it once it does', async () => {
     const { actions, start, begun, gone, counts, board } = pool();

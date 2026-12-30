@@ -1,4 +1,5 @@
 import { isRecord } from '../../shared/app/is-record';
+import { isColumnNamed } from '../../shared/board/board';
 import type { RunVerdict } from '../../shared/board/column-run';
 import { isFilledText } from '../actions/input';
 import type { KeptValue } from '../records/state';
@@ -40,6 +41,14 @@ export function runCounts(kept: KeptValue) {
       counts.set(key, { ...count, failed: verdict === 'fail' ? reason : undefined });
       save();
       return verdict === 'fail' ? count.failed : undefined;
+    },
+    renamed(cardIds: ReadonlySet<string>, from: string, to: string): void {
+      const theirs = [...counts].filter(([, count]) => isColumnNamed(count.column, from) && cardIds.has(count.cardId));
+      for (const [key, count] of theirs) {
+        counts.delete(key);
+        counts.set(keyOf({ ...count, column: to }), { ...count, column: to });
+      }
+      if (theirs.length > 0) save();
     },
     // Every column's: the person has the card in hand.
     startOver(cardId: string): void {
