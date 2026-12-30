@@ -10,7 +10,7 @@ branch: the-app-has-no-process-of-its-own-for-a-col
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-29T11:54:24.450Z
-updatedAt: 2026-12-30T14:21:15.209Z
+updatedAt: 2026-12-30T14:21:20.065Z
 ---
 
 The person decided on 2026-12-30: the app has no default process for any column. If a column has no instruction, a card that enters it starts nothing. No skill is built into the app: everyone brings their own. Started on the person's word, 2026-12-30.
@@ -63,3 +63,7 @@ For the person to decide:
 - A start by command moves the card to Doing by the column's name (src/main/actions/card/start.ts). Does that stop? Suggested: yes, in part 3.
 
 Before parts 2 and 3 run in the app: on this branch, this project's column-settings.json gives only Ship an instruction (/build-task), Review has none, and no column has a pull request setting. After part 2 a card in Review gets no review; after part 3 a merged card does not go to Done.
+
+<!-- comment 2026-12-30T14:21:20.065Z -->
+
+Ship failed: Too big for one pull request, so nothing was built. Split it into three cards: skills out of the prompts, the app's own review out, then column names do nothing. The comment has the split and three questions for the person.
