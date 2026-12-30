@@ -23,8 +23,13 @@ export function draftOf(column: Column): ColumnDraft {
 
 export const isChanged = (opened: ColumnDraft, draft: ColumnDraft): boolean => FORM_FIELDS.some((field) => opened[field] !== draft[field]);
 
-// One field changed. An empty text is no text, and a model goes with the agent it was one of.
+// A text box writes every line ending as \n, so a text opened there and left alone comes back changed.
+const asBoxed = (text: string | undefined): string => (text ?? '').replace(/\r\n?/g, '\n').trim();
+
+// One field changed. An empty text is no text, and a model goes with the agent it was one of. An instruction
+// that was only opened stays as it was: one taken as rewritten would count as read (readBySaving).
 export function withField<Field extends FormField>(draft: ColumnDraft, field: Field, value: ColumnDraft[Field]): ColumnDraft {
+  if (field === 'instruction' && asBoxed(value as string | undefined) === asBoxed(draft.instruction)) return draft;
   const kept = typeof value === 'string' && value.trim() === '' ? undefined : value;
   return { ...draft, [field]: kept, ...(field === 'agent' && kept !== draft.agent && { model: undefined }) };
 }

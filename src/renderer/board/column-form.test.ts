@@ -89,6 +89,13 @@ describe('readBySaving', () => {
     expect(readBySaving(qa, withField(qa, 'agent', undefined))).toEqual({ instruction: '/qa', changedFrom: expect.stringContaining('claude') });
   });
 
+  it('counts nothing for a text that was only opened in the box, which rewrites its line endings', () => {
+    const unread: ColumnDraft = { type: 'in progress', instruction: 'Test it\r\nand push' };
+    const left = withField(unread, 'instruction', 'Test it\nand push\n');
+    expect(isChanged(unread, left)).toBe(false);
+    expect(readBySaving(unread, left)).toBeNull();
+  });
+
   it('counts nothing when neither was changed, or the text holds what the box does not show', () => {
     expect(readBySaving(qa, withField(qa, 'pass', 'Done'))).toBeNull();
     expect(readBySaving(qa, withField(qa, 'instruction', undefined))).toBeNull();
