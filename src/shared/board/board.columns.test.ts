@@ -8,7 +8,6 @@ import {
   columnProblem,
   deleteCard,
   dropCard,
-  
   isFinishedColumn,
   isPullRequestUnclear,
   isWaitingColumn,
@@ -63,7 +62,7 @@ describe('withoutEmptyShipColumn', () => {
 });
 
 describe('the Review column', () => {
-  it('is fifth from the left on a new board', () => {
+  it('is fifth from the left on a board of the former columns', () => {
     expect(reviewColumnIndex(formerBoard())).toBe(4);
   });
 
@@ -355,7 +354,7 @@ describe('isWaitingColumn', () => {
 });
 
 describe('isFinishedColumn', () => {
-  it('counts Done and Cancelled as finished on a new board, nothing else', () => {
+  it('counts Done and Cancelled as finished on a board of the former columns, nothing else', () => {
     const board = formerBoard();
     const finished = board.columns.map((_column, index) => isFinishedColumn(board, index));
     expect(finished).toEqual([false, false, false, false, false, true, true]);

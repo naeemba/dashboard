@@ -68,7 +68,7 @@ export function formRefusal(board: Board, index: number, isProjectBoard: boolean
 export const NO_NAME = 'A column needs a name';
 
 // Why the column cannot have that name, or null. One name is one column, whatever its case.
-function nameRefusal(board: Board, name: string | null, wanted: string): string | null {
+export function nameRefusal(board: Board, name: string | null, wanted: string): string | null {
   if (wanted === name) return null;
   if (wanted === '') return NO_NAME;
   const other = board.columns[listedColumn(board, wanted)] as Column | undefined;

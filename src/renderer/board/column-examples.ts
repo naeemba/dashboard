@@ -1,6 +1,6 @@
 import { ranked, type SearchRow } from '../../shared/app/fuzzy';
-import { listedColumn, type Board } from '../../shared/board/board';
-import type { ColumnDraft } from './column-form';
+import type { Board } from '../../shared/board/board';
+import { nameRefusal, type ColumnDraft } from './column-form';
 
 // What a new column can start from (board-decision-35). Its text is copied into the column's form and is the
 // person's from then on. It names no skill and no agent, since a board's people may have neither. How to report
@@ -44,5 +44,5 @@ export function exampleRows(query: string): SearchRow<ColumnExample>[] {
 
 // The new column's form filled in from the example. A name the board has already is left for the person to choose.
 export function withExample(board: Board, draft: ColumnDraft, { name, instruction }: ColumnExample): ColumnDraft {
-  return { ...draft, name: listedColumn(board, name) === -1 ? name : '', ...(instruction !== undefined && { instruction }) };
+  return { ...draft, name: nameRefusal(board, null, name) === null ? name : '', instruction };
 }
