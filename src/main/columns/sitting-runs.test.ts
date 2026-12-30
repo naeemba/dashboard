@@ -65,6 +65,29 @@ describe('a card that sits elsewhere while its run works', () => {
     expect(after.seen.told).toEqual([expect.stringContaining('The card stays in QA')]);
   });
 
+  it('stays where it sits at its merge: the pull request says where it goes', async () => {
+    const { runs, state, seen, column, marks } = await sitting();
+    await expect(runs.endAtMerge('card', state.now)).resolves.toBe(true);
+    expect(column()).toBe('Doing');
+    expect(runs.isOn('card')).toBe(false);
+    expect(seen.released).toEqual([PANE]);
+    expect(marks()).toEqual({});
+  });
+
+  it('does not sit there when its pull request merged as the agent came up', async () => {
+    const merging: Project = qa({ working: 'Doing' }, {
+      attachPane: async () => {
+        const [doing, own, ...others] = merging.state.board.columns;
+        const comments = [{ body: 'Pull request #12 merged: Fix the login race', at: new Date(merging.state.now).toISOString() }];
+        merging.state.board = { columns: [doing, { ...own, cards: [{ ...card, pullRequest: 12, comments }] }, ...others] };
+        return { ok: true, entry: worktree, pane: PANE };
+      },
+    });
+    await merging.begin();
+    expect(columnOf(merging)).toBe('QA');
+    expect(merging.runs.isOn('card')).toBe(false);
+  });
+
   it('stays where the person moved it', async () => {
     const { runs, run, state, column } = await sitting();
     for (const to of ['Review', 'Doing']) {
