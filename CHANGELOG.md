@@ -1,5 +1,32 @@
 # Changelog
 
+## v3.0.0-alpha.3 (2026-12-30)
+
+### What's new
+
+- [Improve] Board columns are at least 280px wide
+- [Improve] projects.yaml is parsed once, and records are saved without waiting for the disk
+- Links and files in the app: a small dropdown button beside them, to open in the editor, the browser, or copy
+- The app names no skill in what it tells an agent
+- [Improve] The 5-second review sweep no longer reads whole boards of worktrees
+- A better Markdown viewer: the fields on top drawn properly, and a cleaner page
+- [Improve] Sending one changed card to the remote no longer parses the whole board
+- [Improve] Main starts fewer programs, and none of them holds the window
+
+### What's Changed
+* [Fix] Keep a board column's heading and count on one line by @naeemba in https://github.com/naeemba/dashboard/pull/858
+* [Improve] Make board columns at least 280px wide by @naeemba in https://github.com/naeemba/dashboard/pull/859
+* [Improve] Parse projects.yaml once and save records without a disk wait by @naeemba in https://github.com/naeemba/dashboard/pull/861
+* [Feat] Add a menu beside links to choose where they open by @naeemba in https://github.com/naeemba/dashboard/pull/860
+* [Feat] Tell agents the work in plain words, naming no skill by @naeemba in https://github.com/naeemba/dashboard/pull/862
+* [Improve] Stop the review sweep reading whole boards by @naeemba in https://github.com/naeemba/dashboard/pull/864
+* [Feature] Show a markdown file's fields as a table on a cleaner page by @naeemba in https://github.com/naeemba/dashboard/pull/865
+* [Improve] Parse only the changed cards when a board syncs by @naeemba in https://github.com/naeemba/dashboard/pull/866
+* [Improve] Start fewer programs from main, and from a helper process by @naeemba in https://github.com/naeemba/dashboard/pull/867
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v3.0.0-alpha.2...v3.0.0-alpha.3
+
 ## v3.0.0-alpha.2 (2026-12-30)
 
 ### What's new
