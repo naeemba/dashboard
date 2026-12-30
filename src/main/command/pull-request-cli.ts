@@ -18,7 +18,7 @@ import { failedChecks } from './failed-checks';
 
 // How many times one land hands a conflict to the branch's agent, and how long it waits on pushes in all,
 // across every hand-off: well inside the two-hour background run (LONGEST_BACKGROUND_RUN), so the land
-// prints its own verdict before it is stopped and rerun, which would send /pr-conflicts again.
+// prints its own verdict before it is stopped and rerun, which would ask the agent again.
 // ponytail: counts only the push waits, not CI between them; a clock deadline if CI eats the margin.
 export const HAND_OFFS = 3;
 export const NEW_HEAD_POLL_MS = 60_000;
@@ -53,8 +53,8 @@ waited on, merged.
 A conflict git merges cleanly (GitHub ignores a merge driver in .gitattributes) is merged and
 pushed to the branch by wait and land themselves, printing \`merged <remote>/<base> into <branch>
 cleanly at <sha>\`. A land whose checks had passed merges that merge without waiting on CI again,
-since it adds only what the base gained. A land that finds a real conflict sends /pr-conflicts to the agent
-working its branch (pane conflicted), prints \`sent /pr-conflicts <n> to <pane>\`. Either then waits
+since it adds only what the base gained. A land that finds a real conflict asks the agent
+working its branch to resolve it and push (pane conflicted), and prints whom it asked. Either then waits
 for a new head commit and starts over, at most ${HAND_OFFS} times and ${NEW_HEAD_WAIT_MS / 60_000}
 minutes of waiting in all; a real conflict on a wait, or a land with no agent on the branch, stops
 at the conflict. A network error on any gh call is tried again for about ${RETRY_MINUTES} minutes,
@@ -347,7 +347,7 @@ const waitOnce = (ports: CheckPorts, target: string) => onceChecked(ports, targe
   ({ ok: true, output: noChecks === undefined ? `checks passed on ${sha}` : `no checks to wait on at ${sha}, ${noChecks}` }));
 
 // Who resolves a conflict while the wait goes on: true when a merge of the base was pushed for it
-// (pushCleanMerge), or an agent on the branch was sent /pr-conflicts.
+// (pushCleanMerge), or an agent on the branch was asked to resolve it.
 export type HandOff = (conflicts: Conflicts, target: string) => Promise<boolean>;
 type Resolvers = { cleanMerge?: HandOff; agent?: HandOff };
 

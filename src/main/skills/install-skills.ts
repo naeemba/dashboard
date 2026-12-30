@@ -13,15 +13,13 @@ import { DASHBOARD_BROWSER_SKILL } from './dashboard-browser-skill';
 import { DASHBOARD_PAGES_SKILL } from './dashboard-pages-skill';
 import type { AppSkill } from './hidden-skills';
 import { skillFile, skillFolder } from './skill-folder';
-import { startTaskSkill } from './start-task-skill';
 import { isGuideOn } from '../../shared/features/features';
 
 // The skills that are one SKILL.md and nothing else, by the name of their slash command.
-const TEXT_SKILLS: Record<Exclude<AppSkill, 'create-task'>, () => string> = {
-  'adopt-docs': () => ADOPT_DOCS_SKILL,
-  'dashboard-browser': () => DASHBOARD_BROWSER_SKILL,
-  'dashboard-pages': () => DASHBOARD_PAGES_SKILL,
-  'start-task': startTaskSkill,
+const TEXT_SKILLS: Record<Exclude<AppSkill, 'create-task'>, string> = {
+  'adopt-docs': ADOPT_DOCS_SKILL,
+  'dashboard-browser': DASHBOARD_BROWSER_SKILL,
+  'dashboard-pages': DASHBOARD_PAGES_SKILL,
 };
 
 // In userData: the hash of each of those as the app last wrote it, by name. It is how a copy an older
@@ -41,8 +39,7 @@ export function installSkills(home: string, buildFolder: string, userData: strin
   if (guard !== null) lines.push(guard);
   const writtenFile = path.join(userData, WRITTEN_FILE);
   const written = textValues(readRecord(writtenFile));
-  for (const [name, textOf] of Object.entries(TEXT_SKILLS) as [Exclude<AppSkill, 'create-task'>, () => string][]) {
-    const text = textOf();
+  for (const [name, text] of Object.entries(TEXT_SKILLS) as [Exclude<AppSkill, 'create-task'>, string][]) {
     if (!isGuideOn(name, null)) {
       const failed = removeOwnSkill(home, name, (found) => found === text || hashOf(found) === written[name]);
       if (failed !== null) lines.push(failed);
@@ -55,20 +52,27 @@ export function installSkills(home: string, buildFolder: string, userData: strin
       lines.push(`${name} not installed: ${failureLine(error)}`);
     }
   }
+  for (const [name, isOwn] of Object.entries(RETIRED_SKILLS)) {
+    const failed = removeOwnSkill(home, name, (found) => isOwn(found, written[name]));
+    // The record goes with the file, so a copy the person puts back later is theirs and stays.
+    if (failed === null) delete written[name];
+    else lines.push(failed);
+  }
   try {
     replaceFileIfChanged(writtenFile, JSON.stringify(written));
   } catch (error: unknown) {
     lines.push(`the skills written not recorded: ${failureLine(error)}`);
   }
-  // /start-task took over the ship's work (skills-decision-4), so the app's old /work-card goes, leaving
-  // no stale copy a person could still type.
-  const retired = removeOwnSkill(home, 'work-card', (found) => found.startsWith(WORK_CARD_OPENING));
-  if (retired !== null) lines.push(retired);
   return lines;
 }
 
-// How every /work-card the app wrote began, from its first build (2026-11-16) to its last.
-const WORK_CARD_OPENING = '---\nname: work-card\ndescription: Work the board card with this id';
+// The skills the app no longer installs (skills-decision-7), by how a copy it wrote is told, so no stale
+// one is left for a person to type. /work-card is older than the record of hashes: only its opening tells.
+// A /start-task from 2.x, which kept no record, cannot be told from an edited one and is left.
+const RETIRED_SKILLS: Record<string, (found: string, writtenHash: string | undefined) => boolean> = {
+  'work-card': (found) => found.startsWith('---\nname: work-card\ndescription: Work the board card with this id'),
+  'start-task': (found, writtenHash) => hashOf(found) === writtenHash,
+};
 
 // Takes away a skill whose text `isOwn` says the app wrote. One of the person's by that name, or that
 // they changed, is left, and so is any file they put beside it. Answers a line to log when it could not.

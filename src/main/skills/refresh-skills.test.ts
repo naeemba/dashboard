@@ -18,7 +18,7 @@ it('writes nothing in the home folder of a person with no Claude, and the skills
   expect(readdirSync(home)).toEqual([]);
   mkdirSync(join(home, '.claude'));
   refresh();
-  expect(existsSync(skillFile(home, 'start-task'))).toBe(true);
+  expect(existsSync(skillFile(home, 'adopt-docs'))).toBe(true);
   expect(warnings).toEqual([]);
 });
 

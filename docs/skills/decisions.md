@@ -30,7 +30,14 @@ open pull requests' diffs add (200 at most, 100 on GitLab with `glab mr`), check
 before pushing, after the checks have run, so one opened meanwhile is seen, and names it in its
 report; a later conflict on the id is the same step again. (2026-11-28)
 
+Since skills-decision-7 (2026-12-30) no prompt asks for the second look before the push: the docs
+rule in `CLAUDE.md` asks only for the id before writing it. Two pull requests open at once can take
+one id; the markdown check fails on the pair once both are in one tree, and the later to merge moves
+its own to the next one free.
+
 ## skills-decision-4: One /start-task for every ticket, worker facts in the app's prompt
+
+Replaced by skills-decision-7 on 2026-12-30.
 
 `/start-task <ticket>` is the one skill that starts a task, typed by a person for any ticket and
 started by the app on a shipped card's id. Until 2026-12-18 a shipped card ran a second skill,
@@ -91,3 +98,14 @@ the skills there.
 
 One limit. A folder an earlier build made on a machine with no Claude counts as Claude's, and goes
 on being refreshed: delete it to be rid of it.
+
+## skills-decision-7: The app says the work in plain words and names no skill
+
+2026-12-30. A shipped card ran on `/start-task` and a conflict on `/pr-conflicts`: the first is one
+person's way of working, the second a command of theirs the app does not install, and neither means
+anything to an agent that is not Claude. So `/start-task` left the app, and what a worker or an
+agent on a conflicting branch is told is the work itself. How to work comes from the project's own
+rules, and an instruction the person wrote is passed on as written, skill names included.
+
+The app's own review still runs `/pr-loop` and `/mr-loop`; that goes with the review
+(`docs/board/column-workflows-spec.md`).

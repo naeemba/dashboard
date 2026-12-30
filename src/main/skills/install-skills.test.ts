@@ -22,11 +22,10 @@ function build(): string {
 }
 
 describe('installSkills', () => {
-  it('writes /adopt-docs, dashboard-browser and /start-task beside /create-task', () => {
+  it('writes /adopt-docs, dashboard-browser and dashboard-pages beside /create-task', () => {
     const home = folder();
     expect(installSkills(home, build(), home)).toEqual([]);
     expect(readFileSync(skillFile(home, 'adopt-docs'), 'utf8')).toMatch(/^---\nname: adopt-docs\n/);
-    expect(readFileSync(skillFile(home, 'start-task'), 'utf8')).toMatch(/^---\nname: start-task\n/);
     expect(readFileSync(skillFile(home, 'dashboard-browser'), 'utf8')).toMatch(/^---\nname: dashboard-browser\n/);
     expect(readFileSync(skillFile(home, 'dashboard-pages'), 'utf8')).toMatch(/^---\nname: dashboard-pages\n/);
     expect(existsSync(createTaskScript(home))).toBe(true);
@@ -38,7 +37,7 @@ describe('installSkills', () => {
     expect(installSkills(home, build(), home)).toEqual([]);
     expect(existsSync(skillFile(home, 'dashboard-browser'))).toBe(false);
     expect(existsSync(createTaskScript(home))).toBe(false);
-    expect(existsSync(skillFile(home, 'start-task'))).toBe(true);
+    expect(existsSync(skillFile(home, 'adopt-docs'))).toBe(true);
   });
 
   it('takes a feature\'s skill away once it is off, this build\'s copy or an older one\'s, and puts it back', () => {
@@ -47,11 +46,9 @@ describe('installSkills', () => {
     off.add('browser');
     expect(installSkills(home, build(), home)).toEqual([]);
     expect(existsSync(skillFolder(home, 'dashboard-browser'))).toBe(false);
-    expect(readFileSync(skillFile(home, 'start-task'), 'utf8')).not.toMatch(/browser/i);
     off.clear();
     installSkills(home, build(), home);
     expect(existsSync(skillFile(home, 'dashboard-browser'))).toBe(true);
-    expect(readFileSync(skillFile(home, 'start-task'), 'utf8')).toContain('`browser_screenshot`');
 
     // As an older build left it: its own words on disk, and their hash in the record.
     const older = '---\nname: dashboard-browser\n---\nolder words\n';
@@ -77,13 +74,36 @@ describe('installSkills', () => {
     expect(readFileSync(skillFile(fresh, 'dashboard-browser'), 'utf8')).toBe('my own');
   });
 
-  // skills-decision-4: /start-task took /work-card's place, so the app's old copy goes.
+  // skills-decision-7: the app installs neither /work-card nor /start-task any more, so its old copies go.
   it('removes the /work-card it wrote before, and its folder', () => {
     const home = folder();
     mkdirSync(skillFolder(home, 'work-card'), { recursive: true });
     writeFileSync(skillFile(home, 'work-card'), '---\nname: work-card\ndescription: Work the board card with this id, start to finish\n---\n');
     expect(installSkills(home, build(), home)).toEqual([]);
     expect(existsSync(skillFolder(home, 'work-card'))).toBe(false);
+  });
+
+  it('removes the /start-task it last wrote, and leaves one edited or put back since', () => {
+    const home = folder();
+    const written = '---\nname: start-task\ndescription: Start a ticket\n---\n';
+    const put = (text: string): void => {
+      mkdirSync(skillFolder(home, 'start-task'), { recursive: true });
+      writeFileSync(skillFile(home, 'start-task'), text);
+    };
+    const record = (): void => { writeFileSync(join(home, 'skills-written.json'), JSON.stringify({ 'start-task': createHash('sha256').update(written).digest('hex') })); };
+    record();
+    put(written);
+    expect(installSkills(home, build(), home)).toEqual([]);
+    expect(existsSync(skillFolder(home, 'start-task'))).toBe(false);
+
+    put(written);
+    installSkills(home, build(), home);
+    expect(readFileSync(skillFile(home, 'start-task'), 'utf8')).toBe(written);
+
+    record();
+    put(`${written}my own step\n`);
+    installSkills(home, build(), home);
+    expect(readFileSync(skillFile(home, 'start-task'), 'utf8')).toBe(`${written}my own step\n`);
   });
 
   it('leaves a work-card skill of the person\'s own, and a file of theirs beside the app\'s', () => {

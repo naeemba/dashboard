@@ -99,7 +99,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   asked by `pr land` (`../command/pull-request-cli.ts`) and a board move into
   a finished or cancelled column (`../board/board-cli.ts`), the keyboard's pane
   from `../app/session-store.ts` (workers-decision-1)
-- A conflicting pull request's `/pr-conflicts` sent to the agent on its branch:
+- The agent on a conflicting pull request's branch asked to resolve it:
   `pane conflicted` in `session-worktrees.ts` (tested in `session-landed.test.ts`),
   asked by `pr land`
 - Resume: `pane-sessions.ts`, `claude-resume.ts`, `resume-ledger.ts`; what each worker was doing:
@@ -703,10 +703,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `--every-model none` clears it, and each stage starts on its own default again: a review loop's
   agents on what its workflow pins. A worker started under it resumes on it; `pane model` switches
   one. A Claude you open by hand keeps Claude Code's own model. A
-  typed skill or command whose frontmatter names a model still runs that turn on it; the start-task
-  skill names none for that reason. The override costs more by design: Fable is about twice Opus
-  on input, output and cache writes, so a week of review-loop agents all on Fable costs about
-  twice as much (workers-decision-22).
+  typed skill or command whose frontmatter names a model still runs that turn on it. The override
+  costs more by design: Fable is about twice Opus on input, output and cache writes, so a week of
+  review-loop agents all on Fable costs about twice as much (workers-decision-22).
 - Given Dashboard on Windows, which has no screen host, when main runs a plain
   `pane run`, then the worker is Claude Code in the terminal, so an app quit
   does not end its turn; `--screen` asks for a screen there, and main's dispatch

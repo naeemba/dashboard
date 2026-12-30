@@ -143,7 +143,7 @@ describe('an agent of the runner\'s that starts a worker', () => {
       answer.tellStalls();
     }
     await answer({ directory: '/work/api', args: ['conflicted', 'main', '7'] });
-    expect(senders).toEqual([['continue', asker], [expect.stringContaining('/pr-conflicts 7'), asker]]);
+    expect(senders).toEqual([['continue', asker], [expect.stringContaining('Pull request 7 conflicts'), asker]]);
     for (let failure = 0; failure < 5; failure++) await answer({ directory: '/work/api', args: ['failed', id, '--project', '/work/api', '--error', 'server_error'] });
     expect(world.told.map((line) => Number.parseInt(line))).toEqual([AGENT_KEY]);
   });

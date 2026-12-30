@@ -284,7 +284,7 @@ keychain, and fails without it. Create it once in Keychain Access → Certificat
 Certificate…, Identity Type *Self Signed Root*, Certificate Type *Code Signing*. Recreating it makes
 macOS ask for folder access once more.
 
-Every launch of the installed app also installs the `/create-task`, `/adopt-docs` and `/start-task`
+Every launch of the installed app also installs the `/create-task` and `/adopt-docs`
 skills for Claude Code, rewriting a file only when this build's copy differs. With no folder of
 Claude's on the machine it writes none of this, until you have Claude:
 
@@ -298,11 +298,10 @@ Claude's on the machine it writes none of this, until you have Claude:
 - `~/.claude/skills/adopt-docs/SKILL.md`: the `/adopt-docs` command, which moves a repository's docs
   into the `docs/<feature>/` pattern and opens one pull request. [Skills](docs/skills/README.md) has
   the rest.
-- `~/.claude/skills/start-task/SKILL.md`: the `/start-task <ticket>` command, which takes a Jira
-  key, a Notion link, a GitHub or GitLab issue, a board card id or pasted text, proves and plans it,
-  and only then builds it, in any repository. A shipped card's agent is started on it too. An
-  older build's `~/.claude/skills/work-card/` is removed. [Skills](docs/skills/README.md#start-task)
-  has the rest.
+
+The `/work-card` skill an older build wrote there is removed, and the `/start-task` one a 3.0 alpha
+wrote, unless you edited it. A `/start-task` from 2.x is left: delete `~/.claude/skills/start-task`
+to be rid of it.
 
 The installed app reads `$XDG_CONFIG_HOME/dashboard/.env` (falling back to
 `~/.config/dashboard/.env`) instead of the repo `.env`.
