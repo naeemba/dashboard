@@ -597,6 +597,13 @@ Every open project's conversation was read whole at launch. With eight long ones
   calls. `sessionStore` is marked alpha: if a new SDK drops it, `conversation-pages.test.ts` fails.
 - **A page starts where no tool call is parted from its result**: at a prompt, or at the first piece
   of an answer. A stretch with no such place is read again twice as long.
+- **The pages end at the last compaction**, as a whole read does. The SDK is asked for the system
+  lines too, so the compaction itself is first in the chain. The first message after it does not
+  say: when a compaction kept the start of a conversation, that is an old message, and following its
+  parent brought back all that was summarized.
+- **/export and /diff stop when a part could not be read**: a file missing its start looks whole.
+  After a failed read only scrolling up or Up asks again, not a paint, which comes every second of a
+  turn.
 - **The screen being on the window starts the read**, not `shown()`: a worker's screen is told it is
   shown as it is built, on a page that may be behind another.
 - **A turn on a screen not read yet reads it first.** Its events wait for the read, then go after

@@ -19,10 +19,11 @@ export type Conversation = {
   open(): Promise<void>;
   // Whether the event waits for that read, which it starts: it goes after what is on disk.
   holds(event: ChatEvent): boolean;
-  // One page further back, true once it is shown; null when the start is here.
-  earlier(): Promise<boolean> | null;
-  // All of it read.
-  whole(): Promise<void>;
+  // One page further back, true once it is shown; null when there is none to read. A paint asks again and
+  // again, so after a read that failed only the reader is answered.
+  earlier(asker: 'reader' | 'paint'): Promise<boolean> | null;
+  // All of it read, false when some of it could not be, which `failed` has then been told.
+  whole(): Promise<boolean>;
   // Another conversation: nothing of it is read. Answers this one's transcript with what still waited.
   forget(): Transcript;
 };
@@ -39,6 +40,9 @@ export function createConversation(ports: ConversationPorts): Conversation {
   let held: ChatEvent[] = [];
   let before: number | null = null;
   let paging: Promise<boolean> | null = null;
+  let hasFailed = false;
+  // Why the end could not be read. It is not read again: by then the events are drawn without it.
+  let endFailure: { error: unknown } | null = null;
   // Bumped by another conversation, so a read of this one that comes back after it is dropped.
   let resets = 0;
 
@@ -62,6 +66,7 @@ export function createConversation(ports: ConversationPorts): Conversation {
     }, (error: unknown) => {
       if (asked !== resets) return;
       ports.failed(error);
+      endFailure = { error };
       opened({ messages: [], before: null });
     });
     return opening;
@@ -85,12 +90,14 @@ export function createConversation(ports: ConversationPorts): Conversation {
     paging ??= pageBefore(before, isAll).then((page) => {
       if (asked !== resets) return false;
       paging = null;
+      hasFailed = false;
       before = page.before;
       ports.show(withPageBefore(ports.transcript(), page.messages), 'earlier');
       return true;
     }, (error: unknown) => {
       if (asked !== resets) return false;
       paging = null;
+      hasFailed = true;
       ports.failed(error);
       return false;
     });
@@ -105,11 +112,15 @@ export function createConversation(ports: ConversationPorts): Conversation {
       void open();
       return true;
     },
-    earlier: () => readBack(false),
+    earlier: (asker) => (asker === 'paint' && hasFailed ? null : readBack(false)),
     async whole() {
+      const asked = resets;
       await open();
       // Twice when a single page was already on its way.
-      while (await readBack(true));
+      while (asked === resets && await readBack(true));
+      if (asked !== resets) return false;
+      if (endFailure) ports.failed(endFailure.error);
+      return endFailure === null && before === null;
     },
     forget() {
       const last = held.reduce(applyEvent, ports.transcript());
@@ -119,6 +130,8 @@ export function createConversation(ports: ConversationPorts): Conversation {
       held = [];
       before = null;
       paging = null;
+      hasFailed = false;
+      endFailure = null;
       return last;
     },
   };

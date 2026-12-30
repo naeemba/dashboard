@@ -42,17 +42,17 @@ describe('createConversation', () => {
   it('puts one page further back on top each time, until the start', async () => {
     const { conversation, read, texts } = screen();
     await conversation.open();
-    await Promise.all([conversation.earlier(), conversation.earlier()]);
+    await Promise.all([conversation.earlier('reader'), conversation.earlier('reader')]);
     expect(texts()).toEqual(['three', 'four', 'five', 'six']);
-    await conversation.earlier();
+    await conversation.earlier('reader');
     expect(texts()).toEqual(['one', 'two', 'three', 'four', 'five', 'six']);
-    expect(conversation.earlier()).toBeNull();
+    expect(conversation.earlier('reader')).toBeNull();
     expect(read).toHaveBeenCalledTimes(3);
   });
 
-  it('reads all that is left for what needs the whole', async () => {
+  it('reads all that is left for what needs the whole, and says it has it', async () => {
     const { conversation, texts } = screen();
-    await conversation.whole();
+    expect(await conversation.whole()).toBe(true);
     expect(texts()).toEqual(['one', 'two', 'three', 'four', 'five', 'six']);
   });
 
@@ -76,11 +76,45 @@ describe('createConversation', () => {
     let isBusy = true;
     const { conversation, failed, texts } = screen((before) => (before === 20 && isBusy ? Promise.reject(new Error('busy')) : fromDisk(before)));
     await conversation.open();
-    expect(await conversation.earlier()).toBe(false);
+    expect(await conversation.earlier('reader')).toBe(false);
     expect(failed).toHaveBeenCalledTimes(1);
     isBusy = false;
-    expect(await conversation.earlier()).toBe(true);
+    expect(await conversation.earlier('reader')).toBe(true);
     expect(texts()).toEqual(['three', 'four', 'five', 'six']);
+  });
+
+  it('does not ask again for a paint after a read failed, until the reader has read a page', async () => {
+    let isBusy = true;
+    const { conversation, read } = screen((before) => (before === 20 && isBusy ? Promise.reject(new Error('busy')) : fromDisk(before)));
+    await conversation.open();
+    expect(await conversation.earlier('paint')).toBe(false);
+    expect(conversation.earlier('paint')).toBeNull();
+    expect(read).toHaveBeenCalledTimes(2);
+    isBusy = false;
+    expect(await conversation.earlier('reader')).toBe(true);
+    expect(await conversation.earlier('paint')).toBe(true);
+  });
+
+  it('says it has not the whole, and why each time, when the end could not be read', async () => {
+    const { conversation, failed } = screen(() => Promise.reject(new Error('gone')));
+    await conversation.open();
+    expect(await conversation.whole()).toBe(false);
+    expect(failed).toHaveBeenCalledTimes(2);
+  });
+
+  it('says it has not the whole when an earlier page could not be read', async () => {
+    const { conversation, failed } = screen((before) => (before === 10 ? Promise.reject(new Error('busy')) : fromDisk(before)));
+    expect(await conversation.whole()).toBe(false);
+    expect(failed).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops an earlier page of the conversation it left', async () => {
+    const { conversation, texts } = screen();
+    await conversation.open();
+    const reading = conversation.earlier('reader');
+    conversation.forget();
+    expect(await reading).toBe(false);
+    expect(texts()).toEqual(['five', 'six']);
   });
 
   it('drops a read of the conversation it left, and hands back what waited on it', async () => {

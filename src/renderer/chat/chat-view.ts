@@ -125,7 +125,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const log = createLogView({
     viewKey: `chat-view:${options.projectPath}:${paneFromId(options.paneId).index}`, screen: element, paint, openPdf,
     openJobLog: (id, file) => showJobLog(bridge, id, file, options), openTask: (task) => agents.open(task), onNotice: options.onNotice,
-    onView: () => void conversation.open(), onTop: () => void conversation.earlier(),
+    onView: () => void conversation.open(), onTop: (asker) => void conversation.earlier(asker),
   });
   // The ask box's rows and a digit on a manager row both answer here.
   const answer = (id: string, result: PermissionResult): void => {
@@ -135,7 +135,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const ask = createAskPanel(answer, bridge.openExternal);
   const box = createPromptBox({
     commands: () => bridge.chatCommands(slot), files: () => bridge.chatFiles(slot), sent: () => sentPrompts(transcript.entries),
-    earlier: () => conversation.earlier(),
+    earlier: () => conversation.earlier('reader'),
     withdraw, send, dropAttachment: () => { if (attachments.list().length > 0) attachments.dropLast(); else chips.dropLast(); },
   });
   const prompt = box.element;
@@ -440,7 +440,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const commandScreen: CommandScreen = {
     bridge, slot, options, prompt, configure, focus, showContext,
     transcript: () => transcript,
-    whole: () => conversation.whole().then(() => transcript.entries),
+    whole: () => conversation.whole(),
     model: () => model,
     mode: () => mode,
     effort: () => effort,

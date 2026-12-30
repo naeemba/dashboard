@@ -30,9 +30,9 @@ export type LogViewOptions = {
   openPdf(tile: HTMLElement): void;
   onNotice(message: string): void;
   // For a conversation read a page at a time: the screen came into view, and the reader is near the top of
-  // what is drawn.
+  // what is drawn, by scrolling up there or as a paint finds it.
   onView?(): void;
-  onTop?(): void;
+  onTop?(asker: 'reader' | 'paint'): void;
 };
 
 export type LogView = {
@@ -103,7 +103,7 @@ export function createLogView(options: LogViewOptions): LogView {
     painting = 0;
     options.paint();
     // A page too short to scroll sends no scroll event.
-    reachTop();
+    reachTop('paint');
   }
 
   // The streaming block catches up with what has arrived a few characters a frame (chat-reveal.ts),
@@ -112,12 +112,15 @@ export function createLogView(options: LogViewOptions): LogView {
   // would force a layout right after the last frame's write.
   let revealing = 0;
   let pinned = true;
+  let scrolledTo = 0;
   log.addEventListener('scroll', () => {
     pinned = nearBottom(log);
-    reachTop();
+    // Keeping the end in view scrolls too, only down.
+    reachTop(log.scrollTop < scrolledTo ? 'reader' : 'paint');
+    scrolledTo = log.scrollTop;
   }, { passive: true });
-  function reachTop(): void {
-    if (options.onTop && inView && log.clientHeight > 0 && nearTop(log)) options.onTop();
+  function reachTop(asker: 'reader' | 'paint'): void {
+    if (options.onTop && inView && log.clientHeight > 0 && nearTop(log)) options.onTop(asker);
   }
   // A log under a hidden page or view has no layout, so a paint's scroll to the end does nothing there:
   // a reply that lands while the screen is out of sight would sit below the prompt once it is back. Its
@@ -149,7 +152,6 @@ export function createLogView(options: LogViewOptions): LogView {
     if (!inView) options.paint();
   }
 
-  // An entry's box is filled once it comes near the screen.
   function fillLater(fresh: DrawnEntry & { fill: () => void }): void {
     unfilled.set(fresh.element, fresh.fill);
     nearScreen.observe(fresh.element);
