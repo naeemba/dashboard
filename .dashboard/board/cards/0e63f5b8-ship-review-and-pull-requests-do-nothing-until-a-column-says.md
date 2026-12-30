@@ -10,7 +10,7 @@ branch: the-app-has-no-process-of-its-own-for-a-col
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-29T11:54:24.450Z
-updatedAt: 2026-12-30T14:25:09.758Z
+updatedAt: 2026-12-30T14:25:18.869Z
 ---
 
 Part 3 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: if a column has no instruction, a card that enters it starts nothing, whatever the column is called.
@@ -61,3 +61,7 @@ Before parts 2 and 3 run in the app: on this branch, this project's column-setti
 <!-- comment 2026-12-30T14:21:20.065Z -->
 
 Ship failed: Too big for one pull request, so nothing was built. Split it into three cards: skills out of the prompts, the app's own review out, then column names do nothing. The comment has the split and three questions for the person.
+
+<!-- comment 2026-12-30T14:25:18.869Z -->
+
+Split into three cards, agreed by the person on 2026-12-30, who said yes to all three questions of the run. This card is now part 3 alone: its description is the current one, and the earlier comments are about the whole.
