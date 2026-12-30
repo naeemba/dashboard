@@ -11,7 +11,7 @@ pullRequest: 862
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-30T14:24:51.736Z
-updatedAt: 2026-12-30T14:38:54.053Z
+updatedAt: 2026-12-30T15:12:04.218Z
 ---
 
 Part 1 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: no skill is built into the app for working on a card. Everyone brings their own.
@@ -47,3 +47,7 @@ Ship passed: Pull request #862 is open: /start-task is out of the app, and worke
 <!-- comment 2026-12-30T14:38:53.987Z -->
 
 Pull request #862 opened: [Feat] Tell agents the work in plain words, naming no skill https://github.com/naeemba/dashboard/pull/862
+
+<!-- comment 2026-12-30T15:12:04.217Z -->
+
+Review loop on #862 finished (floor-addressed, 2 rounds): converged, ready to merge. 11 findings addressed, 0 rejected; CI passed on the head commit dccbd4cec. One narrowing of the card: /start-task is deleted only when it matches the hash the app recorded, so an edited copy, or one installed by 2.x, stays on disk and is documented as such. The copy on this machine matches and goes on the first launch of a build with this change. Not tried in the running app.
