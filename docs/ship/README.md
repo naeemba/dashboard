@@ -19,7 +19,8 @@ Folders: `src/main/ship/`, `src/shared/ship/`, `src/renderer/ship/`.
   the forge, GitHub or GitLab: `src/main/app/forge.ts`
 - Worktrees: `worktree-store.ts`, `worktree-keeper.ts`, `worktree-channels.ts`, `git-worktrees.ts`,
   `worktree-scan.ts`, `worktree-sizes.ts`, `worktree-rows.ts`, `worktree-view.ts`,
-  `worktree-removal.ts`, `worktrees.css`, `leftover-worktrees.ts`, `leftover-sweep.ts`
+  `worktree-removal.ts`, `worktrees.css`, `leftover-worktrees.ts`, `leftover-sweep.ts`. The
+  manager's scan asks git nothing about a repository with no `.git/worktrees` folder: it has none
 
 Started by the card.ship and card.review actions (docs/actions), which are what a move into Ship or
 Review, and `dashboard board ship` and `review`, call. Both start through the pane pool's

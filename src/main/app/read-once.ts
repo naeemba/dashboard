@@ -1,3 +1,5 @@
+import { isStale } from '../../shared/app/stale';
+
 // A read run the first time it is asked for and shared by every caller after. A rejected read is shared
 // too, for the life of the app: a reader that can fail and should be retried is not one for this.
 export function readOnce<T>(read: () => Promise<T>): () => Promise<T> {
@@ -42,5 +44,23 @@ export function readWithCoolDown<T extends { ok: boolean }>(read: () => Promise<
     if (last === undefined) return reading ?? start();
     if (!last.ok && reading === null && now() - started >= coolDown) void start();
     return Promise.resolve(last);
+  };
+}
+
+// A read about a key, a project's folder, whose answer is kept for `keepMs` and shared by every caller
+// meanwhile. A read that fails or finds nothing (undefined) is not kept, and `forget` drops an answer that turned out wrong.
+export function readKept<T>(read: (key: string) => Promise<T>, keepMs: number, now: () => number = Date.now): { of(key: string): Promise<T>; forget(key: string): void } {
+  const kept = new Map<string, { answer: Promise<T>; readAt: number }>();
+  return {
+    of(key) {
+      const held = kept.get(key);
+      if (held !== undefined && !isStale(held.readAt, now(), keepMs)) return held.answer;
+      const entry = { answer: read(key), readAt: now() };
+      kept.set(key, entry);
+      const drop = (): void => { if (kept.get(key) === entry) kept.delete(key); };
+      entry.answer.then((answer) => { if (answer === undefined) drop(); }, drop);
+      return entry.answer;
+    },
+    forget: (key) => { kept.delete(key); },
   };
 }

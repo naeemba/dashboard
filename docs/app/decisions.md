@@ -91,3 +91,19 @@ What follows from it:
   lies over its room. A column drawn to nothing would lay its conversation out again at no width.
 - The class that gives the view that room is its own, not main being hidden. The manager's main is
   hidden behind its other sections, where its workers must keep their size to be measured.
+
+## app-decision-6: Main's short programs start from a helper process
+
+Starting a program copies the memory map of the process that starts it, and the window waits for
+main meanwhile. In the installed app, with main at 340 to 505 MB, one start took up to 0.4 s: you
+typed, and nothing appeared for that long. So `runFile` (`run-file.ts`) hands each short program to
+the program helper, which is small. The numbers are in `docs/performance/history.md`, 2026-12-30.
+
+- It is Electron's utility process. The `RunAsNode` fuse is off (panes-decision-1), and unlike the
+  pane host it must not depend on a `node` on the PATH: git has to run without one.
+- A thread does not do: it shares main's memory, which is what the start copies.
+- A helper that stops fails the calls it had, and the next call starts another. They are not run
+  again, since a push that had landed would be made twice. One that never got ready is given up on
+  for the run, and main starts its programs itself, as it does before Electron is ready.
+- Still started by main: what must finish before main goes on (`gitNow`, the stop of the mains at
+  quit), what runs as long as a pane or an agent, the launch's own reads, and an update's unpacking.

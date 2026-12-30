@@ -65,10 +65,10 @@ into the window.
 
 In `src/main/`, only `main.ts` and the files in `src/main/electron/` import Electron. The rest is
 core: projects, cards, the queue, messages, limits, settings and records. It takes what it needs of
-a desktop app as plain arguments, `CorePorts` in `src/main/core.ts`: its folders, a clock, a way to
-send to the window, a way to show a notice. A core file that needs something new of Electron gets a
-line in `CorePorts` and one in `main.ts`; a file that is Electron's through and through goes in the
-folder.
+a desktop app as plain arguments, `CorePorts` in `src/main/core-ports.ts`: its folders, a clock, a
+way to send to the window, a way to show a notice. A core file that needs something new of Electron
+gets a line in `CorePorts` and one in `main.ts`; a file that is Electron's through and through goes
+in the folder.
 
 The lint fails an import of `electron`, of `electron-squirrel-startup` or of a file in
 `src/main/electron/` from core, for a type too, and the ambient `Electron.` types with it: a

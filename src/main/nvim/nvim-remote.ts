@@ -1,17 +1,14 @@
-import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { promisify } from 'node:util';
 import { locateCommand, taskArguments } from '../../shared/panes/shell';
 import type { Handover } from '../../shared/app/bridge';
+import { runFile } from '../app/run-file';
 import { failureText } from '../../shared/errors/failure';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { canConnect } from '../app/can-connect';
 import { paneHostFolder } from '../panes/pane-host-protocol';
-
-const runCommand = promisify(execFile);
 
 // Reaching a running nvim: where it listens, where the scrollback and prompt files go, and how one is
 // handed to the other. Main keeps the channel and hands over the temp folder; every decision is here. The
@@ -33,7 +30,7 @@ async function findNvim(shellCommand: string): Promise<string | null> {
   if (nvimPath !== null) return nvimPath;
   try {
     const command = locateCommand(shellCommand, 'nvim');
-    const { stdout } = await runCommand(shellCommand, taskArguments(shellCommand, command));
+    const { stdout } = await runFile(shellCommand, taskArguments(shellCommand, command));
     nvimPath = nvimFromOutput(stdout);
   } catch {
     nvimPath = null;
@@ -237,7 +234,7 @@ async function handToEditor(
   try {
     // No shell: nvim's own path, and the arguments handed over as words. Nothing here has to be quoted,
     // which is the whole reason the path is resolved once rather than run through a shell each time.
-    for (const commandArguments of argumentLists(socket)) await runCommand(nvim, commandArguments);
+    for (const commandArguments of argumentLists(socket)) await runFile(nvim, commandArguments);
     return { ok: true };
   } catch (error) {
     return { failed: `nvim would not open ${what}: ${failureText(error)}` };

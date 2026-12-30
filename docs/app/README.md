@@ -137,8 +137,8 @@ its own side. In `main/`, only `main.ts` and `main/electron/` import Electron (a
 `eslint.config.test.ts` pins each of those.
 
 - Core, the app's logic, which starts in plain Node: `core.ts` wires it (`startCore`), and its
-  `CorePorts` is all it is handed of a desktop app; `core.test.ts` starts it with no Electron
-  (app-rule-3)
+  `CorePorts` (`core-ports.ts`) is all it is handed of a desktop app; `core.test.ts` starts it with
+  no Electron (app-rule-3)
 - The desktop around it: `main.ts`, which hands core its ports and holds the app's events, and
   `src/main/electron/`, the only folder that imports Electron: `launch-gate.ts`, `app-window.ts`,
   `window-channels.ts` (the channel table answered to the window), `squirrel-installer.ts`
@@ -168,6 +168,9 @@ its own side. In `main/`, only `main.ts` and `main/electron/` import Electron (a
   `runProgram` and `gitNow` call in main, gh, glab and git, runs on it: `runProgramsOn` in `git.ts`,
   read at launch), `node-on-path.ts` and its test (whether `node` is on the PATH the shell answered,
   asked once a run; when it is not, the log and the status bar say so)
+- A short program run to its end (git, gh, ps, du, `systemctl`, nvim's remote calls): `runFile` in
+  `run-file.ts`, which main hands to the program helper, a small process of its own
+  (`program-helper.ts`, `program-helper-entry.ts`, app-decision-6)
 - Atomic write, and a write skipped when the bytes match (`replaceFileIfChanged`): `replace-file.ts`
 - A JSON object file read as empty when broken: `record-file.ts`
 - A read that answers null for a missing file and throws every other failure: `missing-file.ts`
@@ -182,6 +185,7 @@ its own side. In `main/`, only `main.ts` and `main/electron/` import Electron (a
   `readUntilAnswered` in `read-once.ts`
 - A read whose ok answer is kept, and whose failed one is handed out at once and read again behind
   the callers at most once per cool-down: `readWithCoolDown` in `read-once.ts`
+- A read about a project kept for some minutes: `readKept` in `read-once.ts`
 - The XDG config base (`XDG_CONFIG_HOME`, else `~/.config`) every config folder starts from, and
   the cache base (`XDG_CACHE_HOME`, else `~/.cache`) the panes' temporary folders sit under:
   `config-home.ts`; its test fails a second reading of either anywhere else in src/main

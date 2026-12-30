@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { runProgram } from '../app/git';
 import { answeringPrograms, remoteAt } from '../testing/answering-programs';
-import { branchPullRequest, latestMergeRequest, openPullRequests } from './merge-request';
+import { branchPullRequest, branchPullRequests, FORGE_KEPT_MS, latestMergeRequest, openPullRequests } from './merge-request';
 import { pullRequestStatus } from './pull-request-status';
 
 const mergeRequest = (iid: number, state: string, status = 'not_open') => ({
@@ -43,6 +44,47 @@ describe('branchPullRequest', () => {
   it('asks glab on a GitLab project and gh on a GitHub one', async () => {
     expect((await branchPullRequest(run('git@git.arr.lan:fe/app.git'), '/w', 'fix-it', 1000))?.number).toBe(3);
     expect((await branchPullRequest(run('git@github.com:me/app.git'), '/w', 'fix-it', 1000))?.number).toBe(4);
+  });
+});
+
+describe('branchPullRequests', () => {
+  // A project whose remote can be moved to another forge, with the git calls made about it counted.
+  function movableProject() {
+    let url = 'git@git.arr.lan:fe/app.git';
+    let gitCalls = 0;
+    const run: typeof runProgram = (program, programArguments, folder, options) => {
+      if (program === 'git') gitCalls += 1;
+      const isWrongForge = program !== 'git' && (program === 'glab') === url.includes('github');
+      if (isWrongForge) return Promise.reject(new Error(`${program} does not know this project`));
+      return answeringPrograms({
+        ...remoteAt(url),
+        'glab mr list': JSON.stringify([mergeRequest(3, 'opened')]),
+        'gh pr list': JSON.stringify([{ number: 4, state: 'OPEN', title: 'x', url: 'u' }]),
+      })(program, programArguments, folder, options);
+    };
+    return { run, moveToGitHub: () => { url = 'git@github.com:me/app.git'; }, gitCalls: () => gitCalls };
+  }
+
+  it('finds a project\'s forge once for all its branches, and again when the kept one is old', async () => {
+    let clock = 0;
+    const project = movableProject();
+    const pullRequestOf = branchPullRequests(project.run, 1000, () => clock);
+    expect((await pullRequestOf('/w', 'fix-it'))?.number).toBe(3);
+    const callsToFindIt = project.gitCalls();
+    await pullRequestOf('/w', 'other');
+    expect(project.gitCalls()).toBe(callsToFindIt);
+    clock = FORGE_KEPT_MS;
+    await pullRequestOf('/w', 'fix-it');
+    expect(project.gitCalls()).toBe(2 * callsToFindIt);
+  });
+
+  it('finds the forge again after its CLI could not answer', async () => {
+    const project = movableProject();
+    const pullRequestOf = branchPullRequests(project.run, 1000, () => 0);
+    await pullRequestOf('/w', 'fix-it');
+    project.moveToGitHub();
+    await expect(pullRequestOf('/w', 'fix-it')).rejects.toThrow('glab does not know this project');
+    expect((await pullRequestOf('/w', 'fix-it'))?.number).toBe(4);
   });
 });
 

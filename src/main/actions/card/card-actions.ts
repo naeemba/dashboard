@@ -11,6 +11,7 @@ import type { BoardSyncQueue } from '../../board/board-sync-queue';
 import { readBoard, writeBoard } from '../../board/board-store';
 import { homedir } from 'node:os';
 import { oncePerTick } from '../../app/once-per-tick';
+import { readKept } from '../../app/read-once';
 import { realPath } from '../../app/real-path';
 import { bumpsVersion, landsPullRequest, readProjectsFile } from '../../projects/projects-file';
 import { isProjectBoard } from './project-board';
@@ -67,7 +68,7 @@ export type CardActionsMain = Omit<ShipPorts, 'forgetReview' | 'bumpsVersion' | 
     // settings.review.autoMerge, the same way; a project's entry in projects.yaml wins over it.
     autoMerge(): boolean;
     log(draft: LogDraft): void;
-    // The branch's pull request, asked of the project's forge (branchPullRequest in merge-request.ts).
+    // The branch's pull request, asked of the project's forge (branchPullRequests in merge-request.ts).
     pullRequestOf(projectPath: string, branch: string): Promise<PullRequest | null>;
     // pane.start (actions/pane/queue.ts): a ship's or a review's start, now or once a worker slot frees.
     startWork(start: CardStart): Promise<{ output: string } | Refused>;
@@ -262,6 +263,8 @@ export function cardActions(main: CardActionsMain): CardActions {
   });
   const endAtMerge = (projectPath: string, board: Board) => merges.look(projectPath, board)
     .catch((error: unknown) => main.log({ level: 'warn', kind: 'board', project: projectPath, message: `what a merge ends was not all ended: ${failureText(error)}` }));
+  // Asked of each followed card every minute, and a name hardly ever changes.
+  const names = readKept(gitUserName, 10 * 60_000);
   const follow = bind(cardFollow, {
     read,
     board,
@@ -269,7 +272,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     pullRequestOf: main.pullRequestOf,
     runHold: (id) => (moves.has(id) ? 'moved' : runs.hasRun(id) ? 'on' : 'none'),
     answered: moves.answered,
-    person: gitUserName,
+    person: names.of,
     ...turnsLeft(Date.now),
     write: writeShown,
     endAtMerge,

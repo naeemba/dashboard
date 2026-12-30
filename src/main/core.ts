@@ -6,9 +6,11 @@ import { existingProjects, projectFromPath, readRecentPaths, RECENTS_FILE, remem
 import { proxyMoved } from '../shared/browser/proxy';
 import { holdProjectName, readProjectNames } from './workers/project-names';
 import { runProgram, runProgramsOn } from './app/git';
+import { runFilesIn } from './app/run-file';
+import { programHelper } from './app/program-helper';
 import { loginShellPathRead, reportingFallback } from './app/shell-path';
 import { isExecutableFile, warningWithoutNode } from './app/node-on-path';
-import { branchPullRequest } from './board/merge-request';
+import { branchPullRequests } from './board/merge-request';
 import { failedCheckNames, pullRequestStatus, pullRequestStatuses } from './board/pull-request-status';
 import { projectWebAddress, projectWebAddresses } from './board/project-web-address';
 import { FOLLOW_TIMER_MS, projectsToFollow } from './board/pull-request-sweep';
@@ -33,7 +35,7 @@ import { paneActions } from './actions/pane/pane-actions';
 import { stopOrWarn } from './actions/pane/close';
 import { projectActions, registerProjectChannels } from './actions/project/project-actions';
 import { actionRequests, isRefused, registerActions } from './actions/action';
-import { updateActions, type Installer } from './actions/update/update-actions';
+import { updateActions } from './actions/update/update-actions';
 import { sessionRequests } from './workers/session-requests';
 import { budgetInForce, poolPorts } from './workers/pane-pool-ports';
 import { projectRequests } from './projects/project-requests';
@@ -87,13 +89,13 @@ import { registerDrawer } from './drawer/drawer-ipc';
 import { sessionStore } from './app/session-store';
 import { mainResume, type PaneConversation } from './workers/claude-resume';
 import { workingPanes, WORKING_REPORT_MS } from '../shared/panes/working-panes';
+import type { CorePorts } from './core-ports';
 import { keepHostToken } from './remote-host/host-token';
 import { configFolder, settingsFilePath, tidySettingsFile, writeSettings } from './settings/settings-store';
 import { settingsAtLaunch } from './settings/settings-at-launch';
 import { settingsActions } from './actions/settings/settings-actions';
 import { registerPages } from './pages/pages-ipc';
 import { browserActions } from './actions/browser/browser-actions';
-import type { MakeBrowserViews } from './browser/view-ports';
 import { runsAProgram, runsAnAgent, type PaneCommand } from '../shared/panes/pane-reading';
 import { capMoved, type Settings } from '../shared/settings/settings';
 import { oneAtATime } from './ship/ship';
@@ -120,34 +122,6 @@ import { registerWelcome } from './welcome/welcome-channels';
 // The app's logic, wired: projects, cards, the queue, messages, limits, settings and records. It imports
 // nothing from Electron, itself or through what it imports (app-rule-3), so it starts in plain Node:
 // what only a desktop app has is handed over in `ports`. main.ts is the caller that has it.
-export type CorePorts = {
-  version: string;
-  // The installed app, rather than a run from a checkout.
-  packaged: boolean;
-  paths: {
-    home: string; userData: string; temporary: string;
-    // The app's own files, `.vite/build` among them, and the folder an install unpacks them in.
-    app: string; resources: string;
-  };
-  // The clock of what is wired here; what is only called from here still reads its own.
-  now(): number;
-  // Something that failed at a known cost, said on the bar now or once there is one (failure.ts).
-  hold(message: string): void;
-  // The launch cannot go on: say why, and exit.
-  stopLaunch(title: string, detail: string): never;
-  // This machine's own window, which may not be open yet or any more: each is then nothing.
-  window: { send(channel: string, ...payload: unknown[]): void; raise(): void; recolour(settings: Settings): void };
-  notify(title: string, body: string, clicked: () => void): void;
-  openLink(url: string): void;
-  // Null when the person chose none.
-  chooseFolder(): Promise<string | null>;
-  browser: { views: MakeBrowserViews; fetchFile(url: string): Promise<Response> };
-  updates: { squirrel: Installer; relaunch(): void };
-  // The quit that asks its question first, and the one that has its answer.
-  quit(): void;
-  quitNow(): void;
-};
-
 export function startCore(ports: CorePorts) {
   const { version, packaged, paths, now, hold, window } = ports;
   const { home, userData, temporary } = paths;
@@ -245,6 +219,7 @@ export function startCore(ports: CorePorts) {
   // now, so the first of them seldom waits on it (git.ts). A PATH it answered without node is said in
   // the log and on the bar, once a run: the hooks, the MCP server and the commands all need it.
   const shellPathRead = warningWithoutNode(loginShellPathRead, process.platform, isExecutableFile, tellPerson);
+  runFilesIn(programHelper(ports.startProgramHelper));
   runProgramsOn(reportingFallback(shellPathRead, appWarning));
   // Read at each worker's start, so a change in the settings reaches the next one.
   const workerOffNow = () => workerOff(settings.workers, claudeFolder(process.env, home));
@@ -636,6 +611,7 @@ export function startCore(ports: CorePorts) {
   // Each card's pull request glyph, from the answers card.follow gets: a glyph that changes is a
   // board:change, so the board on screen reads it again.
   const FORGE_ANSWER_TIMEOUT_MS = 20_000;
+  const pullRequestOfBranch = branchPullRequests(runProgram, FORGE_ANSWER_TIMEOUT_MS, now);
   const knownPullRequestStatuses = pullRequestStatuses(now, projectWebAddresses(
     (projectPath) => projectWebAddress(runProgram, projectPath, FORGE_ANSWER_TIMEOUT_MS), (projectPath) => sendToRenderer('board:change', projectPath),
   ));
@@ -726,7 +702,7 @@ export function startCore(ports: CorePorts) {
     columns: { kept: kept.value('column-runs'), keptSeen: kept.value('seen-instructions'), keptCounts: kept.value('run-counts'), keptMoves: kept.value('run-moves'), sandboxRefusal: agents.sandboxRefusal, agentIn, makeWorktree: worktree.makeThrowaway, workers: () => workerAnswers, marked: (projectPath) => sendToRenderer('board:change', projectPath) },
     log: (draft) => logStore.log(draft),
     pullRequestOf: async (projectPath, branch) => {
-      const pull = await branchPullRequest(runProgram, projectPath, branch, FORGE_ANSWER_TIMEOUT_MS);
+      const pull = await pullRequestOfBranch(projectPath, branch);
       if (knownPullRequestStatuses.record(projectPath, branch, pull === null ? null : { status: pullRequestStatus(pull), url: pull.url, failedChecks: failedCheckNames(pull.statusCheckRollup) })) sendToRenderer('board:change', projectPath);
       return pull;
     },

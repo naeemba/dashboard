@@ -1,5 +1,6 @@
-import { projectForge } from '../app/forge';
+import { projectForge, type Forge } from '../app/forge';
 import type { runProgram } from '../app/git';
+import { readKept } from '../app/read-once';
 import { latestListed, latestPullRequest, listedPullRequests, openPullRequestListArguments, pullRequestListArguments, type PullRequest } from './pull-request-column';
 
 // A branch's pull request asked of the project's forge (forge.ts): `gh pr list`, or on GitLab `glab mr
@@ -44,10 +45,32 @@ function asPullRequests(json: string): unknown[] {
 
 // Throws when the forge's CLI cannot answer, as `gh pr list` alone did.
 export async function branchPullRequest(run: typeof runProgram, folder: string, branch: string, timeout: number): Promise<PullRequest | null> {
-  if ((await projectForge(folder, run)) === 'gitlab') {
+  return pullRequestOn(await projectForge(folder, run), run, folder, branch, timeout);
+}
+
+async function pullRequestOn(forge: Forge, run: typeof runProgram, folder: string, branch: string, timeout: number): Promise<PullRequest | null> {
+  if (forge === 'gitlab') {
     return latestMergeRequest(await run('glab', mergeRequestListArguments(branch), folder, { timeout }));
   }
   return latestPullRequest(await run('gh', pullRequestListArguments(branch), folder, { timeout }));
+}
+
+// How long the sweep below keeps a project's forge: finding it takes five git calls, and it asks for
+// each followed card every minute.
+export const FORGE_KEPT_MS = 10 * 60_000;
+
+// branchPullRequest for a caller that asks of many branches again and again, the pull request sweep. A CLI
+// that cannot answer may be the wrong one, since the remote was changed: the forge is then found again.
+export function branchPullRequests(run: typeof runProgram, timeout: number, now: () => number): (folder: string, branch: string) => Promise<PullRequest | null> {
+  const forges = readKept((folder) => projectForge(folder, run), FORGE_KEPT_MS, now);
+  return async (folder, branch) => {
+    try {
+      return await pullRequestOn(await forges.of(folder), run, folder, branch, timeout);
+    } catch (error: unknown) {
+      forges.forget(folder);
+      throw error;
+    }
+  };
 }
 
 // A pull request open on the forge and the branch it is from, for `pane status`.

@@ -7,7 +7,7 @@ import { addCard, columnNamed, emptyBoard } from '../shared/board/board';
 import { LOCAL_SCREEN } from '../shared/remote-host/screens';
 import { builtInThemeOf } from '../shared/settings/theme-choice';
 import { fakePorts } from './actions/browser/browser-fixture';
-import type { CorePorts } from './core';
+import type { CorePorts } from './core-ports';
 import { temporaryFolder } from './testing/temporary-folder';
 
 // app-rule-3: whatever core reaches, however far down, none of it is Electron.
@@ -66,6 +66,7 @@ it('starts in plain Node on a temporary folder, opens and closes a project, keep
     notify: refused('show a notice'), openLink: refused('open a link'), chooseFolder: refused('choose a folder'),
     browser: { views: () => ({ ports: fakePorts(), pages: {} as never, shown: () => null }), fetchFile: refused('fetch a file') },
     updates: { squirrel: {} as never, relaunch: refused('relaunch') },
+    startProgramHelper: () => null,
     quit: refused('quit'), quitNow: refused('quit'),
   });
   try {

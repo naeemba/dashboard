@@ -87,9 +87,9 @@ const mainSide = {
   packages: domOnly, packageMessage: 'DOM-only module in main.', testSelectors: bareWindowsSkips,
 };
 // Main's own line (app-rule-3): only main.ts and src/main/electron/ reach Electron, for a type too. The rest,
-// core, starts in plain Node and is handed what it needs of a desktop app (CorePorts in core.ts).
+// core, starts in plain Node and is handed what it needs of a desktop app (CorePorts in core-ports.ts).
 const electronOnly = ['electron', 'electron-squirrel-startup'];
-const coreMessage = 'Core imports nothing from Electron: take it through CorePorts in src/main/core.ts, or move the file to src/main/electron/.';
+const coreMessage = 'Core imports nothing from Electron: take it through CorePorts in src/main/core-ports.ts, or move the file to src/main/electron/.';
 const coreSide = {
   ...mainSide,
   // A name with no slash matches any part of a path, so `electron` is the folder's files too.

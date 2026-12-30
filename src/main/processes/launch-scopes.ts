@@ -1,10 +1,10 @@
-import { execFile, execFileSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { promisify } from 'node:util';
 import type { LogDraft } from '../../shared/app/log-entry';
+import { runFile } from '../app/run-file';
 import { bind, isRefused } from '../actions/action';
 import { processesInstallSlices, systemdUserFolder } from '../actions/processes/install-slices';
 import { processesStopEarlierMains } from '../actions/processes/stop-earlier-mains';
@@ -16,7 +16,6 @@ import { processScopes, type ProcessScopes, type ProcessScopesPorts, type Probe 
 // a pane's scope. The probe's and the file's branches are tested in launch-scopes.test.ts against real
 // processes and a real folder; everything they hand over to is tested beside it.
 
-const runCommand = promisify(execFile);
 // daemon-reload and a queued stop answer in milliseconds; one stuck must not hold a launch or a close.
 const SYSTEMCTL_TIMEOUT_MS = 3_000;
 // What `systemctl stop` exits with for a unit that is not loaded: a scope already ended and collected,
@@ -45,7 +44,7 @@ export function writeNew(file: string, text: string): boolean {
 // 90 seconds systemd gives it.
 export async function stopScope(unit: string): Promise<void> {
   try {
-    await runCommand('systemctl', ['--user', 'stop', '--no-block', unit], { timeout: SYSTEMCTL_TIMEOUT_MS });
+    await runFile('systemctl', ['--user', 'stop', '--no-block', unit], { timeout: SYSTEMCTL_TIMEOUT_MS });
   } catch (error: unknown) {
     if ((error as { code?: unknown }).code !== NOT_LOADED) throw error;
   }
@@ -77,11 +76,11 @@ export function appCgroup(): string {
 export function launchScopes(log: (draft: LogDraft) => void, owner: string, agentCaps: ProcessScopesPorts['agentCaps']): ProcessScopes {
   const install = bind(processesInstallSlices, {
     writeNew,
-    reload: async () => { await runCommand('systemctl', ['--user', 'daemon-reload'], { timeout: SYSTEMCTL_TIMEOUT_MS }); },
+    reload: async () => { await runFile('systemctl', ['--user', 'daemon-reload'], { timeout: SYSTEMCTL_TIMEOUT_MS }); },
   });
   const stopEarlier = bind(processesStopEarlierMains, {
-    list: async () => (await runCommand('systemctl', ['--user', 'show', '--property=Id,ActiveState,Description', 'agent-main-*'], { timeout: SYSTEMCTL_TIMEOUT_MS })).stdout,
-    stop: async (units) => { await runCommand('systemctl', ['--user', 'stop', ...units], { timeout: MAIN_STOP_TIMEOUT_MS }); },
+    list: async () => (await runFile('systemctl', ['--user', 'show', '--property=Id,ActiveState,Description', 'agent-main-*'], { timeout: SYSTEMCTL_TIMEOUT_MS })).stdout,
+    stop: async (units) => { await runFile('systemctl', ['--user', 'stop', ...units], { timeout: MAIN_STOP_TIMEOUT_MS }); },
   });
   const launch = randomUUID().slice(0, 8);
   return processScopes({
