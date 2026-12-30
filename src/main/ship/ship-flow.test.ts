@@ -6,13 +6,15 @@ import { formerBoard } from '../../shared/board/test-board';
 import type { ShipResult, WorktreeEntry } from '../../shared/app/bridge';
 import { readBoard, writeBoard } from '../board/board-store';
 import { shipFlow, type ShipPorts } from './ship-flow';
+import { LONG_RUNS } from '../skills/background-runs';
 import { worktreeHeldText } from '../workers/worktree-held';
-import { workPrompt } from './work-prompt';
+import { CARD_COMMENTS, OPEN_PULL_REQUEST, REVIEW_LOOP, WAIT_ON_CI, workPrompt } from './work-prompt';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 
 useGitTestEnvironment();
 
+// Its remote is a folder, whose URL names no github: the project reads as GitLab.
 function project(remote = 'origin'): string {
   const origin = temporaryFolder('ship-origin-');
   const projectPath = temporaryFolder('ship-project-');
@@ -71,7 +73,7 @@ describe('the prompt a ship starts its agent on', () => {
     const { shipCard, asked, commands } = ports(projectPath, []);
     await shipCard(request(projectPath));
     expect(asked).toEqual([projectPath]);
-    const opening = workPrompt('card', true, { remote: 'origin', branch: 'trunk' }, true);
+    const opening = workPrompt('card', true, { remote: 'origin', branch: 'trunk' }, 'gitlab', true);
     expect(commands(opening)).toEqual([opening]);
     expectBranchUntouched(projectPath);
   });
@@ -98,7 +100,7 @@ describe('the prompt a ship starts its agent on', () => {
     const { shipCard, asked, commands } = ports(projectPath, [existing]);
     await shipCard(request(projectPath));
     expect(asked).toEqual([projectPath]);
-    const opening = workPrompt('card', true, { remote: 'origin', branch: 'trunk' }, true);
+    const opening = workPrompt('card', true, { remote: 'origin', branch: 'trunk' }, 'gitlab', true);
     expect(commands(opening)).toEqual([opening]);
     expectBranchUntouched(worktreePath);
   });
@@ -128,7 +130,20 @@ describe('the prompt a ship starts its agent on', () => {
     const projectPath = project('gitlab');
     const { shipCard, commands } = ports(projectPath, []);
     await shipCard(request(projectPath));
-    const opening = workPrompt('card', true, { remote: 'gitlab', branch: 'trunk' }, true);
+    const opening = workPrompt('card', true, { remote: 'gitlab', branch: 'trunk' }, 'gitlab', true);
+    expect(commands(opening)).toEqual([opening]);
+  });
+
+  it('reads the forge off the project\'s remote', async () => {
+    const projectPath = project();
+    git(projectPath, 'remote', 'set-url', 'origin', 'git@github.com:acme/app.git');
+    // A worktree already made, so the ship fetches nothing.
+    const existing: WorktreeEntry = {
+      cardId: 'card', title: 'the card', projectPath, branch: 'work', worktreePath: '/w/work', pane: null, startedAt: '', reviewing: false,
+    };
+    const { shipCard, commands } = ports(projectPath, [existing]);
+    await shipCard(request(projectPath));
+    const opening = workPrompt('card', true, { remote: 'origin', branch: 'trunk' }, 'github', true);
     expect(commands(opening)).toEqual([opening]);
   });
 
@@ -140,7 +155,7 @@ describe('the prompt a ship starts its agent on', () => {
     const { shipCard, commands } = ports(projectPath, [], () => loop);
     loop = false;
     await shipCard(request(projectPath));
-    const opening = workPrompt('card', true, { remote: 'origin', branch: 'trunk' }, false);
+    const opening = workPrompt('card', true, { remote: 'origin', branch: 'trunk' }, 'gitlab', false);
     expect(commands(opening)).toEqual([opening]);
   });
 
@@ -150,7 +165,7 @@ describe('the prompt a ship starts its agent on', () => {
     const { columns } = flowPorts.board(projectPath);
     flowPorts.board = () => ({ columns: columns.filter((column) => column.name !== 'Review') });
     await shipCard(request(projectPath));
-    const opening = workPrompt('card', true, { remote: 'origin', branch: 'trunk' }, false);
+    const opening = workPrompt('card', true, { remote: 'origin', branch: 'trunk' }, 'gitlab', false);
     expect(commands(opening)).toEqual([opening]);
   });
 
@@ -264,7 +279,8 @@ describe('a ship in a project whose workers run on an agent of the runner\'s', (
     expect(await shipCard(request(projectPath))).toEqual({ ok: true, entry: entry(projectPath), pane: '0:3' });
     expect(started).toEqual([[projectPath, 'card', expect.stringContaining('The base branch is trunk, on the remote origin.')]]);
     expect(started[0][2]).toContain('The card, as `board show` printed it');
-    expect(started[0][2]).not.toMatch(/\/start-task|skill/);
+    // What only a session in a pane has.
+    for (const part of [OPEN_PULL_REQUEST, LONG_RUNS, REVIEW_LOOP, WAIT_ON_CI, CARD_COMMENTS]) expect(started[0][2]).not.toContain(part);
     expect(prompts).toEqual([]);
   });
 

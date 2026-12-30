@@ -44,12 +44,13 @@ stderr above its help); the worktree stays.
 
 The agent is told the work in plain words and no skill (`workPrompt`, skills-decision-7): read the
 project's rules and what is in flight, work in small commits with a test, run the checks, push and
-open a pull request, or change nothing and say why. The version policy is the project's
-`bumpVersion` in `projects.yaml` read at each ship: leave every version alone unless it says `true`
-(projects-decision-1). A Claude is told more: that the worktree and its branch are made; how to run
-a server; to open the pull request with `pr create` (command-decision-11); to say on the card what
-stops it; and, by settings `review.autoLoop`, read at each ship, either to report the number and end
-its turn, since the app's review waits on CI, or to wait on CI itself.
+open a pull request, or change nothing and say why. In a project on GitLab the prompt says so and
+gives the `glab mr create` line (`projectForge`, ship-decision-5). The version policy is the
+project's `bumpVersion` in `projects.yaml` read at each ship: leave every version alone unless it
+says `true` (projects-decision-1). A Claude is told more: that the worktree and its branch are made;
+how to run a server; on GitHub, to open the pull request with `pr create` (command-decision-11); to
+say on the card what stops it; and, by settings `review.autoLoop`, read at each ship, either to
+report the number and end its turn, since the app's review waits on CI, or to wait on CI itself.
 
 After a blank line the prompt carries the card's brief, read at the ship
 (`card-brief.ts`): the card and each subtask as the `board show` command prints them, then every

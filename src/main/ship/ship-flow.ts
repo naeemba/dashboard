@@ -6,7 +6,8 @@ import { ruledKind } from '../workers/ruled-kind';
 import type { WorktreeHeld } from '../workers/worktree-held';
 import type { LogDraft } from '../../shared/app/log-entry';
 import { failureText } from '../../shared/errors/failure';
-import { git } from '../app/git';
+import { projectForge } from '../app/forge';
+import { git, runProgram } from '../app/git';
 import { baseBranch, type BaseBranch } from '../app/base-branch';
 import { isManagerPath } from '../../shared/manager/manager';
 import { blockingChanges } from './ship';
@@ -64,11 +65,12 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
   function prompt(projectPath: string, cardId: string, base: BaseBranch, inSandbox = false): Promise<string> {
     const board = ports.board(projectPath);
     const inFlight = inFlightBranches(board, cardId);
-    return Promise.all(inFlight.map(async (other) => ({ ...other, files: await branchFiles(projectPath, base, other.branch) })))
-      .then((withFiles) => {
+    const files = Promise.all(inFlight.map(async (other) => ({ ...other, files: await branchFiles(projectPath, base, other.branch) })));
+    return Promise.all([files, projectForge(projectPath, runProgram)])
+      .then(([withFiles, forge]) => {
         const brief = [cardBrief(board, cardId, base, withFiles), previewRecipe(projectPath)].filter((part) => part !== '').join('\n\n');
         const bumps = ports.bumpsVersion(projectPath);
-        return inSandbox ? agentWorkPrompt(bumps, base, brief) : workPrompt(cardId, bumps, base, ports.autoLoop() && reviewsByName(board), brief);
+        return inSandbox ? agentWorkPrompt(bumps, base, forge, brief) : workPrompt(cardId, bumps, base, forge, ports.autoLoop() && reviewsByName(board), brief);
       });
   }
 

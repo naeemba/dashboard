@@ -82,9 +82,10 @@ checkout's `FETCH_HEAD`, so relaunching does not reach GitHub each time. `review
 host names github, GitLab otherwise. On GitLab the board follows `glab mr list`, read into gh's
 shape so a merge request is recorded the way a pull request is; the review runs `/mr-loop`, notes
 the head, waits with `glab ci status --wait` and merges with `glab mr merge --sha` on that head;
-the agent opens it with `glab mr create`.** Before 2026-11-24 every step asked gh, so a card
-shipped on insta-experiences (GitLab on `git.arr.lan`) was worked and pushed, then `gh pr create`
-answered that no remote points to a GitHub host, and the card sat in Doing with nothing to review.
+the agent opens it with `glab mr create`, a line its prompt carries
+(`openMergeRequest`).** Before 2026-11-24 every step asked gh, so a card shipped on
+insta-experiences (GitLab on `git.arr.lan`) was worked and pushed, then `gh pr create` answered that
+no remote points to a GitHub host, and the card sat in Doing with nothing to review.
 Matching "gitlab" in the host was the other rule and was not taken: `git.arr.lan` does not say it.
 The host alone is read, so a GitLab path such as `acme/github-sync` stays GitLab. A GitHub
 Enterprise host without "github" in its name would read as GitLab. `pr wait` and `pr land` stay
@@ -224,7 +225,7 @@ of 12 workers shipped a UI change nobody saw in a browser.
   pane holds the pane and the review's start (`LONG_RUNS`). The review runs in the same worktree, so
   what the recipe copied in is still there, and the skill tells the worker to leave anything the
   recipe says to keep running.
-- **The review is handed `LONG_RUNS` with the recipe**: the worker has it from its skill, and a
+- **The review is handed `LONG_RUNS` with the recipe**: the worker has it from its prompt, and a
   review that started the recipe's server at the default timeout lost it at 30 minutes, or left it
   running and its pane paused.
 - **A recipe has its own limit, 6,000 characters** (`RECIPE_LIMIT`): it is joined after the brief's
