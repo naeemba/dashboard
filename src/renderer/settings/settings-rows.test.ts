@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canReset, controlOf, editedSettings, resetRow, settingKey, shownValue, toggled, withBudgetPercentage, withWorkerCap, type EditableRow, type SettingsRow,
+  canReset, controlOf, drawingOf, editedSettings, resetRow, settingKey, shownValue, toggled, withBudgetPercentage, withWorkerCap, type EditableRow, type SettingsRow,
 } from './settings-rows';
 import { rowsOf, settingsSections } from './settings-sections';
 import { bindKey, DEFAULT_FONT, DEFAULT_WEATHER_PLACE, defaultSettings, isOn, parseSettings, type Settings } from '../../shared/settings/settings';
@@ -234,5 +234,15 @@ describe('controlOf', () => {
     expect(controls('host-token')).toEqual(['copy']);
     expect(['base-parts', 'welcome'].flatMap(controls)).toEqual(['open', 'open']);
     expect(['reset-section', 'reset-all'].flatMap(controls)).toEqual(['reset', 'reset']);
+  });
+});
+
+describe('drawingOf', () => {
+  it('says how a row is drawn: a switch by its state, a key by its binding, a colour with its swatch', () => {
+    const drawn = (key: string) => drawingOf(rows.find((row) => settingKey(row) === key)!);
+    expect(drawn('errors.notify')).toMatchObject({ control: 'switch', isOn: true });
+    expect(drawn('keys.board-add')).toMatchObject({ control: 'key', binding: 'N', text: 'N' });
+    expect(drawingOf({ kind: 'color', label: 'Blue', name: 'blue', value: '#0000ff' })).toMatchObject({ control: 'value', swatch: '#0000ff' });
+    expect(drawn('host.port')).toMatchObject({ control: 'value', text: 'not listening', isUnset: true });
   });
 });

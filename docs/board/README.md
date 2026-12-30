@@ -162,6 +162,37 @@ this file or `columns.json` cannot be read at all, one line above the columns sa
 starts anything. Neither is ever written over in that state, and the `board` command refuses to
 change the board.
 
+### A column's settings in a form
+
+`O` on the board opens the settings of the column the selection is in, and so does the gear on a
+column's heading (board-decision-33). The form has every field this page names below: the type, the
+instruction with its agent and model, where the card goes, and the three pull request settings. Only
+the type has to be set; every other field can be empty.
+
+| Key | Does |
+|---|---|
+| Up, Down | Walk the rows |
+| Enter, Space or a click | Changes the row: a list, a switch, or the box for the instruction |
+| Escape in the box | Ends the typing and keeps the text; Enter there starts a new line |
+| `S`, or Save | Saves everything at once |
+| Escape, or Cancel | Closes the form, asking first when something was changed |
+
+- Nothing is written until you save. `u` on the board then takes the whole form back.
+- An instruction you wrote in the form counts as read on this computer. So does a new agent or model
+  for one you had read. A text with characters the box cannot show is still shown before its first
+  run.
+- A pull request setting that another column has says so on its row, and saving takes it from there.
+- The agents are the ones the app knows, each with what stands in its way: not installed here, not
+  signed in, cannot start, or still looking for its models. The one the column has is always listed.
+- A model not in the list can be typed. Once the list of agents was open, the Model row says when
+  the chosen agent starts nothing without one, and the list then offers no "the agent's own".
+- Saving mends a value the column could not read, such as a misspelt type. A mistake that saving
+  leaves, such as a field this version does not know, is in red over the form.
+- What was written to the column while the form was open stays, but for the fields you changed.
+- A column only a card names has no form, nor has the manager's own board, nor any column while one
+  of the two files cannot be read.
+- The name is shown and not changed here.
+
 ### A column with an instruction
 
 A column can say what an agent does with each card that enters it, and where the card goes after
@@ -272,7 +303,8 @@ the app tells it to finish that work and then report. A run that waits in the qu
 there, and one whose agent was just being started is started again.
 
 An instruction runs only once you have read it on this computer (board-decision-24). One that is new
-here, from git, from an agent or from your own edit of the file, is shown once:
+here, from git, from an agent or from your own edit of the file, is shown once. One you write in the
+[form](#a-columns-settings-in-a-form) is not:
 
 - The first card that enters the column waits in the queue. The card says so, main is told, and the
   card is in what needs you. If you moved it yourself on the board, the text opens by itself, unless
@@ -712,6 +744,9 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   `src/main/actions/card/sit.ts` (a card put where it sits while its run works, and back),
   `src/renderer/board/run-line.ts` (what a card says of its run), `card-runs.ts` (the keys
   and clicks on it), `src/shared/board/column-run.ts` (a mark, and its line on the card)
+- A column's form: `src/renderer/board/column-form.ts` (its rows, what a save writes and what counts
+  as read by it), `column-form-view.ts` (its keys, clicks and boxes) and its stylesheet; the rows
+  are the settings screen's ([settings](../settings/README.md))
 - An instruction read before it runs: `src/main/columns/seen-instructions.ts` (what was read),
   `src/main/actions/column/agree.ts`, `src/renderer/board/instruction-dialog.ts`,
   `shown-instruction.ts` (hidden characters written out), `instruction-enter.ts` (when Enter
@@ -967,6 +1002,14 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given an instruction nobody here has read, when a card enters its column, then the run waits and
   the card is marked; when you agree, it goes on, also after a restart; when the text changes, it
   waits again (`column-runs.test.ts`, `move.test.ts`).
+- Given a column's form, when you save it, then every field is in `column-settings.json`, what was
+  written there meanwhile stays, and a pull request setting is on in no other column
+  (`column-form.test.ts`).
+- Given a board whose columns had no settings, when you save a column's form and press `u`, then its
+  instruction is out of the file too (`board-state.test.ts`).
+- Given an instruction written in the form, when a card enters the column, then its run starts
+  unasked; when only the agent of an instruction nobody here has read was changed, then it is still
+  shown first (`column-form.test.ts`, `agree.test.ts`).
 - Given an instruction rewritten while it was on your screen, when you agree, then that is refused
   (`agree.test.ts`).
 - Given a branch an agent in the sandbox worked on, when a run starts on it, then it is in the

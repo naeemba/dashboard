@@ -127,7 +127,8 @@ right](docs/screenshots/terminals.png)
   you, and Shift+R, or a click on Run again, runs its column on it once more.
   Moving a card while its run is at work asks whether to stop it or let it finish.
   A column can name the agent and model its runs use, so one agent builds and another checks, and
-  the column a card sits in while one works, as a card dropped in Ship sits in Doing.
+  the column a card sits in while one works, as a card dropped in Ship sits in Doing. `O`, or the
+  gear on a column, opens all of that as a form; nothing needs writing in the file.
   A column can also say that cards come to it when their pull request opens, merges or is closed
   without merging, so merged cards can wait in a Ready to release until you release them.
   Agents edit the board only through the `board` command. Enter or a click opens a card's window,

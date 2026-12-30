@@ -103,6 +103,14 @@ export function newColumn(name: string, cards: Card[], settings?: unknown): Colu
   return { name, ...columnMeaning(name, settings), cards };
 }
 
+// What the settings file has for the column once the board is written: its type at least.
+export const writtenSettings = (column: Column): unknown => (column.settings === undefined ? { type: column.type } : column.settings);
+
+// The board as a read finds it after a write, which gives every column of its own a type.
+export function withWrittenSettings(board: Board): Board {
+  return withColumns(board, board.columns.map((column) => (column.unlisted === true ? column : newColumn(column.name, column.cards, writtenSettings(column)))));
+}
+
 export function unlistedColumn(name: string, cards: Card[]): Column {
   return { name, type: 'in progress', cards, unlisted: true };
 }

@@ -855,7 +855,7 @@ first half second, not with a key held down, and the text does not open by itsel
 another key: an Enter meant for the board would agree to it for good.
 
 **A text you wrote into the file by hand is shown too.** The app cannot tell your editor from an
-agent's. The form will count as read.
+agent's. One written in the column's form counts as read (board-decision-33).
 
 **A run follows its branch into the sandbox, and waits for you when nothing would hold it there.**
 Whether it would is asked before the start: with `bwrap` missing or the profile's sandbox off, an
@@ -1148,3 +1148,31 @@ there unasked.
 
 **An agent that cannot start is told on the card, with no other in its place.** QA is given to
 another agent so that it is not the one that built the thing.
+
+## board-decision-33: A column's form is saved as a whole
+
+2026-12-30. The owner approved a form with every field ([spec](column-workflows-spec.md),
+requirement 23). How it saves was left open.
+
+**Nothing is written until you save.** Everywhere else the board and the settings screen save each
+change as you make it. Here a column is live between two changes: you write QA's instruction, a card
+passes into QA before you reach the agent's row, and the run starts on the wrong agent. One write is
+also one undo.
+
+**A save lays only what you changed over the column as it is then.** The form can be open for
+minutes. An agent or a sync that writes the column meanwhile keeps its change. The agent and model
+count as one field, or your new model could land on somebody else's agent. The merge every board
+write goes through keeps the two together as well (`changedSettings`), a sync's too.
+
+**What counts as read is what you wrote.** Changing only where a pass goes agrees to nothing, or
+opening a colleague's column to set its fail would let their text run unread. A new agent for a text
+counts only when main knows that the text was read. A text with characters the box draws nothing for
+is shown before its first run all the same, with those written out (board-decision-24). Main
+compares the text with the file after the write, so one that changed in between is not agreed to.
+
+**Turning a pull request setting on takes it from the column that has it.** Only one can have it.
+Refusing would send you to the other column's form first, and saving both would put both columns in
+red.
+
+**The gear is on every column's heading.** The key alone would leave the form for those who read the
+help.

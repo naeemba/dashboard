@@ -27,6 +27,15 @@ describe('the columns of a rebased save', () => {
       .toMatchObject({ type: 'finished', settings: { type: 'finished', colour: 'red' } });
   });
 
+  it('takes the agent and the model together, so a new model lands on no other agent', () => {
+    const base = columns(['QA', { type: 'in progress', agent: 'one', model: 'x' }]);
+    const latest = columns(['QA', { type: 'in progress', agent: 'two', model: 'z' }]);
+    const saved = (settings: object) => rebaseBoardChange(base, columns(['QA', { type: 'in progress', ...settings }]), latest).columns[0].settings;
+    expect(saved({ agent: 'one', model: 'y' })).toEqual({ type: 'in progress', agent: 'one', model: 'y' });
+    expect(saved({ agent: 'one' })).toEqual({ type: 'in progress', agent: 'one' });
+    expect(saved({ agent: 'one', model: 'x', pass: 'Done' })).toEqual({ type: 'in progress', agent: 'two', model: 'z', pass: 'Done' });
+  });
+
   it('does not take the type the app fills in from a name for a change', () => {
     const latest = columns(['Shipped', { type: 'finished' }]);
     expect(rebaseBoardChange(columns(['Shipped']), columns(['Shipped', { type: 'in progress' }]), latest)).toEqual(latest);

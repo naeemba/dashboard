@@ -112,6 +112,16 @@ describe('undoChange', () => {
     const undone = undoChange(applyChange(start, deleteCard(start.board, start.selection)));
     expect(undoChange(undone)).toBe(undone);
   });
+
+  it('takes away the instruction written to a column that had no settings', () => {
+    const start = state({ columns: [newColumn('QA', [])] }, { column: 0, card: 0 });
+    const written: Board = { columns: [newColumn('QA', [], { type: 'in progress', instruction: '/qa' })] };
+    const changed = applyChange(start, { board: written, selection: start.selection });
+    // A card came in on disk since, so the undo is merged with the disk rather than written whole.
+    const onDisk: Board = { columns: [{ ...written.columns[0], cards: board(['a']).columns[0].cards }] };
+    const saved = rebaseBoardChange(changed.board, undoChange(changed).board, onDisk);
+    expect(saved.columns[0].instruction).toBeUndefined();
+  });
 });
 
 describe('addBlankCard', () => {
@@ -396,6 +406,21 @@ describe('reloadBoard', () => {
     const edited = applyChange(start, renameCard(start.board, start.selection, 'changed'));
     expect(edited.previous).not.toBe(null);
     expect(reloadBoard(edited, board(['a'], [])).previous).toBe(null);
+  });
+
+  it('keeps the undo step when the board read is the one on screen', () => {
+    const start = state(board(['a'], []), { column: 0, card: 0 });
+    const edited = applyChange(start, renameCard(start.board, start.selection, 'changed'));
+    expect(titles(undoChange(reloadBoard(edited, structuredClone(edited.board))))).toEqual([['a'], []]);
+  });
+
+  it('keeps the undo step when the save only gave the columns their types', () => {
+    const start = state({ columns: [newColumn('Todo', board(['a']).columns[0].cards)] }, { column: 0, card: 0 });
+    const edited = applyChange(start, renameCard(start.board, start.selection, 'changed'));
+    const read: Board = { columns: edited.board.columns.map(({ name, type, cards }) => newColumn(name, cards, { type })) };
+    const next = reloadBoard(edited, read);
+    expect(next.board).toEqual(read);
+    expect(titles(undoChange(next))).toEqual([['a']]);
   });
 });
 

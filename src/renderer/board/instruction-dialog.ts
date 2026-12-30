@@ -1,5 +1,5 @@
 import { answerKeys, openOverlay } from '../app/overlay';
-import type { DashboardBridge } from '../../shared/app/bridge';
+import type { DashboardBridge, InstructionShown } from '../../shared/app/bridge';
 import { textToAgreeOf, type Board } from '../../shared/board/board';
 import type { RunMark } from '../../shared/board/column-run';
 import { failureText } from '../../shared/errors/failure';
@@ -20,8 +20,12 @@ export async function askToRead({ projectPath, bridge, onNotice, onError }: Read
   const agreed = await instructionDialog(column, instruction);
   closed();
   if (!agreed) return;
+  await sendAgreement({ projectPath, bridge, onNotice, onError }, { column, instruction });
+}
+
+export async function sendAgreement({ projectPath, bridge, onNotice, onError }: Reading, read: Omit<InstructionShown, 'projectPath'>): Promise<void> {
   try {
-    const answer = await bridge.agreeToInstruction({ projectPath, column, instruction });
+    const answer = await bridge.agreeToInstruction({ projectPath, ...read });
     onNotice('refused' in answer ? answer.refused : answer.output);
   } catch (error: unknown) {
     onError(`Instruction not agreed to: ${failureText(error)}`);

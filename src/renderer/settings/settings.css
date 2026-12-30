@@ -147,6 +147,35 @@
   vertical-align: -1px;
 }
 
+/* A text of many lines, under its row's name and as wide as the row. */
+.settings-row.with-text {
+  flex-wrap: wrap;
+  row-gap: var(--space-4);
+}
+
+.settings-row.with-text .settings-label {
+  flex-basis: 100%;
+}
+
+.settings-text {
+  display: block;
+  width: 100%;
+  color: var(--text-strong);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.settings-text.unset {
+  color: var(--muted);
+}
+
+.settings-text textarea {
+  display: block;
+  min-height: 84px;
+  resize: none;
+  field-sizing: content;
+}
+
 /* The row's own text box, sized to the value column, so the label beside it keeps its width. */
 .settings-edit {
   width: 100%;
@@ -201,6 +230,7 @@
 .settings-about[hidden],
 .settings-default[hidden],
 .settings-swatch[hidden],
+.settings-text[hidden],
 .settings-edit-actions[hidden],
 .settings-edit-action[hidden] {
   display: none;

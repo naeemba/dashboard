@@ -16,7 +16,7 @@ import { bindKey, BUDGET_LIMITS, DEFAULT_FONT, holdersOfBinding, resetAll, type 
 import { classicLook } from './settings-classic';
 import { newLook } from './settings-v3';
 import type { DrawnRow, SettingsLook } from './settings-look';
-import { canReset, EDITOR_NAMES, editedSettings, resetRow, settingKey, toggled, type EditableRow, type EditorName, type SettingsRow } from './settings-rows';
+import { canReset, drawingOf, EDITOR_NAMES, editedSettings, resetRow, settingKey, toggled, type EditableRow, type EditorName, type SettingsRow } from './settings-rows';
 import {
   keysLine, keyStep, onRow, openSection, putAway, rowsShown, searched, sectionAt, sectionsShown, stepRow, stepSection, titlesShown, type Place, type Zone,
 } from './settings-place';
@@ -162,7 +162,7 @@ export function openSettings(
 
     function rowElement(row: SettingsRow, index: number): HTMLElement {
       const isSelected = index === place.row;
-      const drawn = look().row(row, { isSelected, isArmed: isSelected && armed !== null, usual: changedFrom(row, shipped) });
+      const drawn = look().row(drawingOf(row), { isSelected, isArmed: isSelected && armed !== null, usual: changedFrom(row, shipped) });
       if (isSelected) selectedDrawn = drawn;
       drawn.element.addEventListener('click', (event) => {
         // In this row's own box or around its buttons, or beside one whose refusal is on screen to be read.
