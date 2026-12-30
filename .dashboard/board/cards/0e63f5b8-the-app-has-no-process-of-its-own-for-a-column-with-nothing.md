@@ -1,13 +1,13 @@
 ---
 id: 0e63f5b8-3b1f-4579-a7ce-8403e8d95770
 title: "The app has no process of its own for a column: with nothing set up, it does nothing"
-column: Backlog
-order: 128
+column: Ship
+order: 2
 priority: high
 milestone: v3/column workflows
 parent: null
 createdAt: 2026-12-29T11:54:24.450Z
-updatedAt: 2026-12-30T14:18:08.687Z
+updatedAt: 2026-12-30T14:18:13.324Z
 ---
 
 The person decided on 2026-12-30: the app has no default process for any column. If a column has no instruction, a card that enters it starts nothing. No skill is built into the app: everyone brings their own. Started on the person's word, 2026-12-30.
