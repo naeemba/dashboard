@@ -1,8 +1,8 @@
 ---
 id: 01357c34-6747-487b-a442-7d504672db91
 title: "[Improve] Sending one changed card to the remote no longer parses the whole board"
-column: Ship
-order: 4
+column: Review
+order: 5
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,7 @@ pullRequest: 866
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-30T14:57:24.206Z
-updatedAt: 2026-12-30T15:22:55.285Z
+updatedAt: 2026-12-30T15:23:55.996Z
 ---
 
 - Now: each board sync (a card moved or commented by the app or the command) reads the fetched board out of a temporary work folder. Every card file there is new to `readBoard`'s memory, so all 800 or so cards are parsed again. That held the main process for 0.3 to 0.4 s each time, about 5 s in 50 minutes, and with workflows it happens on every move.
@@ -33,3 +33,7 @@ Left: holds are shorter, not gone, and what remains was not profiled. The first 
 <!-- comment 2026-12-30T15:22:51.932Z -->
 
 Ship passed: PR #866 is open: a sync of one changed card parses 1 card instead of 864, and pushes the same as before; pnpm check passed. The app still stops for about 0.1 s at longest (was 0.14 s), and the PR needs a human review.
+
+<!-- comment 2026-12-30T15:23:55.859Z -->
+
+Pull request #866 opened: [Improve] Parse only the changed cards when a board syncs https://github.com/naeemba/dashboard/pull/866
