@@ -41,6 +41,13 @@ export function inTransaction(database: DatabaseSync, work: () => void): void {
   }
 }
 
+// Waits until everything written so far is on the disk, and throws when it is not. A commit alone does not
+// wait (records-decision-1).
+export function flushRecords(database: DatabaseSync): void {
+  const { busy, log, checkpointed } = database.prepare('PRAGMA wal_checkpoint(PASSIVE)').get() ?? {};
+  if (busy !== 0 || log !== checkpointed) throw new Error('the records could not all be put on the disk');
+}
+
 // A write that fails is told to `failed` and dropped: what it was about goes on in this run, and the
 // next launch has the row as it was before.
 export function keptState(database: DatabaseSync, failed: (kind: StateKind, error: unknown) => void): KeptState {
@@ -56,6 +63,8 @@ export function keptState(database: DatabaseSync, failed: (kind: StateKind, erro
   function write(kind: StateKind, work: () => void): boolean {
     try {
       inTransaction(database, work);
+      // Lost in a power cut, the next start would believe whatever `.git` an agent left meanwhile.
+      if (kind === 'git-folders') flushRecords(database);
       return true;
     } catch (error: unknown) {
       failed(kind, error);

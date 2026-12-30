@@ -95,7 +95,9 @@ function putAside(file: string): string {
 function openAtNewest(file: string, layout: number, steps: readonly string[]): DatabaseSync {
   const database = new DatabaseSync(file, { timeout: LOCK_WAIT_MS });
   try {
-    database.exec('PRAGMA locking_mode = EXCLUSIVE; PRAGMA journal_mode = WAL;');
+    // NORMAL: a commit does not wait for the disk on main's thread, and a power cut can lose the last
+    // records but damages nothing (records-decision-1).
+    database.exec('PRAGMA locking_mode = EXCLUSIVE; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;');
     if (layout < steps.length) {
       if (layout > 0) keepCopy(database, file, layout);
       database.exec(`BEGIN IMMEDIATE; ${steps.slice(layout).join('\n')} PRAGMA user_version = ${steps.length}; COMMIT;`);
