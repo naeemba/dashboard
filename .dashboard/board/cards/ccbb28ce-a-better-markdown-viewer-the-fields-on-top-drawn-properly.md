@@ -1,13 +1,13 @@
 ---
 id: ccbb28ce-bbbf-4963-b372-d6725e87faf7
 title: "A better Markdown viewer: the fields on top drawn properly, and a cleaner page"
-column: Backlog
-order: 105
+column: Ship
+order: 1
 priority: medium
 milestone: v3
 parent: null
 createdAt: 2026-12-28T15:56:08.645Z
-updatedAt: 2026-12-30T14:11:40.584Z
+updatedAt: 2026-12-30T14:12:08.210Z
 ---
 
 Asked for by the person: a better viewer for .md files, clean and improved, with Obsidian as the example (fields on top, the text below). Started on their word, 2026-12-30. Viewing only: no editing in the viewer.

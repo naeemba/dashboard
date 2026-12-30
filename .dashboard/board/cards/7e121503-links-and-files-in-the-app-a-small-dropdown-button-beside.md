@@ -1,13 +1,13 @@
 ---
 id: 7e121503-eccc-4049-9053-72c691c3223b
 title: "Links and files in the app: a small dropdown button beside them, to open in the editor, the browser, or copy"
-column: Backlog
-order: 104
+column: Ship
+order: 0
 priority: medium
 milestone: v3
 parent: null
 createdAt: 2026-12-28T15:33:11.249Z
-updatedAt: 2026-12-30T14:12:03.715Z
+updatedAt: 2026-12-30T14:12:08.165Z
 ---
 
 Asked for by the person. Started on their word, 2026-12-30. Links and files shown in the app get a small dropdown button beside them, to choose where to open that one thing.
