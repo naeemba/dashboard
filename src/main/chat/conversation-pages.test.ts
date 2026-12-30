@@ -1,8 +1,12 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { conversationPage } from './conversation-pages';
+
+useGitTestEnvironment();
 
 type Line = Record<string, unknown> & { uuid: string };
 
@@ -25,15 +29,21 @@ const turn = (number: number): Line[] => {
 };
 const turns = (count: number): Line[] => Array.from({ length: count }, (_, number) => turn(number)).flat();
 
-// Saves the lines as Claude Code does, and answers a read of them, a page of about `bytes` at a time.
-function saved(lines: Line[]) {
+// Saves the lines as Claude Code does, with `unfinished` as a last one it is still writing.
+function save(lines: Line[], unfinished = '') {
   const root = realpathSync(temporaryFolder('conversation-pages-'));
   const project = path.join(root, 'project');
   const claude = path.join(root, 'claude');
   const folder = path.join(claude, 'projects', project.replace(/[^a-zA-Z0-9]/g, '-'));
   mkdirSync(project);
   mkdirSync(folder, { recursive: true });
-  writeFileSync(path.join(folder, `${SESSION}.jsonl`), lines.map((each) => `${JSON.stringify(each)}\n`).join(''));
+  writeFileSync(path.join(folder, `${SESSION}.jsonl`), lines.map((each) => `${JSON.stringify(each)}\n`).join('') + unfinished);
+  return { root, project, claude };
+}
+
+// Answers a read of the saved lines, a page of about `bytes` at a time.
+function saved(lines: Line[], unfinished?: string) {
+  const { project, claude } = save(lines, unfinished);
   return (bytes: number, before?: number) => conversationPage(SESSION, project, claude, before, bytes);
 }
 
@@ -48,9 +58,12 @@ async function allPages(read: ReturnType<typeof saved>, bytes: number): Promise<
   return pages;
 }
 
+const range = (from: number, to: number): number[] => Array.from({ length: to - from }, (_, index) => from + index);
 const ids = (messages: Record<string, unknown>[]): unknown[] => messages.map((message) => message.uuid);
 
 describe('conversationPage', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   it('reads a short conversation whole, with nothing before it', async () => {
     const lines = turns(2);
     const page = await saved(lines)(1024 * 1024);
@@ -85,16 +98,49 @@ describe('conversationPage', () => {
     }
   });
 
-  it('keeps the messages a compaction kept from before it', async () => {
+  // The kept messages are linked after the anchor: the summary, or the compaction itself.
+  it.each([
+    { kept: 'the end', anchor: 41, expected: [41, ...range(28, 40), ...range(44, 80)] },
+    { kept: 'the start', anchor: 40, expected: [...range(28, 40), 41, ...range(44, 80)] },
+    { kept: 'nothing', anchor: null, expected: [41, ...range(44, 80)] },
+  ])('goes back to a compaction that kept $kept, and no further', async ({ anchor, expected }) => {
     const lines = turns(20);
-    const kept = lines.slice(36, 40);
     const boundary: Line = {
       uuid: idOf(40), type: 'system', subtype: 'compact_boundary', parentUuid: null, sessionId: SESSION, isSidechain: false,
       timestamp: lines[40].timestamp, content: 'Conversation compacted',
-      compactMetadata: { trigger: 'auto', preTokens: 1, preservedMessages: { anchorUuid: idOf(40), uuids: ids(kept) } },
+      compactMetadata: {
+        trigger: 'auto', preTokens: 1,
+        ...(anchor !== null && { preservedMessages: { anchorUuid: idOf(anchor), uuids: range(28, 40).map(idOf) } }),
+      },
     };
-    const after = lines.slice(41);
-    const pages = await allPages(saved([...lines.slice(0, 40), boundary, ...after]), 1500);
-    expect(ids(pages.flat())).toEqual(expect.arrayContaining(ids([...kept, ...after])));
+    const summary: Line = { ...line(41, 'user', { content: 'what was said' }), isCompactSummary: true };
+    const next: Line = { ...lines[44], parentUuid: summary.uuid };
+    const pages = await allPages(saved([...lines.slice(0, 40), boundary, summary, next, ...lines.slice(45)]), 1500);
+    expect(ids(pages.flat())).toEqual(expected.map(idOf));
+  });
+
+  it('leaves out a last line the session is still writing', async () => {
+    const lines = turns(20);
+    const unfinished = JSON.stringify(line(80, 'user', { content: 'prompt 20' })).slice(0, 150);
+    expect(ids((await allPages(saved(lines, unfinished), 1500)).flat())).toEqual(ids(lines));
+  });
+
+  it('reads a conversation saved under another worktree of the project', async () => {
+    const lines = turns(2);
+    const { root, project, claude } = save(lines);
+    const worktree = path.join(root, 'worktree');
+    const git = (...parts: string[]) => execFileSync('git', parts, { cwd: project });
+    git('init', '-q');
+    git('commit', '-q', '--allow-empty', '-m', 'start');
+    git('worktree', 'add', '-q', worktree);
+    vi.stubEnv('CLAUDE_CONFIG_DIR', claude);
+    const page = await conversationPage(SESSION, worktree, claude);
+    expect(ids(page.messages)).toEqual(ids(lines));
+    expect(page.before).toBeNull();
+  });
+
+  it('fails on an earlier page whose file is gone, rather than calling it the start', async () => {
+    const folder = temporaryFolder('conversation-pages-');
+    await expect(conversationPage(SESSION, folder, folder, 4000)).rejects.toThrow();
   });
 });

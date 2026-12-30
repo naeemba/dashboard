@@ -5,10 +5,8 @@ import type { ConversationPage } from '../../shared/app/bridge';
 import { isRecord } from '../../shared/app/is-record';
 import { parsedJson } from '../app/parsed-json';
 
-// A conversation read off disk a page at a time, the end first. The Agent SDK reads one whole, back to its
-// last compaction, which for a long stretch of work with images is tens of MB held in main at once. Which of
-// a file's lines are the conversation stays the SDK's to say: it is handed a stretch of the file through its
-// `sessionStore` option, and follows the chain in that as it does in the whole.
+// A conversation read off disk a page at a time, the end first; which lines are the conversation stays the
+// SDK's to say (chat-decision-25).
 
 const PAGE_BYTES = 2 * 1024 * 1024;
 
@@ -90,16 +88,18 @@ export function cleanStart(messages: Message[]): number {
   });
 }
 
-// The page of `messages`, the conversation as the SDK reads it in the stretch, or null when the stretch is
-// too short to hold one. `isEnd` is false for a page before another, whose stretch ends on the later one's
+// The page of `chain`, the conversation as the SDK reads it in the stretch, or null when the stretch is too
+// short to hold one. The chain comes with its system lines, as a compaction it starts at is one: the first
+// message after that can be one it kept, whose own parent is from before it. `isEnd` is false for a page before another, whose stretch ends on the later one's
 // first message, there for the SDK to follow the chain back from.
-function pageIn(stretch: Stretch, messages: Message[], isEnd: boolean): ConversationPage | null {
+function pageIn(stretch: Stretch, chain: Message[], isEnd: boolean): ConversationPage | null {
+  const messages = chain.filter((message) => message.type !== 'system');
   const last = isEnd ? undefined : stretch.entries.at(-1)?.uuid;
   const next = messages.findIndex((message) => message.uuid === last);
   const own = next === -1 ? messages : messages.slice(0, next);
   if (stretch.start === 0) return { messages: own, before: null };
   if (lacksKept(stretch)) return null;
-  if (reachesStart(messages[0], stretch.entries)) return { messages: own, before: null };
+  if (reachesStart(chain[0], stretch.entries)) return { messages: own, before: null };
   const from = cleanStart(own);
   const before = from === -1 ? undefined : stretch.ends.get(String(own[from].uuid));
   return before === undefined ? null : { messages: own.slice(from), before };
@@ -111,8 +111,9 @@ export async function conversationPage(session: string, projectPath: string, cla
   const { getSessionMessages } = await import('@anthropic-ai/claude-agent-sdk');
   for (let length = bytes; ; length *= 2) {
     const read: { stretch: Stretch | null } = { stretch: null };
-    const messages: Message[] = await getSessionMessages(session, {
+    const chain: Message[] = await getSessionMessages(session, {
       dir: projectPath,
+      includeSystemMessages: true,
       sessionStore: {
         append: () => Promise.resolve(),
         async load({ projectKey, sessionId }) {
@@ -122,8 +123,11 @@ export async function conversationPage(session: string, projectPath: string, cla
       },
     });
     // Not in the project's own folder, as after a worktree moved: the SDK knows where else to look.
-    if (read.stretch === null) return { messages: before === undefined ? await getSessionMessages(session, { dir: projectPath }) : [], before: null };
-    const page = pageIn(read.stretch, messages, before === undefined);
+    if (read.stretch === null) {
+      if (before !== undefined) throw new Error('the file it was read from is gone.');
+      return { messages: await getSessionMessages(session, { dir: projectPath }), before: null };
+    }
+    const page = pageIn(read.stretch, chain, before === undefined);
     if (page) return page;
   }
 }
