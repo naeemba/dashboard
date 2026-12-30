@@ -1208,6 +1208,6 @@ one key and one button to learn, and a rename and a setting are one write and on
 a key each for rename, move and delete, or a list of the columns with keys of its own. Dragging a
 heading was left out: the Place row does it by mouse.
 
-**The form says what a name does.** Ship, Review, Doing and Done still work by name until the last
-step of the spec. Rename Review without that word, and the next pull request's card would sit in
-Doing with nothing to say why.
+**The form says what a name does.** Ship, Review, Doing, Done and Backlog still work by name until
+the last step of the spec. Rename Review without that word, and the next pull request's card would
+sit in Doing with nothing to say why.

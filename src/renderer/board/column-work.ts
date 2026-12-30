@@ -1,4 +1,4 @@
-import { DOING_COLUMN, hasPullRequestSettings, listedColumn, pullRequestColumnIndex, type Board } from '../../shared/board/board';
+import { BACKLOG_COLUMN, backlogColumnIndex, DOING_COLUMN, hasPullRequestSettings, listedColumn, pullRequestColumnIndex, type Board } from '../../shared/board/board';
 import { settingsPointingAt } from '../../shared/board/column-changes';
 import { columnEntry } from '../../shared/board/column-entry';
 import { PULL_REQUEST_SETTINGS, type ColumnTarget, type PullRequestSetting } from '../../shared/board/column-type';
@@ -14,6 +14,8 @@ const ARRIVING: Record<PullRequestSetting, string> = {
   pullRequestClosed: 'a card comes here when its pull request is closed without merging',
 };
 
+const UNPLACED = 'a new card with no column waits here';
+
 const arrivals = (board: Board, index: number): string[] => PULL_REQUEST_SETTINGS
   .filter((setting) => pullRequestColumnIndex(board, setting) === index).map((setting) => ARRIVING[setting]);
 
@@ -24,19 +26,24 @@ function workByName(board: Board, name: string): string[] {
   const entry = columnEntry({ column: board.columns[index], source: 'user', autoLoop: true, projectBoard: true });
   return [
     ...(entry === 'ship' || entry === 'review' ? [ENTERING[entry]] : []),
+    ...(listedColumn(board, BACKLOG_COLUMN) === index ? [UNPLACED] : []),
     ...(listedColumn(board, DOING_COLUMN) === index ? ['a card comes here when its work starts'] : []),
     ...(hasPullRequestSettings(board) ? [] : arrivals(board, index)),
   ];
 }
 
-// All it does, by its name or by a setting.
-const workOf = (board: Board, name: string): string[] => [...new Set([...workByName(board, name), ...arrivals(board, listedColumn(board, name))])];
+// All it does, by its name, by a setting, or by its place: without a Backlog, the first not started column takes
+// the cards that name none.
+function workOf(board: Board, name: string): string[] {
+  const index = listedColumn(board, name);
+  return [...new Set([...workByName(board, name), ...(backlogColumnIndex(board) === index ? [UNPLACED] : []), ...arrivals(board, index)])];
+}
 
 // `next` is the board once the form is saved, null while it cannot be, and `name` is null for a new column.
 export function nameNote(board: Board, name: string | null, next: Board | null, nextName: string): string | undefined {
   const before = name === null ? [] : workByName(board, name);
   if (name === nextName) return before.length === 0 ? undefined : `By this name alone, ${before.join(', and ')}.`;
-  // What a setting of the column does from now on has not ended.
+  // What the column does from now on by a setting or its place has not ended.
   const kept = next === null ? [] : workOf(next, nextName);
   const ended = before.filter((work) => !kept.includes(work));
   const begun = next === null ? [] : workByName(next, nextName).filter((work) => !before.includes(work));
