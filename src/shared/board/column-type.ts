@@ -43,7 +43,7 @@ export type ColumnMeaning = {
   // The columns a card goes to when that agent reports pass and fail. The card stays without one.
   pass?: string;
   fail?: string;
-  // The column a card sits in while that agent works on it, starting nothing there (board-decision-30).
+  // The column a card sits in while that agent works on it, starting nothing there (board-decision-31).
   working?: string;
   // The agent that runs the instruction, by its recipe's id, and a model in that agent's own words. The
   // project's own for workers without one.

@@ -14,7 +14,7 @@ type CardSitPorts = CardIdPorts & {
 };
 
 // The card of a column's run put where that column has it sit while the run works, and back when the run ends
-// without moving it (board-decision-30). Never card.move: the card enters neither column, so neither starts
+// without moving it (board-decision-31). Never card.move: the card enters neither column, so neither starts
 // anything. Synchronous, as whoever calls it reads the board next. The runs' alone, with no door of its own.
 export const cardSit = action<CardSitPorts, CardSitInput, { output: string }>('card.sit', {
   words: [],

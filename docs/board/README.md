@@ -210,7 +210,7 @@ run of its own. What the agent writes in a message moves nothing.
 - A start from Ship, from the review or by `pane start --card` moves the card to Doing without
   running Doing's instruction: an agent is on the card already.
 
-Three more fields say how the column's runs work, each optional too (board-decision-30):
+Three more fields say how the column's runs work, each optional too (board-decision-31):
 
     "Ship": {
       "type": "in progress",

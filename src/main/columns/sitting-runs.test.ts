@@ -6,7 +6,7 @@ import type { ColumnRunPorts } from './column-runs';
 import { card, made as worktree, PANE, project, PROJECT } from './column-runs-fixture';
 import { seenInstructions } from './seen-instructions';
 
-// Where a card sits while its run works, and the agent and model its column names (board-decision-30).
+// Where a card sits while its run works, and the agent and model its column names (board-decision-31).
 
 type Project = ReturnType<typeof project>;
 

@@ -5,7 +5,7 @@ import type { FollowStep, PullRequest } from './pull-request-column';
 // (board-decision-28). A move into a column with an instruction starts its run in the app that makes it, and
 // that is to be the one with the card's worktree. A card in such a column may be on a run there, which only
 // the app it runs in can see. So may one where such a column has its cards sit, but that is also where cards
-// are worked with no run on them (board-decision-30).
+// are worked with no run on them (board-decision-31).
 
 // How long an app without the worktree leaves such a move to one that has it: a few of its checks.
 export const LEFT_TO_OTHERS_MS = 5 * 60 * 1000;

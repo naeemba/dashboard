@@ -319,7 +319,7 @@ Each runs on the agent the [rules](#profiles-and-rules) name for its purpose: `m
 | A broken profile, one that is not there, or an agent the app does not know | Nobody, and the reason is told (agents-decision-19) |
 
 A column of the board can name the agent of its own runs, held as these rules hold a worker
-(board-decision-30).
+(board-decision-31).
 
 On Windows it is always the Claude screen, as there is no runner.
 
