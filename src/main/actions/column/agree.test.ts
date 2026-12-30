@@ -23,4 +23,10 @@ describe('column.agree', () => {
     await expect(agree('/qa')).resolves.toHaveProperty('output');
     expect([...read]).toEqual(['/qa', '/qa by opencode']);
   });
+
+  it('refuses a call without the text that was read, or with one for the last agent that is no text', () => {
+    const shown = { projectPath: '/work/api', column: 'QA', instruction: '/qa' };
+    expect(columnAgree.input(shown)).toMatchObject(shown);
+    for (const wrong of [{ instruction: '' }, { column: undefined }, { changedFrom: 3 }]) expect(columnAgree.input({ ...shown, ...wrong })).toHaveProperty('refused');
+  });
 });
