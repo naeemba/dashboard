@@ -418,9 +418,9 @@ export function createBoardView(options: BoardOptions): BoardView {
     else input.select();
   }
 
-  // Whether the box stays open. It does under the keyboard alone: one you clicked away from would hold every
-  // key of the board, so that one closes and `c` brings its text back.
-  function refuseComment(text: string): boolean {
+  // Under the keyboard alone: a box you clicked away from would hold every key of the board, so that one
+  // closes and `c` brings its text back.
+  function staysOpenRefused(text: string): boolean {
     const refused = commentRefusal(text);
     const cardId = editingCardId();
     refusedComment = refused === null || cardId === undefined ? null : { cardId, text };
@@ -429,7 +429,7 @@ export function createBoardView(options: BoardOptions): BoardView {
   }
 
   function commitEditing(field: EditableField, value: string, goingTo: EventTarget | null): void {
-    if (field === 'comment' && refuseComment(value)) return;
+    if (field === 'comment' && staysOpenRefused(value)) return;
     editing = null;
     // Asked before the redraw below, which takes what was clicked on the board off the page. Focus moved
     // from a blur handler wins, so taking it back would leave a shell clicked into without the keyboard,
