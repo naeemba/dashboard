@@ -1,3 +1,4 @@
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import type { Channels } from './channels';
 import type { Board } from '../../shared/board/board';
 import type { PullRequestShown } from '../../shared/board/pull-request-status';
@@ -16,7 +17,7 @@ import { readInk, writeInk } from '../notes/ink-store';
 // wiring only, out of main.ts because main had reached its 600-line ceiling; what a board or a page of
 // notes is, and how either is read and written, is board-store.ts's and notes-store.ts's. Main hands over
 // what only it holds: the watchers that tell the renderer about a write from somewhere else, and the way
-// to every screen but one.
+// to every screen but one. Hands back the way to start watching a project's board as it opens.
 export function registerProjectFiles(
   table: Channels, boards: BoardWatchers, changes: BoardChanges, boardSync: BoardSyncQueue,
   tellOthers: (screen: string, channel: string, projectPath: string) => void,
@@ -30,7 +31,7 @@ export function registerProjectFiles(
   personMoved: (cardId: string) => void,
   // The board folders whose parsed cards are kept (boardFoldersInUse in board-store.ts).
   boardFolders: () => readonly string[],
-): void {
+): (projectPath: string) => void {
   keepBoardFolders(boardFolders);
   // Reading also seeds the folder, so the first Ctrl+B on a project is what creates .dashboard. Seeding
   // is a convenience — writing the two explanation files — so a read-only project folder must not cost
@@ -92,14 +93,26 @@ export function registerProjectFiles(
     writeInk(projectPath, text);
     tellOthers(screen, 'ink:change', projectPath);
   });
+
+  // Said by the window once it has opened every saved project again, or failed to.
+  return projectBoardWatch(boards, changes, new Promise((resolve) => { table.on('session:restored', () => resolve()); }));
 }
 
 // Watched from the open, not only from the first board read: a `board move` an agent runs before anyone
 // presses Ctrl+B would otherwise reach no watcher and never be logged. The board on disk is the one the
 // first change is compared with. A project with no .dashboard yet refuses the watch, and board:read
 // starts it once the folder exists.
-export function watchProjectBoard(boards: BoardWatchers, changes: BoardChanges, projectPath: string): void {
-  const board = peekBoard(projectPath);
-  if (board) changes.seen(projectPath, board);
-  boards.watch(projectPath);
+//
+// That read waits for `restored`, the launch's projects all open again, and then takes a turn of the event
+// loop for each board: a big board holds main for a tenth of a second or more, and read as its project
+// opened it kept every project after it waiting. `latest` and not a fresh read, so a board already on
+// screen by then stays the one a move is compared with. A move made before the read is not logged.
+export function projectBoardWatch(boards: BoardWatchers, changes: BoardChanges, restored: Promise<void>): (projectPath: string) => void {
+  let reads = restored;
+  return (projectPath) => {
+    // Here and not at the close: a card action can write a closed project's board and keep it again.
+    changes.forget(projectPath);
+    boards.watch(projectPath);
+    reads = reads.then(nextTurn).then(() => { changes.latest(projectPath); });
+  };
 }

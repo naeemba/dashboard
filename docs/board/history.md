@@ -168,3 +168,5 @@ One line per merged change: date and why.
 - 2026-12-30 — A card moved out of a column and back is in that column on origin too while the
   checkout has code changes: the sync measured from the checkout's old HEAD, where the card had
   never moved. It measures from what the checkout last published (board-decision-5)
+- 2026-12-30 — At launch every saved project opens before any board is read, and the boards are read
+  one at a time after (board-decision-30)
