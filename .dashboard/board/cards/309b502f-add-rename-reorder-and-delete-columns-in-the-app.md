@@ -7,7 +7,7 @@ priority: high
 milestone: v3/column workflows
 parent: null
 createdAt: 2026-12-29T11:54:00.553Z
-updatedAt: 2026-12-29T11:54:00.554Z
+updatedAt: 2026-12-30T03:04:12.045Z
 ---
 
 Today columns change only by editing a file.
@@ -26,3 +26,11 @@ docs/board/column-workflows-spec.md, approved 2026-12-29. Its Approach and "Deci
 ## After
 
 916f9a86-b638-41cb-8f73-d05d7eebc0e4 (A column's settings open in a form on the board)
+
+<!-- comment 2026-12-30T03:04:12.045Z -->
+
+For whoever builds this:
+- In a test copy of the app use a script standing in for the model and a dummy key, never a copied sign-in: don't run scripts/performance/stage-screenshots.sh.
+- /home has about 8 GB free: one test copy at a time, removed when done.
+- Use the app's own components and spacing, like the column form of #854. Put screenshots, light and dark, in the pull request.
+- Before the pull request opens, try the finished change in a test copy by keyboard alone and by mouse, and say what you could not try.

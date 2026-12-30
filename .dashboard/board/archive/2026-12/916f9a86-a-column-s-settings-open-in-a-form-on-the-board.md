@@ -1,8 +1,8 @@
 ---
 id: 916f9a86-b638-41cb-8f73-d05d7eebc0e4
 title: A column's settings open in a form on the board
-column: Review
-order: 0
+column: Done
+order: 835
 priority: high
 milestone: v3/column workflows
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 854
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:53:49.716Z
-updatedAt: 2026-12-30T03:03:22.464Z
+updatedAt: 2026-12-30T03:04:10.108Z
+finishedAt: 2026-12-30T03:04:10.108Z
 ---
 
 Everything a column can have is set in one form, by key and by mouse, and saved to the board's file.
@@ -56,3 +57,7 @@ Converged, ready to merge. Review loop on #854: 2 rounds, 9 findings fixed, 0 re
 <!-- comment 2026-12-30T03:03:22.464Z -->
 
 Last try of the final build (b4cb43d7b) in a test copy: all four checks worked, nothing changed, still ready to merge. An instruction saved with blank lines at its end started the agent without being shown again, and pass moved the card to the column the form names. A cleared instruction started nothing. Undo right after a save took the instruction back out on a board with no settings file. By mouse, in both looks: one click on the gear with a card's title box open, and selecting text in the instruction. Limit: Claude Code's auto mode has no safety check with a stand-in model, so it refused the agent's own result command; the test ran that same command from the agent's environment instead.
+
+<!-- comment 2026-12-30T03:04:09.949Z -->
+
+Pull request #854 merged: Open a column's settings in a form on the board https://github.com/naeemba/dashboard/pull/854
