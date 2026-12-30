@@ -1,16 +1,17 @@
 ---
 id: a2b55e13-bf70-4216-9227-3e63bf748414
 title: "[Improve] Board columns are at least 280px wide"
-column: Ship
+column: Review
 order: 0
 priority: medium
 milestone: v3
 parent: null
 branch: improve-board-columns-are-at-least-280px-wi
+pullRequest: 859
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-30T14:05:10.089Z
-updatedAt: 2026-12-30T14:11:09.312Z
+updatedAt: 2026-12-30T14:11:51.488Z
 ---
 
 - Now: a column can shrink to 200px, the minimum since pull request #858. That is still too low: card texts are squeezed and cut.
@@ -26,3 +27,7 @@ Opened https://github.com/naeemba/dashboard/pull/859. min-width of .board-column
 <!-- comment 2026-12-30T14:11:09.312Z -->
 
 Ship passed: Board columns are at least 280px wide, in pull request #859. pnpm check passes and the demo app shows the wider columns with sideways scrolling; CI and review are still to come.
+
+<!-- comment 2026-12-30T14:11:51.385Z -->
+
+Pull request #859 opened: [Improve] Make board columns at least 280px wide https://github.com/naeemba/dashboard/pull/859
