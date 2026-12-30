@@ -203,8 +203,8 @@ first.
 - **Place** is the column it stands right of, or first.
 - **Delete this column**, the last row, asks first and names the settings that point to it, which
   are cleared; the status line names them again after. Refused for a column with cards, those not
-  shown counted, for one with a run whose card sits in another column, for one with a ship that is
-  not back yet, and for the last column.
+  shown counted, for one with a run whose card sits in another column, for one with a ship sent
+  from this screen that is not back yet, and for the last column.
 - What the app does by the names Ship, Review, Doing, Done and Backlog ends with another name, or
   with the column. The Name row and the question before a delete say so.
 - `u` takes any of these back whole.
