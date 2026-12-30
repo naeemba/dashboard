@@ -99,14 +99,14 @@ export function registerProjectFiles(
 }
 
 // Watched from the open, not only from the first board read: a `board move` an agent runs before anyone
-// presses Ctrl+B would otherwise reach no watcher and never be logged. The board on disk is the one the
-// first change is compared with. A project with no .dashboard yet refuses the watch, and board:read
-// starts it once the folder exists.
+// presses Ctrl+B would otherwise reach no watcher and never be logged. A project with no .dashboard yet
+// refuses the watch, and board:read starts it once the folder exists.
 //
-// That read waits for `restored`, the launch's projects all open again, and then takes a turn of the event
-// loop for each board: a big board holds main for a tenth of a second or more, and read as its project
-// opened it kept every project after it waiting. `latest` and not a fresh read, so a board already on
-// screen by then stays the one a move is compared with. A move made before the read is not logged.
+// The board a first move is compared with is read once `restored` settles, the launch's projects all open
+// again, and then one board for each turn of the event loop: a big board holds main for a tenth of a
+// second or more, and read as its project opened it kept every project after it waiting. `latest` and not
+// a fresh read, so a board already on screen by then stays the one a move is compared with. A move made
+// before the read is not logged.
 export function projectBoardWatch(boards: BoardWatchers, changes: BoardChanges, restored: Promise<void>): (projectPath: string) => void {
   let reads = restored;
   return (projectPath) => {

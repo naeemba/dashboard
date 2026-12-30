@@ -57,7 +57,8 @@ export type ManagerPageOptions = {
   binding(actionName: string): string;
   // Redraws the status bar and, when it is in front, the manager's list.
   onChanged(): void;
-  // The saved projects are still being opened, at launch or on coming home from a host.
+  // The launch is still opening the saved projects, or the pages are being put back on coming home from
+  // a host.
   isRestoring(): boolean;
   // The status bar's error span, which only the owner that wrote a message may clear.
   onError(owner: string, message: string): void;
