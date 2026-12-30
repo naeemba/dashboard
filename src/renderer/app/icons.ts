@@ -132,7 +132,7 @@ export const MODE_GLYPHS: Record<Mode, IconName> = {
 };
 
 // A button holding an icon and a name, the shape every bar of tabs in the app is built from.
-export function iconButton(className: string, glyph: IconName, text: string, onClick: () => void): HTMLButtonElement {
+export function iconButton(className: string, glyph: IconName, text: string, onClick: (event: MouseEvent) => void): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = className;
@@ -144,7 +144,7 @@ export function iconButton(className: string, glyph: IconName, text: string, onC
 }
 
 // The same button with its icon alone, the words its tooltip and the name a screen reader reads.
-export function iconOnlyButton(className: string, glyph: IconName, text: string, onClick: () => void): HTMLButtonElement {
+export function iconOnlyButton(className: string, glyph: IconName, text: string, onClick: (event: MouseEvent) => void): HTMLButtonElement {
   const button = iconButton(className, glyph, text, onClick);
   button.lastElementChild?.remove();
   button.title = text;

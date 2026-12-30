@@ -206,10 +206,13 @@ export function createBoardView(options: BoardOptions): BoardView {
     move: moving.move,
     onNotice: options.onNotice,
   });
-  // The id of the card a left press landed on, or null. Held by id rather than by node because the
+  // The id of the card a left press landed on, `gearKey` of a column's gear, or null. Not the node, because the
   // press commits an open box, which replaces every card on the board — the node is gone by the time
   // the button comes up, the id is not.
   let pressed: string | null = null;
+  const gearKey = (column: string): string => `gear of ${column}`;
+  // Each press starts anew: one that was let go of somewhere else is not the start of the next.
+  element.addEventListener('mousedown', () => { pressed = null; }, true);
   // The open card dialog, or null. Held so a write that lands can redraw it: it reads the live board on
   // every key, but nothing tells it the file changed, so the subtasks on screen and the ones Enter acts
   // on would be two different lists.
@@ -483,11 +486,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     // Paired with the press, because mouseup is dispatched on whatever is under the pointer when the
     // button comes up and bubbles: press on a column heading to select its text, drag down onto the
     // first card, let go, and without this the card's window opens with the text selected.
-    item.addEventListener('mousedown', () => { pressed = card.id; });
-    item.addEventListener('mouseup', (event) => {
-      const onThisCard = pressed === card.id;
-      pressed = null;
-      if (event.button !== 0 || !onThisCard) return;
+    onRelease(item, card.id, (event) => {
       const onLine = (line: string): boolean => event.target instanceof Element && event.target.closest(line) !== null;
       // The whole line of an instruction to read, but only the words of a run: a press meant to open the card
       // must not start an agent.
@@ -496,6 +495,16 @@ export function createBoardView(options: BoardOptions): BoardView {
       else if (selectCard(card)) cardRuns[offered](card);
     });
     return item;
+  }
+
+  // `act` once a left press that began on what `key` names comes up on it.
+  function onRelease(target: HTMLElement, key: string, act: (event: MouseEvent) => void): void {
+    target.addEventListener('mousedown', () => { pressed = key; });
+    target.addEventListener('mouseup', (event) => {
+      const isPaired = pressed === key;
+      pressed = null;
+      if (event.button === 0 && isPaired) act(event);
+    });
   }
 
   // Puts the keyboard on the card the pointer is on, and says whether it could. Both gestures need it
@@ -534,14 +543,19 @@ export function createBoardView(options: BoardOptions): BoardView {
     }, index);
   }
 
-  // The gear on a column's heading. The selection goes to that column first, as with a click on a card.
+  // The gear on a column's heading. The selection goes to that column first, as with a click on a card. It acts
+  // as the button comes up, as a card does and for the same reason.
   function settingsButton(name: string, index: number): HTMLButtonElement {
-    return iconOnlyButton('board-column-settings', 'settings', `Settings of ${name} (${options.binding('board-column')})`, () => {
+    const open = (): void => {
       if (busy()) return sayIfUnread();
       if (state.selection.column !== index) state = { ...state, selection: { column: index, card: 0 } };
       render();
       openColumn(index);
-    });
+    };
+    // A click with no press behind it is the keyboard's.
+    const button = iconOnlyButton('board-column-settings', 'settings', `Settings of ${name} (${options.binding('board-column')})`, (event) => { if (event.detail === 0) open(); });
+    onRelease(button, gearKey(name), open);
+    return button;
   }
 
   // G: the marked cards still on the board, or the selected one, given the name picked for them.
