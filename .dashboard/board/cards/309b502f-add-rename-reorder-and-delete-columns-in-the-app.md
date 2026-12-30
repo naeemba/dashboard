@@ -11,7 +11,7 @@ pullRequest: 856
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:54:00.553Z
-updatedAt: 2026-12-30T10:17:20.319Z
+updatedAt: 2026-12-30T11:03:12.180Z
 ---
 
 Today columns change only by editing a file.
@@ -42,3 +42,7 @@ For whoever builds this:
 <!-- comment 2026-12-30T10:17:20.164Z -->
 
 Pull request #856 opened: [Feat] Add, rename, reorder and delete columns in the app https://github.com/naeemba/dashboard/pull/856
+
+<!-- comment 2026-12-30T11:03:12.180Z -->
+
+Review loop on #856 converged, ready to merge: 2 rounds, 10 findings fixed, 0 rejected, nothing open. CI passed on the head commit 5abd7d5b9. The loop added one refusal: a column with a ship sent from this screen that is not back yet is not deleted.
