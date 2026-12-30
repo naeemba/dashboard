@@ -1,7 +1,7 @@
 ---
 id: a57788d0-eef4-4c10-84ef-9151f93399e3
 title: The app names no skill in what it tells an agent
-column: Ship
+column: Review
 order: 2
 priority: high
 milestone: v3/column workflows
@@ -11,7 +11,7 @@ pullRequest: 862
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-30T14:24:51.736Z
-updatedAt: 2026-12-30T14:38:16.769Z
+updatedAt: 2026-12-30T14:38:54.053Z
 ---
 
 Part 1 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: no skill is built into the app for working on a card. Everyone brings their own.
@@ -43,3 +43,7 @@ Left: /pr-loop and /mr-loop in the review the app starts (part 2), what a column
 <!-- comment 2026-12-30T14:38:16.769Z -->
 
 Ship passed: Pull request #862 is open: /start-task is out of the app, and workers and conflict hand-offs get plain-words prompts naming no skill. pnpm check passes; CI was not waited on, it was not tried in the running app, and it needs a human review.
+
+<!-- comment 2026-12-30T14:38:53.987Z -->
+
+Pull request #862 opened: [Feat] Tell agents the work in plain words, naming no skill https://github.com/naeemba/dashboard/pull/862
