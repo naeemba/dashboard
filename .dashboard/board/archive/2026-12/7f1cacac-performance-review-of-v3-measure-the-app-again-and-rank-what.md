@@ -1,8 +1,8 @@
 ---
 id: 7f1cacac-5539-4aec-a971-a4ba3e157d43
 title: "Performance review of v3: measure the app again and rank what is slow or heavy"
-column: Review
-order: 0
+column: Done
+order: 832
 priority: medium
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 847
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-28T16:32:35.467Z
-updatedAt: 2026-12-30T00:27:10.985Z
+updatedAt: 2026-12-30T00:32:57.302Z
+finishedAt: 2026-12-30T00:32:57.302Z
 ---
 
 Asked for by the person, 2026-12-28. Not to be started until they say so. Best run after 3e3dadd0 (main on the left), which rebuilds the project screen, and before the beta.
@@ -68,3 +69,7 @@ The review loop of #847 was stopped at the person's word before a laptop restart
 <!-- comment 2026-12-30T00:27:10.985Z -->
 
 Review loop of #847 converged in 3 rounds, ready to merge: 16 findings fixed, none rejected, none open. The pull request is still a draft, so CI was not waited on, and the loop returned no final check result. Two findings in the report changed from comment #3: (4) main holds 504-804 MB private at launch with eight long conversations, not about 1 GB (that was RSS); (5) the manager starts 17 programs a scan, about every 32 s when nothing happens, and needs no fix of its own once (4) is fixed. Findings 1, 2, 3 and 6 stand.
+
+<!-- comment 2026-12-30T00:32:57.168Z -->
+
+Pull request #847 merged: [Docs] Report the second performance review and add its measurements https://github.com/naeemba/dashboard/pull/847
