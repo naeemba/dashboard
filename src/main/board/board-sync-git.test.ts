@@ -1,13 +1,14 @@
 import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { deleteCard, selectionOf, type Board } from '../../shared/board/board';
+import { describe, expect, it, vi } from 'vitest';
+import { cardById, deleteCard, selectionOf, type Board } from '../../shared/board/board';
 import { formerBoard } from '../../shared/board/test-board';
 import { runBoardCommand } from './board-cli';
 import { COLUMN_SETTINGS_FILE } from '../../shared/board/column-type';
 import { COLUMNS_FILE } from './column-files';
 import { BOARD_FOLDER_PATH, EXPLANATION_FOR_AGENTS, openBoard, peekBoard, writeBoard } from './board-store';
 import { syncBoard, type BoardEdit } from './board-sync-git';
+import { cardFromFile, cardToMarkdown } from './card-file.mjs';
 import { boardOn, dropsFirstConnection, git, remote, useGitTestEnvironment } from './create-task-git-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { stampedChanges } from '../../shared/board/stamped-changes';
@@ -17,6 +18,9 @@ import { posixCommandsOnly } from '../testing/windows-skips';
 // promises is about git — what lands on origin's main, what the checkout is left at, and that a
 // worktree's branch carries nothing — so nothing short of git can check it. No test reaches any other
 // remote.
+
+// The real module, with its calls counted.
+vi.mock('./card-file.mjs', { spy: true });
 
 useGitTestEnvironment();
 
@@ -86,6 +90,27 @@ describe('syncBoard', () => {
     expect(git(checkout, 'rev-parse', 'HEAD')).toBe(git(bare, 'rev-parse', 'main'));
     expect(clean(checkout)).toBe(true);
     expect(git(bare, 'log', '-1', '--format=%s', 'main')).toBe('board: "card a" Todo → Doing');
+  });
+
+  it('parses, writes out and pushes only the card commented on', async () => {
+    const { bare, checkout } = project();
+    peekBoard(checkout);
+    const before = git(bare, 'rev-parse', 'main');
+    vi.mocked(cardFromFile).mockClear();
+    vi.mocked(cardToMarkdown).mockClear();
+
+    expect(await syncBoard(checkout, command('comment', 'a', 'tests pass'))).toMatchObject({ synced: true });
+
+    // Before boardOn below, which parses cards too.
+    const parsed = new Set(vi.mocked(cardFromFile).mock.calls.map(([path]) => path));
+    expect([...parsed]).toEqual(['cards/a-card-a.md']);
+    const written = new Set(vi.mocked(cardToMarkdown).mock.calls.map(([card]) => card.id));
+    expect([...written]).toEqual(['a']);
+    const file = `${BOARD_FOLDER_PATH}/cards/a-card-a.md`;
+    expect(git(bare, 'diff', '--name-only', before, 'main')).toBe(file);
+    const card = cardById(boardOn(bare)!, 'a')!;
+    expect(card.comments?.map((comment) => comment.body)).toEqual(['tests pass']);
+    expect(git(bare, 'show', `main:${file}`)).toBe(cardToMarkdown({ ...card, column: 'Todo', order: 0 }).trimEnd());
   });
 
   // A project that commits its .dashboard docs, seeded by an older app: the read rewrites them, and

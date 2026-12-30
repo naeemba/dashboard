@@ -196,15 +196,21 @@ function readCardFile(file: string, known: KnownFile | undefined): KnownFile | n
   return { stamp: now - stats.ctimeMs > SETTLED_MS ? stamp : null, text, card: known?.text === text ? known.card : undefined };
 }
 
+// Known from any folder, here and in writtenCard, because a sync reads and writes the board in a new
+// scratch folder each time (board-decision-37). Only on the whole text or fields: a card wrongly taken
+// as known would be pushed.
 function parsedCard(path: string, file: KnownFile): CardRecord {
-  file.card ??= cardFromFile(path, file.text);
+  if (file.card === undefined) {
+    const known = [...memos.values()].map((memo) => memo.files.get(path)).find((other) => other?.card !== undefined && other.text === file.text);
+    file.card = known?.card ?? cardFromFile(path, file.text);
+  }
   return file.card;
 }
 
-function writtenCard(known: Map<string, WrittenCard>, used: Map<string, WrittenCard>, card: StoredCard): string {
+function writtenCard(used: Map<string, WrittenCard>, card: StoredCard): string {
   const fields = JSON.stringify(card);
-  const hit = known.get(card.id);
-  const entry = hit?.fields === fields ? hit : { fields, text: cardToMarkdown(card) };
+  const known = [...memos.values()].map((memo) => memo.written.get(card.id)).find((other) => other?.fields === fields);
+  const entry = known ?? { fields, text: cardToMarkdown(card) };
   used.set(card.id, entry);
   return entry.text;
 }
@@ -326,7 +332,7 @@ export function writeBoardFolder(folder: string, columns: readonly Column[]): st
       // copy counts up until the name is free and no card writes over another.
       let path = markdownCardPath(storedCard, clashing.has(card.id));
       for (let copy = 1; wanted.has(path); copy += 1) path = markdownCardPath(storedCard, true, copy);
-      wanted.set(path, writtenCard(memo.written, written, storedCard));
+      wanted.set(path, writtenCard(written, storedCard));
     });
   }
 

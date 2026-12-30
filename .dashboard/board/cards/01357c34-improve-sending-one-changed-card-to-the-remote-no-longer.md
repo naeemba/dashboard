@@ -11,7 +11,7 @@ pullRequest: 866
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-30T14:57:24.206Z
-updatedAt: 2026-12-30T15:23:55.996Z
+updatedAt: 2026-12-30T15:43:56.594Z
 ---
 
 - Now: each board sync (a card moved or commented by the app or the command) reads the fetched board out of a temporary work folder. Every card file there is new to `readBoard`'s memory, so all 800 or so cards are parsed again. That held the main process for 0.3 to 0.4 s each time, about 5 s in 50 minutes, and with workflows it happens on every move.
@@ -37,3 +37,7 @@ Ship passed: PR #866 is open: a sync of one changed card parses 1 card instead o
 <!-- comment 2026-12-30T15:23:55.859Z -->
 
 Pull request #866 opened: [Improve] Parse only the changed cards when a board syncs https://github.com/naeemba/dashboard/pull/866
+
+<!-- comment 2026-12-30T15:43:56.594Z -->
+
+Review loop converged, ready to merge: PR #866, 1 round, 2 small findings, both fixed (the sync test now also holds that only the changed card is written out as text, dbafc6aa2; a line in docs/board/history.md, 691e229bc). No app code changed in the loop. CI passed on 691e229bc. Nothing left open; the merge is the user's.

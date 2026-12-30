@@ -776,7 +776,8 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
 
 - Model and file: `board.ts`, `board-store.ts`, `board-files.ts` (where the
   folder's bytes go), `card-file.mjs` (what a card file's bytes say, JSON or Markdown, shared with
-  the release notes' `scripts/cards-at.mjs`), `card-order.ts` (a card's place in its column),
+  the release notes' `scripts/cards-at.mjs`), `src/shared/board/comment-marker.mjs` (the line above
+  a comment, shared with the markdown viewer), `card-order.ts` (a card's place in its column),
   `board-watch.ts`, `board-writes.ts`, `board-changes.ts`, `card-moves.ts`, `board-merge.ts` (an app
   save replayed onto the file as it is now), `src/main/app/set-aside.ts` (the name a damaged file is
   moved to, shared with `worktrees.json`)

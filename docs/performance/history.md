@@ -5,6 +5,25 @@ number, where in the code, what you notice, and a fix sized small, medium or
 large. Findings are ranked by what you notice. Commands are in
 [README.md](README.md).
 
+## 2026-12-30: sending one changed card parses one card
+
+A 50-minute recording of the installed app had main held for 0.3 to 0.4 s on each board sync, as
+every card was parsed again in the sync's scratch folder. A card known from any folder is now reused
+(board-decision-37). Measured with `syncBoard` in a test process, a comment on one card of this
+repository's board (863 cards), against a bare repository on the same disk: four runs of each build
+in turns, nine syncs a run, at a load of 18 to 27 on 16 threads. Median, with the range:
+
+| Every sync but a run's first | Before | After |
+|---|---|---|
+| Card files parsed | 864 | 1 |
+| Cards turned into pages | 863 | 1 |
+| Longest hold | 138 ms (113-228) | 99 ms (63-173) |
+| All holds over 20 ms, added up | 388 ms (300-631) | 216 ms (121-366) |
+| The whole sync | 545 ms (446-827) | 372 ms (271-558) |
+
+- **The first sync after a launch gains less**: it parses 1 card but still makes all 863 pages. Its
+  holds came to 353 ms against 459, and its longest was no shorter (185 ms against 161, four runs).
+- What is left was not profiled. Each sync still reads every card file of the scratch folder.
 ## 2026-12-30: main starts fewer programs, and none holds the window
 
 A 20-minute recording of the installed app had 12% of main's work in starting programs, with single
