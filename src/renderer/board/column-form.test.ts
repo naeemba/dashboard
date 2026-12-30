@@ -104,13 +104,16 @@ describe('a column\'s name and place', () => {
 });
 
 describe('deleteRefusal', () => {
-  it('refuses a column with cards, one with a run that is not over, and the last one', () => {
+  const idle = { isRunning: false, isShipping: false };
+
+  it('refuses a column with cards, one with a run or a ship that is not over, and the last one', () => {
     const full = cardsIn(['a', 'b'], ['c'], []);
-    expect(deleteRefusal(full, 'Column 0', false)).toContain('Column 0 has 2 cards');
-    expect(deleteRefusal(full, 'Column 1', false)).toContain('Column 1 has a card');
-    expect(deleteRefusal(full, 'Column 2', true)).toContain('A run of Column 2 is not over');
-    expect(deleteRefusal(full, 'Column 2', false)).toBeNull();
-    expect(deleteRefusal({ columns: [newColumn('Todo', []), unlistedColumn('Old', [])] }, 'Todo', false)).toBe('A board needs at least one column');
+    expect(deleteRefusal(full, 'Column 0', idle)).toContain('Column 0 has 2 cards');
+    expect(deleteRefusal(full, 'Column 1', idle)).toContain('Column 1 has a card');
+    expect(deleteRefusal(full, 'Column 2', { ...idle, isRunning: true })).toContain('A run of Column 2 is not over');
+    expect(deleteRefusal(full, 'Column 2', { ...idle, isShipping: true })).toContain('A ship from Column 2 is not back yet');
+    expect(deleteRefusal(full, 'Column 2', idle)).toBeNull();
+    expect(deleteRefusal({ columns: [newColumn('Todo', []), unlistedColumn('Old', [])] }, 'Todo', idle)).toBe('A board needs at least one column');
   });
 });
 

@@ -214,6 +214,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     board: () => state.board,
     save: (board, column) => apply(applyColumns(state, board, column)),
     isRunning: (column) => [...Object.values(cardMarks.underWay), ...Object.values(cardMarks.runs)].some((run) => isColumnNamed(run.column, column)),
+    isShipping: (column) => shipsAway.away(options.projectPath).some((home) => isColumnNamed(home.column, column)),
     selected: () => state.selection.column,
     focus: () => element.focus({ preventScroll: true }),
     refuses: () => {

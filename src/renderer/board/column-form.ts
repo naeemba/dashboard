@@ -98,13 +98,14 @@ export function withDraft(board: Board, name: string | null, opened: ColumnDraft
 }
 
 // Why the column cannot be taken off, or null. `isRunning` is whether a run of it is on, its card sitting in another
-// column: that run could bring its card back to no column.
-export function deleteRefusal(board: Board, name: string, isRunning: boolean): string | null {
+// column: that run could bring its card back to no column. So could a ship from it that is not back, `isShipping`.
+export function deleteRefusal(board: Board, name: string, { isRunning, isShipping }: { isRunning: boolean; isShipping: boolean }): string | null {
   const refusal = formRefusal(board, listedColumn(board, name), true);
   if (refusal !== null) return refusal;
   const { length } = board.columns[listedColumn(board, name)].cards;
   if (length > 0) return `${name} has ${length === 1 ? 'a card' : `${length} cards`}, counting those not shown: move ${length === 1 ? 'it' : 'them'} to another column first`;
   if (isRunning) return `A run of ${name} is not over: its card sits in another column meanwhile`;
+  if (isShipping) return `A ship from ${name} is not back yet: its card comes home to it`;
   return listedColumns(board).length === 1 ? 'A board needs at least one column' : null;
 }
 
