@@ -7,7 +7,7 @@ priority: high
 milestone: v3/column workflows
 parent: null
 createdAt: 2026-12-29T11:54:11.747Z
-updatedAt: 2026-12-29T11:54:11.747Z
+updatedAt: 2026-12-30T11:04:05.951Z
 ---
 
 A new board has four simple columns and starts nothing. Any board can add a column from an example and change its text.
@@ -25,3 +25,11 @@ docs/board/column-workflows-spec.md, approved 2026-12-29. Its Approach and "Deci
 ## After
 
 309b502f-4707-4e0d-9c20-bff57d234029 (Add, rename, reorder and delete columns in the app)
+
+<!-- comment 2026-12-30T11:04:05.950Z -->
+
+For whoever builds this:
+- In a test copy of the app use a script standing in for the model and a dummy key, never a copied sign-in: don't run scripts/performance/stage-screenshots.sh.
+- /home has about 9 GB free: one test copy at a time, removed when done.
+- Use the app's own components and spacing, like the column form of #854 and #856. Put screenshots, light and dark, in the pull request.
+- Before the pull request opens, try the finished change in a test copy by keyboard alone and by mouse, and say what you could not try.
