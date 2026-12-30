@@ -68,7 +68,7 @@ export type CardActionsMain = Omit<ShipPorts, 'forgetReview' | 'bumpsVersion' | 
     // settings.review.autoMerge, the same way; a project's entry in projects.yaml wins over it.
     autoMerge(): boolean;
     log(draft: LogDraft): void;
-    // The branch's pull request, asked of the project's forge (branchPullRequest in merge-request.ts).
+    // The branch's pull request, asked of the project's forge (branchPullRequests in merge-request.ts).
     pullRequestOf(projectPath: string, branch: string): Promise<PullRequest | null>;
     // pane.start (actions/pane/queue.ts): a ship's or a review's start, now or once a worker slot frees.
     startWork(start: CardStart): Promise<{ output: string } | Refused>;

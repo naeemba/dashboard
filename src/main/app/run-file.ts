@@ -2,8 +2,8 @@ import { execFile } from 'node:child_process';
 import { failureText } from '../../shared/errors/failure';
 
 // A short program run to its end, in this process or, in the app, in the program helper (program-helper.ts).
-// Starting a program copies the memory map of the process that starts it, so with main at 340 to 505 MB one
-// start held the window for up to 0.4 s; the helper is small and nobody waits on it.
+// Starting a program copies the memory map of the process that starts it, and the window waits on main
+// meanwhile; the helper is small (app-decision-6).
 
 // What crosses to the helper and back: plain data only.
 export type ProgramCall = {

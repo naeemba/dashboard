@@ -55,8 +55,8 @@ async function pullRequestOn(forge: Forge, run: typeof runProgram, folder: strin
   return latestPullRequest(await run('gh', pullRequestListArguments(branch), folder, { timeout }));
 }
 
-// How long a project's forge is kept by the sweep below. Finding it takes five git calls, and asked for
-// each followed card every minute they were two thirds of the programs main started.
+// How long the sweep below keeps a project's forge: finding it takes five git calls, and it asks for
+// each followed card every minute.
 export const FORGE_KEPT_MS = 10 * 60_000;
 
 // branchPullRequest for a caller that asks of many branches again and again, the pull request sweep. A CLI

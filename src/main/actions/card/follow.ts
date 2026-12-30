@@ -13,7 +13,7 @@ export type CardFollowPorts = CardIdPorts & {
   read(projectPath: string): { board: Board; brokenFiles: string[] };
   // The branch on the card's worktree record, for a card shipped before a ship wrote it on the card.
   worktreeBranch(projectPath: string, id: string): string | undefined;
-  // The branch's pull request, asked of the project's forge (branchPullRequest). Throws when it cannot answer.
+  // The branch's pull request, asked of the project's forge (branchPullRequests). Throws when it cannot answer.
   pullRequestOf(projectPath: string, branch: string): Promise<PullRequest | null>;
   // Whether the card's run holds what its pull request does, or its move has overruled it (run-moves.ts), and
   // the forge's answer noted for one that was overruled before it was asked.
