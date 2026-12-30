@@ -47,7 +47,7 @@ describe('an agent of the runner\'s that starts a worker', () => {
     expect(await start('--agent', '--card', 'card-7')).toMatchObject({ ok: true });
     expect(world.started).toMatchObject([{ as: 'agent', cardId: 'card-7', directory: '/work/api.worktrees/card-7', prompt: expect.stringContaining('`pnpm install`') as string }]);
     expect(await start('--agent', '--card', 'card-9')).toEqual({ ok: false, output: 'card card-9 is not on the board' });
-    expect((await answer({ directory: '/work/api', args: ['start', '--card', 'card-8', 'fix it'] })).output).toContain('moving it to Ship makes one');
+    expect((await answer({ directory: '/work/api', args: ['start', '--card', 'card-8', 'fix it'] })).output).toContain('dashboard board ship card-8 makes one');
   });
 
   // Refused before anything is made: a worktree for another kind is set up with the person's full rights.

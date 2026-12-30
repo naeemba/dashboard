@@ -42,7 +42,7 @@ export async function workerFolder(id: string, projectPath: string, words: RunWo
   if (cardId !== null) {
     const directory = ports.cardWorktree(projectPath, cardId);
     if (directory === undefined) {
-      if (as !== 'agent') return { refused: `card ${cardId} has no worktree — moving it to Ship makes one` };
+      if (as !== 'agent') return { refused: `card ${cardId} has no worktree — dashboard board ship ${cardId} makes one and starts an agent in it` };
       const made = await ports.makeCardWorktree(projectPath, cardId);
       return isRefused(made) ? made : { directory: made.worktreePath, cardId, addedPrompt: setUpPrompt(made.toSetUp), caveats: warned(made.warning) };
     }

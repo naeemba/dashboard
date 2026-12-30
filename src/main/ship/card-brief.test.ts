@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addCard, emptyBoard, setBranch, setNotes, setPullRequest, unlistedColumn, type Board } from '../../shared/board/board';
+import { addCard, setBranch, setNotes, setPullRequest, unlistedColumn, type Board } from '../../shared/board/board';
+import { formerBoard } from '../../shared/board/test-board';
 import { BRIEF_LIMIT, cardBrief, FILES_NAMED, inFlightBranches } from './card-brief';
 
 const base = { remote: 'origin', branch: 'main' };
@@ -10,7 +11,7 @@ const DONE = 5;
 // The shipped card in Todo with a subtask, and beside it: one in Doing and one in Review with a
 // branch, one in Doing with none, and one in Done with a branch.
 function board(): Board {
-  let next = addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'the card').board;
+  let next = addCard(formerBoard(), { column: 1, card: 0 }, 'card', 'the card').board;
   next = setNotes(next, { column: 1, card: 0 }, 'what to build').board;
   next = addCard(next, { column: 0, card: 0 }, 'child', 'the subtask').board;
   next = { ...next, columns: next.columns.map((column, at) => (at === 0 ? { ...column, cards: column.cards.map((card) => ({ ...card, parent: 'card' })) } : column)) };

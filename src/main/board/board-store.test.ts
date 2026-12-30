@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newColumn } from '../../shared/board/board';
+import { formerBoard } from '../../shared/board/test-board';
 
 // Lets one test make the salvage rename fail the way a held-open file does on Windows; every other
 // test renames for real.
@@ -374,7 +375,7 @@ describe('peekBoard', () => {
 
 describe('readBoard', () => {
   it('returns an empty board when the project has no .dashboard folder', () => {
-    expect(columnNames(readBoard(project()).board)).toEqual(['Backlog', 'Todo', 'Ship', 'Doing', 'Review', 'Done', 'Cancelled']);
+    expect(columnNames(readBoard(project()).board)).toEqual(['To do', 'Doing', 'Done', 'Cancelled']);
   });
 
   it('reads back what writeBoard wrote', () => {
@@ -388,7 +389,7 @@ describe('readBoard', () => {
   it('survives a damaged file', () => {
     const path = project();
     writeRaw(path, '{"columns": [');
-    expect(columnNames(readBoard(path).board)).toEqual(['Backlog', 'Todo', 'Ship', 'Doing', 'Review', 'Done', 'Cancelled']);
+    expect(columnNames(readBoard(path).board)).toEqual(['To do', 'Doing', 'Done', 'Cancelled']);
   });
 
   // A missing file is not damage: there is nothing to salvage, so no .broken file appears.
@@ -443,7 +444,7 @@ describe('readBoard', () => {
     expect(existsSync(join(path, DASHBOARD_FOLDER_NAME, 'board.json'))).toBe(false);
     const second = readBoard(path);
     expect(second.brokenFiles).toEqual([]);
-    expect(columnNames(second.board)).toEqual(['Backlog', 'Todo', 'Ship', 'Doing', 'Review', 'Done', 'Cancelled']);
+    expect(columnNames(second.board)).toEqual(['To do', 'Doing', 'Done', 'Cancelled']);
   });
 });
 
@@ -569,8 +570,8 @@ describe('the manager\'s own board', () => {
   // No repository behind the manager, so nothing a card could be shipped into.
   it('has no Ship column, new or read from the file', () => {
     inFakeHome(() => {
-      expect(readBoard(manager).board.columns.map((column) => column.name)).toEqual(['Backlog', 'Todo', 'Doing', 'Review', 'Done', 'Cancelled']);
-      writeBoard(manager, readBoard(manager).board);
+      expect(columnNames(readBoard(manager).board)).toEqual(['To do', 'Doing', 'Done', 'Cancelled']);
+      writeBoard(manager, formerBoard());
       expect(readBoard(manager).board.columns.map((column) => column.name)).toEqual(['Backlog', 'Todo', 'Doing', 'Review', 'Done', 'Cancelled']);
     });
   });

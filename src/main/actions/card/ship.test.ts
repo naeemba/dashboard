@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NO_CHOICE } from '../../../shared/workers/worker-choice';
-import { addCard, emptyBoard, type Board } from '../../../shared/board/board';
+import { addCard, type Board } from '../../../shared/board/board';
+import { formerBoard } from '../../../shared/board/test-board';
 import { channels } from '../../app/channels';
 import { writeBoard } from '../../board/board-store';
 import { keptInMemory } from '../../testing/kept-state';
@@ -10,7 +11,7 @@ import { cardActions, type CardActionsMain } from './card-actions';
 import { cardShip, type CardShipPorts } from './ship';
 
 function boardWithCard(): Board {
-  const board = emptyBoard();
+  const board = formerBoard();
   board.columns[0].cards.push({ id: 'card', title: 'Fix login', notes: '', priority: 'medium', parent: null });
   return board;
 }
@@ -48,7 +49,7 @@ describe('card.ship', () => {
 
   it('refuses a card someone else is working until it is finished, and ships one of its own or nobody\'s', async () => {
     const worked = (assignee: string, column = 0) => () => {
-      const board = emptyBoard();
+      const board = formerBoard();
       board.columns[column].cards.push({ id: 'card', title: 'Fix login', notes: '', priority: 'medium', parent: null, assignee, agent: 'terminal 3' });
       return board;
     };
@@ -56,10 +57,10 @@ describe('card.ship', () => {
       .resolves.toEqual({ refused: '"Fix login" is worked by naeemba on terminal 3: ask them, or clear its assignee (a on the board, `board set card --assignee ""`) and ship it again' });
     await expect(ship({ board: worked('naeemba'), person: async () => undefined }).call({ projectPath: '/work/api', id: 'card' })).resolves.toHaveProperty('output');
     await expect(ship({ board: worked(' benyamin ') }).call({ projectPath: '/work/api', id: 'card' })).resolves.toHaveProperty('output');
-    const done = emptyBoard().columns.findIndex((column) => column.name === 'Done');
+    const done = formerBoard().columns.findIndex((column) => column.name === 'Done');
     await expect(ship({ board: worked('naeemba', done) }).call({ projectPath: '/work/api', id: 'card' })).resolves.toHaveProperty('output');
     // A move's ship is judged by the column the card left: a reopened card was in Done, a taken one in Doing.
-    const inShip = emptyBoard().columns.findIndex((column) => column.name === 'Ship');
+    const inShip = formerBoard().columns.findIndex((column) => column.name === 'Ship');
     await expect(ship({ board: worked('naeemba', inShip) }).call({ projectPath: '/work/api', id: 'card', returnTo: { from: 'Done', into: 'Ship' } })).resolves.toHaveProperty('output');
     await expect(ship({ board: worked('naeemba', inShip) }).call({ projectPath: '/work/api', id: 'card', returnTo: { from: 'Doing', into: 'Ship' } })).resolves.toHaveProperty('refused');
   });

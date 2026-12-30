@@ -164,7 +164,7 @@ describe('pane start', () => {
 
   it('releases the pane it claimed for a run that is refused', async () => {
     const { ask, closed } = capped(1);
-    expect(await ask(['start', '--card', 'card-9', 'work it'])).toEqual({ ok: false, output: 'card card-9 has no worktree — moving it to Ship makes one' });
+    expect(await ask(['start', '--card', 'card-9', 'work it'])).toEqual({ ok: false, output: 'card card-9 has no worktree — dashboard board ship card-9 makes one and starts an agent in it' });
     expect(closed).toEqual(['2:1']);
   });
 

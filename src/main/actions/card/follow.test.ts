@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { cardById, columnNamed, emptyBoard, newColumn, type Board, type Card } from '../../../shared/board/board';
+import { cardById, columnNamed, newColumn, type Board, type Card } from '../../../shared/board/board';
+import { formerBoard } from '../../../shared/board/test-board';
 import { findCard } from '../../board/board-cli';
 import type { PullRequest } from '../../board/pull-request-column';
 import { cardFollow, type CardFollowPorts } from './follow';
 import type { CardMoveInput } from './move';
 
 function boardWith(column: string, fields: Partial<Card> = {}): Board {
-  const board = emptyBoard();
+  const board = formerBoard();
   board.columns[columnNamed(board, column)].cards.push({ id: 'card', title: 'Fix login', notes: '', priority: 'medium', parent: null, ...fields });
   return board;
 }

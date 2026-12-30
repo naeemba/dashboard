@@ -2,7 +2,8 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { readBoard, writeBoard } from '../board/board-store';
 import { DASHBOARD_FOLDER_NAME } from '../app/dashboard-folder';
-import { DEFAULT_PRIORITY, emptyBoard, moveCardById, setPullRequest, type Board } from '../../shared/board/board';
+import { DEFAULT_PRIORITY, moveCardById, setPullRequest, type Board } from '../../shared/board/board';
+import { formerBoard } from '../../shared/board/test-board';
 import { reviewSweep, type ReviewPorts, type ReviewSweep } from './review-flow';
 import type { CardMoveAnswer, Refused, WorkerState, WorktreeEntry } from '../../shared/app/bridge';
 import { worktreeHeldText, type WorktreeHeld } from '../workers/worktree-held';
@@ -28,7 +29,7 @@ function folder(): string {
 // One card in Backlog. Another id gives a board that parses and has cards on it, none of them this card:
 // the deleted card, as against the empty board that has lost every card at once.
 export function boardWithCard(pullRequest: number | null, id = CARD): Board {
-  const board = emptyBoard();
+  const board = formerBoard();
   const withCard = {
     columns: board.columns.map((column, at) => (at === 0
       ? { ...column, cards: [{ id, title: 'Ship it', notes: '', priority: DEFAULT_PRIORITY, parent: null }] }

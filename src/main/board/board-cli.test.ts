@@ -3,7 +3,8 @@ import { SET_FLAGS, asksApp, commandHelp, finishedByMove, withLandedLine, homeDi
 import { USAGE } from './board-usage';
 import { pullRequestComment } from './pull-request-column';
 import { LONGEST_BASH_MS } from '../jobs/job-cli';
-import { allCards, emptyBoard, cardById, newColumn, unlistedColumn, type Board } from '../../shared/board/board';
+import { allCards, cardById, newColumn, unlistedColumn, type Board } from '../../shared/board/board';
+import { formerBoard } from '../../shared/board/test-board';
 
 // Ids are handed in rather than generated, so a test can name the card it just made.
 let counter = 0;
@@ -20,7 +21,7 @@ function boardAfter(board: Board, ...commandArguments: string[]): Board {
 }
 
 function withCard(title = 'Ship it'): { board: Board; id: string } {
-  const before = emptyBoard();
+  const before = formerBoard();
   const result = run(before, 'add', title);
   if (!result.ok || result.board === null) throw new Error('add failed');
   return { board: result.board, id: result.output.split('  ')[0] };
@@ -28,7 +29,7 @@ function withCard(title = 'Ship it'): { board: Board; id: string } {
 
 describe('list', () => {
   it('says so when there is nothing on the board', () => {
-    expect(formatList(emptyBoard())).toBe('No cards.');
+    expect(formatList(formerBoard())).toBe('No cards.');
   });
 
   it('names the column, the priority and the id of every card', () => {
@@ -103,7 +104,7 @@ describe('list', () => {
     });
 
     it('says No cards. above the last line when nothing else is on the board', () => {
-      const onlyDone = boardAfter(emptyBoard(), 'add', 'finished', '--column', 'Done');
+      const onlyDone = boardAfter(formerBoard(), 'add', 'finished', '--column', 'Done');
       expect(run(onlyDone, 'list')).toMatchObject({ output: `No cards.\n${footer('1 card')}` });
     });
 
@@ -123,7 +124,7 @@ describe('an id prefix', () => {
     if (!result.ok || result.board === null) throw new Error('add failed');
     return result.board;
   };
-  const board = added(added(emptyBoard(), 'first', 'ab12-first'), 'second', 'ab34-second');
+  const board = added(added(formerBoard(), 'first', 'ab12-first'), 'second', 'ab34-second');
 
   it('names the one card whose id starts with it', () => {
     const shown = run(board, 'show', 'ab12');
@@ -142,7 +143,7 @@ describe('an id prefix', () => {
   });
 
   it('prefers a whole id to a prefix of a longer one', () => {
-    const nested = added(added(emptyBoard(), 'short', 'ab'), 'long', 'ab56');
+    const nested = added(added(formerBoard(), 'short', 'ab'), 'long', 'ab56');
     const shown = run(nested, 'show', 'ab');
     expect(shown.ok && shown.output).toContain('short');
   });
@@ -164,13 +165,13 @@ describe('add', () => {
 
   // Backlog by name, not by place: a Backlog dragged right of Todo still takes the new cards.
   it('finds Backlog wherever it sits', () => {
-    const [backlog, todo, ...rest] = emptyBoard().columns;
+    const [backlog, todo, ...rest] = formerBoard().columns;
     const result = run({ columns: [todo, backlog, ...rest] }, 'add', 'Fix the resize race');
     expect(result.ok && result.board?.columns[1].cards.map((card) => card.title)).toEqual(['Fix the resize race']);
   });
 
   it('takes a column, a priority and notes', () => {
-    const result = run(emptyBoard(), 'add', 'Ship it', '--column', 'Doing', '--priority', 'urgent', '--notes', 'why');
+    const result = run(formerBoard(), 'add', 'Ship it', '--column', 'Doing', '--priority', 'urgent', '--notes', 'why');
     expect(result.ok).toBe(true);
     if (!result.ok || result.board === null) return;
     const card = result.board.columns.find((column) => column.name === 'Doing')?.cards[0];
@@ -180,7 +181,7 @@ describe('add', () => {
 
   // The columns are named in prose. `board move <id> done` is what anyone types.
   it('matches a column name whatever its case', () => {
-    const result = run(emptyBoard(), 'add', 'Ship it', '--column', 'doing');
+    const result = run(formerBoard(), 'add', 'Ship it', '--column', 'doing');
     expect(result.ok).toBe(true);
   });
 
@@ -193,17 +194,17 @@ describe('add', () => {
     expect(commandHelp(['show', 'card', '--help'])).toMatch(/^ {2}board show <id>\.\.\. \[--brief\]\n/);
     expect(commandHelp(['nope', '--help'])).toBe(null);
     expect(commandHelp(['--help'])).toBe(null);
-    expect(run(emptyBoard(), 'add', '--notes', 'why'))
+    expect(run(formerBoard(), 'add', '--notes', 'why'))
       .toEqual({ ok: false, message: 'add needs a title before its flags' });
   });
 
   it('refuses a title that is only spaces, the way a hand-written card is dropped', () => {
-    const result = run(emptyBoard(), 'add', '   ');
+    const result = run(formerBoard(), 'add', '   ');
     expect(result).toEqual({ ok: false, message: 'add needs a title' });
   });
 
   it('names the columns it does have when the one asked for is not there', () => {
-    const result = run(emptyBoard(), 'add', 'Ship it', '--column', 'Icebox');
+    const result = run(formerBoard(), 'add', 'Ship it', '--column', 'Icebox');
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.message).toContain('Todo');
@@ -353,7 +354,7 @@ describe('set', () => {
 
 describe('the command itself', () => {
   it('prints the usage with no arguments at all', () => {
-    expect(run(emptyBoard())).toEqual({ ok: true, output: USAGE, board: null });
+    expect(run(formerBoard())).toEqual({ ok: true, output: USAGE, board: null });
   });
 
   it('tells a caller to give ship, review and a move into Ship or Review the longest Bash timeout', () => {
@@ -361,7 +362,7 @@ describe('the command itself', () => {
   });
 
   it('prints the usage after refusing a command it does not have', () => {
-    const result = run(emptyBoard(), 'delete', 'whatever');
+    const result = run(formerBoard(), 'delete', 'whatever');
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.message).toContain('no such command: delete');
@@ -489,7 +490,7 @@ describe('show', () => {
   });
 
   it('refuses a card that is not there', () => {
-    expect(run(emptyBoard(), 'show', 'nope')).toMatchObject({ ok: false, message: 'no card with id nope' });
+    expect(run(formerBoard(), 'show', 'nope')).toMatchObject({ ok: false, message: 'no card with id nope' });
   });
 
   // Six cards in full came to 28KB of trails: --brief is each card's list line and its description's head.
@@ -533,8 +534,8 @@ describe('runBoardCommandOnLatest', () => {
 
   // A refusal is the first run's, so the reason names the board the caller actually opened.
   it('does not read again after a refusal', () => {
-    const readAgain = vi.fn(() => emptyBoard());
-    expect(runBoardCommandOnLatest(emptyBoard(), ['move', 'nope', 'Done'], readAgain)).toMatchObject({
+    const readAgain = vi.fn(() => formerBoard());
+    expect(runBoardCommandOnLatest(formerBoard(), ['move', 'nope', 'Done'], readAgain)).toMatchObject({
       ok: false,
       message: 'no card with id nope',
     });

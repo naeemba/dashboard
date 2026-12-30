@@ -310,7 +310,7 @@ export function parseBoard(text: string, makeId: () => string = idsFor(text)): B
 // merges into one that has moved on: either way the folder is the newer copy, and a card only the old
 // file has is kept, at the bottom of its column, so no card is lost to the move.
 //
-// columns.json names the columns in order, and a board that names none has the default ones. A card
+// columns.json names the columns in order, and a board that names none has the former ones. A card
 // naming a column the board does not have gets that column, unlisted, after the others: one taken off
 // the board with the card still in it, or a hand-written card. A card naming no column waits in Backlog,
 // or where a new card goes on a board without one. Inside a column the cards go by their `order`, then
@@ -407,7 +407,7 @@ function readBoardFile(projectPath: string, salvage: boolean): { board: Board | 
     // A rename that fails leaves the damaged bytes where they are, so it is one of the read failures
     // the header is about and goes out the same door.
     renameSync(filePath, brokenFile);
-    return { board: emptyBoard(), brokenFiles: [brokenFile] };
+    return { board: null, brokenFiles: [brokenFile] };
   }
 }
 

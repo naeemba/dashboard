@@ -111,7 +111,7 @@ export function openWorktrees(
       if (entries.length === 0) {
         const empty = document.createElement('p');
         empty.className = 'worktrees-empty';
-        empty.textContent = 'Nothing in flight. Move a card into Ship to start one.';
+        empty.textContent = 'Nothing in flight. A card moved into Ship, or into a column with an instruction, starts one.';
         list.replaceChildren(empty);
       }
       list.children[highlighted]?.scrollIntoView({ block: 'nearest' });

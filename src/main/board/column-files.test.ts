@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { emptyBoard, moveCardById, newColumn, type Board, type Card } from '../../shared/board/board';
+import { formerBoard } from '../../shared/board/test-board';
 import { COLUMN_SETTINGS_FILE, COLUMN_TYPES } from '../../shared/board/column-type';
 import { ALL_CARDS, milestoneStatus, statusText } from '../../shared/board/milestones';
 import { temporaryFolder } from '../testing/temporary-folder';
@@ -51,10 +52,10 @@ function customProject(): string {
 describe('the types of a board\'s columns', () => {
   it('come from their names on a board with no settings file, and the next save writes them down', () => {
     const path = project();
-    writeBoard(path, emptyBoard());
+    writeBoard(path, formerBoard());
     rmSync(file(path, COLUMN_SETTINGS_FILE));
     const { board } = readBoard(path);
-    expect(board).toEqual(emptyBoard());
+    expect(board).toEqual(formerBoard());
 
     expect(writeBoard(path, board)).toBe(boardSnapshot(path));
     expect(JSON.parse(read(path, COLUMN_SETTINGS_FILE))).toEqual({
@@ -161,7 +162,7 @@ function ownProject(): string {
   return path;
 }
 
-describe('a board that leaves out columns of the default ones', () => {
+describe('a board that leaves out some of the former columns', () => {
   it('has exactly the columns it names, before and after a save', () => {
     const path = ownProject();
     const { board } = readBoard(path);
@@ -247,6 +248,22 @@ describe('a board an app from before column types has saved', () => {
     const before = readBoard(path).board;
     put(path, COLUMNS_FILE, { columns: [...Object.keys(CUSTOM), 'Cancelled'] });
     expect(readBoard(path).board).toEqual(before);
+  });
+
+  it('keeps a new board at its four columns', () => {
+    const path = project();
+    writeBoard(path, emptyBoard());
+    put(path, COLUMNS_FILE, { columns: ['Backlog', 'To do', 'Ship', 'Doing', 'Review', 'Done', 'Cancelled'] });
+    expect(readBoard(path).board).toEqual(emptyBoard());
+  });
+
+  it('has the former columns when no file names any, also at the read that sets a damaged board.json aside', () => {
+    const path = project();
+    put(path, 'cards/waiting0-waiting.md', cardToMarkdown({ ...shipped, id: 'waiting0', title: 'waiting', column: 'Review', order: 1 }));
+    writeFileSync(join(path, '.dashboard', 'board.json'), '{"columns": [');
+    const { board } = readBoard(path);
+    expect(names(board)).toEqual(names(formerBoard()));
+    expect(column(board, 'Review')?.cards.map((card) => card.title)).toEqual(['waiting']);
   });
 
   it('shows one put back that holds a card by now, where that app put it', () => {

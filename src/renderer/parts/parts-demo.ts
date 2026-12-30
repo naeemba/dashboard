@@ -1,4 +1,4 @@
-import { DEFAULT_COLUMNS, newColumn, PRIORITIES, type Priority } from '../../shared/board/board';
+import { FORMER_COLUMNS, newColumn, PRIORITIES, type Priority } from '../../shared/board/board';
 import { capital } from '../app/capital';
 import { icon } from '../app/icons';
 import { isModified } from '../keys/shortcuts';
@@ -58,7 +58,7 @@ function fields(): HTMLElement {
   const priorityOf = (priority: Priority): HTMLElement => drawGlyph(priorityGlyph(priority));
   return section(
     'Field row',
-    choice(DEFAULT_COLUMNS.map((name) => ({ name, value: name })), columnOf, 'Doing',
+    choice(FORMER_COLUMNS.map((name) => ({ name, value: name })), columnOf, 'Doing',
       (value, name, onPress) => fieldRow({ label: 'Column', value: name, glyph: columnOf(value), onPress }), 'Change column...'),
     choice(PRIORITIES.map((value) => ({ name: capital(value), value })), priorityOf, 'high',
       (value, name, onPress) => fieldRow({ label: 'Priority', value: name, glyph: priorityOf(value), onPress }), 'Change priority...'),
@@ -138,7 +138,7 @@ export function openPartsDemo(closed: () => void): void {
         valueControl({ text: '14' }), valueControl({ text: 'no cap', isUnset: true }), valueControl({ text: 'press a key…', isTyping: true }))),
       section('Menu of ticks', ticks()),
       section('Priority and column', element('base-demo-row', ...PRIORITIES.map((priority) => drawGlyph(priorityGlyph(priority)))),
-        element('base-demo-row', ...DEFAULT_COLUMNS.map(columnOf))),
+        element('base-demo-row', ...FORMER_COLUMNS.map(columnOf))),
       section('Type', ...['title', 'reading', 'row', 'small'].map((size) => element(`base-demo-type ${size}`, capital(size)))),
     ),
   ));

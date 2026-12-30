@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { addCard, columnNamed, emptyBoard, moveCardById, renameCard, selectionOf, type Board } from '../../shared/board/board';
+import { addCard, columnNamed, moveCardById, renameCard, selectionOf, type Board } from '../../shared/board/board';
 import { peekBoard, readBoard, writeBoard } from '../board/board-store';
 import { runBoardCommand } from '../board/board-cli';
 import type { RunMark, RunProgress } from '../../shared/board/column-run';
 import { boardChanges, type BoardChanges } from '../board/board-changes';
 import type { BoardWatchers } from '../board/board-watch';
-import { boardWith } from '../../shared/board/test-board';
+import { boardWith, formerBoard } from '../../shared/board/test-board';
 import { channels } from './channels';
 import { projectBoardWatch, registerProjectFiles } from './project-files-ipc';
 import { temporaryFolder } from '../testing/temporary-folder';
@@ -32,21 +32,21 @@ describe('registerProjectFiles', () => {
   // one screen never sees what was moved on the other, and its next save puts it back.
   it('tells every screen but the writer that a board changed', async () => {
     const { table, told, projectPath } = wired();
-    await table.invoke('couch', 'board:write', [projectPath, emptyBoard(), emptyBoard()]);
+    await table.invoke('couch', 'board:write', [projectPath, formerBoard(), formerBoard()]);
     expect(told).toEqual([['couch', 'board:change', projectPath]]);
   });
 
   it('reads the board with its cards\' pull request glyphs and runs, and peeks them with it for the manager', async () => {
     const { table, projectPath } = wired();
     expect(await table.invoke('local', 'board:read', [projectPath])).toMatchObject({ pullRequests: { card: { status: 'approved', url: null } }, runs: { card: PASSED }, underWay: { other: WORKING } });
-    const board = emptyBoard();
+    const board = formerBoard();
     writeBoard(projectPath, addCard(board, { column: columnNamed(board, 'Todo'), card: 0 }, 'card', 'a card').board);
     expect(await table.invoke('local', 'board:peek', [projectPath])).toMatchObject({ pullRequests: { card: { status: 'approved', url: null } }, runs: { card: PASSED }, underWay: { other: WORKING } });
   });
 
   it('sends a board the screen wrote to origin behind the write', async () => {
     const { table, synced, projectPath } = wired();
-    await table.invoke('local', 'board:write', [projectPath, emptyBoard(), emptyBoard()]);
+    await table.invoke('local', 'board:write', [projectPath, formerBoard(), formerBoard()]);
     expect(synced).toEqual([projectPath]);
   });
 
@@ -61,7 +61,7 @@ describe('registerProjectFiles', () => {
   // back where it was.
   it('keeps a card the board command moved after the screen last read the file', async () => {
     const { table, projectPath } = wired();
-    const empty = emptyBoard();
+    const empty = formerBoard();
     const todo = columnNamed(empty, 'Todo');
     const withAgent = addCard(empty, { column: todo, card: 0 }, 'agent', 'agent card').board;
     const onScreen = addCard(withAgent, { column: todo, card: 1 }, 'mine', 'my card').board;
@@ -82,7 +82,7 @@ describe('registerProjectFiles', () => {
 
   it('names the cards the person moved, into any column, and not one the board command moved meanwhile', async () => {
     const { table, moved, projectPath } = wired();
-    const empty = emptyBoard();
+    const empty = formerBoard();
     const todo = columnNamed(empty, 'Todo');
     const withAgent = addCard(empty, { column: todo, card: 0 }, 'agent', 'agent card').board;
     const onScreen = addCard(withAgent, { column: todo, card: 1 }, 'mine', 'my card').board;
@@ -95,7 +95,7 @@ describe('registerProjectFiles', () => {
   // Null is what keeps your undo step: any other answer makes the screen read the board again.
   it('keeps a card saved blank and then given its title, and answers null', async () => {
     const { table, projectPath } = wired();
-    writeBoard(projectPath, emptyBoard());
+    writeBoard(projectPath, formerBoard());
     const start = readBoard(projectPath).board;
     const blank = addCard(start, { column: columnNamed(start, 'Todo'), card: 0 }, 'new', '');
     const named = renameCard(blank.board, blank.selection, 'Buy milk').board;

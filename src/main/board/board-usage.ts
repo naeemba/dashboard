@@ -24,7 +24,7 @@ first eight characters.
 A milestone is a free name a card is planned for: 2.85, or a parent and a child as v3/beta. An
 empty --milestone clears it. list --milestone <name> lists that milestone's cards, a parent's
 children's too. Asked to start the next cards, start those in the last column before work begins,
-Todo on a new board, of the milestone named, or of the one the person's board shows; when neither is
+To do on a new board, of the milestone named, or of the one the person's board shows; when neither is
 said, ask which: \`board list --column <name> --milestone <name>\` lists them.
 
 Levels: ${PRIORITIES.join(', ')}. An empty --branch, --pull-request, --assignee or --agent clears

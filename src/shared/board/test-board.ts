@@ -1,4 +1,4 @@
-import { DEFAULT_PRIORITY, emptyBoard, newColumn, type Board, type Card } from './board';
+import { DEFAULT_PRIORITY, FORMER_COLUMNS, newColumn, type Board, type Card } from './board';
 
 const card = (id: string): Card => ({ id, title: id, notes: '', priority: DEFAULT_PRIORITY, parent: null });
 
@@ -9,10 +9,15 @@ export function board(...columns: string[][]): Board {
   };
 }
 
-// The default columns, with these cards in the one named. Each id is also its card's title.
+// An empty board with the columns many boards have today, those that do something by their name among them.
+export function formerBoard(): Board {
+  return { columns: FORMER_COLUMNS.map((name) => newColumn(name, [])) };
+}
+
+// Such a board, with these cards in the column named. Each id is also its card's title.
 export function boardWith(column: string, ...ids: string[]): Board {
-  const board = emptyBoard();
-  if (!board.columns.some((each) => each.name === column)) throw new Error(`${column} is not a default column`);
+  const board = formerBoard();
+  if (!board.columns.some((each) => each.name === column)) throw new Error(`${column} is not one of its columns`);
   return {
     columns: board.columns.map((each) => (each.name === column
       ? { ...each, cards: ids.map(card) }

@@ -1,5 +1,7 @@
 import type { Board } from '../../shared/board/board';
 import { iconOnlyButton, type IconName } from '../app/icons';
+import { searchOverlay } from '../app/overlay';
+import { exampleRows } from './column-examples';
 import { addRefusal, formRefusal } from './column-form';
 import { openColumnForm, type ColumnFormPorts } from './column-form-view';
 
@@ -17,7 +19,17 @@ export type ColumnSetupPorts = ColumnFormPorts & {
 // What the board's columns are set up with: the form, and the buttons that open it.
 export function createColumnSetup(ports: ColumnSetupPorts) {
   const open = (index: number): void => openColumnForm(ports, index);
-  const add = (): void => openColumnForm(ports, ports.selected(), true);
+
+  // From one of the examples, chosen first: each fills in a form nobody has typed in yet.
+  async function add(): Promise<void> {
+    const refusal = addRefusal(ports.board(), ports.isProjectBoard);
+    if (refusal !== null) return ports.onNotice(refusal);
+    const example = await searchOverlay({
+      name: 'column-examples', placeholder: 'Start the new column from', rows: exampleRows, empty: 'No example matches.', glyph: () => 'board', preview: true,
+    });
+    if (example === undefined) return ports.focus();
+    openColumnForm(ports, ports.selected(), example);
+  }
 
   // The gear on a column's heading, or null for a column with no form. The selection goes to that column first,
   // as with a click on a card. It acts as the button comes up, as a card does and for the same reason.
@@ -35,7 +47,7 @@ export function createColumnSetup(ports: ColumnSetupPorts) {
   // After the last column, or null on a board that takes none.
   function addButton(board: Board): HTMLButtonElement | null {
     if (addRefusal(board, ports.isProjectBoard) !== null) return null;
-    return setupButton('board-column-add', 'add', `Add a column (${ports.binding('board-column-add')})`, 'new column', () => { if (!ports.refuses()) add(); });
+    return setupButton('board-column-add', 'add', `Add a column (${ports.binding('board-column-add')})`, 'new column', () => { if (!ports.refuses()) void add(); });
   }
 
   function setupButton(className: string, glyph: IconName, text: string, key: string, press: () => void): HTMLButtonElement {
@@ -45,5 +57,5 @@ export function createColumnSetup(ports: ColumnSetupPorts) {
     return button;
   }
 
-  return { open, add, gear, addButton };
+  return { open, add: () => void add(), gear, addButton };
 }

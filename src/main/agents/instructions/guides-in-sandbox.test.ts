@@ -40,7 +40,7 @@ describeInSandbox('what an agent in the sandbox is told to run', () => {
     const { output } = await ran(world, requestOf(world, 'main', 'board,sandbox'), `
       ${COMMAND} guide sandbox; echo "guide $?"
       ${COMMAND} guide browser; echo "closed $?"
-      id=$(${BOARD} add "First card" --column Todo --priority high --notes "why" | cut -d' ' -f1); echo "add $?"
+      id=$(${BOARD} add "First card" --column 'To do' --priority high --notes "why" | cut -d' ' -f1); echo "add $?"
       ${BOARD} comment "$id" "found it" >/dev/null; echo "comment $?"
       ${BOARD} move "$id" Done >/dev/null; echo "move $?"
       ${BOARD} show "$id"`);

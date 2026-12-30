@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { paneCardIn, statusText, type PaneStatus } from './status-lines';
-import { emptyBoard, type Board } from '../../shared/board/board';
+import type { Board } from '../../shared/board/board';
+import { formerBoard } from '../../shared/board/test-board';
 import type { WorktreeEntry } from '../../shared/app/bridge';
 import type { OpenPullRequest } from '../board/merge-request';
 
@@ -55,7 +56,7 @@ describe('paneCardIn', () => {
     cardId: 'card-1', title: 'Old title', projectPath: '/p', branch: 'fix-it', worktreePath: '/w', pane: 2, startedAt: '', reviewing: false,
   };
   const board: Board = {
-    columns: emptyBoard().columns.map((each) => (each.name === 'Review'
+    columns: formerBoard().columns.map((each) => (each.name === 'Review'
       ? { ...each, cards: [{ id: 'card-1', title: 'Fix it', notes: '', priority: 'medium', parent: null }] } : each)),
   };
 

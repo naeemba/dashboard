@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addCard, columnNamed, emptyBoard, moveCardById, newColumn, type Board } from '../../../shared/board/board';
+import { addCard, columnNamed, moveCardById, newColumn, type Board } from '../../../shared/board/board';
+import { formerBoard } from '../../../shared/board/test-board';
 import type { Refused } from '../../../shared/app/bridge';
 import type { MoveSource } from '../../../shared/board/column-entry';
 import { channels } from '../../app/channels';
@@ -17,7 +18,7 @@ import { cardMove, type CardMovePorts } from './move';
 const PROJECT = '/work/api';
 
 function boardWithCard(): Board {
-  return addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'Fix login').board;
+  return addCard(formerBoard(), { column: 1, card: 0 }, 'card', 'Fix login').board;
 }
 
 type Seen = { writes: { board: Board; source: MoveSource }[]; ran: string[] };
@@ -178,7 +179,7 @@ describe('card.move', () => {
 
   it('refuses another person\'s unfinished card before the move is written, and ships a finished one', async () => {
     const theirs = (column: string) => {
-      const board = emptyBoard();
+      const board = formerBoard();
       board.columns[columnNamed(board, column)].cards.push({ id: 'card', title: 'Fix login', notes: '', priority: 'medium', parent: null, assignee: 'naeemba', agent: 'terminal 3' });
       return board;
     };
@@ -231,7 +232,7 @@ describe('card.move as card-actions.ts writes it', () => {
     const projectPath = temporaryFolder('dashboard-card-move-');
     git(projectPath, 'init', '--quiet');
     git(projectPath, 'config', 'user.name', 'Benyamin');
-    const board = emptyBoard();
+    const board = formerBoard();
     board.columns[columnNamed(board, 'Ship')].cards.push({ id: 'card', title: 'Fix login', notes: '', priority: 'medium', parent: null, assignee: 'naeemba' });
     writeBoard(projectPath, board);
     const logged: (string | undefined)[] = [];

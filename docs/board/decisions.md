@@ -747,7 +747,8 @@ yours, so they never go over one a colleague chose. A column taken out goes too 
 **The app adds no column to a board.** It used to put Ship, Review, Backlog and Cancelled back on
 every read, so a board with Ideas, Building and Shipped had seven columns. The owner approved any
 columns on 2026-12-29 ([spec](column-workflows-spec.md), requirements 2, 6, 26 and 31). A board that
-names no column at all still gets the default ones: there is nothing to respect yet.
+names no column at all still gets the seven of before (board-decision-35): there is nothing to
+respect yet.
 
 **A card naming a column the board does not have is in an unlisted column: shown, in progress,
 starting nothing.** `Column.unlisted` marks it, and neither column file is given its name. Written
@@ -1211,3 +1212,27 @@ heading was left out: the Place row does it by mouse.
 **The form says what a name does.** Ship, Review, Doing, Done and Backlog still work by name until
 the last step of the spec. Rename Review without that word, and the next pull request's card would
 sit in Doing with nothing to say why.
+
+## board-decision-35: A new board is four columns, and a new column starts from an example
+
+2026-12-30. The owner approved both ([spec](column-workflows-spec.md), requirement 32). How an
+example is chosen, and what it fills in, was left open.
+
+**A board of before keeps its columns.** Only a project with no board at all gets the four. A folder
+with cards whose files name no column still gets the seven of before: its cards were filed under
+those, and with the four, one in Review would be in a column the board does not have. A new board's
+types are written with it, since To do is no name the app reads a type from.
+
+**The example is chosen before the form opens.** It fills in a form nobody has typed in yet, so
+there is nothing to overwrite. Not chosen: a row in the form, which would have to ask what becomes
+of an instruction already typed. It costs one Enter for an empty column, which is first in the list.
+
+**Its text is copied, and nothing remembers where it came from.** An example that stayed linked
+would change what runs on somebody's board with an update of the app.
+
+**It fills in the name and the instruction only.** A pass and a fail name other columns, which
+differ from board to board, and a wrong one starts nothing until it is mended. A pull request
+setting would end what Review, Done and Doing do by name on the whole board (board-decision-28).
+
+**It counts as read once you add the column.** The whole text is beside the list before you choose
+it, and in the form after. It is the app's own, not one that came by git.

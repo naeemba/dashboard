@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { emptyBoard, newColumn, type Board } from '../../shared/board/board';
+import { newColumn, type Board } from '../../shared/board/board';
+import { formerBoard } from '../../shared/board/test-board';
 import { withColumnAdded, withColumnRenamed } from '../../shared/board/column-changes';
 import { columnDeletedNotice, deleteColumnQuestion, nameNote } from './column-work';
 
-const board = emptyBoard();
+const board = formerBoard();
 const boardOf = (settings: Record<string, unknown>): Board => ({ columns: Object.entries(settings).map(([name, each]) => newColumn(name, [], each)) });
 const renamedNote = (on: Board, from: string, to: string) => nameNote(on, from, withColumnRenamed(on, from, to), to);
 
