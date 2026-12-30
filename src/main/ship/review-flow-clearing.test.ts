@@ -1,10 +1,28 @@
-import { writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BOARD_FOLDER_PATH, readBoard, writeBoard } from '../board/board-store';
 import { CANCELLED_COLUMN, columnNamed, moveCardById, newColumn, reviewColumnIndex, REVIEW_COLUMN } from '../../shared/board/board';
 import { COLUMN_SETTINGS_FILE } from '../../shared/board/column-type';
-import { CARD, boardWithCard, columnOfCard, flight, inDone, ports, sweepWith } from './review-flow-fixture';
+import { CARD, boardWithCard, columnOfCard, flight, inDone, MOVED, ports, sweepWith } from './review-flow-fixture';
+import { reviewSweep } from './review-flow';
+
+// The card's file written over where it is, as an editor saves it: no folder changes, so the board the
+// sweep keeps still has the card in its old column.
+function editColumnInPlace(projectPath: string, from: string, to: string): void {
+  const folder = join(projectPath, BOARD_FOLDER_PATH);
+  const [name] = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((path) => path.endsWith('.md'));
+  const text = readFileSync(join(folder, name), 'utf8');
+  writeFileSync(join(folder, name), text.replace(`column: ${from}`, `column: ${to}`));
+  expect(columnOfCard(projectPath)).toBe(to);
+}
+
+// A board changed in the last two seconds is always read again.
+function letTheBoardSettle(): void {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 10_000 });
+}
+
+afterEach(() => { vi.useRealTimers(); });
 
 // The review sweep's other half: a card past Review has its worktree removed, once nothing stands in
 // it, and kept, with the card saying why, when git refuses.
@@ -147,6 +165,39 @@ describe('reviewSweep clearing a finished worktree', () => {
     open = false;
     await sweep.run();
     expect(log.removed).toEqual([entry.worktreePath]);
+  });
+
+  it.each(['Doing', CANCELLED_COLUMN])('keeps the worktree of a card edited in place from Done to %s', async (column) => {
+    const { entry, projectPath } = flight(12);
+    writeBoard(projectPath, inDone(12));
+    letTheBoardSettle();
+    let open = true;
+    const { ports: made, log } = ports({ ...entry, reviewing: true }, { shellLivesIn: async () => open });
+    const sweep = sweepWith(made);
+    await sweep.run();
+    editColumnInPlace(projectPath, 'Done', column);
+    open = false;
+    await sweep.run();
+    expect(log.removed).toEqual([]);
+  });
+
+  it('does not move a card edited in place to Cancelled into Review', async () => {
+    const { entry, projectPath } = flight(12);
+    const board = boardWithCard(12);
+    writeBoard(projectPath, moveCardById(board, CARD, reviewColumnIndex(board)) ?? board);
+    letTheBoardSettle();
+    let reviewing = true;
+    const moved: string[] = [];
+    const { ports: made } = ports(entry, {
+      worktrees: () => [{ ...entry, reviewing }],
+      arrived: async ({ cardId }) => { moved.push(cardId); return MOVED; },
+    });
+    const sweep = reviewSweep(made);
+    await sweep.run();
+    editColumnInPlace(projectPath, REVIEW_COLUMN, CANCELLED_COLUMN);
+    reviewing = false;
+    await sweep.run();
+    expect(moved).toEqual([]);
   });
 
   // `lsof` stuck longer than the five-second tick. The next run must not reach the same card and remove

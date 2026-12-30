@@ -176,6 +176,15 @@ function projectBoard(projectPath: string): Board | null {
   }
 }
 
+// Whether the card is still in the column that `kept`, the board the sweep keeps between ticks, has it in.
+// A card file saved in place is not on that board yet, and the worktree of a card taken back out of Done
+// would be removed, or a card just cancelled moved into Review (board-decision-36).
+function isStillWhereKept(kept: Board, entry: WorktreeEntry): boolean {
+  const now = projectBoard(entry.projectPath);
+  const columnOf = (board: Board) => board.columns.find((column) => column.cards.some((card) => card.id === entry.cardId));
+  return now !== null && columnOf(now)?.name === columnOf(kept)?.name;
+}
+
 // The app's own move on a project's board. Deliberately not remembered the way board:write is: the
 // screen has not heard of this change, so main's watcher has to read it back as somebody else's write
 // and redraw — the same path a card moved from the `board` command takes.
@@ -406,14 +415,14 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     // is never reviewed. Not marked, so moving it out of Cancelled lets the next tick pick it up.
     if (board !== null && (columnUnclear(board, entry.cardId) || isCancelled(board, entry.cardId))) return;
     const awaits = board === null ? null : awaitsReview(board, entry.cardId);
-    if (awaits === false) {
+    if (board !== null && awaits === false) {
       // Marked before asking, because asking waits on `ps` and `lsof`, and a tick that starts while
       // they are still out must not reach this card too and remove the worktree a second time. Not
       // while a shell still stands in it: the mark comes off again, so the worktree goes on the first
       // tick after the last one is closed. What waiting costs is one `ps`
       // and one `lsof` every five seconds, shared by every card waiting on that tick.
       settled.add(entry.cardId);
-      if (await ports.shellLivesIn(entry.worktreePath)) {
+      if (await ports.shellLivesIn(entry.worktreePath) || !isStillWhereKept(board, entry)) {
         settled.delete(entry.cardId);
         return;
       }
@@ -457,6 +466,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     // still seen above and its worktree cleared. No pane is waited for here: the move's review starts
     // through card.review, whose pane.start queues it while every worker slot is held.
     if (entry.reviewing || !takesReviews(entry.projectPath)) return;
+    if (board !== null && !isStillWhereKept(board, entry)) return;
     // Marked whatever the move goes on to do. With review.autoLoop off the card waits in Review, and
     // unmarked the sweep would move it there again every five seconds; `review` takes the mark off
     // again for a card that was only early: its agent back at work, its project closed, or its

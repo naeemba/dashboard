@@ -1250,4 +1250,9 @@ The app, the `board` command and git replace the file, which changes its folder.
 Done by hand in an editor that writes over the file, and its worktree stays until the next change to
 the board. The board screen still shows the move, as it asks about every card (board-decision-30).
 
+**Before it removes a worktree or moves a card into Review, the sweep reads the board itself**, and
+does neither when the card is in another column by then. Change a card's file back from Done to
+Doing in such an editor while a terminal stands in its worktree, and closing the terminal would
+otherwise remove the worktree of a card at work.
+
 **Not by the folder watch**, for the reason in board-decision-30: a platform can refuse one.
