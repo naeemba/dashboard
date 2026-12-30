@@ -11,7 +11,7 @@ pullRequest: 854
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:53:49.716Z
-updatedAt: 2026-12-30T02:56:18.207Z
+updatedAt: 2026-12-30T03:03:22.464Z
 ---
 
 Everything a column can have is set in one form, by key and by mouse, and saved to the board's file.
@@ -52,3 +52,7 @@ Pull request #854 opened: Open a column's settings in a form on the board https:
 <!-- comment 2026-12-30T02:56:18.207Z -->
 
 Converged, ready to merge. Review loop on #854: 2 rounds, 9 findings fixed, 0 rejected, nothing open. CI passed on the head commit, b4cb43d7b. No round changed what the card asked for.
+
+<!-- comment 2026-12-30T03:03:22.464Z -->
+
+Last try of the final build (b4cb43d7b) in a test copy: all four checks worked, nothing changed, still ready to merge. An instruction saved with blank lines at its end started the agent without being shown again, and pass moved the card to the column the form names. A cleared instruction started nothing. Undo right after a save took the instruction back out on a board with no settings file. By mouse, in both looks: one click on the gear with a card's title box open, and selecting text in the instruction. Limit: Claude Code's auto mode has no safety check with a stand-in model, so it refused the agent's own result command; the test ran that same command from the agent's environment instead.
