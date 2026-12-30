@@ -11,7 +11,7 @@ pullRequest: 867
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-30T14:29:05.659Z
-updatedAt: 2026-12-30T15:25:54.998Z
+updatedAt: 2026-12-30T15:54:40.707Z
 ---
 
 - Now: 12% of the main process's work is starting programs such as git. The longest freezes, 0.25 to 0.4 s each, are single starts while the main process is large (340 to 505 MB).
@@ -39,3 +39,7 @@ Ship passed: PR #867 is open: main starts 232 programs instead of 564 in the sam
 <!-- comment 2026-12-30T15:25:54.652Z -->
 
 Pull request #867 opened: [Improve] Start fewer programs from main, and from a helper process https://github.com/naeemba/dashboard/pull/867
+
+<!-- comment 2026-12-30T15:54:40.707Z -->
+
+Review loop converged, #867 is ready to merge. Two rounds, nothing left to fix: one unreadable project no longer fails the whole worktree scan (100c35cbb), and four comments were corrected (2127d40c0). main was merged in without conflicts (36ec64ba9). CI passes on that commit; the Windows job passed on its second run, after open-records.test.ts (not in this diff) timed out at 5 s on the first. Open for a person: the CodeQL thread on src/main/app/run-file.ts:24, code scanning alert 21, judged a false positive and needing no code change.
