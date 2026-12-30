@@ -59,7 +59,8 @@ wrote. The card says how many there are, opening it reads them oldest first, a
 click on that count opens the card scrolled to them, and c writes one — from
 the board or from the card. Text that starts like one of the app's own lines about a pull request,
 such as "Pull request #12 merged", is refused there and by `board comment`: the app reads those
-lines as its record.
+lines as its record. The box stays open with your text, and if you clicked away, c on that card
+brings it back.
 
 A card can be planned for a milestone, a free name such as `2.85`, where one slash makes a parent
 and a child: `v3/alpha` and `v3/beta` under `v3`. It is one line in the card's header, `milestone:
