@@ -1,13 +1,16 @@
 ---
 id: 916f9a86-b638-41cb-8f73-d05d7eebc0e4
 title: A column's settings open in a form on the board
-column: Backlog
-order: 125
+column: Doing
+order: 0
 priority: high
 milestone: v3/column workflows
 parent: null
+branch: a-column-s-settings-open-in-a-form-on-the-b
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-29T11:53:49.716Z
-updatedAt: 2026-12-30T01:59:48.035Z
+updatedAt: 2026-12-30T01:59:59.034Z
 ---
 
 Everything a column can have is set in one form, by key and by mouse, and saved to the board's file.
