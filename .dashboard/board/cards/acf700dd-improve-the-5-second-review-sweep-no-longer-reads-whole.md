@@ -7,10 +7,11 @@ priority: high
 milestone: v3
 parent: null
 branch: improve-the-5-second-review-sweep-no-longer
+pullRequest: 864
 assignee: Naeem Baghi
 agent: terminal 7
 createdAt: 2026-12-30T14:29:13.746Z
-updatedAt: 2026-12-30T14:30:22.965Z
+updatedAt: 2026-12-30T14:48:00.121Z
 ---
 
 - Now: 19% of the main process's work is reading boards, and 77% of that is one sweep every 5 s. For one card's pull request number it reads the whole board in each worktree, and the project's board, each time. #849 and #850 fixed the re-parsing, but every sweep still looks at every card file of every board.
@@ -19,3 +20,7 @@ updatedAt: 2026-12-30T14:30:22.965Z
 - Order: "The app starts no review of its own" (3b0d72b0) later changes the same file, so this card merges first.
 - Where: `run` in `src/main/ship/review-flow.ts`
 - Found in: a 20-minute CPU recording of the installed app at v3.0.0-alpha.2 with real projects, on 2026-12-30. The main process was busy 8.9% of the time.
+
+<!-- comment 2026-12-30T14:48:00.120Z -->
+
+Opened https://github.com/naeemba/dashboard/pull/864 (commit 62d8f2acc). The review sweep reads only the card's own file in a worktree (peekCard) and a project's board only when its folder changed (boardsWhenChanged). One idle sweep, 4 cards in 2 projects on copies of this 861-card board: 5,166 -> 18 files and folders checked, 18 -> 4 files read, 37 -> 3 ms median (load 17-27, times rough). Numbers in docs/performance/history.md, reasoning in board-decision-36. pnpm check passes. Behaviour change for the reviewer: a project card file an editor saves in place is not noticed by the sweep until something else on that board changes, so a card hand-edited to Done keeps its worktree until then. Not measured in the installed app, which needs a rebuild and restart. Left out, not carded: boardFoldersInUse still lists worktree folders nothing seems to read in rounds; the sweep may not need a worktree's pull request number at all.
