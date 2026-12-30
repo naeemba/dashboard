@@ -31,7 +31,8 @@ const turns = (count: number): Line[] => Array.from({ length: count }, (_, numbe
 
 // Saves the lines as Claude Code does, with `unfinished` as a last one it is still writing.
 function save(lines: Line[], unfinished = '') {
-  const root = realpathSync(temporaryFolder('conversation-pages-'));
+  // Git's own name for it: a Windows temporary folder can be a short one (`RUNNER~1`), which git spells out.
+  const root = realpathSync.native(temporaryFolder('conversation-pages-'));
   const project = path.join(root, 'project');
   const claude = path.join(root, 'claude');
   const folder = path.join(claude, 'projects', project.replace(/[^a-zA-Z0-9]/g, '-'));
