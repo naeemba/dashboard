@@ -125,9 +125,18 @@ function mergedSettings(name: string, was: unknown, now: unknown, onDisk: unknow
   const before = was === undefined ? { type: typeFromName(name) } : was;
   if (now === undefined || same(before, now)) return onDisk;
   if (!isRecord(before) || !isRecord(now) || !isRecord(onDisk)) return now;
-  const kept = Object.entries(onDisk).filter(([field]) => field in now || !(field in before));
-  const changed = Object.entries(now).filter(([field, value]) => !same(before[field], value));
-  return Object.fromEntries([...kept, ...changed]);
+  const changed = changedSettings(before, now).map((field) => [field, now[field]]);
+  return Object.fromEntries(Object.entries({ ...onDisk, ...Object.fromEntries(changed) }).filter(([, value]) => value !== undefined));
+}
+
+const AGENT_AND_MODEL = ['agent', 'model'];
+
+// The settings that differ. The agent and the model go together, whichever of them changed: a model laid
+// alone over somebody else's new agent is one that agent may not have (board-decision-33).
+export function changedSettings(before: Record<string, unknown>, now: Record<string, unknown>): string[] {
+  const differs = (field: string): boolean => !same(before[field], now[field]);
+  const fields = new Set([...Object.keys(before), ...Object.keys(now), ...AGENT_AND_MODEL]);
+  return [...fields].filter((field) => (AGENT_AND_MODEL.includes(field) ? AGENT_AND_MODEL.some(differs) : differs(field)));
 }
 
 // Compared as the file would hold them, which is the only equality the two writers share.

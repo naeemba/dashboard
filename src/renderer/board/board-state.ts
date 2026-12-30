@@ -20,6 +20,7 @@ import {
   type Change,
   type Selection,
 } from '../../shared/board/board';
+import { sameBoard } from '../../shared/board/board-merge';
 import { commentRefusal } from '../../shared/board/pull-request-line';
 import { stampedChanges } from '../../shared/board/stamped-changes';
 import { clampIndex } from '../../shared/app/clamp-index';
@@ -202,6 +203,8 @@ export function loadBoard(state: BoardState, board: Board): BoardState {
 // A card that is no longer on the board leaves the selection where it was sitting, clamped, which is
 // the same place the next card up has moved into.
 export function reloadBoard(state: BoardState, board: Board): BoardState {
+  // A read can find what is on screen already: only a mark changed, or this board's own save came back.
+  if (sameBoard(state.board, board)) return { ...state, showsTheFile: true };
   // Everything but the selection is an arrival's ruling, including losing the undo step: the board in
   // front of you is not the one that step was taken from any more.
   const arrived = loadBoard(state, board);

@@ -1161,7 +1161,8 @@ also one undo.
 
 **A save lays only what you changed over the column as it is then.** The form can be open for
 minutes. An agent or a sync that writes the column meanwhile keeps its change. The agent and model
-count as one field, or your new model could land on somebody else's agent.
+count as one field, or your new model could land on somebody else's agent. The merge every board
+write goes through keeps the two together as well (`changedSettings`), a sync's too.
 
 **What counts as read is what you wrote.** Changing only where a pass goes agrees to nothing, or
 opening a colleague's column to set its fail would let their text run unread. A new agent for a text

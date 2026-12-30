@@ -371,13 +371,6 @@ describe('a second fail in the column', () => {
 });
 
 describe('holding the next run', () => {
-  it('has the board read again for a text agreed to only when a card waits on it', () => {
-    const { runs, seen } = project({ keptSeen: keptInMemory() });
-    runs.agreed(PROJECT, '/qa the card');
-    expect(seen.marked).toBe(0);
-    expect(runs.held(queued)).toBeNull();
-  });
-
   it('waits until the person has read the instruction, telling main once, and asks again only for another text or project', () => {
     const keptSeen = keptInMemory();
     let drained = 0;

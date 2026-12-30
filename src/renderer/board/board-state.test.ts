@@ -397,6 +397,12 @@ describe('reloadBoard', () => {
     expect(edited.previous).not.toBe(null);
     expect(reloadBoard(edited, board(['a'], [])).previous).toBe(null);
   });
+
+  it('keeps the undo step when the board read is the one on screen', () => {
+    const start = state(board(['a'], []), { column: 0, card: 0 });
+    const edited = applyChange(start, renameCard(start.board, start.selection, 'changed'));
+    expect(titles(undoChange(reloadBoard(edited, structuredClone(edited.board))))).toEqual([['a'], []]);
+  });
 });
 
 describe('commitComment', () => {
