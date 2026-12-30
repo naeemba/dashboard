@@ -11,7 +11,7 @@ pullRequest: 865
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-28T15:56:08.645Z
-updatedAt: 2026-12-30T15:15:53.241Z
+updatedAt: 2026-12-30T15:46:14.676Z
 ---
 
 Asked for by the person: a better viewer for .md files, clean and improved, with Obsidian as the example (fields on top, the text below). Started on their word, 2026-12-30. Viewing only: no editing in the viewer.
@@ -41,3 +41,7 @@ Ship passed: The Markdown viewer draws the fields on top as a table over a clean
 <!-- comment 2026-12-30T15:15:53.196Z -->
 
 Pull request #865 opened: [Feature] Show a markdown file's fields as a table on a cleaner page https://github.com/naeemba/dashboard/pull/865
+
+<!-- comment 2026-12-30T15:46:14.676Z -->
+
+Review loop on #865 converged, ready to merge: 2 rounds, 9 findings fixed, 0 rejected, nothing open. CI passed on the head commit. The approved look is kept; prose between two --- lines is no longer taken as fields, and nested values are shown as typed. The last commit (b6a7f130b, tag wrapping) got the loop's final check, not a full re-review. The loop's result reports no look at the fixed page in the app.
