@@ -7,8 +7,10 @@ import path from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { bytesPerSource, heapKinds, ownerOf } from './calculations.mjs';
 import {
-  connectMain, cpuWindow, echoLatency, keys, keyToPaint, memory, paneHostFolder, paneHostPids, press, retry, run, wait, withInstance,
+  connectMain, cpuWindow, echoLatency, keys, keyToPaint, memory, openWorkers, paneHostFolder, paneHostPids, press, retry, run, saveProfile, wait,
+  withInstance,
 } from './demo-instance.mjs';
+import { dayMeasurements } from './day-measurements.mjs';
 
 const [measurement, demo, ...rest] = process.argv.slice(2);
 const here = path.dirname(new URL(import.meta.url).pathname);
@@ -17,13 +19,6 @@ const print = (step, value) => console.log(JSON.stringify({ step, ...value }));
 
 // Tab 1 is the manager; alpha is Ctrl+2, beta Ctrl+3, gamma Ctrl+4. Ctrl+T is the terminals view,
 // Ctrl+Shift+T a new worker, Alt+2 the first worker in the list.
-
-// <count> new workers on the page in front, the first of them focused.
-async function openWorkers(page, count = 1) {
-  await keys(page, 'Ctrl+T', ...Array(count).fill('Ctrl+Shift+T'));
-  await wait(1500);
-  await keys(page, 'Alt+2');
-}
 
 // <command> run in each of the first <count> workers.
 async function inWorkers(page, count, command) {
@@ -69,6 +64,8 @@ async function heapSplit(page) {
 }
 
 const measurements = {
+  ...dayMeasurements(demo, print),
+
   // Launch to window, first paint and every restored project; with long chats, alpha's chat drawn too.
   async startup(runs = '3', chats = 'chat-sessions-none.json') {
     const logFile = path.join(demo, 'userdata', 'dashboard.log');
@@ -121,7 +118,7 @@ const measurements = {
     const main = await connectMain();
     await main.send('Profiler.enable'); await main.send('Profiler.start');
     await wait(10000);
-    writeFileSync(path.join(demo, 'streams-main.cpuprofile'), JSON.stringify((await main.send('Profiler.stop')).profile));
+    await saveProfile(main, demo, 'streams-main');
     main.close();
     print('memory', await memory());
   }),
@@ -149,8 +146,8 @@ const measurements = {
       await main.send('Profiler.enable'); await page.send('Profiler.enable');
       await main.send('Profiler.start'); await page.send('Profiler.start');
       await wait(5000);
-      writeFileSync(path.join(demo, `flood-${where}-main.cpuprofile`), JSON.stringify((await main.send('Profiler.stop')).profile));
-      writeFileSync(path.join(demo, `flood-${where}-renderer.cpuprofile`), JSON.stringify((await page.send('Profiler.stop')).profile));
+      await saveProfile(main, demo, `flood-${where}-main`);
+      await saveProfile(page, demo, `flood-${where}-renderer`);
       main.close();
       if (where === 'hidden') await keys(page, 'Ctrl+2');
       await keys(page, 'Alt+2');
@@ -250,7 +247,7 @@ const measurements = {
     };
     await withInstance(demo, { chats: 'chat-sessions-none.json', settle: 1500, onSpawn: watchMain }, async ({ page, startedAt }) => {
       try {
-        await keys(page, 'Ctrl+Shift+T'); await wait(1000); await keys(page, 'Alt+2');
+        await openWorkers(page);
         const typing = [];
         while (Date.now() - startedAt < Number(seconds) * 1000) typing.push([Date.now() - startedAt, (await echoLatency(page, 8)).max]);
         const lag = await main.evaluate('globalThis.__lag');
@@ -266,7 +263,7 @@ const measurements = {
       const main = await retry(connectMain, 30000, 10);
       await main.send('Profiler.enable'); await main.send('Profiler.setSamplingInterval', { interval: 200 }); await main.send('Profiler.start');
       await wait(3000);
-      writeFileSync(path.join(demo, 'boot-main.cpuprofile'), JSON.stringify((await main.send('Profiler.stop')).profile));
+      await saveProfile(main, demo, 'boot-main');
       main.close();
     };
     await withInstance(demo, { settle: 0, onSpawn: profileMain }, async () => print('boot', { profile: path.join(demo, 'boot-main.cpuprofile') }));
