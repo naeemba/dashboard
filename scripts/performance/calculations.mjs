@@ -1,6 +1,4 @@
-// The parts of the measurements that decide something: which process belongs to the demo, which ports it
-// listens on, what a chord sends, where a median falls, whose bytes a stretch of the bundle is. Pure, so
-// calculations.test.mjs pins them; demo-instance.mjs and measure.mjs feed them /proc, DevTools and the build.
+// The parts of the measurements that decide something. Pure, so calculations.test.mjs pins them.
 
 // Whether one process is the demo's, given its process group and the NUL-separated contents of its
 // /proc cmdline and environ. Whole entries are compared, never substrings: an unrelated shell whose
