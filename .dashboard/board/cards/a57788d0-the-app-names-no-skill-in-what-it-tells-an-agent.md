@@ -11,7 +11,7 @@ pullRequest: 862
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-30T14:24:51.736Z
-updatedAt: 2026-12-30T14:38:11.514Z
+updatedAt: 2026-12-30T14:38:16.769Z
 ---
 
 Part 1 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: no skill is built into the app for working on a card. Everyone brings their own.
@@ -39,3 +39,7 @@ Done: /start-task is gone (skill, tests, docs, prompts), and each launch deletes
 Seen: pnpm check passes (9759 tests); putting each removed piece back failed its test. It merges cleanly with main as of now. Not tried in the running app; CI on the pull request was not waited on.
 Behaviour to know in review: shipped workers are no longer told to reproduce first, plan, or stop on overlapping work, and run at workers.effort or the default instead of high effort.
 Left: /pr-loop and /mr-loop in the review the app starts (part 2), what a column does by its name (part 3).
+
+<!-- comment 2026-12-30T14:38:16.769Z -->
+
+Ship passed: Pull request #862 is open: /start-task is out of the app, and workers and conflict hand-offs get plain-words prompts naming no skill. pnpm check passes; CI was not waited on, it was not tried in the running app, and it needs a human review.
