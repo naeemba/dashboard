@@ -192,8 +192,8 @@ export function createLogView(options: LogViewOptions): LogView {
         drawnEntries = transcript.entries;
         // Read only when a page may be coming in on top: it lays the log out.
         const below = drawn[0]?.entry === transcript.entries[0] ? 0 : log.scrollHeight - log.scrollTop;
-        const added = drawEarlier(drawn, transcript.entries, fillLater);
-        selection.shift(added);
+        const { added, taken } = drawEarlier(drawn, transcript.entries, fillLater);
+        selection.shift(added, taken);
         redrawEntries(drawn, transcript.entries, selection.index(), (element) => log.insertBefore(element, live), fillLater);
         summary.arrange(transcript.entries, drawn);
         keepSelection();

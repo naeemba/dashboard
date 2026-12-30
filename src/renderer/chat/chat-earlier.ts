@@ -1,3 +1,4 @@
+import { clampIndex } from '../../shared/app/clamp-index';
 import { withJobResult } from '../../shared/chat/chat-job-results';
 import { applyMessage, EMPTY_TRANSCRIPT, type ChatEntry, type ChatEvent, type Transcript } from '../../shared/chat/chat-transcript';
 
@@ -28,10 +29,23 @@ export function withPageBefore(transcript: Transcript, messages: Record<string, 
   return { ...transcript, entries: [...earlier, ...entries], readings: [...page.readings, ...readings], cache: transcript.cache ?? page.cache };
 }
 
+// The places in `drawn` of the job results a call in an earlier page has since taken, which leave the screen.
+export function takenByCalls(drawn: readonly ChatEntry[], entries: readonly ChatEntry[]): number[] {
+  const taken = new Set(entries.flatMap((entry) => (entry.kind === 'event' && entry.drawnOnCall && entry.job ? [entry.job] : [])));
+  return drawn.flatMap((entry, index) => (entry.kind === 'event' && entry.job && taken.has(entry.job) ? [index] : []));
+}
+
 // How many of `shown` come before the first entry already drawn.
 export function addedBefore(drawn: readonly ChatEntry[], shown: readonly ChatEntry[]): number {
   if (drawn.length === 0 || drawn[0] === shown[0]) return 0;
   const places = new Map(shown.map((entry, index) => [entry, index]));
   const kept = drawn.findIndex((entry) => places.has(entry));
   return kept === -1 ? 0 : Math.max(0, (places.get(drawn[kept]) ?? 0) - kept);
+}
+
+// Where the entry drawn at `place` is once `added` came above it and those at `taken` went, `count` being drawn
+// now. For one that went itself, the entry after it.
+export function placeAfter(place: number, added: number, taken: readonly number[], count: number): number | null {
+  if (count === 0) return null;
+  return clampIndex(place + added - taken.filter((index) => index < place).length, count - 1);
 }

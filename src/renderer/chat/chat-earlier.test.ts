@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { registeredLead, resultText } from '../../shared/jobs/job-result';
-import { addedBefore, withPageBefore } from './chat-earlier';
+import { addedBefore, placeAfter, takenByCalls, withPageBefore } from './chat-earlier';
 import { applyMessage, EMPTY_TRANSCRIPT, type ChatEntry } from '../../shared/chat/chat-transcript';
 
 const user = (content: unknown) => ({ type: 'user', parent_tool_use_id: null, message: { content } });
@@ -23,6 +23,30 @@ describe('withPageBefore', () => {
     const { entries, readings } = withPageBefore(end, CONVERSATION.slice(0, 4));
     expect(entries).toEqual(whole.entries);
     expect(readings).toEqual(whole.readings);
+  });
+});
+
+describe('takenByCalls', () => {
+  it('finds the drawn result that a call in the page before took, between two other entries', () => {
+    const above = assistant([{ type: 'text', text: 'something else' }]);
+    const end = [above, ...CONVERSATION.slice(4)].reduce(applyMessage, EMPTY_TRANSCRIPT);
+    expect(end.entries.map((entry) => entry.kind)).toEqual(['text', 'event', 'text']);
+    expect(takenByCalls(end.entries, withPageBefore(end, CONVERSATION.slice(0, 4)).entries)).toEqual([1]);
+    expect(takenByCalls(end.entries, withPageBefore(end, CONVERSATION.slice(0, 1)).entries)).toEqual([]);
+  });
+});
+
+describe('placeAfter', () => {
+  it('keeps the selection on its entry when entries came above it and one above it went', () => {
+    expect(placeAfter(2, 3, [], 6)).toBe(5);
+    expect(placeAfter(2, 3, [1], 5)).toBe(4);
+    expect(placeAfter(0, 3, [1], 5)).toBe(3);
+  });
+
+  it('goes to the entry after one that went, the last when there is none, or nowhere', () => {
+    expect(placeAfter(1, 3, [1], 5)).toBe(4);
+    expect(placeAfter(2, 3, [2], 5)).toBe(4);
+    expect(placeAfter(0, 0, [0], 0)).toBeNull();
   });
 });
 

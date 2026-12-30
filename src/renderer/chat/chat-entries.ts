@@ -14,7 +14,7 @@ import { heldNoticesList } from '../../shared/chat/held-notices';
 import { usageParts } from '../../shared/chat/chat-tasks';
 import { imageDataUrl, type ChatEntry, type ChatImage, type Stamp, type ToolResult } from '../../shared/chat/chat-transcript';
 import { EMPTY_LOG } from '../../shared/jobs/job-result';
-import { addedBefore } from './chat-earlier';
+import { addedBefore, takenByCalls } from './chat-earlier';
 import { registeredBy, screenEntries } from '../../shared/chat/chat-job-results';
 import { JOB_MARKS, registeredCard, resultCard, type JobCard } from './chat-job';
 import { listedJobs } from './chat-job-view';
@@ -450,11 +450,14 @@ export function redrawEntries(
 const STALE: ChatEntry = { kind: 'notice', text: '' };
 
 // The entries of a page read back, drawn above those already there, which are kept as they are with their
-// folds. Answers how many. The first stamp under the page is drawn again: it had the date, as the first.
-export function drawEarlier(drawn: DrawnEntry[], entries: ChatEntry[], later: (fresh: DrawnEntry & { fill: () => void }) => void): number {
+// folds, but for the job results the page's calls took. Answers how many were added, and where the taken ones
+// were. The first stamp under the page is drawn again: it had the date, as the first.
+export function drawEarlier(drawn: DrawnEntry[], entries: ChatEntry[], later: (fresh: DrawnEntry & { fill: () => void }) => void): { added: number; taken: number[] } {
   const shown = screenEntries(entries);
+  const taken = takenByCalls(drawn.map((each) => each.entry), entries);
+  for (const index of taken.toReversed()) drawn.splice(index, 1)[0].element.remove();
   const count = addedBefore(drawn.map((each) => each.entry), shown);
-  if (count === 0) return 0;
+  if (count === 0) return { added: 0, taken };
   const dated = drawn.findIndex((each) => drawnStampAt(each.entry) !== undefined);
   if (dated !== -1) drawn[dated] = { ...drawn[dated], entry: STALE };
   const first = drawn[0].element;
@@ -466,7 +469,7 @@ export function drawEarlier(drawn: DrawnEntry[], entries: ChatEntry[], later: (f
     if (fresh.fill) later({ ...fresh, fill: fresh.fill });
     return fresh;
   }));
-  return count;
+  return { added: count, taken };
 }
 
 // `previousAt` is the time of the last entry above this one that draws a stamp (drawnStampAt), for
