@@ -599,12 +599,11 @@ describe('the manager\'s own board', () => {
     inFakeHome((home) => expect(boardPath(manager)).toBe(join(home, BOARD_FILE_PATH)));
   });
 
-  it('is in use beside the boards of the projects and worktrees', () => {
+  it('is in use beside the boards of the projects', () => {
     inFakeHome((home) => {
-      expect(boardFoldersInUse(['/work/shop'], ['/work/shop.worktrees/card'])).toEqual([
+      expect(boardFoldersInUse(['/work/shop'])).toEqual([
         join(home, BOARD_FOLDER_PATH),
         join('/work/shop', BOARD_FOLDER_PATH),
-        join('/work/shop.worktrees/card', BOARD_FOLDER_PATH),
       ]);
     });
   });

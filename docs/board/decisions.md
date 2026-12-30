@@ -1048,6 +1048,9 @@ worktree: main names the folders in one place, so no door that closes one can fo
 **The 8 read last stay the limit for a folder nobody names**: a sync's scratch checkout, which is
 read and then written, and every folder of a `board` command, which has no list of open projects.
 
+**Since board-decision-36 a worktree's board is not among the kept ones**: the sweep reads one card
+there, so nothing reads those boards in rounds any more.
+
 ## board-decision-30: A card file is read again only when its stamp changed
 
 2026-12-30. **Main reads a card file again only when its inode, size, modification time or change

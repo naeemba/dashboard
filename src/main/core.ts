@@ -639,7 +639,7 @@ export function startCore(ports: CorePorts) {
   const knownPullRequestStatuses = pullRequestStatuses(now, projectWebAddresses(
     (projectPath) => projectWebAddress(runProgram, projectPath, FORGE_ANSWER_TIMEOUT_MS), (projectPath) => sendToRenderer('board:change', projectPath),
   ));
-  const watchProjectBoard = registerProjectFiles(table, boards, boardLog, boardSync, tellOthers, (projectPath) => setImmediate(() => void pullRequests.check(projectPath)), knownPullRequestStatuses.of, (projectPath, board) => runsShown(projectPath, board), (cardId) => personMoved(cardId), () => boardFoldersInUse(openProjectPaths(), worktrees.entries().map((entry) => entry.worktreePath)));
+  const watchProjectBoard = registerProjectFiles(table, boards, boardLog, boardSync, tellOthers, (projectPath) => setImmediate(() => void pullRequests.check(projectPath)), knownPullRequestStatuses.of, (projectPath, board) => runsShown(projectPath, board), (cardId) => personMoved(cardId), () => boardFoldersInUse(openProjectPaths()));
   registerPages(table, sendToRenderer, (message) => logStore.log({ level: 'warn', kind: 'app', message }));
 
   // Every screen redraws its pages from the list, so a worker opening or closing is the list again.
