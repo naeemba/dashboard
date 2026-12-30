@@ -1,8 +1,8 @@
 ---
 id: 309b502f-4707-4e0d-9c20-bff57d234029
 title: Add, rename, reorder and delete columns in the app
-column: Review
-order: 0
+column: Done
+order: 836
 priority: high
 milestone: v3/column workflows
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 856
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:54:00.553Z
-updatedAt: 2026-12-30T11:03:12.180Z
+updatedAt: 2026-12-30T11:04:24.137Z
+finishedAt: 2026-12-30T11:04:24.137Z
 ---
 
 Today columns change only by editing a file.
@@ -46,3 +47,7 @@ Pull request #856 opened: [Feat] Add, rename, reorder and delete columns in the 
 <!-- comment 2026-12-30T11:03:12.180Z -->
 
 Review loop on #856 converged, ready to merge: 2 rounds, 10 findings fixed, 0 rejected, nothing open. CI passed on the head commit 5abd7d5b9. The loop added one refusal: a column with a ship sent from this screen that is not back yet is not deleted.
+
+<!-- comment 2026-12-30T11:04:24.017Z -->
+
+Pull request #856 merged: [Feat] Add, rename, reorder and delete columns in the app https://github.com/naeemba/dashboard/pull/856
