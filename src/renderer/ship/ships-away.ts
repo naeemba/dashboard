@@ -1,4 +1,5 @@
 import type { ShipHome } from '../../shared/board/board';
+import { renamedTo, type ColumnRename } from '../../shared/board/column-changes';
 
 // Where each ship not yet back came from, by project. A second ship from the same column needs the
 // first one's home to know where it stood — shipHome says why.
@@ -14,6 +15,8 @@ export type ShipsAway = {
   away(projectPath: string): ShipHome[];
   // Records a ship as out, and hands back what takes it off the list again once it is back or failed.
   leave(projectPath: string, home: ShipHome): () => void;
+  // Columns have another name: a ship from one comes home to it, not to a column of the old name.
+  renamed(projectPath: string, renames: readonly ColumnRename[]): void;
   // A ship came home and `writer`'s board wrote the file. Every other view of that project is told,
   // because main does not announce the app's own writes, and a view left holding the board from
   // before would write it back over this one on your next keystroke — the card put back in Ship for
@@ -38,6 +41,12 @@ export function createShipsAway(): ShipsAway {
         else byProject.set(projectPath, left);
       };
     },
+    renamed(projectPath, renames) {
+      // In place: the view that sent the ship holds this very home.
+      for (const rename of renames) {
+        for (const home of byProject.get(projectPath) ?? []) home.column = renamedTo(home.column, rename);
+      }
+    },
     cameHome(projectPath, writer) {
       for (const listener of listeners) {
         if (listener.projectPath === projectPath && listener.view !== writer) listener.onHome();
@@ -60,6 +69,8 @@ export const shipsAway = createShipsAway();
 export type HomePorts = {
   // Read the file into the view. True when the read worked and the view now holds what it read.
   read(): Promise<boolean>;
+  // Takes the ship off the list of those away. After the read: a rename it brings in reaches only the homes listed.
+  forget(): void;
   // Put the card home on what the view holds, and write that. False when there was nothing to move.
   putHome(): Promise<boolean>;
   // Tell every other view of the project that the file changed.
@@ -71,7 +82,9 @@ export type HomePorts = {
 // on its own copy and it writes that copy over whatever the other view shipped since. A read that
 // fails leaves the card in Ship, rather than guess, and the read has already said why.
 export async function bringHome(ports: HomePorts): Promise<void> {
-  if (!(await ports.read())) return;
+  const isRead = await ports.read();
+  ports.forget();
+  if (!isRead) return;
   if (!(await ports.putHome())) return;
   ports.announce();
 }

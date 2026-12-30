@@ -118,7 +118,7 @@ describe('projectBoardWatch', () => {
     const changes = boardChanges((draft) => logged.push(`${draft.project}: ${draft.message}`), (projectPath) => {
       boardsRead.push(projectPath);
       return peekBoard(projectPath);
-    }, () => undefined);
+    }, () => undefined, () => undefined);
     const { promise: restored, resolve: restore } = Promise.withResolvers<void>();
     const open = projectBoardWatch({ watch: () => undefined } as unknown as BoardWatchers, changes, restored);
     const moveOnDisk = (projectPath: string, column: string) => writeBoard(projectPath, moveCardById(board, 'card', columnNamed(board, column))!);

@@ -1,5 +1,6 @@
 import type { Refused } from '../../shared/app/bridge';
 import { workerCaps, type Settings } from '../../shared/settings/settings';
+import type { Board } from '../../shared/board/board';
 import type { PaneQueuePorts, PaneStartInput } from '../actions/pane/queue';
 import { readText } from '../app/missing-file';
 import { peekBoard } from '../board/board-store';
@@ -38,8 +39,14 @@ export type CardPool = Pick<PoolPorts, 'beginCard' | 'move' | 'gone' | 'runHeld'
 // setting it is, is turned off.
 export const budgetInForce = ({ budget }: Settings): Settings['budget'] => (isSettingOn('budget', null) ? budget : { ...budget, limit: 'none' });
 
-// `changed` is told after every save, for the workers popup to read the queue again.
-export function poolPorts(kept: KeptValue, userData: string, settings: () => Settings, cards: CardPool, changed: () => void, status: PoolPorts['status']): PoolPorts {
+// `changed` is told after every save, for the workers popup to read the queue again. `hearRenames` is told of every
+// board read here: a queued start goes by its column's name, and would be dropped as having left a renamed column.
+export function poolPorts(kept: KeptValue, userData: string, settings: () => Settings, cards: CardPool, changed: () => void, status: PoolPorts['status'], hearRenames: (projectPath: string, board: Board) => void): PoolPorts {
+  const boardOf = (projectPath: string, whole: boolean): Board | null => {
+    const board = peekBoard(projectPath, whole);
+    if (board !== null) hearRenames(projectPath, board);
+    return board;
+  };
   return {
     saved: parseQueue(kept.read()),
     save(saved) {
@@ -55,8 +62,8 @@ export function poolPorts(kept: KeptValue, userData: string, settings: () => Set
     // Off the disk, not the move log's last read: a `board move` into Ship is written plainly and read
     // back by the watcher later, and the drain right after it would see the card where it was before.
     // ponytail: a board read per project per drain while card entries are queued; keep the move log's copy fresh if that shows.
-    board: peekBoard,
-    drainBoard: (projectPath) => peekBoard(projectPath, true),
+    board: (projectPath) => boardOf(projectPath, false),
+    drainBoard: (projectPath) => boardOf(projectPath, true),
     ...cards,
     now: Date.now,
     alive: processAlive,

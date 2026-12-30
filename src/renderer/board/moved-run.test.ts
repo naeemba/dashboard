@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cardById, columnNamed, moveCardById, newColumn, selectionOf, type Board, type Card } from '../../shared/board/board';
 import type { RunProgress } from '../../shared/board/column-run';
+import { withColumnRenamed } from '../../shared/board/column-changes';
 import { moveNow, movedSaid, runAnswers, runQuestion, runToAskAbout, whyNotStopped } from './moved-run';
 
 const card = (id: string): Card => ({ id, title: id, notes: '', priority: 'medium', parent: null });
@@ -21,6 +22,11 @@ describe('the question before a move', () => {
     const underWay = { login: working, new: working };
     expect(runToAskAbout(board, { columns: [doing, { ...qa, cards: [card('logout'), card('login'), card('new')] }, review] }, underWay)).toBeUndefined();
     expect(runToAskAbout(board, { columns: [doing, { ...qa, cards: [] }, review] }, underWay)).toBeUndefined();
+  });
+
+  it('is not asked when a column gets its old name back', () => {
+    const renamed = withColumnRenamed(board, 'QA', 'Testing');
+    expect(runToAskAbout(renamed, board, { login: { ...working, column: 'Testing' } })).toBeUndefined();
   });
 
   it('names the card, which an undo can move without the highlight on it', () => {

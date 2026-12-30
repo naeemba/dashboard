@@ -40,8 +40,12 @@ export const BOARD_ACTIONS: ActionEntry[] = [
     group: 'board', scope: 'board', action: { kind: 'board-run' }, mac: 'Shift+R', other: 'Shift+R',
   },
   {
-    name: 'board-column', description: 'Set up the column: its type, its instruction and agent, and where its cards go',
+    name: 'board-column', description: 'Set up the column: its name, place and type, its instruction and agent, where its cards go; or delete it',
     group: 'board', scope: 'board', action: { kind: 'board-column' }, mac: 'O', other: 'O',
+  },
+  {
+    name: 'board-column-add', description: 'Add a column',
+    group: 'board', scope: 'board', action: { kind: 'board-column-add' }, mac: 'Shift+N', other: 'Shift+N',
   },
   // Not Enter, which a click shares (conventions-rule-1): a title box that opened from a click came up
   // selected, and the next key typed replaced the title (board-decision-10).

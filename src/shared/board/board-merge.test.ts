@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addCard, addComment, deleteCard, dropCard, moveCardToColumn, newColumn, renameCard, selectionOf, setBranch, unlistedColumn, type Board, type Card } from './board';
 import { rebaseBoardChange, sameBoard } from './board-merge';
+import { withColumnPlaced, withColumnRenamed } from './column-changes';
 import { board, titles } from './test-board';
 
 function moved(from: Board, id: string, column: number): Board {
@@ -94,6 +95,29 @@ describe('the columns of a rebased save', () => {
     const result = rebaseBoardChange(columns(['Todo']), next, latest);
     expect(meanings(result)).toEqual(meanings(latest));
     expect(titles(result)).toEqual([[], ['new']]);
+  });
+
+  it('takes a card one side put in a column along to the name the other gave it', () => {
+    const base: Board = { columns: [newColumn('Todo', board(['a']).columns[0].cards), newColumn('QA', board(['b']).columns[0].cards, { type: 'in progress' })] };
+    const renamed = withColumnRenamed(base, 'QA', 'Test');
+    const withCard = moved(base, 'a', 1);
+    for (const result of [rebaseBoardChange(base, renamed, withCard), rebaseBoardChange(base, withCard, renamed)]) {
+      expect(result.columns.map((column) => [column.name, column.cards.map((card) => card.id)])).toEqual([['Todo', []], ['Test', ['b', 'a']]]);
+    }
+  });
+
+  it('keeps one column when both sides renamed it, by the name on disk', () => {
+    const base = columns(['Todo'], ['QA']);
+    const result = rebaseBoardChange(base, withColumnRenamed(base, 'QA', 'Test'), withColumnRenamed(base, 'QA', 'Check'));
+    expect(result.columns.map((column) => column.name)).toEqual(['Todo', 'Check']);
+  });
+
+  it('moves the column the save moved, one only the disk has staying beside its neighbour', () => {
+    const base = columns(['Todo'], ['QA'], ['Done']);
+    const latest = columns(['Todo'], ['QA'], ['Ideas'], ['Done']);
+    const names = (result: Board) => result.columns.map((column) => column.name);
+    expect(names(rebaseBoardChange(base, withColumnPlaced(base, 'QA', ''), latest))).toEqual(['QA', 'Ideas', 'Todo', 'Done']);
+    expect(names(rebaseBoardChange(base, addCard(base, { column: 0, card: 0 }, 'new', 'new').board, withColumnPlaced(base, 'QA', '')))).toEqual(['QA', 'Todo', 'Done']);
   });
 });
 

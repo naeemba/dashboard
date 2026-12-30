@@ -1,8 +1,9 @@
 import type { Refused } from '../../../shared/app/bridge';
 import type { Board } from '../../../shared/board/board';
+import type { ColumnRename } from '../../../shared/board/column-changes';
 import { failureText } from '../../../shared/errors/failure';
 import type { WorkerCaps } from '../../../shared/settings/settings';
-import { capReached, cardGone, columnsBack, gateOf, inStartOrder, liveWaits, nextResume, nextToStart, NO_WAITS, ordinal, placed, queuedWork, queueRefusal, queueText, queueWaits, readiness, startWait, waitOf, withdrawnColumn, type NextStart, type QueueEntry, type QueueWaits, type Running, type StartWait } from '../../workers/pane-pool';
+import { capReached, cardGone, columnsBack, gateOf, inStartOrder, liveWaits, nextResume, nextToStart, NO_WAITS, ordinal, placed, queuedWork, queueRefusal, queueText, queueWaits, readiness, renameColumnOf, startWait, waitOf, withdrawnColumn, type NextStart, type QueueEntry, type QueueWaits, type Running, type StartWait } from '../../workers/pane-pool';
 import type { AskingAgent } from '../../workers/asking-agent';
 import type { SavedQueue } from '../../workers/pane-queue-store';
 import { action, bind, isNeedless, isRefused, needless, type BoundAction } from '../action';
@@ -380,12 +381,14 @@ const paneUnqueue = action<PaneQueuePorts, UnqueueInput, { output: string }>('pa
     const entry = ports.pool.entries.find((each) => each.id === queueId);
     if (entry === undefined) return { refused: ports.pool.starting.has(queueId) ? `${queueId} is already starting` : `nothing queued as ${queueId}` };
     if (dispatcherPath !== null && entry.dispatcherPath !== dispatcherPath) return { refused: `${queueId} was queued by another project's main` };
+    // Before the entry is taken off: a rename this read is the first to hear reaches only the queued ones.
+    const board = ports.board(entry.projectPath);
     ports.pool.entries = ports.pool.entries.filter((each) => each !== entry);
     const byYou = dispatcherPath === null;
     settle(ports, entry, byYou ? `${queueId} withdrawn by you on the manager` : `${queueId} withdrawn`, byYou);
     save(ports);
     ports.gone(entry);
-    const column = withdrawnColumn(entry, ports.board(entry.projectPath));
+    const column = withdrawnColumn(entry, board);
     if (column === null || entry.cardId === null) return { output: `withdrew ${queueId}` };
     if ('stays' in column) return { output: `withdrew ${queueId}; ${column.stays}` };
     const moved = await ports.move(entry.projectPath, entry.cardId, column.back);
@@ -409,6 +412,8 @@ export type PanePoolActions = {
   // reads it at every read.
   waiting(): QueuedStart[];
   drain(): void;
+  // A queued start goes by its column's name: under the old one it would be dropped, its card gone from there.
+  columnRenamed(projectPath: string, rename: ColumnRename): void;
   // A start that never queues (`pane run` into a pane main holds, on that project's page): why the
   // queue's gates refuse it (startHeld), or the start run with its slot held until it settles.
   hold<T>(projectPath: string, start: () => Promise<T>): Promise<T> | string;
@@ -449,6 +454,13 @@ export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>):
     },
     waiting: () => ports.pool.entries.map((entry) => ({ entry, wait: startWait(ports.pool.waits, entry.id) })),
     drain,
+    columnRenamed(projectPath, rename) {
+      // In place: a start under way is found again by its own entry, and a drain whose board read hears the
+      // rename goes on with the entries it already holds.
+      const theirs = [...ports.pool.starting.values(), ...ports.pool.entries].filter((entry) => entry.projectPath === projectPath);
+      for (const entry of theirs) renameColumnOf(entry, rename);
+      if (theirs.length > 0) save(ports);
+    },
     reviewQueued: (cardId) => ports.pool.entries.some((entry) => entry.work.kind === 'review' && entry.cardId === cardId),
     reviewHeld: (cardId) => ports.pool.entries.some((entry) => entry.work.kind === 'review' && entry.cardId === cardId && ports.pool.budgetHolds.has(entry.id)),
     ciWait: bind(paneCiWait, ports),

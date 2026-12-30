@@ -99,9 +99,11 @@ column, and on a board without one in the first not started column.
 ### Which columns a board has
 
 Any, with any names (board-decision-22). A new board has the seven above; the app adds none to a
-board that leaves some out. `.dashboard/board/columns.json` names them in order. To take one off by
-hand, remove its name there and its entry in `column-settings.json` (below): a name left in either
-file is still a column. The next sync takes it off for everyone.
+board that leaves some out. Shift+N, or the + after the last column, adds one, and a column's
+[form](#a-columns-settings-in-a-form) renames, moves and deletes it (board-decision-34).
+`.dashboard/board/columns.json` names them in order. To take one off by hand, remove its name there
+and its entry in `column-settings.json` (below): a name left in either file is still a column. The
+next sync takes it off for everyone.
 
 A card whose column the board does not have is shown all the same, in a column of that name after
 the others. That column is in progress and starts nothing, even one named Ship or Review, is written
@@ -165,16 +167,18 @@ change the board.
 ### A column's settings in a form
 
 `O` on the board opens the settings of the column the selection is in, and so does the gear on a
-column's heading (board-decision-33). The form has every field this page names below: the type, the
-instruction with its agent and model, where the card goes, and the three pull request settings. Only
-the type has to be set; every other field can be empty.
+column's heading (board-decision-33). The form has the column's name and place and every field this
+page names below: the type, the instruction with its agent and model, where the card goes, and the
+three pull request settings. Only the name and the type have to be set; every other field can be
+empty. Shift+N, or the + after the last column, opens the same form for a new column, its name
+first.
 
 | Key | Does |
 |---|---|
 | Up, Down | Walk the rows |
-| Enter, Space or a click | Changes the row: a list, a switch, or the box for the instruction |
-| Escape in the box | Ends the typing and keeps the text; Enter there starts a new line |
-| `S`, or Save | Saves everything at once |
+| Enter, Space or a click | Changes the row: a list, a switch, or the box for a text |
+| Escape in the box | Ends the typing and keeps the text; so does Enter for the name, and for the instruction it starts a new line |
+| `S`, or Save (Add for a new column) | Saves everything at once |
 | Escape, or Cancel | Closes the form, asking first when something was changed |
 
 - Nothing is written until you save. `u` on the board then takes the whole form back.
@@ -191,7 +195,20 @@ the type has to be set; every other field can be empty.
 - What was written to the column while the form was open stays, but for the fields you changed.
 - A column only a card names has no form, nor has the manager's own board, nor any column while one
   of the two files cannot be read.
-- The name is shown and not changed here.
+
+#### Rename, move and delete a column
+
+- **Name.** Its cards and every setting that names the column go along, and so does a run of it,
+  queued or at work (board-decision-34). A name another column has, in any case, is refused.
+- **Place** is the column it stands right of, or first.
+- **Delete this column**, the last row, asks first and names the settings that point to it, which
+  are cleared; the status line names them again after. Refused for a column with cards, those not
+  shown counted, for one with a run whose card sits in another column, for one with a ship sent
+  from this screen that is not back yet, and for the last column.
+- What the app does by the names Ship, Review, Doing, Done and Backlog ends with another name, or
+  with the column. The Name row and the question before a delete say so.
+- `u` takes any of these back whole.
+- A column renamed in the files by hand is not followed by its cards (above). Do it here.
 
 ### A column with an instruction
 
@@ -746,7 +763,10 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   and clicks on it), `src/shared/board/column-run.ts` (a mark, and its line on the card)
 - A column's form: `src/renderer/board/column-form.ts` (its rows, what a save writes and what counts
   as read by it), `column-form-view.ts` (its keys, clicks and boxes) and its stylesheet; the rows
-  are the settings screen's ([settings](../settings/README.md))
+  are the settings screen's ([settings](../settings/README.md)); `column-setup.ts` (the gear and the
+  +), `column-work.ts` (what a column's name does, and a delete's words), and
+  `src/shared/board/column-changes.ts` (a column added, renamed, moved or deleted, and how a rename
+  is told from two boards)
 - An instruction read before it runs: `src/main/columns/seen-instructions.ts` (what was read),
   `src/main/actions/column/agree.ts`, `src/renderer/board/instruction-dialog.ts`,
   `shown-instruction.ts` (hidden characters written out), `instruction-enter.ts` (when Enter
@@ -1005,6 +1025,14 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given a column's form, when you save it, then every field is in `column-settings.json`, what was
   written there meanwhile stays, and a pull request setting is on in no other column
   (`column-form.test.ts`).
+- Given a column with cards that others' settings name, when you rename it, then its cards and those
+  settings have the new name, no card counts as moved, and a card a command put there meanwhile
+  comes along (`column-changes.test.ts`, `card-moves.test.ts`, `board-merge.test.ts`).
+- Given a column whose run is on or queued, when you rename it, then the run goes on and its result
+  moves the card (`renamed-runs.test.ts`, `queue.test.ts`).
+- Given an empty column that others' settings name, when you delete it, then those settings are
+  cleared and named; with a card in it, the delete is refused (`column-changes.test.ts`,
+  `column-work.test.ts`, `column-form.test.ts`).
 - Given a board whose columns had no settings, when you save a column's form and press `u`, then its
   instruction is out of the file too (`board-state.test.ts`).
 - Given an instruction written in the form, when a card enters the column, then its run starts

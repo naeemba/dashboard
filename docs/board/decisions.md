@@ -1176,3 +1176,38 @@ red.
 
 **The gear is on every column's heading.** The key alone would leave the form for those who read the
 help.
+
+## board-decision-34: A rename is told from the cards, and a column is changed in its form
+
+2026-12-30. The owner approved adding, renaming, moving and deleting columns in the app
+([spec](column-workflows-spec.md), requirement 24).
+
+**No file says that a column was renamed.** `columnRenames` in `column-changes.ts` compares two
+boards. A column that is gone was renamed to the new one that has most of those of its cards that
+are in a new column; a card in a column that was there already says nothing of the name. One without
+cards was renamed when it alone went and one alone came. An id per column would say it outright, but
+the settings file is keyed by name so that people can write it by hand, and an older app would drop
+the ids. Told from the boards, one rule serves the save, the sync, undo, and a rename a colleague
+made that arrives from git. What it gets wrong: take an empty column off and add another in one
+sync, and what was written to the first meanwhile lands on the second. Delete a column with one of
+its cards put in a new column and the rest in old ones, and that new column counts as its new name.
+
+**A rename moves no card.** Every card's file is rewritten with the new name, but its date stays, no
+move is logged, and no run starts or loses its card. Taken for moves, renaming QA would have counted
+each run in it as one you moved the card away from, and its pass would have moved nothing.
+
+**What holds a column's name outside the board follows**: the runs, their marks and counts, the
+queued starts, and the ships on their way home. The app hears of a rename where it hears of moves
+(`board-changes.ts`), and in each board the queue reads, which can come before the watcher. One that
+arrives from git while the app is closed is not heard: a run left from before then ends with its
+card where it is. And a rename that was published and is then undone, in a checkout the sync cannot
+move, stays on origin: `editsBase` takes it for git putting the old board back.
+
+**Everything is in the column's one form.** Its name, place and delete are rows of it, so there is
+one key and one button to learn, and a rename and a setting are one write and one undo. Not chosen:
+a key each for rename, move and delete, or a list of the columns with keys of its own. Dragging a
+heading was left out: the Place row does it by mouse.
+
+**The form says what a name does.** Ship, Review, Doing, Done and Backlog still work by name until
+the last step of the spec. Rename Review without that word, and the next pull request's card would
+sit in Doing with nothing to say why.

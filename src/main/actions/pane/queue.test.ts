@@ -74,6 +74,20 @@ function pool(over: Partial<Omit<PaneQueuePorts, 'pool'>> = {}, saved: SavedQueu
   return { actions, counts, told, begun, saves, finish, start, board, moves, gone, friction };
 }
 
+// Card a's run queued as q1 for QA, since renamed Test: the next board read is the first to hear it.
+async function renamedUnheard() {
+  let isRenamed = false;
+  const read = () => {
+    if (isRenamed) made.actions.columnRenamed('/work/api', { from: 'QA', to: 'Test' });
+    return cardIn(isRenamed ? 'Test' : 'QA');
+  };
+  const made = pool({ cap: total(0), board: read, drainBoard: read });
+  made.actions.ready();
+  await made.start({ cardId: 'a', returnTo: { from: 'Todo', into: 'QA' }, work: { kind: 'column', title: 'A', column: 'QA' } });
+  isRenamed = true;
+  return made;
+}
+
 describe('pane.start', () => {
   // card.review by hand on a card still in Doing: its follow's move into Review asks for the review
   // again from inside the start holding its slot, which goes on in place rather than refusing itself.
@@ -256,6 +270,37 @@ describe('pane.start', () => {
     await expect(actions.queue.call({ queueId: 'q1' })).resolves.toEqual({ output: 'q1 dropped: card a is Done' });
     expect(begun).toEqual([]);
     expect(gone).toEqual(['q1']);
+  });
+
+  it('keeps a run queued for a column that was renamed, and withdraws its card to a renamed one', async () => {
+    const { actions, start, begun, gone, board, moves, saves } = pool({ cap: total(0) });
+    actions.ready();
+    await start({ cardId: 'a', returnTo: { from: 'Todo', into: BACKLOG_COLUMN }, work: { kind: 'column', title: 'A', column: BACKLOG_COLUMN } });
+    board.columns[0].name = 'Ideas';
+    board.columns[1].name = 'Next';
+    actions.columnRenamed('/work/crm', { from: BACKLOG_COLUMN, to: 'Elsewhere' });
+    actions.columnRenamed('/work/api', { from: BACKLOG_COLUMN, to: 'Ideas' });
+    actions.columnRenamed('/work/api', { from: 'Todo', to: 'Next' });
+    actions.drain();
+    expect([begun, gone]).toEqual([[], []]);
+    expect(saves.at(-1)?.entries).toMatchObject([{ returnTo: { from: 'Next', into: 'Ideas' }, work: { column: 'Ideas' } }]);
+    await actions.unqueue.call({ queueId: 'q1', dispatcherPath: '/work/api' });
+    expect(moves).toEqual(['a Next']);
+  });
+
+  // The drain holds the entries it is reading while its board read renames them.
+  it('keeps a run queued when the drain\'s own board read is the first to hear the rename', async () => {
+    const { actions, gone, saves } = await renamedUnheard();
+    actions.drain();
+    expect(gone).toEqual([]);
+    expect(actions.entries().entries).toHaveLength(1);
+    expect(saves.at(-1)?.entries).toMatchObject([{ returnTo: { into: 'Test' }, work: { column: 'Test' } }]);
+  });
+
+  it('withdraws a card home when the withdrawal\'s own board read is the first to hear the rename', async () => {
+    const { actions, moves } = await renamedUnheard();
+    await expect(actions.unqueue.call({ queueId: 'q1', dispatcherPath: '/work/api' })).resolves.toEqual({ output: 'withdrew q1; card a back in Todo' });
+    expect(moves).toEqual(['a Todo']);
   });
 
   // A board sync mid-write: the drain cannot read the card, so the ship waits for it, never dropped.

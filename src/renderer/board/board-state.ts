@@ -8,6 +8,7 @@ import {
   deleteCard,
   emptyBoard,
   hasSubtasks,
+  listedColumn,
   pullRequestFrom,
   renameCard,
   setAssignee,
@@ -97,6 +98,14 @@ export function applyChange(state: BoardState, next: Change): BoardState {
     previous: state.nextChangeIsAutomatic ? state.previous : { board: state.board, selection: state.selection },
     nextChangeIsAutomatic: false,
   };
+}
+
+// A change to the columns themselves. The selection goes to the column named, or stays on its card, wherever that
+// card's column stands now.
+export function applyColumns(state: BoardState, board: Board, column?: string): BoardState {
+  const kept = keptSelection(state, board);
+  const index = column === undefined ? kept.column : listedColumn(board, column);
+  return applyChange(state, { board, selection: index === kept.column ? kept : { column: index, card: 0 } });
 }
 
 // An unlisted column goes in the change that empties it, not first in the save: main would answer the
@@ -211,14 +220,15 @@ export function reloadBoard(state: BoardState, board: Board): BoardState {
   if (sameBoard(withWrittenSettings(state.board), withWrittenSettings(board))) return { ...state, board, showsTheFile: true };
   // Everything but the selection is an arrival's ruling, including losing the undo step: the board in
   // front of you is not the one that step was taken from any more.
-  const arrived = loadBoard(state, board);
+  return { ...loadBoard(state, board), selection: keptSelection(state, board) };
+}
+
+// The selected card's place on another board, or the nearest there is to where the selection stood.
+function keptSelection(state: BoardState, board: Board): Selection {
   const selected = cardAt(state.board, state.selection);
   const moved = selected === undefined ? null : selectionOf(board, selected.id);
-  const column = arrived.selection.column;
-  return {
-    ...arrived,
-    selection: moved ?? { column, card: clampIndex(state.selection.card, board.columns[column].cards.length - 1) },
-  };
+  const column = clampIndex(state.selection.column, board.columns.length - 1);
+  return moved ?? { column, card: clampIndex(state.selection.card, board.columns[column].cards.length - 1) };
 }
 
 // Enter and Escape both commit, as with a title. An empty box means the card has no branch, which is

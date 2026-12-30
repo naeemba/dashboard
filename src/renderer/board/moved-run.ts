@@ -1,5 +1,6 @@
 import type { Refused } from '../../shared/app/bridge';
 import { cardById, columnNamed, dropCard, selectionOf, type Board, type Change, type Selection } from '../../shared/board/board';
+import { placedBefore } from '../../shared/board/board-merge';
 import type { RunProgress } from '../../shared/board/column-run';
 import { markedRows, type SearchRow } from '../../shared/app/fuzzy';
 import { failureText } from '../../shared/errors/failure';
@@ -31,12 +32,13 @@ const columnOf = (board: Board, id: string): string | undefined => {
 // The run to ask about before `before` becomes `after`: one at work on a card that changes column, or undefined.
 // One only starting has done nothing yet: it finds its card gone and does not start, or is left to finish.
 export function runToAskAbout(before: Board, after: Board, underWay: Record<string, RunProgress>): { card: MovedCard; run: RunProgress } | undefined {
+  const were = placedBefore(before, after);
   for (const [id, run] of Object.entries(underWay)) {
     if (run.stage !== 'working') continue;
     const title = cardById(before, id)?.title;
     const from = columnOf(before, id);
     const to = columnOf(after, id);
-    if (title !== undefined && from !== undefined && to !== undefined && from !== to) return { card: { id, title, from, to }, run };
+    if (title !== undefined && from !== undefined && to !== undefined && were.get(id)?.column !== to) return { card: { id, title, from, to }, run };
   }
   return undefined;
 }

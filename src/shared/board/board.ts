@@ -209,6 +209,11 @@ export function listedColumn(board: Board, name: string): number {
   return board.columns.findIndex((column) => column.unlisted !== true && isColumnNamed(column.name, name));
 }
 
+// The board's own columns, without those only a card names.
+export function listedColumns(board: Board): Column[] {
+  return board.columns.filter((column) => column.unlisted !== true);
+}
+
 // What the board's column of that name has an agent do, or undefined.
 export function instructionOf(board: Board, name: string): string | undefined {
   const index = listedColumn(board, name);

@@ -56,6 +56,7 @@ export type ColumnMeaning = {
 
 // The settings that name another column of the board.
 export const COLUMN_TARGETS = [...RUN_VERDICTS, 'working'] as const;
+export type ColumnTarget = (typeof COLUMN_TARGETS)[number];
 const TEXT_SETTINGS = ['instruction', ...COLUMN_TARGETS, 'agent', 'model'] as const;
 const SETTINGS: ReadonlySet<string> = new Set(['type', ...TEXT_SETTINGS, ...PULL_REQUEST_SETTINGS]);
 

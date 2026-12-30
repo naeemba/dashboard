@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { returnFromShip, selectionOf, shipHome, SHIP_COLUMN, type Board, type Card, newColumn } from '../../shared/board/board';
+import { withColumnRenamed } from '../../shared/board/column-changes';
 import { bringHome, createShipsAway, type ShipsAway } from './ships-away';
 
 function card(id: string): Card {
@@ -39,9 +40,9 @@ describe('shipsAway', () => {
     const writeFrom = (view: { board: Board }, next: Board) => { view.board = next; disk = next; };
     const home = (view: { board: Board }, out: ReturnType<typeof shipOut>) => bringHome({
       read: async () => { view.board = disk; return true; },
+      forget: out.forget,
       putHome: async () => {
         const moved = returnFromShip(view.board, out.home);
-        out.forget();
         if (!moved) return false;
         writeFrom(view, moved.board);
         return true;
@@ -66,20 +67,42 @@ describe('shipsAway', () => {
     expect(ids(disk)).toEqual([['a', 'b', 'c'], []]);
   });
 
-  it('leaves the card in Ship, writes nothing and tells nobody when the read fails', async () => {
+  it('brings a ship home to the new name when its own homecoming read is the first to see the rename', async () => {
+    const homes = createShipsAway();
+    const out = shipOut(column, 'b', homes, '/web');
+    const renamed = withColumnRenamed(out.board, 'Todo', 'Next');
+    let board = out.board;
+    await bringHome({
+      read: async () => {
+        homes.renamed('/web', [{ from: 'Todo', to: 'Next' }]);
+        board = renamed;
+        return true;
+      },
+      forget: out.forget,
+      putHome: async () => { board = returnFromShip(board, out.home)!.board; return true; },
+      announce: () => undefined,
+    });
+    expect(board.columns.map(({ name }) => name)).toEqual(['Next', SHIP_COLUMN]);
+    expect(ids(board)).toEqual([['a', 'b', 'c'], []]);
+    expect(homes.away('/web')).toEqual([]);
+  });
+
+  it('leaves the card in Ship, forgets the ship and tells nobody when the read fails', async () => {
     const steps: string[] = [];
     await bringHome({
       read: async () => { steps.push('read'); return false; },
+      forget: () => steps.push('forget'),
       putHome: async () => { steps.push('put home'); return true; },
       announce: () => steps.push('announce'),
     });
-    expect(steps).toEqual(['read']);
+    expect(steps).toEqual(['read', 'forget']);
   });
 
   it('tells nobody when there was nothing to put home', async () => {
     const steps: string[] = [];
     await bringHome({
       read: async () => true,
+      forget: () => undefined,
       putHome: async () => { steps.push('put home'); return false; },
       announce: () => steps.push('announce'),
     });
@@ -116,6 +139,17 @@ describe('shipsAway', () => {
     const homes = createShipsAway();
     shipOut(column, 'b', homes, '/web');
     expect(homes.away('/api')).toEqual([]);
+  });
+
+  it('brings a ship home to the new name of the column it left, in that project alone', () => {
+    const homes = createShipsAway();
+    const out = shipOut(column, 'b', homes, '/web');
+    const other = shipOut(column, 'b', homes, '/api');
+    homes.renamed('/web', [{ from: 'Todo', to: 'Next' }]);
+    const back = returnFromShip(withColumnRenamed(out.board, 'Todo', 'Next'), out.home)!.board;
+    expect(back.columns.map(({ name }) => name)).toEqual(['Next', SHIP_COLUMN]);
+    expect(ids(back)).toEqual([['a', 'b', 'c'], []]);
+    expect(other.home.column).toBe('Todo');
   });
 
   it('forgets a ship once it is back or has failed, and only that one', () => {

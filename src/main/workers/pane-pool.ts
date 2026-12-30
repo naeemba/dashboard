@@ -3,6 +3,7 @@ import { relativeAge } from '../../shared/app/age';
 import { baseName } from '../../shared/app/base-name';
 import { cardById, isColumnNamed, listedColumn, selectionOf, type Board } from '../../shared/board/board';
 import { isWorkOver, mergedAt } from '../../shared/board/pull-request-line';
+import { renamedTo, type ColumnRename } from '../../shared/board/column-changes';
 import { columnEntry } from '../../shared/board/column-entry';
 import { isPaused, pausedOnlyOnCi, type HoldKind, type StopWaiting } from '../../shared/workers/worker-roster';
 import { paneTaskLabel, workerAbout } from '../../shared/panes/terminals';
@@ -186,6 +187,13 @@ export function cardGone(board: Board, { cardId, returnTo, work, queuedAt }: Que
   const into = work.kind === 'column' ? work.column : returnTo?.into;
   if (into !== undefined && !isColumnNamed(board.columns[at.column].name, into)) return `card ${cardId} left ${into}`;
   return null;
+}
+
+// The entry's column, and the ones its card came from and went to, under their new name.
+export function renameColumnOf(entry: QueueEntry, rename: ColumnRename): void {
+  const named = (name: string): string => renamedTo(name, rename);
+  if (entry.work.kind === 'column') entry.work.column = named(entry.work.column);
+  if (entry.returnTo !== null) entry.returnTo = { from: named(entry.returnTo.from), into: named(entry.returnTo.into) };
 }
 
 // The slots held in each project, keyed by its path: a pane by the page it is on, a start under way by

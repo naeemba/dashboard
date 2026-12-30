@@ -169,7 +169,7 @@
 /* A lane: a soft panel the cards sit on, under a heading that names it and counts what is in it. */
 .board-column {
   flex: 1;
-  min-width: 128px;
+  min-width: 148px;
   overflow-y: auto;
   padding: 10px;
   border: 1px solid var(--line);
@@ -185,6 +185,8 @@
   color: var(--text-strong);
   font-size: 13px;
   font-weight: 600;
+  /* A long word in a name would push the gear out of the column. */
+  overflow-wrap: anywhere;
 }
 
 .board-column h2 .icon {

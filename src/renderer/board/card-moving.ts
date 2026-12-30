@@ -141,15 +141,16 @@ export function createCardMoving(ports: CardMovingPorts) {
     const forgetHome = entry === 'ship' ? shipsAway.leave(ports.projectPath, home) : () => undefined;
     ports.bridge.moveCard({ projectPath: ports.projectPath, id: before.id, column, from }).then(
       async (answer) => {
-        forgetHome();
         // A notice, not a failure, because main has already logged a failed ship as the `ship` entry:
         // through onError the log would hold every failed ship twice.
         const { said, ran } = moveOutcome(answer, entry);
+        if (ran !== 'ship') forgetHome();
         ports.say(movedSaid(notStopped, said));
         if (ran === 'run') await ports.runAsked(before, isUntouched);
         if (ran !== 'ship') return;
         await bringHome({
           read: () => ports.readAgain(),
+          forget: forgetHome,
           // Found again by returnFromShip rather than remembered: a ship takes as long as git does, and
           // anything you did to the board while it ran has moved the card off the row it landed on.
           putHome: async () => {
