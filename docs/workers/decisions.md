@@ -964,10 +964,11 @@ and close to half of its 4G box.
   turning it off takes the rest away too. Read from the manifests, not a list of names.
 - **What a worker loses is the type errors Claude Code shows it after an edit.** In 213 new-crm
   worker transcripts, 74 sessions were shown 990 errors, a good share noise from the server's
-  inferred project (no test or node types: codes 2593, 2591). The typecheck job finds the real ones;
-  a worker runs it once, after the edits that touch
-  types and before the tests: after each edit, a six-file change would end its turn six times
-  behind other workers' checks.
+  inferred project (no test or node types: codes 2593, 2591). The typecheck job finds the real ones.
+  Until skills-decision-7 took the step out with `/start-task`, a worker was told to run it once,
+  after the edits that touch types and before the tests; since then it learns of them from the
+  project's own checks. Never after each edit: a six-file change would end its turn six times behind
+  other workers' checks.
 - **`workers.languageServers: true`** in the settings file, or the Workers row, gives workers their
   servers back, read at each worker's start.
 
@@ -1149,9 +1150,8 @@ read only from its box.
 - **`pane list` shows the model switched to** from then on.
 - **`pane send` asks no report of `/model`, `/effort` or `/fast`** and does not count the pane at
   work: they start no turn, so nothing would end one to report. Not of every line starting with a
-  slash, as the card asked: a
-  skill is work whose report main waits on. On a screen these three are refused, naming
-  `pane model` for the model.
+  slash, as the card asked: a skill is work whose report main waits on. On a screen these three are
+  refused, naming `pane model` for the model.
 - **Not kept through a restart**: a worker brought back starts on the model it was started on, as
   the session index and the screen's saved row keep it. A screen the screen host kept stays on the
   new one.

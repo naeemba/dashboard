@@ -352,10 +352,9 @@ run, since a GitHub outage holds each for minutes of tries.
 Every Claude screen the app starts has the server as `dashboard`, and knows its
 pane the way the command does, from the environment it was started in
 (command-decision-9). A terminal worker (`pane run --terminal`) does not. Main's
-prompt points at the tools; the tools the command's Bash rules
-allow are allowed unasked, and `project add`, `set`, `open`, `close` and `focus`,
-`workers` and `browser_proxy` are asked (command-decision-17). Outside the app:
-`claude mcp add dashboard -- dashboard mcp`.
+prompt points at the tools; the tools the command's Bash rules allow are allowed
+unasked, and `project add`, `set`, `open`, `close` and `focus`, `workers` and `browser_proxy` are
+asked (command-decision-17). Outside the app: `claude mcp add dashboard -- dashboard mcp`.
 
 A tool's description says how to use it, for a session that never reads the skill: `browser_eval`
 takes `code` inline and a `file` only for a long script, `browser_read` takes `find` for one fact,

@@ -30,6 +30,11 @@ open pull requests' diffs add (200 at most, 100 on GitLab with `glab mr`), check
 before pushing, after the checks have run, so one opened meanwhile is seen, and names it in its
 report; a later conflict on the id is the same step again. (2026-11-28)
 
+Since skills-decision-7 (2026-12-30) no prompt asks for the second look before the push: the docs
+rule in `CLAUDE.md` asks only for the id before writing it. Two pull requests open at once can take
+one id; the markdown check fails on the pair once both are in one tree, and the later to merge moves
+its own to the next one free.
+
 ## skills-decision-4: One /start-task for every ticket, worker facts in the app's prompt
 
 Replaced by skills-decision-7 on 2026-12-30.

@@ -319,8 +319,7 @@ cutting the command into simple commands as the running-app guard does
 - an Edit, Write or NotebookEdit of a file in another worktree of the same repository, the main
   checkout included: the deepest worktree `git worktree list` names for the file against the one for
   the `cwd`. A file outside every worktree goes through, and so does a shell write (`sed -i`, `>`)
-  into another worktree. git
-  runs only for a file tool, never for a Bash call.
+  into another worktree. git runs only for a file tool, never for a Bash call.
 
 It reads the command's text, as the other guards do: a link to a worktree or a
 path built at run time still gets through.
