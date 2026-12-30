@@ -90,8 +90,9 @@ export function cleanStart(messages: Message[]): number {
 
 // The page of `chain`, the conversation as the SDK reads it in the stretch, or null when the stretch is too
 // short to hold one. The chain comes with its system lines, as a compaction it starts at is one: the first
-// message after that can be one it kept, whose own parent is from before it. `isEnd` is false for a page before another, whose stretch ends on the later one's
-// first message, there for the SDK to follow the chain back from.
+// message after that can be one it kept, whose own parent is from before it. `isEnd` is false for a page
+// before another, whose stretch ends on the later one's first message, there for the SDK to follow the chain
+// back from.
 function pageIn(stretch: Stretch, chain: Message[], isEnd: boolean): ConversationPage | null {
   const messages = chain.filter((message) => message.type !== 'system');
   const last = isEnd ? undefined : stretch.entries.at(-1)?.uuid;

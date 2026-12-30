@@ -23,7 +23,8 @@ export type CommandScreen = {
   options: ChatViewOptions;
   prompt: HTMLTextAreaElement;
   transcript(): Transcript;
-  // Reads the part not scrolled back to yet into the transcript, false when it could not, which is then said.
+  // Reads the part not scrolled back to yet into the transcript, false when it could not, which is then
+  // said, or when the conversation was left meanwhile.
   whole(): Promise<boolean>;
   model(): string | null;
   mode(): PermissionMode;

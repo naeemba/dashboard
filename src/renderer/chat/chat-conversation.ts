@@ -22,7 +22,8 @@ export type Conversation = {
   // One page further back, true once it is shown; null when there is none to read. A paint asks again and
   // again, so after a read that failed only the reader is answered.
   earlier(asker: 'reader' | 'paint'): Promise<boolean> | null;
-  // All of it read, false when some of it could not be, which `failed` has then been told.
+  // All of it read, false when some of it could not be, which `failed` has then been told, or when the
+  // conversation was left meanwhile.
   whole(): Promise<boolean>;
   // Another conversation: nothing of it is read. Answers this one's transcript with what still waited.
   forget(): Transcript;
