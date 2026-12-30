@@ -168,7 +168,7 @@ describe('pane conflicted', () => {
     const { ask, typed } = await finished();
     expect(await ask(['conflicted', 'card-one', '12', '--from', '2:0'])).toEqual({ ok: true, output: 'asked 2:1 to resolve the conflict on 12' });
     expect(typed).toHaveLength(1);
-    expect(typed[0]).toMatch(/^2:1 Pull request 12 conflicts with its base branch\..*Resolve.*push/);
+    expect(typed[0]).toMatch(/^2:1 Pull request 12 conflicts with its base branch\..*Resolve.*push.*contradict.*abort the merge, push nothing/);
     expect(typed[0]).not.toContain('/pr-conflicts');
   });
 
