@@ -10,7 +10,7 @@ branch: links-and-files-in-the-app-a-small-dropdown
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-28T15:33:11.249Z
-updatedAt: 2026-12-30T14:12:29.682Z
+updatedAt: 2026-12-30T14:33:46.950Z
 ---
 
 Asked for by the person. Started on their word, 2026-12-30. Links and files shown in the app get a small dropdown button beside them, to choose where to open that one thing.
@@ -32,3 +32,11 @@ Not started on purpose: waits for the person's word.
 <!-- comment 2026-12-30T14:12:03.715Z -->
 
 The person gave the word on 2026-12-30: comment 1 no longer holds.
+
+<!-- comment 2026-12-30T14:33:46.949Z -->
+
+Built in pull request #860 (https://github.com/naeemba/dashboard/pull/860), commit 3449101e7. A small button beside each web and file link on a Claude screen opens a menu: the project's browser or copy for a web link; the editor or copy path for a file, plus the browser for HTML, images and PDFs. Alt+Shift+G opens it from the keyboard. The project's browser refused PDFs, so it now serves them and its tabs have the PDF viewer on; a PDF linked from a web page should then display instead of downloading.
+Saw: pnpm check passes. By hand in a demo app: PDF and web link in the browser, copy path, a file in nvim, Escape.
+Not tried by hand: VS Code, an agent's conversation sheet, Copy the link, an HTML file or image in the browser, a PDF linked from a web page.
+Left out: links in the question box and /btw answers have no button; a link ending at a line's edge has its button on the next line.
+Needs a human review. Not merged; CI not waited for. The installed app needs a rebuild and restart.
