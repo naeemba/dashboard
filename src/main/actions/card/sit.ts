@@ -27,9 +27,11 @@ export const cardSit = action<CardSitPorts, CardSitInput, { output: string }>('c
   },
   async run(ports, { projectPath, id, from, to }): Promise<{ output: string } | Refused> {
     const { board, brokenFiles } = ports.read(projectPath);
-    if (brokenFiles.length > 0) return { refused: brokenFilesRefusal(brokenFiles) };
     const at = selectionOf(board, id);
-    if (at === null || !isColumnNamed(board.columns[at.column].name, from)) return needless(`card ${id} is not in ${from} any more`);
+    const isElsewhere = at !== null && !isColumnNamed(board.columns[at.column].name, from);
+    // A card the board cannot find may be the one whose file is broken, so that is said first.
+    if (!isElsewhere && brokenFiles.length > 0) return { refused: brokenFilesRefusal(brokenFiles) };
+    if (at === null || isElsewhere) return needless(`card ${id} is not in ${from} any more`);
     const moved = moveCardById(board, id, listedColumn(board, to));
     if (moved === null) return { refused: `${to} is not a column of the board` };
     ports.write(projectPath, moved);

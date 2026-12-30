@@ -9,7 +9,7 @@ function sitting(brokenFiles: string[] = []) {
   const ports = { read: () => ({ board, brokenFiles }), board: () => board, write: (_projectPath: string, next: Board) => { board = next; } };
   return {
     column: () => board.columns[selectionOf(board, 'card')!.column].name,
-    sit: (from: string, to: string) => cardSit.run(ports, { projectPath: '/work/api', id: 'card', from, to }),
+    sit: (from: string, to: string, id = 'card') => cardSit.run(ports, { projectPath: '/work/api', id, from, to }),
   };
 }
 
@@ -26,6 +26,14 @@ describe('card.sit', () => {
     await expect(sit('Ship', 'Building')).resolves.toEqual({ refused: 'Building is not a column of the board' });
     expect(column()).toBe('Ship');
     await expect(sitting(['cards/x.json']).sit('Ship', 'Doing')).resolves.toHaveProperty('refused');
+  });
+
+  it('says that a card is somewhere else though a file is broken, and not of one it cannot find', async () => {
+    const { sit } = sitting(['cards/x.json']);
+    await expect(sit('Doing', 'Ship')).resolves.toMatchObject({ refused: 'card card is not in Doing any more', needless: true });
+    const lost = await sit('Doing', 'Ship', 'lost');
+    expect(lost).toHaveProperty('refused');
+    expect(lost).not.toHaveProperty('needless');
   });
 
   it('takes two column names', () => {
