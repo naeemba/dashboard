@@ -72,7 +72,7 @@ describe('programTotals', () => {
 
   it('names main, a process of Electron by its type, a script node runs, and any other program', () => {
     const named = programTotals([
-      process(['electron', '.'], 1, 0, true), process(['/opt/electron', '--type=renderer', '--lang=en']),
+      process(['electron', '.'], 1, 0, true), process(['/opt/electron --type=renderer --app-path=/repo --lang=en', '']),
       process(['/usr/bin/node', '/app/pane-host-entry.js', '/tmp/socket']), process(['/usr/bin/git', 'status']),
     ]);
     expect(Object.keys(named)).toEqual(['main', 'renderer', 'pane-host-entry.js', 'git']);

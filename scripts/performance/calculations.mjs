@@ -45,7 +45,8 @@ export function spread(values) {
 // One process of the demo by the name its figures go under: main, Electron's own type of process, the script
 // node runs, else the program.
 function programName({ isMain, words }) {
-  const type = words.map((word) => /^--type=(\S+)/.exec(word)?.[1]).find(Boolean);
+  // Chromium writes a child's command line back as one string with spaces in it, not NUL-separated words.
+  const type = /\s--type=(\S+)/.exec(words.join(' '))?.[1];
   const script = words.find((word) => /-entry\.m?js$|\.mjs$/.test(word));
   return isMain ? 'main' : type ?? (script ?? words[0] ?? '').split('/').pop();
 }
