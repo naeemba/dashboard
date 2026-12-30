@@ -22,6 +22,8 @@ export type WorktreeLedger = {
   openPaneIds(): string[];
   // What auto-release.ts decides a worker's close on.
   look(id: string): WorkerLook;
+  // Whether its last stop left something running that wakes it again.
+  hasBackgroundWork(id: string): boolean;
   release(id: string): Promise<{ output: string } | Refused>;
   // Main's send, which makes the pane main's worker.
   send(id: string, slot: number, dispatcherPath: string, text: string): Promise<{ output: string } | Refused>;
@@ -91,8 +93,7 @@ export function sessionWorktrees(ports: WorktreePorts, ledger: WorktreeLedger) {
   }
 
   // One worker whose work is in: released, or kept for `pane finish`, and which.
-  async function letGo(id: string, why: string): Promise<string> {
-    const verdict = releaseVerdict(ledger.look(id));
+  async function letGo(id: string, why: string, verdict = releaseVerdict(ledger.look(id))): Promise<string> {
     const released = verdict.release ? await ledger.release(id) : { refused: verdict.why };
     if (isRefused(released)) {
       ledger.keepWithWorkIn(id);
@@ -103,8 +104,12 @@ export function sessionWorktrees(ports: WorktreePorts, ledger: WorktreeLedger) {
   }
 
   // The worker of a card whose pull request the app saw merge (columns/merge-ends.ts), by whatever hand.
+  // Unlike `landed`, nothing names the pane that merged it: one with background work may be running that very
+  // `pr land`, which has the checkout to bring up to date and a report to wake it for.
   async function closeMerged(id: string, title: string): Promise<void> {
-    if (ledger.openPaneIds().includes(id)) await letGo(id, `the pull request of "${title}" merged`);
+    if (!ledger.openPaneIds().includes(id)) return;
+    const verdict = releaseVerdict(ledger.look(id));
+    await letGo(id, `the pull request of "${title}" merged`, verdict.release && ledger.hasBackgroundWork(id) ? { release: false, why: 'it has background work running' } : verdict);
   }
 
   // `pr land` found the branch conflicts with its base: the first of the asker's agents on it is sent

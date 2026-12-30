@@ -72,6 +72,18 @@ describe('pane landed', () => {
     expect(atWork.closed).toEqual([]);
   });
 
+  // `pr land` run in the background goes on after the merge, and nothing here says which pane it is in.
+  it('keeps the worker of a card the app saw merge while its background work runs, not for a wake-up alone', async () => {
+    const landing = await finished();
+    landing.answer.notify('2:1', 'done', { background: 1, scheduled: 0 });
+    await landing.answer.closeMerged('2:1', 'Fix login');
+    expect(landing.closed).toEqual([]);
+    const waking = await finished();
+    waking.answer.notify('2:1', 'done', { background: 0, scheduled: 1 });
+    await waking.answer.closeMerged('2:1', 'Fix login');
+    expect(waking.closed).toEqual(['2:1']);
+  });
+
   it('closes a worker paused on its own background work: its work is in', async () => {
     const { answer, ask, closed } = await finished();
     answer.notify('2:1', 'done', { background: 1, scheduled: 1 });
