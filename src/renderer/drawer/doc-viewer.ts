@@ -11,7 +11,7 @@ export type ViewerHost = { closes: boolean; show: typeof viewerOverlay };
 export const OVERLAY: ViewerHost = { closes: true, show: viewerOverlay };
 
 // A doc read as markdown, full screen on the sheet the Claude screen opens an image on, drawn by the
-// Claude screen's own renderer so tables, code and images read the way they do there. Its one row,
+// Claude screen's own renderer, styled as a page by doc-viewer.css. Its one row,
 // Edit, leads it and is always the highlighted one: Enter or a click on it puts the viewer away and
 // opens the file in the project's nvim or VS Code. The arrows and Page keys scroll the doc, Escape puts it away.
 // A link opens in the browser, the way one on the Claude screen does. With no `edit` (a file
