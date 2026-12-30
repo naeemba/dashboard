@@ -10,7 +10,7 @@ branch: improve-projects-yaml-is-parsed-once-and-re
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-30T14:28:56.380Z
-updatedAt: 2026-12-30T14:30:22.155Z
+updatedAt: 2026-12-30T14:36:34.286Z
 ---
 
 **1. projects.yaml**
@@ -26,3 +26,11 @@ updatedAt: 2026-12-30T14:30:22.155Z
 - Decided: the person accepted that a power cut can lose the last records.
 - Where: `src/main/records/open-records.ts`
 - Found in: a 20-minute CPU recording of the installed app at v3.0.0-alpha.2 with real projects, on 2026-12-30. The main process was busy 8.9% of the time.
+
+<!-- comment 2026-12-30T14:36:34.286Z -->
+
+Built and opened https://github.com/naeemba/dashboard/pull/861 (not merged; marked as needing human review because it changes record durability).
+1. projectsListed in src/main/projects/projects-file.ts keeps the last text that parsed and its projects. The file is still read on every call and compared by text, so any edit is seen at the next read: about 4 µs against 0.9 ms a parse. There is no projectsIn in the code; projectsListed is the shared place. A file with a mistake is not kept, so it is parsed each time until fixed.
+2. src/main/records/open-records.ts sets synchronous = NORMAL; records-decision-1 updated.
+pnpm check passes (9762 tests); each new test fails when its change is broken. Not measured again in the installed app, which needs a rebuild and restart.
+Left out: slotOf still resolves real paths of the listed projects per open project, estimated 1 ms at worst with 8 open. No card made.
