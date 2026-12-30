@@ -16,12 +16,17 @@ bump reads its changelog for `node:sqlite` as well.
 builtins leaves out the names that exist only with the `node:` prefix, and the
 build takes its externals from that list.
 
-The file is on a write-ahead log (`journal_mode = WAL`) with SQLite's default
-flush at each commit: one commit took 8 ms on the machine this was written on,
-on main's thread, the same trade `replaceFile` makes. The lock is exclusive for
-the whole run. That is what makes "only the app opens it" true rather than
-asked for; the cost is that `sqlite3 ~/.dashboard/dashboard.sqlite` in a
-terminal is refused while the app runs.
+The file is on a write-ahead log (`journal_mode = WAL`) with `synchronous =
+NORMAL`, so a commit does not wait for the disk: with SQLite's default flush one
+took 8 ms on main's thread. A power cut can lose the last records and damages
+nothing, which the person accepted. Two records are flushed at once
+(`flushRecords`), since losing them costs more than the last records: an ended
+session's, before the spool they were copied from is deleted, and a project's
+git folder, before its first agent starts.
+
+The lock is exclusive for the whole run. That is what makes "only the app opens
+it" true rather than asked for; the cost is that `sqlite3
+~/.dashboard/dashboard.sqlite` in a terminal is refused while the app runs.
 
 ## records-decision-2: The file is in ~/.dashboard for one userData folder only
 

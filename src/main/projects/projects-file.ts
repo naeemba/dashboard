@@ -367,12 +367,19 @@ export function findProjects(projects: readonly Project[], word: string): Projec
   return [...new Set([...ranked(texts, (each) => each.text, word).map((each) => each.project), ...byAbout])];
 }
 
+// The last text that read, with its projects: finding a session's slot asks once per open project, and
+// parsing each time held main. Kept by text, so a change by anyone is seen at the next read.
+let lastRead: { text: string; projects: Project[] } | undefined;
+
 // The file's projects, or what is wrong with it: missing, or every problem readProjects found. Every
 // reader of the file starts here, so a missing or broken file is said the one way.
 export function projectsListed(text: string | null, filePath: string): { ok: true; projects: Project[] } | { ok: false; message: string } {
   if (text === null) return { ok: false, message: `${filePath} does not exist yet; "dashboard project init" writes a first one from the open and recent projects` };
+  if (lastRead?.text === text) return { ok: true, projects: lastRead.projects };
   const read = readProjects(text, filePath);
-  return read.ok ? read : { ok: false, message: read.problems.join('\n') };
+  if (!read.ok) return { ok: false, message: read.problems.join('\n') };
+  lastRead = { text, projects: read.projects };
+  return read;
 }
 
 export const projectsFilePath = (): string => dashboardPath(MANAGER_PROJECT.path, 'projects.yaml');

@@ -8,6 +8,7 @@ import { safeImage } from '../../shared/app/safe-image';
 import { pdfMentions, pdfOfTool } from '../../shared/chat/chat-pdf';
 import { foldedMessage } from './chat-fold';
 import { drawnStampAt, stampText } from './chat-stamp';
+import { linkMenuButton } from './chat-link-menu';
 import { linkPanes } from './chat-pane-links';
 import { reportLine } from './report-line';
 import { heldNoticesList } from '../../shared/chat/held-notices';
@@ -127,6 +128,7 @@ export function withPasteCopy(box: HTMLElement): void {
 function markdownInto(element: HTMLElement, text: string): void {
   element.innerHTML = renderMarkdown(text);
   linkPanes(element);
+  element.querySelectorAll('a[href^="http"]').forEach((link) => link.after(linkMenuButton()));
   element.querySelectorAll('pre').forEach(withCopy);
   element.querySelectorAll<HTMLElement>('.chat-paste').forEach(withPasteCopy);
 }

@@ -297,6 +297,24 @@ runnerSuite('the runner', { concurrent: true, timeout: 60_000 }, () => {
     await app.stopAll();
   });
 
+  it('keeps a spool until the records it was copied into are flushed to the disk', async () => {
+    const { userData, database, app: open, start } = machine(entry);
+    const ended = start('one');
+    const spool = createSpool(spoolFile(runnerFolder(userData), 'one'), headerOf(ended, ended.project), 0);
+    spool.append({ kind: 'closed', reason: 'finished' });
+    spool.close();
+    // SQLite refuses to flush its log into the file while a read on the connection is unfinished.
+    const reading = database.prepare('SELECT name FROM sqlite_schema').iterate();
+    reading.next();
+    const app = open();
+    await app.ready;
+    expect(app.store.lines('one', 0)).toHaveLength(1);
+    expect(spoolsIn(userData)).toEqual(['one.jsonl']);
+    reading.return?.();
+    await app.catchUp('one');
+    expect(spoolsIn(userData)).toEqual([]);
+  });
+
   it('leaves the spool of a session that is starting alone', async () => {
     const { userData, app: open, start } = machine(entry);
     const app = open();

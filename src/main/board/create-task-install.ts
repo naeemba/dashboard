@@ -75,7 +75,7 @@ This is quick capture while I am busy on something else. It must cost me nothing
 - Do NOT switch branches, stash, commit, add, or edit any file. The script commits
   to main from a scratch folder of its own and never touches my worktree, HEAD,
   or index. Nothing else you do should either.
-- Do NOT run \`/simplify\` or any follow-up. Nothing in the project changed.
+- Do NOT run any follow-up. Nothing in the project changed.
 
 When the script prints its line, repeat that line and stop.
 `;

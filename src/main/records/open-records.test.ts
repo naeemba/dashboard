@@ -59,6 +59,13 @@ describe('openRecords', () => {
     expect(beside(file)).toEqual(['dashboard.sqlite']);
   });
 
+  it('saves without waiting for the disk', () => {
+    const database = openRecords(newFile(), silent, [ONE]);
+    // 1 is NORMAL: https://sqlite.org/pragma.html#pragma_synchronous
+    expect(database.prepare('PRAGMA synchronous').get()).toEqual({ synchronous: 1 });
+    database.close();
+  });
+
   it('runs only the steps a file has not had, and keeps a copy from before', () => {
     const file = written([ONE]);
     openRecords(file, silent, [ONE, TWO]).close();

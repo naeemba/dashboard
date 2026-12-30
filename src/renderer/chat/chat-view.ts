@@ -68,6 +68,13 @@ export type ChatViewOptions = {
   showEditor(): void;
   // A file link: the file main found, on the link's line when it names one.
   openFile(file: string, line?: number): void;
+  // The other two ways a link's menu opens one: a file in the editor Settings picks, and a file or a web
+  // address in a tab of the project's browser, which comes on screen.
+  editFile(file: string, line?: number): void;
+  openInBrowser(address: string): void;
+  // Whether there is an editor for the project's files, and whether they are on a joined host's disk.
+  hasEditor(): Promise<boolean>;
+  isAway(): boolean;
   // A pane link or a workers popup row: lands on that pane's page and focuses it, or says it is closed.
   goToPane(id: string): void;
   // The workers popup's withdraw key as the settings have it, which the popup matches itself.
@@ -350,7 +357,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
 
   // A link anywhere on the screen, the log or a plan in the ask box, and an image, in the log or
   // attached, or a PDF's tile (chat-screen-click.ts).
-  followLinks(element, log, options);
+  followLinks(element, log, options, focus);
 
   function openPdf(tile: HTMLElement): void {
     openTilePdf(bridge, slot, tile, options.onError);

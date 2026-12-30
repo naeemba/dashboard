@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { AgentRecord, NoticeRecord, Question, SessionState, StateRecord } from '../../shared/agents/agent-record';
 import type { ClosedReason, Protection, SessionLine } from '../../shared/agents/session-line';
-import { inTransaction } from '../records/state';
+import { flushRecords, inTransaction } from '../records/state';
 import type { Held } from '../sandbox/looser-switches';
 import { FIRST_SWITCHES, heldSwitches, type SandboxSwitches } from '../sandbox/sandbox-request';
 import { isSpoolHeader, readLines, SPOOL_VERSION, type SpoolHeader } from './spool';
@@ -56,6 +56,8 @@ export type AgentStore = {
   // Copies what the spool has past `place`, where the last copy of it stopped, and answers where this one
   // did. Undefined while its first line is not whole. Throws for a file that is no spool this app can read.
   copy(file: string, place?: SpoolPlace): SpoolPlace | undefined;
+  // Waits until what was copied is on the disk. Throws when it is not.
+  flush(): void;
   session(id: string): StoredSession | undefined;
   sessions(): StoredSession[];
   // The last word on the session's own state in its last run, after the line `number`, and none before that
@@ -147,6 +149,7 @@ export function agentStore(database: DatabaseSync, found: (session: SpoolHeader,
       for (const line of added) if (line.kind === 'event' && line.record.kind === 'notice' && line.record.by === 'app') found(header, line.record);
       return { header, next };
     },
+    flush: () => flushRecords(database),
     session,
     sessions: () => all.all().map(sessionOf),
     lines: (id, number) => read.all(id, number).map((row) => ({ order: Number(row.number), time: String(row.time), ...JSON.parse(String(row.event)) as object }) as SessionLine),

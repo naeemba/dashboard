@@ -142,7 +142,7 @@ app.on('ready', async () => {
   if (core.openAs !== null) core.openAs(await isComputerDark());
   createWindow();
   // After the window, since nothing on screen needs it: /create-task with its program, /adopt-docs
-  // and /start-task, under ~/.claude, refreshed from this build (install-skills.ts).
+  // and the rest, under ~/.claude, refreshed from this build (install-skills.ts).
   core.refreshSkills();
 });
 app.on('will-quit', core.stop);

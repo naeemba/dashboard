@@ -122,3 +122,5 @@ One line per merged change: date and why.
   start, each worker retrying with the bare number
 - 2026-12-26 — A card goes to the agent the rules name for workers: a ship always started Claude
   (agents-decision-18)
+- 2026-12-30 — A shipped card's agent is told the work in plain words, not started on `/start-task`
+  (skills-decision-7)

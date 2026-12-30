@@ -71,8 +71,8 @@ export const BROWSER_USAGE = `browser — the project's browser tabs, for the ag
                                               loads, or that it failed to load and why; --read,
                                               or any of read's flags, prints the page under it.
                                               <url> may be a file: an .html with the files beside
-                                              it, an image, or a folder of images as a gallery,
-                                              as /path, ~/path, ./path or file:///path
+                                              it, an image, a PDF, or a folder of images as a
+                                              gallery, as /path, ~/path, ./path or file:///path
   browser tabs [--project <name|aka>]         every tab: id, who holds it, address, title
   browser claim <tab>                         hold a tab the user opened
   browser release <tab>                       hand a tab back to the user

@@ -1,4 +1,4 @@
-import { BOARD_FOLDER_PATH, boardFolderPath, peekBoard, readBoard } from '../board/board-store';
+import { BOARD_FOLDER_PATH, boardFolderPath, boardsWhenChanged, peekCard, readBoard } from '../board/board-store';
 import { isCardSetAside } from '../board/board-files';
 import { awaitsReview, columnUnclear, followedPullRequest, intoReview, isCancelled, isReviewedByApp, reviewHeldBack, reviewPrompt, reviewRefused, worktreeKept } from './review';
 import { failureText } from '../../shared/errors/failure';
@@ -139,12 +139,12 @@ export type ReviewPorts = {
 // own board.
 // Agents no longer write one there, so a worktree number only arrives with the base the ship cut from.
 //
-// peekBoard rather than readBoard: readBoard moves a board file it cannot parse aside, and in a
+// peekCard rather than readBoard: readBoard moves a board file it cannot parse aside, and in a
 // worktree that file is tracked and committed. A sweep running on a timer must not delete a branch's
 // board because the agent in it wrote a broken one.
 //
 // The working copy, and not `git show HEAD:` of the same path: a worktree can be dirty long after the
-// pull request opens — `/start-task` keeps going with the /simplify pass and follow-up commits — so the
+// pull request opens — the agent keeps going with follow-up commits — so the
 // swap has to survive that anyway, and a `git show` per in-flight worktree on a five-second timer would
 // cost more than the refusal it spares. swapWorktree is where a dirty worktree is handled.
 //
@@ -159,8 +159,7 @@ function finishedIn(entry: WorktreeEntry, project: Board | null): number | null 
   const followed = project === null ? null : followedPullRequest(project, entry.cardId);
   // An agent in the sandbox writes its worktree's board, so the number there is only what it says.
   if (followed !== null || entry.sandboxed) return followed;
-  const board = peekBoard(entry.worktreePath);
-  const written = board === null ? null : cardById(board, entry.cardId)?.pullRequest ?? null;
+  const written = peekCard(entry.worktreePath, entry.cardId)?.pullRequest ?? null;
   if (written === null) return null;
   return project !== null && cardById(project, entry.cardId)?.pullRequest === written ? null : written;
 }
@@ -175,6 +174,15 @@ function projectBoard(projectPath: string): Board | null {
   } catch {
     return null;
   }
+}
+
+// Whether the card is still in the column that `kept`, the board the sweep keeps between ticks, has it in.
+// A card file saved in place is not on that board yet, and the worktree of a card taken back out of Done
+// would be removed, or a card just cancelled moved into Review (board-decision-36).
+function isStillWhereKept(kept: Board, entry: WorktreeEntry): boolean {
+  const now = projectBoard(entry.projectPath);
+  const columnOf = (board: Board) => board.columns.find((column) => column.cards.some((card) => card.id === entry.cardId));
+  return now !== null && columnOf(now)?.name === columnOf(kept)?.name;
 }
 
 // The app's own move on a project's board. Deliberately not remembered the way board:write is: the
@@ -347,6 +355,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
   const settled = new Set<string>();
   // How long each card's review has stood on a dirty worktree with its worker idle.
   const waits = dirtyWaits();
+  const sweptBoards = boardsWhenChanged();
   // The holds main was told of, so each reason is said once.
   const held = heldNotices();
   // A review is a worker, and reads and answers its card through the board's command: with either
@@ -362,6 +371,14 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     if (held.due(entry.cardId, key)) ports.tellMain(entry.projectPath, reviewHeldNotice(entry.title, pullRequest, reason, passes));
   }
 
+  // A board found out of date is let go, so the next tick acts on the card's new column instead of
+  // finding it moved again every five seconds.
+  function isStillThere(kept: Board, entry: WorktreeEntry): boolean {
+    const isThere = isStillWhereKept(kept, entry);
+    if (!isThere) sweptBoards.forget(entry.projectPath);
+    return isThere;
+  }
+
   // One card, start to finish. Every guard in it runs before the first await, and so does the mark,
   // so the whole list can be walked at once, and a run can start while the last one is still out,
   // without two of them starting the same card.
@@ -372,8 +389,8 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     // and the sweep finds the card again the moment it is opened.
     const slot = ports.slotOf(entry.projectPath);
     if (slot === -1) return;
-    // The pull request number is not the agent being done. `/start-task` opens the pull request and
-    // keeps going — the /simplify pass this repo asks for, a follow-up commit, its own summary — so
+    // The pull request number is not the agent being done. It opens the pull request and
+    // keeps going — a clean-up pass, a follow-up commit, its own summary — so
     // taking the folder away here kills the shell before `git push` runs and the fix never reaches the
     // pull request the review is about to merge. Nothing is marked, so the sweep picks the card up
     // the moment the agent stops working.
@@ -405,17 +422,16 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     // beside the project for good.
     // A cancelled card keeps its worktree until the worktree dialog removes it (board-decision-4), and
     // is never reviewed. Not marked, so moving it out of Cancelled lets the next tick pick it up.
-    // ponytail: a board read per project and one per cancelled worktree every tick; mark it if that ever shows.
     if (board !== null && (columnUnclear(board, entry.cardId) || isCancelled(board, entry.cardId))) return;
     const awaits = board === null ? null : awaitsReview(board, entry.cardId);
-    if (awaits === false) {
+    if (board !== null && awaits === false) {
       // Marked before asking, because asking waits on `ps` and `lsof`, and a tick that starts while
       // they are still out must not reach this card too and remove the worktree a second time. Not
       // while a shell still stands in it: the mark comes off again, so the worktree goes on the first
-      // tick after the last one is closed. What waiting costs is the two board reads above and one
-      // `ps` and one `lsof` every five seconds, shared by every card waiting on that tick.
+      // tick after the last one is closed. What waiting costs is one `ps` and one `lsof` every five
+      // seconds, shared by every card waiting on that tick.
       settled.add(entry.cardId);
-      if (await ports.shellLivesIn(entry.worktreePath)) {
+      if (await ports.shellLivesIn(entry.worktreePath) || !isStillThere(board, entry)) {
         settled.delete(entry.cardId);
         return;
       }
@@ -430,12 +446,13 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     //
     // Whether it is marked is the difference between those two. A deleted card is never coming back with
     // that id and its worktree stays on disk — only a card seen past Review has it removed — so leaving it
-    // unmarked costs two board reads every five seconds for the rest of the run, which is the cost the
-    // branch above marks to avoid. A file that was set aside is the opposite: restore it from git and the
-    // card is back, and a sweep that marked it in between would start no review again until you
-    // restarted, with nothing on screen saying why. An empty board is a whole board.json moved aside, and
-    // a card whose own file sits beside the cards under `.broken` is one card set aside, so only a board
-    // with cards on it that lacks this one, with no set-aside file of its own, is the deletion and marked.
+    // unmarked costs, every five seconds for the rest of the run, a listing of the worktree's card folders
+    // for its pull request number and one of the project's for its set-aside file. A file that was set
+    // aside is the opposite: restore it from git and the card is back, and a sweep that marked it in
+    // between would start no review again until you restarted, with nothing on screen saying why. An empty
+    // board is a whole board.json moved aside, and a card whose own file sits beside the cards under
+    // `.broken` is one card set aside, so only a board with cards on it that lacks this one, with no
+    // set-aside file of its own, is the deletion and marked.
     //
     // What that costs, and it is a real card: the same id can come back. `d` deletes and `u` puts the
     // board back with the card exactly as it was, and `git checkout .dashboard/board` undoes a `board`
@@ -443,10 +460,10 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     // as far as this line is concerned, and one tick — five seconds — is all it takes to land in
     // between. The card is then back in Ship reading `shipped · fix-login · terminal 3`, with its
     // worktree still on disk, and no review ever starts for it again until you restart the app or ship
-    // the card again. The mark stays anyway:
-    // asking the board whether the card has come back is the read the mark exists to avoid, so there is
-    // no cheap version of this that covers it. If it becomes worth more than this paragraph, `forget`
-    // is already exported and `board:change` already fires in main for every open project's folder.
+    // the card again. The mark stays anyway, as an undo that a tick lands in the middle of is rarer than
+    // a deleted card whose worktree is left on disk. If it becomes worth more than this paragraph, it is
+    // cheap to end: the board is kept between ticks, so asking it whether a marked card is back costs a
+    // few stamps.
     if (awaits === null) {
       const deleted = board !== null && allCards(board).length > 0 && !isCardSetAside(boardFolderPath(entry.projectPath), entry.cardId);
       if (deleted) settled.add(entry.cardId);
@@ -459,6 +476,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     // still seen above and its worktree cleared. No pane is waited for here: the move's review starts
     // through card.review, whose pane.start queues it while every worker slot is held.
     if (entry.reviewing || !takesReviews(entry.projectPath)) return;
+    if (board !== null && !isStillThere(board, entry)) return;
     // Marked whatever the move goes on to do. With review.autoLoop off the card waits in Review, and
     // unmarked the sweep would move it there again every five seconds; `review` takes the mark off
     // again for a card that was only early: its agent back at work, its project closed, or its
@@ -726,12 +744,12 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
   // however long the first one's git takes, with nothing on screen saying why. Two in the *same*
   // project still go one at a time: that is what the queue is for.
   //
-  // Each project's board is read once per run, on the first worktree that gets far enough to ask: the
-  // cards each look only at themselves, and every write below reads the board afresh.
+  // Each project's board is asked for once per run, on the first worktree that gets far enough to ask:
+  // the cards each look only at themselves, and every write below reads the board afresh.
   async function run(): Promise<void> {
     const boards = new Map<string, Board | null>();
     const boardOf = (projectPath: string): Board | null => {
-      if (!boards.has(projectPath)) boards.set(projectPath, projectBoard(projectPath));
+      if (!boards.has(projectPath)) boards.set(projectPath, sweptBoards.boardOf(projectPath));
       return boards.get(projectPath) ?? null;
     };
     await Promise.all(ports.worktrees().map((entry) => sweepOne(entry, boardOf)));

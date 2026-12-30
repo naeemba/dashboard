@@ -112,17 +112,17 @@ export function sessionWorktrees(ports: WorktreePorts, ledger: WorktreeLedger) {
     await letGo(id, `the pull request of "${title}" merged`, verdict.release && ledger.hasBackgroundWork(id) ? { release: false, why: 'it has background work running' } : verdict);
   }
 
-  // `pr land` found the branch conflicts with its base: the first of the asker's agents on it is sent
-  // /pr-conflicts, as main's own send would hand it, never the pane the land runs in. One only, since
-  // two agents resolving in one worktree write over each other. Sent as a prompt asking for the
-  // command, not the command itself: send ends it with the report ask, which after a bare slash
-  // command would become the command's arguments.
+  // `pr land` found the branch conflicts with its base: the first of the asker's agents on it is asked
+  // to resolve it, as main's own send would ask, never the pane the land runs in. One only, since
+  // two agents resolving in one worktree write over each other.
   async function conflicted(slot: number, projectPath: string, branch: string, pullRequest: string, from: string | null): Promise<SessionReply> {
     for (const id of ledger.openPaneIds()) {
       if (!ports.agentIn(id) || !(await askersOn(id, slot, projectPath, 'branch', branch, from))) continue;
-      const command = `/pr-conflicts ${pullRequest}`;
-      const sent = await ledger.send(id, slot, projectPath, `Run ${command}.`);
-      if (!isRefused(sent)) return answered(`sent ${command} to ${id}`);
+      const sent = await ledger.send(id, slot, projectPath, `Pull request ${pullRequest} conflicts with its base branch.`
+        + ' Fetch the base and merge it into your branch, never a rebase. Resolve each conflict so that both sides\' changes'
+        + ' hold, run the project\'s checks and push. When the two sides contradict each other and nothing says which one'
+        + ' holds, abort the merge, push nothing, and say in your report which file and what they disagree on.');
+      if (!isRefused(sent)) return answered(`asked ${id} to resolve the conflict on ${pullRequest}`);
     }
     return answered('');
   }

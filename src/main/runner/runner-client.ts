@@ -112,7 +112,8 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
   let hasLeft = false;
   let isStoppingAll = false;
 
-  // Copied once for the many lines of a burst: each copy waits for the disk, on the app's main thread.
+  // Copied once for the many lines of a burst: each copy is a file read and a transaction on the
+  // app's main thread.
   const waiting = new Set<string>();
   function grew(session: string): void {
     if (waiting.size === 0) setTimeout(() => {
@@ -142,8 +143,16 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
     waiting.delete(session);
     const isWhole = copy(session);
     places.delete(session);
-    if (isWhole) rmSync(spoolFile(folder, session), { force: true });
-    return isWhole;
+    if (!isWhole) return false;
+    try {
+      // Before the file goes: a power cut could keep the delete and lose the copy (records-decision-1).
+      store.flush();
+    } catch (error: unknown) {
+      warn(`What an agent said is not safely on the disk, so its spool was kept: ${failureText(error)}`);
+      return false;
+    }
+    rmSync(spoolFile(folder, session), { force: true });
+    return true;
   }
 
   const heldSessions = (): string[] => [...runners].flatMap(({ sessions }) => [...sessions]);

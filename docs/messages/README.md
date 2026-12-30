@@ -137,9 +137,6 @@ the line on a repeat, and `held-notices.ts` beside it the block of notices.
 - Claude Code's own SendMessage still reaches a session past the app: such a
   message is in no table and counts towards no limit. The prompts name `message
   send` instead.
-- Every write waits for the disk, about 9 ms, on the main thread: three to a
-  message. `synchronous = NORMAL` makes that nothing, and a power cut could then
-  lose the last ones, in every table.
 - A worker in a terminal, not on a screen, that ends its turn while the app is
   closed says so to nobody: its Stop hook has no app to call. A screen's is kept
   by the screen host.
