@@ -991,7 +991,9 @@ other worker is kept as `pr land` keeps one (workers-decision-1). One with backg
 is kept as well, which `pr land` would close: the app cannot tell which pane merged, and closing the
 one whose `pr land` it was would leave the checkout behind the merge and the report unwritten. A
 worker is closed at the merge the app sees and never by a later check: one kept, or found merged at
-launch, can have new work.
+launch, can have new work. A run is closed with its background work too, or its card would wait on
+work that decides nothing: a column whose instruction runs `pr land` can leave the checkout behind
+the merge until the next ship or land.
 
 **The merge's line and its move are one write, before the run is ended.** The line says never to ask
 about the card again, and closing the run's pane takes seconds: an app that quit in between would
