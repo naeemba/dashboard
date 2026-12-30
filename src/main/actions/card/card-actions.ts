@@ -138,8 +138,11 @@ export function cardActions(main: CardActionsMain): CardActions {
     drain: () => { columns.workers().pool.drain(); },
     waiting: () => columns.workers().pool.waiting(),
     sit: (projectPath, id, from, to) => {
-      const warn = (why: string): void => main.log({ level: 'warn', kind: 'board', project: projectPath, message: `card ${id} was not moved from ${from} to ${to} for its run: ${why}` });
-      sit.call({ projectPath, id, from, to }).then((sat) => { if (isRefused(sat) && !isNeedless(sat)) warn(sat.refused); }, (error: unknown) => warn(failureText(error)));
+      const refused = (why: string): string => {
+        main.log({ level: 'warn', kind: 'board', project: projectPath, message: `card ${id} was not moved from ${from} to ${to} for its run: ${why}` });
+        return why;
+      };
+      return sit.call({ projectPath, id, from, to }).then((sat) => (isRefused(sat) && !isNeedless(sat) ? refused(sat.refused) : null), (error: unknown) => refused(failureText(error)));
     },
     now: Date.now,
   });
@@ -222,7 +225,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     // The yes is to the branch as it is now, so a move made before an agent in the sandbox came to it is none.
     const byHand = source !== 'automatic' && runs.isOnSandboxedBranch(projectPath, id);
     const started = await main.startWork({ askedFrom, projectPath, cardId: id, after: null, first: false, returnTo, work: { kind: 'column', title, column, ...(byHand && { byHand }) } });
-    if (isRefused(started) && !isNeedless(started)) runs.mark({ projectPath, cardId: id, column }, 'not started', started.refused);
+    if (isRefused(started) && !isNeedless(started)) runs.mark({ projectPath, cardId: id, title, column }, 'not started', started.refused);
     return started;
   }
   const result = bind(cardResult, { ...runs, read, board, write: writeShown, move: (input) => move.call(input), moved, tellMain: main.tellMain });

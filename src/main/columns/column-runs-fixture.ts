@@ -67,7 +67,7 @@ export function project(over: Partial<ColumnRunPorts> = {}, worktrees: WorktreeE
     sandboxRefusal: async () => null,
     startAgentOnCard: async (_projectPath, _cardId, prompt, pick) => { seen.prompts.push(prompt); seen.picks.push(pick); putAgent(); return { output: '' }; },
     attachPane: async (_entry, _slot, prompt, { model }) => { seen.prompts.push(prompt); seen.models.push(model); putAgent(); return { ok: true, entry: made, pane: PANE }; },
-    sit: (_projectPath, id, _from, to) => { state.board = moveCardById(state.board, id, columnNamed(state.board, to)) ?? state.board; },
+    sit: async (_projectPath, id, _from, to) => { state.board = moveCardById(state.board, id, columnNamed(state.board, to)) ?? state.board; return null; },
     queue: (_projectPath, run) => run(),
     forgetReview: () => undefined,
     drain: () => undefined,

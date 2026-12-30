@@ -224,7 +224,8 @@ Three more fields say how the column's runs work, each optional too (board-decis
 - `working` is the column a card sits in while its run works. A card you drop in Ship moves to Doing
   once its agent is up, and Doing's own instruction does not run. The result still goes by Ship: a
   pass moves the card to QA. A run that ends without moving the card puts it back in Ship, marked
-  there. A merge does not: it leaves the card where its pull request puts it.
+  there, or tells main why it could not. A merge does not: it leaves the card where its pull request
+  puts it.
 - A question leaves the card in Doing. While Ship's run is on, `Shift+R` there is refused.
 - `working` cannot name a finished or cancelled column: its card would count as done, and its pane
   would be closed.
@@ -325,7 +326,9 @@ same for both.
   run. An app without it leaves the card for five minutes, and for good when somebody else is on the
   card. It also leaves an open or closed pull request of a card in a column with an instruction,
   which can be on a run the app cannot see. A card in a column that another one names as `working`
-  it leaves for the five minutes, and for good when somebody else is on it.
+  it leaves for the five minutes, and for good when somebody else is on it. Moved after them, while
+  its run still works, the card stays there: the result moves nothing, so a pass skips the column it
+  goes to, and main is told.
 - The app's own review starts only when the column for open pull requests is named Review and has no
   instruction. `board review` runs one where the card is, without moving it.
 - The same setting on two columns, or a value that is not `true` or `false`, is written in red over

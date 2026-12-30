@@ -116,6 +116,21 @@ describe('card.result', () => {
     expect(left.seen).toMatchObject({ moves: [], marks: [] });
   });
 
+  it('leaves a sitting card where another app moved it, with the reason on it, and tells main', async () => {
+    // Nobody told this app of the move, so the run still says that the card sits in Doing.
+    const moved = moveCardById(boardInQa({ pass: 'Doing' }), 'card', 2)!;
+    const { report, seen, comments } = reporting({ reporting: () => ({ ...run, sitsIn: 'Doing' }) }, moved);
+    await expect(report('pass')).resolves.toMatchObject({ output: expect.stringContaining('so it stays where it is') });
+    expect(seen).toMatchObject({ moves: [], marks: [], told: [expect.stringMatching(/"Fix login" passed QA, and that moved nothing.*moved to Review/)] });
+    expect(comments()).toEqual(['QA passed: the button is dead']);
+  });
+
+  it('does not say that a card stays in a column that is off the board', async () => {
+    const renamed: Board = { columns: [newColumn('Doing', [card]), newColumn('Checks', [])] };
+    const { report } = reporting({ reporting: () => ({ ...run, sitsIn: 'Doing' }) }, renamed);
+    await expect(report('fail')).resolves.toMatchObject({ output: expect.stringContaining('QA is not on the board any more, so the card stays where it is') });
+  });
+
   it('tells main what the next column refused, and nothing of a start no longer needed', async () => {
     const refused = reporting({ move: async () => ({ refused: 'no pane is free' }) });
     await expect(refused.report('pass')).resolves.toHaveProperty('output');

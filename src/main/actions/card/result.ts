@@ -70,18 +70,24 @@ export const cardResult = action<CardResultPorts, CardResultInput, { output: str
     if (!(isThere || isSitting) || run.isLeft === true) {
       // Back in the column, as after an undo, the card shows how the run ended.
       if (isThere) ports.mark(run, ended, reason);
+      // The person's own move here ends the sitting, so something else moved this one: nobody asked for the
+      // result to go nowhere.
+      else if (run.sitsIn !== undefined) {
+        ports.tellMain(projectPath, `"${run.title}" ${ended} ${name}, and that moved nothing: the card sat in ${run.sitsIn} and was moved to ${board.columns[at.column].name} meanwhile, not by the person here. Tell them, since the card did not go where ${name} sends it.`);
+      }
       return { output: `${said}. The card was moved meanwhile, so it stays where it is. ${OVER}` };
     }
+    const stays = own === -1 ? `${name} is not on the board any more, so the card stays where it is` : `The card stays in ${name}`;
     if (failedBefore !== undefined) {
       ports.failedTwice(run, failedBefore, reason);
-      return { output: `${said}. It is the second fail there, so the card stays in ${name}, for the person. ${OVER}` };
+      return { output: `${said}. It is the second fail there, so nothing sends it on. ${stays}, for the person. ${OVER}` };
     }
     // Read off the board of this moment: the person may have changed where it goes since the run began.
     const column: Column | undefined = board.columns[own];
     const target = columnProblem(board, own) === null ? column?.[result] : undefined;
     if (target === undefined || isColumnNamed(target, name)) {
       ports.mark(run, ended, reason);
-      return { output: `${said}. The card stays in ${name}, for the person. ${OVER}` };
+      return { output: `${said}. ${stays}, for the person. ${OVER}` };
     }
     // From the run's own column: a card that sits where its result sends it has still to enter there.
     const moved = await ports.move({ projectPath, id, column: target, from: name, source: 'automatic', askedFrom: null });

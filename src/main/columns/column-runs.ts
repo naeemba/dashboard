@@ -69,8 +69,9 @@ export type ColumnRunPorts = {
   // start there at all.
   sandboxRefusal(projectPath: string, pick?: AgentPick): Promise<string | Refused | null>;
   attachPane(entry: WorktreeEntry, slot: number, prompt: string, choice: WorkerChoice): Promise<ShipResult>;
-  // card.sit: the card moved between two columns, starting nothing. Written when it returns.
-  sit(projectPath: string, cardId: string, from: string, to: string): void;
+  // card.sit: the card moved between two columns, starting nothing. Written when it returns; answers why it
+  // was not, or null when it was or the card is in `from` no more.
+  sit(projectPath: string, cardId: string, from: string, to: string): Promise<string | null>;
   queue<T>(projectPath: string, run: () => Promise<T>): Promise<T>;
   // What the review sweep holds of the card's last review is over.
   forgetReview(cardId: string): void;
@@ -96,7 +97,7 @@ export type ColumnRunPorts = {
 // (board-decision-32).
 export type ColumnRun = { projectPath: string; cardId: string; title: string; column: string; startedAt: number | null; begunAt?: number; inSandbox?: boolean; askedAt?: number; question?: { text: string; since: number; answeredAt?: number }; result?: RunVerdict; isLeft?: boolean; sitsIn?: string };
 type KeptMark = RunMark & { projectPath: string; cardId: string };
-type EndedRun = Pick<ColumnRun, 'projectPath' | 'cardId' | 'column' | 'sitsIn'>;
+type EndedRun = Pick<ColumnRun, 'projectPath' | 'cardId' | 'title' | 'column' | 'sitsIn'>;
 
 const isCard = (value: Record<string, unknown>): boolean => isFilledText(value.projectPath) && isFilledText(value.cardId) && isFilledText(value.column);
 const isTimeOrUndefined = (value: unknown): boolean => value === undefined || typeof value === 'number';
@@ -144,9 +145,13 @@ export function columnRuns(ports: ColumnRunPorts) {
   const save = () => ports.kept.write({ runs: [...runs.values()].filter((run) => run.startedAt !== null), marks: [...marks.values()], sandboxedBranches: [...sandboxedBranches] });
 
   // The card of a run that ends without moving it on, put back from where it sat: its column says what became of
-  // it, and is the one to run again. One that sits there no more stays where it is.
-  function comeBack({ projectPath, cardId, column, sitsIn }: EndedRun): void {
-    if (sitsIn !== undefined) ports.sit(projectPath, cardId, sitsIn, column);
+  // it, and is the one to run again. One that sits there no more stays where it is. Main hears of one that could
+  // not be put back: it has no mark, and looks like work under way.
+  function comeBack({ projectPath, cardId, title, column, sitsIn }: EndedRun): void {
+    if (sitsIn === undefined) return;
+    void ports.sit(projectPath, cardId, sitsIn, column).then((refused) => {
+      if (refused !== null) ports.tellMain(projectPath, `The run of ${column} on "${title}" is over, but the card is still in ${sitsIn}, where it sat meanwhile, and could not be put back in ${column}: ${refused}. Tell the person: nobody works on it.`);
+    });
   }
 
   // A card has one mark. Not for a card moved on, which can have the mark of where it is now. One the board
@@ -170,7 +175,7 @@ export function columnRuns(ports: ColumnRunPorts) {
   }
   // The card marked as one that waits for the person, and main told, once for as long as it waits.
   // `agentsWords` go last, under a line that says whose they are: main must not read them as the app's.
-  function markWaiting(run: EndedRun & Pick<ColumnRun, 'title'>, wait: RunWait, reason: string, onCard = reason, agentsWords = ''): void {
+  function markWaiting(run: EndedRun, wait: RunWait, reason: string, onCard = reason, agentsWords = ''): void {
     const before = marks.get(run.cardId);
     if (before?.ended === wait && before.column === run.column) return;
     mark(run, wait, onCard);
@@ -423,7 +428,7 @@ export function columnRuns(ports: ColumnRunPorts) {
     if (isRefused(column) || column.working === undefined || isColumnNamed(column.working, name)) return;
     run.sitsIn = column.working;
     save();
-    ports.sit(projectPath, cardId, name, column.working);
+    void ports.sit(projectPath, cardId, name, column.working);
   }
 
   function over(run: ColumnRun): void {

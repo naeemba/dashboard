@@ -65,6 +65,26 @@ describe('a card that sits elsewhere while its run works', () => {
     expect(after.seen.told).toEqual([expect.stringContaining('The card stays in QA')]);
   });
 
+  it('stays where it sits when it cannot be put back, its run over and main told where it is and why', async () => {
+    const made: Project = qa({ working: 'Doing' }, {
+      sit: async (_projectPath, id, _from, to) => {
+        if (to !== 'Doing') return 'some board files do not parse';
+        made.state.board = moveCardById(made.state.board, id, columnNamed(made.state.board, to))!;
+        return null;
+      },
+    });
+    await made.begin();
+    made.agents.clear();
+    made.runs.look();
+    await made.settled();
+    expect(columnOf(made)).toBe('Doing');
+    expect(made.runs.isOn('card')).toBe(false);
+    expect(made.seen.told).toEqual([
+      expect.stringMatching(/ended without a result(?!.*stays in QA)/),
+      expect.stringMatching(/"Fix login" is over, but the card is still in Doing.*back in QA: some board files do not parse/),
+    ]);
+  });
+
   it('stays where it sits at its merge: the pull request says where it goes', async () => {
     const { runs, state, seen, column, marks } = await sitting();
     await expect(runs.endAtMerge('card', state.now)).resolves.toBe(true);
