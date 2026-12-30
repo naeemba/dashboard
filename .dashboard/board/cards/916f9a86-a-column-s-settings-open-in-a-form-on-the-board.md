@@ -7,7 +7,7 @@ priority: high
 milestone: v3/column workflows
 parent: null
 createdAt: 2026-12-29T11:53:49.716Z
-updatedAt: 2026-12-29T11:53:49.716Z
+updatedAt: 2026-12-30T01:59:48.035Z
 ---
 
 Everything a column can have is set in one form, by key and by mouse, and saved to the board's file.
@@ -32,3 +32,11 @@ docs/board/column-workflows-spec.md, approved 2026-12-29. Its Approach and "Deci
 ## After
 
 421a718a-e240-4fdd-b83b-ec17dc028779 (A column chooses its agent and model, and where the card sits while it works)
+
+<!-- comment 2026-12-30T01:59:48.035Z -->
+
+For whoever builds this:
+- In a test copy of the app use a script standing in for the model and a dummy key, never a copied sign-in: don't run scripts/performance/stage-screenshots.sh.
+- /home has about 6 GB free: one test copy at a time, removed when done.
+- Use the app's own field, select and dialog components, with their padding and spacing, so the form looks like the rest of the app. Put screenshots of it, light and dark, in the pull request.
+- Before the pull request opens, try the finished form in a test copy by keyboard alone and by mouse, and say what you could not try.
