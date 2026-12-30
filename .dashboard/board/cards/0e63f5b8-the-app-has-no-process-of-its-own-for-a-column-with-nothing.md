@@ -6,8 +6,11 @@ order: 2
 priority: high
 milestone: v3/column workflows
 parent: null
+branch: the-app-has-no-process-of-its-own-for-a-col
+assignee: Naeem Baghi
+agent: terminal 5
 createdAt: 2026-12-29T11:54:24.450Z
-updatedAt: 2026-12-30T14:18:13.324Z
+updatedAt: 2026-12-30T14:18:30.813Z
 ---
 
 The person decided on 2026-12-30: the app has no default process for any column. If a column has no instruction, a card that enters it starts nothing. No skill is built into the app: everyone brings their own. Started on the person's word, 2026-12-30.
