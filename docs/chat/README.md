@@ -212,10 +212,12 @@ top. A file outside every folder the screen knows (`/tmp/cg-index.log`) opens to
 Beside each web link and file link is a small button (`chat-link-menu.ts`) whose menu says where to
 open that one thing. A web link opens in a new tab of the project's browser, or is copied. A file
 opens in the editor, nvim or VS Code as Settings says, or its whole path is copied; an HTML file, an
-image or a PDF can open in the project's browser too. With the browser turned off its row is left
-out. Alt+Shift+G opens the menu of the selected entry's first link, and the next one's on each
-press; the arrows and Enter, or a row's digit, choose. A click on the link itself is unchanged. In
-an agent's conversation, Tab reaches the buttons and Space opens one.
+image or a PDF can open in the project's browser too. The browser's row is left out where the
+browser is turned off, and for a file while joined to a host, as the browser reads this machine's
+disk; the editor's is left out with nvim turned off and no VS Code. Alt+Shift+G opens the menu of
+the selected entry's first link, and the next one's on each press; the arrows and Enter, or a row's
+digit, choose. A click on the link itself is unchanged. In an agent's conversation, Tab reaches the
+buttons and Space opens one.
 
 When a worker this session dispatched finishes its turn, the app tells Claude so
 in the conversation, queued behind whatever it is doing; one paused on its own

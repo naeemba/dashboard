@@ -26,7 +26,7 @@ export type AgentsView = {
   update(): void;
 };
 
-type Say = Pick<ChatViewOptions, 'bridge' | 'slot' | 'onNotice' | 'onError' | 'goToPane' | 'openFile' | 'projectPath' | 'editFile' | 'openInBrowser'> & { openPdf(tile: HTMLElement): void; openWorkflow(task: ChatTask, closed: (by: ClosedBy) => void): void };
+type Say = Pick<ChatViewOptions, 'bridge' | 'slot' | 'onNotice' | 'onError' | 'goToPane' | 'openFile' | 'projectPath' | 'editFile' | 'openInBrowser' | 'hasEditor' | 'isAway'> & { openPdf(tile: HTMLElement): void; openWorkflow(task: ChatTask, closed: (by: ClosedBy) => void): void };
 
 export function createAgentsView(transcript: () => Transcript, say: Say, back: () => void): AgentsView {
   let listChanged: (() => void) | null = null;

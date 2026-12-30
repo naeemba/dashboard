@@ -21,8 +21,7 @@ export type BrowserState = { tabs: BrowserTab[]; active: number | null };
 
 export const NO_TABS: BrowserState = { tabs: [], active: null };
 
-// The files on this disk a tab shows (local-files.ts in main); the Claude screen's link menu offers the
-// browser for these alone.
+// The files on this disk a tab shows.
 export const PAGE_FILE = /\.html?$/i;
 export const IMAGE_FILE = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico)$/i;
 export const opensInBrowser = (file: string): boolean => PAGE_FILE.test(file) || IMAGE_FILE.test(file) || isPdfPath(file);

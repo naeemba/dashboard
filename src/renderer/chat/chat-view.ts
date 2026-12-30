@@ -72,6 +72,9 @@ export type ChatViewOptions = {
   // address in a tab of the project's browser, which comes on screen.
   editFile(file: string, line?: number): void;
   openInBrowser(address: string): void;
+  // Whether there is an editor for the project's files, and whether they are on a joined host's disk.
+  hasEditor(): Promise<boolean>;
+  isAway(): boolean;
   // A pane link or a workers popup row: lands on that pane's page and focuses it, or says it is closed.
   goToPane(id: string): void;
   // The workers popup's withdraw key as the settings have it, which the popup matches itself.
