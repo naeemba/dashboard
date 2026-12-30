@@ -6,8 +6,11 @@ order: 4
 priority: high
 milestone: v3
 parent: null
+branch: improve-sending-one-changed-card-to-the-rem
+assignee: Naeem Baghi
+agent: terminal 6
 createdAt: 2026-12-30T14:57:24.206Z
-updatedAt: 2026-12-30T14:57:35.764Z
+updatedAt: 2026-12-30T15:06:05.869Z
 ---
 
 - Now: each board sync (a card moved or commented by the app or the command) reads the fetched board out of a temporary work folder. Every card file there is new to `readBoard`'s memory, so all 800 or so cards are parsed again. That held the main process for 0.3 to 0.4 s each time, about 5 s in 50 minutes, and with workflows it happens on every move.
