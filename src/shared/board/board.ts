@@ -1,7 +1,6 @@
 import { clampIndex } from '../app/clamp-index';
 import type { Refused } from '../app/bridge';
-import { RUN_VERDICTS } from './column-run';
-import { columnMeaning, columnMistake, hasUnclearPullRequest, PULL_REQUEST_SETTINGS, type ColumnMeaning, type ColumnType, type PullRequestSetting } from './column-type';
+import { COLUMN_TARGETS, columnMeaning, columnMistake, hasUnclearPullRequest, PULL_REQUEST_SETTINGS, textToAgree, type ColumnMeaning, type ColumnType, type PullRequestSetting } from './column-type';
 
 // Highest first: this is the order `p` cycles through, and the order a board sorted by priority draws.
 export const PRIORITIES = ['urgent', 'high', 'medium', 'low'] as const;
@@ -82,12 +81,15 @@ export function ownProblem(board: Board, index: number): string | null {
   const column: Column | undefined = board.columns[index];
   if (column === undefined) return null;
   if (column.problem !== undefined) return column.problem;
-  const lost = RUN_VERDICTS.filter((result) => {
-    const target = column[result];
+  const lost = COLUMN_TARGETS.filter((setting) => {
+    const target = column[setting];
     return target !== undefined && listedColumn(board, target) === -1;
   });
+  const sits = column.working === undefined ? undefined : board.columns[listedColumn(board, column.working)] as Column | undefined;
   const mistakes = [
-    ...lost.map((result) => `.${result} names "${column[result]}", which is not a column of this board`),
+    ...lost.map((setting) => `.${setting} names "${column[setting]}", which is not a column of this board`),
+    // Its card would count as done, its worktree be let go and its pane closed, all with the agent at work.
+    ...(sits !== undefined && isFinishedType(sits.type) ? [`.working names "${sits.name}", which is ${sits.type}, and a card at work is not`] : []),
     ...PULL_REQUEST_SETTINGS.flatMap((setting) => {
       const other = column[setting] && board.columns.find((each) => each !== column && each[setting]);
       return other ? [`.${setting} is on "${other.name}" too, and only one column can have it`] : [];
@@ -203,6 +205,12 @@ export function listedColumn(board: Board, name: string): number {
 export function instructionOf(board: Board, name: string): string | undefined {
   const index = listedColumn(board, name);
   return index === -1 ? undefined : board.columns[index].instruction;
+}
+
+// The text to agree to before that column runs here, or undefined for one with no instruction.
+export function textToAgreeOf(board: Board, name: string): string | undefined {
+  const instruction = instructionOf(board, name);
+  return instruction === undefined ? undefined : textToAgree({ ...board.columns[listedColumn(board, name)], instruction });
 }
 
 // Whether a column stands before the one at `target`. An unlisted one stands last and is past nothing.

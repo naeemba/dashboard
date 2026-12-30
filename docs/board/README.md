@@ -180,7 +180,7 @@ result. It reports once, with `board result <id> <pass|fail|question> "<reason>"
 on the card as a comment, and the card goes to the column named for that result, which may start a
 run of its own. What the agent writes in a message moves nothing.
 
-- All three fields are optional. With no `instruction` the column starts nothing. With no column
+- These fields are all optional. With no `instruction` the column starts nothing. With no column
   named for a result the card stays, marked passed or failed, and is in what needs you.
 - An agent that stops without a result is asked for it once, after a turn you typed too. If it stops
   again, or its pane is gone, the run has ended: the card stays, marked, and main is told.
@@ -209,6 +209,33 @@ run of its own. What the agent writes in a message moves nothing.
   A pull request that opens still moves its card to Review, once no run is on the card.
 - A start from Ship, from the review or by `pane start --card` moves the card to Doing without
   running Doing's instruction: an agent is on the card already.
+
+Three more fields say how the column's runs work, each optional too (board-decision-30):
+
+    "Ship": {
+      "type": "in progress",
+      "instruction": "Build what the card says and open a pull request.",
+      "working": "Doing",
+      "agent": "claude",
+      "model": "opus",
+      "pass": "QA"
+    }
+
+- `working` is the column a card sits in while its run works. A card you drop in Ship moves to Doing
+  once its agent is up, and Doing's own instruction does not run. The result still goes by Ship: a
+  pass moves the card to QA. A run that ends without moving the card puts it back in Ship, marked
+  there. A merge does not: it leaves the card where its pull request puts it.
+- A question leaves the card in Doing. While Ship's run is on, `Shift+R` there is refused.
+- `working` cannot name a finished or cancelled column: its card would count as done, and its pane
+  would be closed.
+- `agent` is `claude`, `opencode` or `antigravity`, and `model` one of that agent's models, as the
+  agent names it. With no `agent` the project's workers' own runs, and a `model` alone is a mistake.
+- The agent is held as your rules hold a worker ([agents](../agents/README.md)): Claude runs on its
+  screen where your workers do, and any other agent, or Claude where your workers run in the
+  sandbox, runs in the sandbox. Your setting for every worker's model still wins over the column's
+  for a Claude screen.
+- An agent that cannot start, because it is not installed, not signed in or has no such model, is
+  told on the card. No other agent takes its place.
 
 A card says on one line which column's run it is in (board-decision-26): at work, starting, waiting
 for a place with the limit it met, or waiting for something else, such as files nobody committed or
@@ -252,7 +279,8 @@ here, from git, from an agent or from your own edit of the file, is shown once:
 - `I` on the card, or a click on that line, opens the text. Enter lets it run on this computer from
   then on, for every card. While there is more below, Enter shows that first. Escape starts
   nothing, and the card goes on waiting.
-- A changed text is a new one, and so is the same text in another project.
+- A changed text is a new one, and so is the same text in another project. The agent and model the
+  column names are shown under the text and count as part of it.
 - A character that draws nothing is written out, like `⟨U+200B⟩`, so what you read is what the agent
   gets.
 
@@ -296,7 +324,8 @@ same for both.
 - With two people's apps on one board, the one with the card's worktree makes a move that starts a
   run. An app without it leaves the card for five minutes, and for good when somebody else is on the
   card. It also leaves an open or closed pull request of a card in a column with an instruction,
-  which can be on a run the app cannot see.
+  which can be on a run the app cannot see. A card in a column that another one names as `working`
+  it leaves for the five minutes, and for good when somebody else is on it.
 - The app's own review starts only when the column for open pull requests is named Review and has no
   instruction. `board review` runs one where the card is, without moving it.
 - The same setting on two columns, or a value that is not `true` or `false`, is written in red over
@@ -677,6 +706,7 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   pull request), `merge-ends.ts` (what a merge ends),
   `src/main/actions/card/result.ts` (`board result`), `src/main/actions/card/run.ts` (the column run
   again), `src/main/actions/card/stop.ts` and `held.ts` (a run stopped, and a command's move held),
+  `src/main/actions/card/sit.ts` (a card put where it sits while its run works, and back),
   `src/renderer/board/run-line.ts` (what a card says of its run), `card-runs.ts` (the keys
   and clicks on it), `src/shared/board/column-run.ts` (a mark, and its line on the card)
 - An instruction read before it runs: `src/main/columns/seen-instructions.ts` (what was read),
@@ -880,6 +910,11 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given a run on a card, when its agent reports pass or fail, then the reason is a comment on the
   card and the card is in the column named for that result, or stays marked when none is
   (`result.test.ts`).
+- Given a column with `working`, when a run of it starts, then the card sits in that column and its
+  instruction does not run; when the run ends without moving the card, then the card is back
+  (`sitting-runs.test.ts`, `result.test.ts`).
+- Given a column with an `agent`, when a card enters it, then that agent runs, on the `model` named
+  (`sitting-runs.test.ts`, `runner-agent.test.ts`).
 - Given a run's agent that stops without a result, when it has been asked once and stops again, then
   the run is over, the card is marked and main is told once (`column-runs.test.ts`).
 - Given you typed to a run's agent, when it then stops without a result, then it is asked for it

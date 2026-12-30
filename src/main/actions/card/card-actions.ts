@@ -45,6 +45,7 @@ import { cardMove, type CardMovePorts } from './move';
 import type { Asking } from './asking';
 import { cardHeld } from './held';
 import { cardRun } from './run';
+import { cardSit } from './sit';
 import { cardResult } from './result';
 import { cardReview } from './review';
 import { cardShip } from './ship';
@@ -136,6 +137,10 @@ export function cardActions(main: CardActionsMain): CardActions {
     forgetReview: (cardId) => { reviews.forget(cardId); },
     drain: () => { columns.workers().pool.drain(); },
     waiting: () => columns.workers().pool.waiting(),
+    sit: (projectPath, id, from, to) => {
+      const warn = (why: string): void => main.log({ level: 'warn', kind: 'board', project: projectPath, message: `card ${id} was not moved from ${from} to ${to} for its run: ${why}` });
+      sit.call({ projectPath, id, from, to }).then((sat) => { if (isRefused(sat) && !isNeedless(sat)) warn(sat.refused); }, (error: unknown) => warn(failureText(error)));
+    },
     now: Date.now,
   });
   const reviews: ReviewSweep = reviewSweep({
@@ -187,6 +192,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     holdsFromCommand: runs.holdsFromCommand,
     asking,
   });
+  const sit = bind(cardSit, { read, board, write: writeShown });
   const comment = bind(cardComment, { read, board, write: (projectPath, commented) => writeAndSync(projectPath, commented, true) });
   // Both start through the pane pool, which calls `begin` below when a slot is free.
   const ship = bind(cardShip, {

@@ -1,6 +1,6 @@
 import { answerKeys, openOverlay } from '../app/overlay';
 import type { DashboardBridge } from '../../shared/app/bridge';
-import { instructionOf, type Board } from '../../shared/board/board';
+import { textToAgreeOf, type Board } from '../../shared/board/board';
 import type { RunMark } from '../../shared/board/column-run';
 import { failureText } from '../../shared/errors/failure';
 import { enterDoes, hasMoreBelow, instructionKeys } from './instruction-enter';
@@ -15,7 +15,7 @@ type Reading = { projectPath: string; bridge: Pick<DashboardBridge, 'agreeToInst
 export async function askToRead({ projectPath, bridge, onNotice, onError }: Reading, board: Board, mark: RunMark | undefined, closed: () => void): Promise<void> {
   if (!waitsToBeRead(mark)) return onNotice('This card waits on no instruction');
   const { column } = mark;
-  const instruction = instructionOf(board, column);
+  const instruction = textToAgreeOf(board, column);
   if (instruction === undefined) return onNotice(`${column} has no instruction any more`);
   const agreed = await instructionDialog(column, instruction);
   closed();

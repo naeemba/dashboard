@@ -318,6 +318,9 @@ Each runs on the agent the [rules](#profiles-and-rules) name for its purpose: `m
 | Claude, or no rule is written | Today's Claude screen (`docs/chat`), as before |
 | A broken profile, one that is not there, or an agent the app does not know | Nobody, and the reason is told (agents-decision-19) |
 
+A column of the board can name the agent of its own runs, held as these rules hold a worker
+(board-decision-30).
+
 On Windows it is always the Claude screen, as there is no runner.
 
 - **Main and the manager** take their place on the page as the Claude screen does. A new one starts

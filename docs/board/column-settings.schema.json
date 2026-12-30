@@ -14,6 +14,7 @@
         "type": "object",
         "additionalProperties": false,
         "required": ["type"],
+        "dependencies": { "model": ["agent"] },
         "properties": {
           "type": {
             "description": "What a card in it is: waiting, under way, done, or not to be done. A cancelled card counts in no milestone total.",
@@ -31,6 +32,21 @@
           },
           "fail": {
             "description": "The column a card goes to when the agent reports fail. Without one the card stays.",
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "working": {
+            "description": "The column a card sits in while the agent works on it. Without one it sits in this column. Not a finished or cancelled one.",
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "agent": {
+            "description": "The agent that does the instruction, such as claude or opencode. Without one it is the agent your workers run on.",
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "model": {
+            "description": "The model that agent runs on, as the agent names it. Without one it is the agent's own choice.",
             "type": "string",
             "pattern": "\\S"
           },

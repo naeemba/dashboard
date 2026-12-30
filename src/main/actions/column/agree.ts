@@ -3,7 +3,8 @@ import { action, isRefused } from '../action';
 import { isFilledText, projectInput } from '../input';
 
 export type ColumnAgreePorts = {
-  instructionOf(projectPath: string, column: string): string | undefined;
+  // The instruction, with the agent and model the column names (textToAgree in column-type.ts).
+  textToAgreeOf(projectPath: string, column: string): string | undefined;
   agreed(projectPath: string, instruction: string): void;
 };
 
@@ -18,7 +19,7 @@ export const columnAgree = action<ColumnAgreePorts, InstructionShown, { output: 
     return isFilledText(column) && isFilledText(instruction) ? { ...project, column, instruction } : { refused: 'agreeing needs a column and the instruction that was read' };
   },
   async run(ports, { projectPath, column, instruction }) {
-    if (ports.instructionOf(projectPath, column) !== instruction) return { refused: `The instruction of ${column} has changed since it was shown. Read it again.` };
+    if (ports.textToAgreeOf(projectPath, column) !== instruction) return { refused: `The instruction of ${column} has changed since it was shown. Read it again.` };
     ports.agreed(projectPath, instruction);
     return { output: `${column} runs its instruction on this computer from now on` };
   },

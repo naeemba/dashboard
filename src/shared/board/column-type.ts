@@ -43,12 +43,20 @@ export type ColumnMeaning = {
   // The columns a card goes to when that agent reports pass and fail. The card stays without one.
   pass?: string;
   fail?: string;
+  // The column a card sits in while that agent works on it, starting nothing there (board-decision-30).
+  working?: string;
+  // The agent that runs the instruction, by its recipe's id, and a model in that agent's own words. The
+  // project's own for workers without one.
+  agent?: string;
+  model?: string;
 } & {
   // Whether a card comes to the column when its pull request does that (board-decision-28). Only ever true.
   [setting in PullRequestSetting]?: true;
 };
 
-const TEXT_SETTINGS = ['instruction', ...RUN_VERDICTS] as const;
+// The settings that name another column of the board.
+export const COLUMN_TARGETS = [...RUN_VERDICTS, 'working'] as const;
+const TEXT_SETTINGS = ['instruction', ...COLUMN_TARGETS, 'agent', 'model'] as const;
 const SETTINGS: ReadonlySet<string> = new Set(['type', ...TEXT_SETTINGS, ...PULL_REQUEST_SETTINGS]);
 
 function hasWords(value: unknown): value is string {
@@ -73,6 +81,8 @@ function mistakesIn(settings: unknown): string[] {
   if (!isRecord(settings)) return [' must be an object, like { "type": "finished" }'];
   const others = [
     ...TEXT_SETTINGS.filter((field) => settings[field] !== undefined && !hasWords(settings[field])).map((field) => `.${field} must be text`),
+    // Which agent the project's own is differs from one computer to the next, and so would what the model means.
+    ...(settings.model !== undefined && settings.agent === undefined ? ['.model needs the agent it is a model of, in "agent"'] : []),
     ...PULL_REQUEST_SETTINGS.filter((field) => isNoSwitch(settings[field])).map((field) => `.${field} must be true or false`),
     ...Object.keys(settings).filter((field) => !SETTINGS.has(field)).map((field) => `.${field} is not a setting of a column`),
   ];
@@ -93,4 +103,11 @@ export function columnMeaning(name: string, settings?: unknown): ColumnMeaning {
   for (const field of PULL_REQUEST_SETTINGS) if (read[field] === true) meaning[field] = true;
   const mistakes = mistakesIn(settings);
   return mistakes.length === 0 ? meaning : { ...meaning, problem: columnMistake(name, mistakes) };
+}
+
+// What the person agrees to before the column's first run on this computer (board-decision-24): the instruction,
+// and the agent and model it names, since those say who gets the project's code.
+export function textToAgree({ instruction, agent, model }: Pick<ColumnMeaning, 'agent' | 'model'> & { instruction: string }): string {
+  if (agent === undefined) return instruction;
+  return `${instruction}\n\nRun by the agent ${agent}${model === undefined ? '' : `, on its model ${model}`}.`;
 }

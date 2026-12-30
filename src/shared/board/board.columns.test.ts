@@ -92,6 +92,14 @@ describe('the Review column', () => {
 });
 
 describe('columnProblem', () => {
+  it('names a column a card sits in that is not there, or whose cards are no longer worked on', () => {
+    const ship = (working: string) => columnProblem({ columns: ['Ship', 'Doing', 'Done', 'Cancelled'].map((name) => newColumn(name, [], name === 'Ship' ? { type: 'in progress', instruction: '/build', working } : undefined)) }, 0);
+    expect(ship('doing')).toBeNull();
+    expect(ship('Building')).toContain('columns.Ship.working names "Building", which is not a column of this board');
+    expect(ship('Done')).toContain('columns.Ship.working names "Done", which is finished');
+    expect(ship('cancelled')).toContain('names "Cancelled", which is cancelled');
+  });
+
   it('names a column a pass or a fail goes to that the board does not have', () => {
     const qa = (pass: string) => ({ columns: [newColumn('QA', [], { type: 'in progress', instruction: '/qa', pass }), newColumn('Review', [])] });
     expect(columnProblem(qa('review'), 0)).toBeNull();

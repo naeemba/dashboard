@@ -20,8 +20,9 @@ export function runLine(board: Board, columnIndex: number, { mark, progress, isA
   const again = (words: string): RunLine['offer'] => (canRun ? { does: 'again', text: `Run ${name}${words} (${keys.again})` } : null);
   if (mark !== undefined) {
     const line = { look: mark.ended === 'passed' ? 'passed' as const : 'waits' as const, text: runMarkText(mark) };
-    // A question keeps its agent: the answer is typed in its pane.
-    if (mark.ended === 'question' && columnNamed(board, mark.column) === columnIndex) return { ...line, offer: null };
+    // A question keeps its agent: the answer is typed in its pane. Its card can sit in another column than its own.
+    const working = board.columns[columnNamed(board, mark.column)]?.working;
+    if (mark.ended === 'question' && [mark.column, working].some((column) => column !== undefined && isColumnNamed(column, name))) return { ...line, offer: null };
     return { ...line, offer: waitsToBeRead(mark) ? { does: 'read', text: `Read it (${keys.read})` } : again(' again') };
   }
   if (progress !== undefined) {
