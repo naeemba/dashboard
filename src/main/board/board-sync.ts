@@ -1,4 +1,4 @@
-import { unlistedColumn, type Board, type Column } from '../../shared/board/board';
+import { unlistedColumn, writtenSettings, type Board, type Column } from '../../shared/board/board';
 import { cardsById, insertInOrder, same, sameBoard } from '../../shared/board/board-merge';
 import { isPushRefusal } from '../door/pushed-refs';
 import { blockingChanges } from '../ship/ship';
@@ -151,7 +151,7 @@ function listedColumns(board: Board): Column[] {
 
 // A column without settings has the type its name says, which the app's next save writes down: no change.
 function settingsByName(board: Board): Map<string, unknown> {
-  return new Map(listedColumns(board).map(({ name, settings, type }) => [name, settings === undefined ? { type } : settings]));
+  return new Map(listedColumns(board).map((column) => [column.name, writtenSettings(column)]));
 }
 
 // Why a board is not published: a file in `where` (the project's checkout, or origin's branch) that

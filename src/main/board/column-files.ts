@@ -1,5 +1,5 @@
 import { isRecord } from '../../shared/app/is-record';
-import { BACKLOG_COLUMN, CANCELLED_COLUMN, DEFAULT_COLUMNS, isColumnNamed, neighbourRow, REVIEW_COLUMN, SHIP_COLUMN, type Column } from '../../shared/board/board';
+import { BACKLOG_COLUMN, CANCELLED_COLUMN, DEFAULT_COLUMNS, isColumnNamed, neighbourRow, REVIEW_COLUMN, SHIP_COLUMN, writtenSettings, type Column } from '../../shared/board/board';
 import { COLUMN_SETTINGS_FILE } from '../../shared/board/column-type';
 import { jsonMistake } from '../settings/json-mistake';
 
@@ -96,7 +96,7 @@ export function columnSettingsText(columns: readonly Column[], onDisk: string | 
   // Asked of undefined, never `??`: an entry of null is a mistake somebody has yet to mend.
   const entryOf = (column: Column): unknown => {
     const written = column.settings === undefined ? settingsFor(stored, column.name) : column.settings;
-    return written === undefined ? { type: column.type } : written;
+    return written === undefined ? writtenSettings(column) : written;
   };
   const wanted = Object.fromEntries(listedOnly(columns).map((column) => [column.name, entryOf(column)]));
   if (onDisk !== null && JSON.stringify(wanted) === JSON.stringify(stored)) return onDisk;
