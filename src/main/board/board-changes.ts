@@ -1,5 +1,5 @@
 import type { Board } from '../../shared/board/board';
-import { columnRenames, type ColumnRename } from '../../shared/board/column-changes';
+import { columnRenames, withRenames, type ColumnRename } from '../../shared/board/column-changes';
 import { cardMoves, moveText, type CardMove } from './card-moves';
 import type { MovedBy } from '../records/events';
 import type { LogDraft } from '../../shared/app/log-entry';
@@ -13,6 +13,8 @@ export type BoardChanges = {
   seen(projectPath: string, board: Board): void;
   wrote(projectPath: string, board: Board, write: () => void): void;
   changed(projectPath: string): void;
+  // A board read ahead of the watcher: a rename in it is heard at once, and its moves are left to `changed`.
+  hearRenames(projectPath: string, board: Board): void;
   // The project's board as last read, written or changed, or as it is on disk when this has not seen it.
   latest(projectPath: string): Board | null;
   // Drops the board kept from an earlier open: nothing watched the folder since, so it may be out of date.
@@ -55,6 +57,14 @@ export function boardChanges(
       const before = last.get(projectPath) ?? peek(projectPath) ?? undefined;
       write();
       record(projectPath, before, board, 'app');
+    },
+    hearRenames(projectPath, board) {
+      const before = last.get(projectPath);
+      if (before === undefined) return;
+      const renames = columnRenames(before, board);
+      if (renames.length === 0) return;
+      last.set(projectPath, withRenames(before, renames));
+      renamed(projectPath, renames, board);
     },
     // Read from disk once and kept: every change after it comes through `wrote` or `changed`.
     latest(projectPath) {

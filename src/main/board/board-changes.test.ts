@@ -45,6 +45,21 @@ describe('boardChanges', () => {
     expect(renamed).toEqual([[[{ from: 'Todo', to: 'Next' }], inNext]]);
   });
 
+  it('hears a rename in the queue\'s read once, and leaves the moves with it to the watcher', () => {
+    const moved: unknown[] = [];
+    const renamed: unknown[] = [];
+    const other = { id: 'b', title: 'Add search' } as never;
+    const before: Board = { columns: [newColumn('Todo', [card, other]), newColumn('Doing', [])] };
+    const after: Board = { columns: [newColumn('Next', [card]), newColumn('Doing', [other])] };
+    const changes = boardChanges(ignored, () => after, (_project, { card: id, from, to }) => moved.push([id, from, to]), (_project, renames) => renamed.push(renames));
+    changes.seen('/work/shop', before);
+    changes.hearRenames('/work/shop', after);
+    expect(moved).toEqual([]);
+    changes.changed('/work/shop');
+    expect(renamed).toEqual([[{ from: 'Todo', to: 'Next' }]]);
+    expect(moved).toEqual([['b', 'Next', 'Doing']]);
+  });
+
   it('logs a move the app wrote, as a card entry', () => {
     const logged: LogDraft[] = [];
     const changes = boardChanges((draft) => logged.push(draft), () => null, ignored, ignored);

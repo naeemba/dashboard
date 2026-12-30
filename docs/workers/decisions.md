@@ -700,8 +700,9 @@ review sweep's own starts could push past a main that counted perfectly.
 - **An entry starts only while its card is still where it was queued from**: a card Done,
   Cancelled, deleted, or moved out of the column whose move queued it is dropped (`readiness`), so
   a card dragged back out of Ship is not shipped from Todo later. The board is read off the disk at
-  each look, since a `board move` is written plainly and the move log hears of it only later. An
-  entry also waits while the page of the main that queued it is closed: that main is the one told.
+  each look, since a `board move` is written plainly and the move log hears of it only later. A
+  column renamed in that board is heard then too (board-decision-34). An entry also waits while
+  the page of the main that queued it is closed: that main is the one told.
 - **A queued ship or review is its asker's**: the `board` door hands on the folder the command ran
   in, so the manager's `board ship --project` is told to and withdrawn by the manager.
 - **No start goes around it**, the review sweep's retry of a review a person started included: it

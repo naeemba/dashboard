@@ -1198,10 +1198,10 @@ each run in it as one you moved the card away from, and its pass would have move
 
 **What holds a column's name outside the board follows**: the runs, their marks and counts, the
 queued starts, and the ships on their way home. The app hears of a rename where it hears of moves
-(`board-changes.ts`). One that arrives from git while the app is closed is not heard: a run left
-from before then ends with its card where it is. And a rename that was published and is then undone,
-in a checkout the sync cannot move, stays on origin: `editsBase` takes it for git putting the old
-board back.
+(`board-changes.ts`), and in each board the queue reads, which can come before the watcher. One that
+arrives from git while the app is closed is not heard: a run left from before then ends with its
+card where it is. And a rename that was published and is then undone, in a checkout the sync cannot
+move, stays on origin: `editsBase` takes it for git putting the old board back.
 
 **Everything is in the column's one form.** Its name, place and delete are rows of it, so there is
 one key and one button to learn, and a rename and a setting are one write and one undo. Not chosen:

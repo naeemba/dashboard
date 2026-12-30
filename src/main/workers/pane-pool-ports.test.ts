@@ -25,10 +25,10 @@ describe('poolPorts', () => {
     const kept = testState().value('pane-queue');
     let settings = defaultSettings(false);
     let told = 0;
-    const ports = poolPorts(kept, '', () => settings, cards, () => { told += 1; }, () => undefined);
+    const ports = poolPorts(kept, '', () => settings, cards, () => { told += 1; }, () => undefined, () => undefined);
     expect(ports.saved).toEqual({ next: 1, entries: [] });
     ports.save({ next: 2, entries: [ship] });
-    expect(poolPorts(kept, '', () => settings, cards, () => undefined, () => undefined).saved).toEqual({ next: 2, entries: [ship] });
+    expect(poolPorts(kept, '', () => settings, cards, () => undefined, () => undefined, () => undefined).saved).toEqual({ next: 2, entries: [ship] });
     expect(told).toBe(1);
     expect(cardsTold).toBe(1);
     expect(ports.cap()).toEqual({ project: 4, total: 8 });
@@ -39,7 +39,7 @@ describe('poolPorts', () => {
 
   it('holds nothing for a budget while usage is turned off', () => {
     const over = { ...defaultSettings(false), budget: { limit: 'cap' as const, weeklyCap: 1, dailyShare: null } };
-    const ports = poolPorts(testState().value('pane-queue'), '', () => over, cards, () => undefined, () => undefined);
+    const ports = poolPorts(testState().value('pane-queue'), '', () => over, cards, () => undefined, () => undefined, () => undefined);
     expect(ports.budget()).not.toBeNull();
     off.add('usage');
     expect(ports.budget()).toBeNull();
@@ -49,12 +49,15 @@ describe('poolPorts', () => {
 
   // The board skips a card file that does not parse, and the drain would then drop that card's start.
   it('reads no board for the drain while a card file does not parse, and the board for the rest', () => {
+    const heard: string[] = [];
     const project = temporaryFolder('dashboard-board-');
     const cardsFolder = path.join(boardFolderPath(project), 'cards');
     mkdirSync(cardsFolder, { recursive: true });
     writeFileSync(path.join(cardsFolder, 'a.json'), '{ half saved');
-    const ports = poolPorts(testState().value('pane-queue'), '', () => defaultSettings(false), cards, () => undefined, () => undefined);
+    const ports = poolPorts(testState().value('pane-queue'), '', () => defaultSettings(false), cards, () => undefined, () => undefined, (projectPath) => heard.push(projectPath));
     expect(ports.board(project)).not.toBeNull();
     expect(ports.drainBoard(project)).toBeNull();
+    // The one board read, for a column renamed in it.
+    expect(heard).toEqual([project]);
   });
 });
