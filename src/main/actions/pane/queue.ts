@@ -453,7 +453,8 @@ export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>):
     waiting: () => ports.pool.entries.map((entry) => ({ entry, wait: startWait(ports.pool.waits, entry.id) })),
     drain,
     columnRenamed(projectPath, rename) {
-      // In place: a start under way is found again by its own entry.
+      // In place: a start under way is found again by its own entry, and a drain whose board read hears the
+      // rename goes on with the entries it already holds.
       const theirs = [...ports.pool.starting.values(), ...ports.pool.entries].filter((entry) => entry.projectPath === projectPath);
       for (const entry of theirs) renameColumnOf(entry, rename);
       if (theirs.length > 0) save(ports);

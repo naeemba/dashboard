@@ -274,6 +274,30 @@ describe('pane.start', () => {
     expect(moves).toEqual(['a Next']);
   });
 
+  // The drain holds the entries it is reading while its board read renames them.
+  it('keeps a run queued when the drain\'s own board read is the first to hear the rename', async () => {
+    let column = 'QA';
+    let isRenamed = false;
+    const made = pool({
+      cap: total(0),
+      board: () => cardIn(column),
+      drainBoard: () => {
+        if (isRenamed && column === 'QA') {
+          column = 'Test';
+          made.actions.columnRenamed('/work/api', { from: 'QA', to: 'Test' });
+        }
+        return cardIn(column);
+      },
+    });
+    made.actions.ready();
+    await made.start({ cardId: 'a', returnTo: { from: 'Todo', into: 'QA' }, work: { kind: 'column', title: 'A', column: 'QA' } });
+    isRenamed = true;
+    made.actions.drain();
+    expect(made.gone).toEqual([]);
+    expect(made.actions.entries().entries).toHaveLength(1);
+    expect(made.saves.at(-1)?.entries).toMatchObject([{ returnTo: { into: 'Test' }, work: { column: 'Test' } }]);
+  });
+
   // A board sync mid-write: the drain cannot read the card, so the ship waits for it, never dropped.
   it('holds a ship while its card file does not parse, and starts it once it does', async () => {
     const { actions, start, begun, gone, counts, board } = pool();
