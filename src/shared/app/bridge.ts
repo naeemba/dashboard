@@ -94,7 +94,11 @@ export type PaneMark = WorkerState | 'reported';
 // fast mode, as /fast toggles it in Claude Code; undefined leaves it to the settings file.
 export type ChatPreferences = { model?: string | null; permissionMode?: PermissionMode; effort?: EffortLevel | null; fast?: boolean };
 
-export type ChatState = { messages: Record<string, unknown>[]; asks: PermissionAsk[]; preferences: ChatPreferences };
+export type ChatState = { asks: PermissionAsk[]; preferences: ChatPreferences };
+
+// A stretch of a conversation read off disk, oldest first (conversation-pages.ts). `before` asks for the
+// stretch ahead of it, null when it starts the conversation.
+export type ConversationPage = { messages: Record<string, unknown>[]; before: number | null };
 
 // The conversations /resume offers, newest first, and the one this page is on.
 export type ChatSessions = { current: string | null; sessions: Pick<SDKSessionInfo, 'sessionId' | 'summary' | 'lastModified' | 'gitBranch'>[] };
@@ -444,9 +448,11 @@ export type DashboardBridge = WelcomeBridge & {
   // (the refresh key prints that as NOT_RUNNING, chat-measure-refresh.ts).
   // `start` starts the page's session when it is not running; without it a page with none reads null.
   chatMeasure(slot: number, start?: boolean): Promise<ChatMeasure | null>;
-  // What a screen opening the page catches up on: the conversation it would resume, the questions
-  // waiting, and the model and mode chosen.
+  // What a screen opening the page catches up on at once: the questions waiting, and the model and mode
+  // chosen.
   chatRead(slot: number): Promise<ChatState>;
+  // The end of the conversation the page would resume, or the page of it ahead of `before`.
+  chatConversation(slot: number, before?: number): Promise<ConversationPage>;
   // A new conversation, or why the screen keeps its own.
   chatReset(slot: number): Promise<{ refused: string } | null>;
   // The slash commands the session runs; asking starts the session if it is not running.

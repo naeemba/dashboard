@@ -355,16 +355,20 @@ waits, main refuses a new conversation, /resume, /branch and /rewind, on a page
 and on a screen opened by hand, from the session's own state (`mid-turns.ts`);
 /resume and /rewind refuse before their picker opens, with the same notice. A
 screen the screen host kept from an older build, which never reports its state,
-is held only from a turn it was kept in until that turn's result. A very long conversation scrolls
-fine, but only the part near the screen is drawn properly at any moment, so fast
-scrolling shows plain text for a moment first. A log left at its end stays
-there: a reply that arrives while the screen is out of sight, under another page
-or view, is in view when you come back, and one scrolled up stays where it was.
-A screen out of sight (under another page or view, folded, or scrolled out of
-the worker column) draws nothing until it is back or gets one of its keys, so a
-worker answering there costs the screen you type in nothing
-(`chat-paint-gate.ts`). A sheet opened from it, the agents list, an agent's
-conversation or a workflow's panel, still keeps up.
+is held only from a turn it was kept in until that turn's result.
+
+A conversation is read when its screen is first on the window, or when a turn reaches it before
+that: a message sent to a main nobody has looked at. Only its end is read then, the last 2 MB of the
+file or as much more as holds a place to start. The part before it is read a page at a time as you
+scroll near the top or press Up past the oldest prompt, and all of it for what needs all of it: the
+history key, the context popup, /copy, /diff and /export (chat-decision-25). A very long
+conversation scrolls fine, but only the part near the screen is drawn properly at any moment, so
+fast scrolling shows plain text for a moment first. A log left at its end stays there: a reply that
+arrives while the screen is out of sight, under another page or view, is in view when you come back,
+and one scrolled up stays where it was. A screen out of sight (under another page or view, folded,
+or scrolled out of the worker column) draws nothing until it is back or gets one of its keys, so a
+worker answering there costs the screen you type in nothing (`chat-paint-gate.ts`). A sheet opened
+from it, the agents list, an agent's conversation or a workflow's panel, still keeps up.
 
 In the v3 look (`appearance.v3`) the message box holds the foot, with a round send button at its end
 for the pointer that does what Enter does. Your messages are bubbles at the right, the work between
@@ -379,7 +383,8 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
 - Main's half: `chat-sessions.ts` (each session's start and end), `chat-preferences.ts` (what is
   relayed, how choices survive a restart, which conversation a session opens on),
   `chat-file-find.ts` (which paths in a message name files), `chat-channels.ts` (what a screen
-  reads of the session), `claude-process.ts` (the CLI it starts, in its systemd scope),
+  reads of the session), `conversation-pages.ts` (a conversation read off disk a page at a time),
+  `claude-process.ts` (the CLI it starts, in its systemd scope),
   `chat-commands.ts`, `chat-permission.ts`, `chat-elicitation.ts`, `chat-transcript.ts`,
   `chat-pdf.ts`, `chat-notices.ts`, `chat-export-target.ts`, `chat-start.ts`, `chat-chrome.ts`
   (whether a session gets `--chrome`), `slot-conversation.ts` (where a slot's conversation lives:
@@ -390,17 +395,19 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   and not as yours; what is given to a session is [messages](../messages/README.md)),
   `src/main/actions/session/chat-rename.ts` (what /rename renames)
 - What is drawn: `chat-view.ts`, `chat-log-view.ts` (the conversation, which
-  [an agent's screen](../agents/README.md#the-screen) holds too), `chat-entries.ts`,
-  `chat-markdown.ts`, `chat-tools.ts`, `chat-diff.ts`, `chat-events.ts`, `chat-fold.ts`,
-  `chat-tags.ts`, `chat-reveal.ts`, `chat-paint-gate.ts`, `chat-live-view.ts`, `chat-live-cut.ts`,
-  `chat-stamp.ts`, `chat-screen-click.ts`, `chat-screen-links.ts`, `chat-turns.ts` (the conversation
-  split into turns for the summary view: what opened each, the work counted, main's last message,
-  then each open question; and which notices arrived together), `chat-summary.ts` (the summary
-  view's rows and its worked and notices rows' words), `chat-summary-view.ts` (the rows laid over
-  the drawn log, the view kept per screen), `chat-live-line.ts` (what the summary view's live line
-  names, and whether anything is still going), `chat-live-line-view.ts` (the line drawn at the log's
-  end, its tick and what opening it does), `chat-selection.ts` (the selected entry or worked row,
-  and the copy, paste and link keys' walks)
+  [an agent's screen](../agents/README.md#the-screen) holds too), `chat-conversation.ts` (what of
+  the conversation the screen has read, and when it reads more), `chat-earlier.ts` (a page put on
+  top of what is there), `chat-entries.ts`, `chat-markdown.ts`, `chat-tools.ts`, `chat-diff.ts`,
+  `chat-events.ts`, `chat-fold.ts`, `chat-tags.ts`, `chat-reveal.ts`, `chat-paint-gate.ts`,
+  `chat-live-view.ts`, `chat-live-cut.ts`, `chat-stamp.ts`, `chat-screen-click.ts`,
+  `chat-screen-links.ts`, `chat-turns.ts` (the conversation split into turns for the summary view:
+  what opened each, the work counted, main's last message, then each open question; and which
+  notices arrived together), `chat-summary.ts` (the summary view's rows and its worked and notices
+  rows' words), `chat-summary-view.ts` (the rows laid over the drawn log, the view kept per screen),
+  `chat-live-line.ts` (what the summary view's live line names, and whether anything is still
+  going), `chat-live-line-view.ts` (the line drawn at the log's end, its tick and what opening it
+  does), `chat-selection.ts` (the selected entry or worked row, and the copy, paste and link keys'
+  walks)
 - Around the box: `chat-prompt-view.ts` (the box itself), `chat-box-commands.ts` (its keys),
   `chat-prompt-editor.ts`, `chat-ask-view.ts`, `chat-ask-rows.ts`, `chat-pdf.ts`,
   `chat-menu-view.ts`, `chat-foot-view.ts`, `foot-choices.ts`, `chat-status.ts`, `chat-history.ts`,
@@ -465,6 +472,10 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   form cancelled.
 - Given the app restarts, when you send the next prompt, then the project's
   conversation is resumed from the app's [records](../records/README.md).
+- Given ten projects with long conversations, when the app launches, then only the conversation on
+  screen is read, and another when its screen is first shown.
+- Given a long conversation at its end, when you scroll up to where it was read from, then the part
+  before it comes in above what you were reading.
 - Given the app launches with five projects, when you have shown none of their
   Claude screens, then no project runs a `claude` CLI; showing one starts that
   page's session and its status line fills in, and a page one of main's workers

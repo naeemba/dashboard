@@ -162,3 +162,6 @@ One line per merged change: date and why.
 - 2026-12-27 — The Claude screen, its popups and its sheets in the v3 look, over the same markup,
   with the foot inside the message box and a send button for the pointer, as the approved mockup has
   them
+- 2026-12-30 — A conversation is read when its screen is first looked at, from its end, and the rest
+  as you go back to it: a launch read every open project's whole, and main held 700 MB
+  (chat-decision-25)

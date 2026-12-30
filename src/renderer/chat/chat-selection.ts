@@ -1,6 +1,7 @@
 import { clampIndex } from '../../shared/app/clamp-index';
 import { pressNext, type Walked } from '../../shared/chat/chat-commands';
 import type { ChatCommand } from '../../shared/keys/actions';
+import { placeAfter } from './chat-earlier';
 import { PASTE_FACES, type DrawnEntry } from './chat-entries';
 import { walkTo } from './chat-summary';
 
@@ -19,6 +20,9 @@ export type ChatSelection = {
   pick(row: HTMLElement | null): void;
   // Moves along the rows on screen; down from none stays on none.
   walk(step: number): void;
+  // That many entries are now drawn above the ones there were, and the ones at `taken` are gone. One selected
+  // there leaves the selection to the entry after it.
+  shift(added: number, taken: readonly number[]): void;
   // Leaves nothing selected without redrawing it: a sent prompt, or a conversation gone.
   forget(): void;
   press(command: PressCommand): void;
@@ -77,6 +81,12 @@ export function createSelection(drawn: () => DrawnEntry[], rows: () => HTMLEleme
     walk(step) {
       const shown = rows();
       pick(shown[walkTo(shown.length, shown.findIndex((each) => each === row()), step) ?? -1] ?? null);
+    },
+    shift(added, taken) {
+      if (selected === null) return;
+      const entries = drawn();
+      selected = placeAfter(selected, added, taken, entries.length);
+      entries[selected ?? -1]?.element.classList.add('selected');
     },
     forget() {
       selected = null;

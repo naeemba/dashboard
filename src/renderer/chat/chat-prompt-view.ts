@@ -19,6 +19,8 @@ export type PromptBoxOptions = {
   files(): Promise<string[]>;
   // The prompts Up and Down walk, oldest first.
   sent(): string[];
+  // Reads further back for Up at the oldest of them, true once more is here; null when there is no more.
+  earlier?(): Promise<boolean> | null;
   // Up in the empty box: takes back the last message still waiting. False when there is none.
   withdraw(): boolean;
   send(): void;
@@ -33,6 +35,8 @@ export type PromptBox = {
   // What the Enter key does, for the send button too: takes the open list's picked row, else sends.
   enter(): void;
   closeMenu(): void;
+  // That many earlier prompts are now ahead of the ones `sent` gave.
+  earlierCame(count: number): void;
   // The commands as the session now lists them.
   setCommands(rows: CommandRow[]): void;
   // Emptied, for a prompt that goes out or a draft put away. `sent` is what went, which is a draft no more.
@@ -123,12 +127,21 @@ export function createPromptBox(options: PromptBoxOptions): PromptBox {
     if (prompt.selectionStart !== prompt.selectionEnd || !caretOnEdgeRow(prompt, direction)) return false;
     const walked = [...options.sent(), ...stashed];
     const moved = recall(walked.length, recalled, direction);
-    if (!moved) return false;
+    if (!moved) return direction === -1 && walkEarlier();
     if (recalled === null) draft = prompt.value;
     recalled = moved.at;
     prompt.value = recalled === null ? draft : walked[recalled];
     // Not opened for a recalled command, so the next Up keeps walking the history.
     closeMenu();
+    return true;
+  }
+
+  // Up again once more is read, unless the box has moved on meanwhile.
+  function walkEarlier(): boolean {
+    const reading = options.earlier?.() ?? null;
+    if (reading === null) return false;
+    const shown = prompt.value;
+    void reading.then((came) => { if (came && prompt.value === shown && document.activeElement === prompt) walkHistory(-1); });
     return true;
   }
 
@@ -197,6 +210,7 @@ export function createPromptBox(options: PromptBoxOptions): PromptBox {
       stashed = stashDraft(stashed, stashedText(prompt.value, draft, recalled));
       empty();
     },
+    earlierCame(count) { if (recalled !== null) recalled += count; },
     forgetRecalled() {
       recalled = null;
       draft = '';
