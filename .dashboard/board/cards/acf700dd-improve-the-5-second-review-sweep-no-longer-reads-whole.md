@@ -7,10 +7,10 @@ priority: high
 milestone: v3
 parent: null
 createdAt: 2026-12-30T14:29:13.746Z
-updatedAt: 2026-12-30T14:29:13.746Z
+updatedAt: 2026-12-30T14:29:43.738Z
 ---
 
-- Now: 19% of the main process's work in quiet times (25% with the board syncs) is reading boards, and 77% of that is one sweep every 5 s. For one card's pull request number it reads the whole board in each worktree, and the project's board, each time. #849 and #850 fixed the re-parsing, but every sweep still looks at every card file of every board.
+- Now: 19% of the main process's work is reading boards, and 77% of that is one sweep every 5 s. For one card's pull request number it reads the whole board in each worktree, and the project's board, each time. #849 and #850 fixed the re-parsing, but every sweep still looks at every card file of every board.
 - Better: read only the one card's file in a worktree, and a project's board only when its folder changed.
 - Done when: that holds, with before and after numbers in `docs/performance/history.md`.
 - Order: "The app starts no review of its own" (3b0d72b0) later changes the same file, so this card merges first.
