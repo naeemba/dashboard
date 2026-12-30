@@ -346,8 +346,10 @@
   font-weight: 500;
 }
 
+/* Clipped, not hidden: a hidden box still scrolls to a link's menu button past its end, and stays there. */
 .chat-tool-summary {
-  overflow: hidden;
+  min-width: 0;
+  overflow: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
