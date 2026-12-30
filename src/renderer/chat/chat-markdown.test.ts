@@ -28,6 +28,12 @@ describe('renderMarkdown', () => {
     expect(html).toContain('&#60;img');
   });
 
+  it("marks the line above a card's comment, so it can be drawn small, and no other HTML comment", () => {
+    const html = renderMarkdown('<!-- comment 2026-12-30 -->\n\nLooks good.\n\n<!-- a note -->\n');
+    expect(html).toContain('<p dir="auto" class="card-comment-marker">&#60;!-- comment 2026-12-30 --&#62;</p>');
+    expect(html.match(/card-comment-marker/g)).toHaveLength(1);
+  });
+
   it('drops a javascript link and keeps its words', () => {
     const html = renderMarkdown('[click](javascript:alert(1))');
     expect(html).not.toContain('href');

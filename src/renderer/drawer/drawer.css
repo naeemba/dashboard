@@ -320,17 +320,6 @@
   background: linear-gradient(var(--tint), var(--tint)), var(--surface-overlay);
 }
 
-.doc-viewer-text {
-  max-width: 900px;
-  margin: 0 auto;
-  line-height: 1.55;
-  overflow-wrap: break-word;
-}
-
-.doc-viewer-text img {
-  max-width: 100%;
-}
-
 /* An image file on its own, no larger than the sheet. */
 .doc-viewer-image {
   display: block;
