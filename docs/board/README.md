@@ -75,8 +75,8 @@ hand-written `milestone: 2.80` as the number 2.8, so a name ending in 0 is quote
 
 The board's top row holds, on its left, the milestone switcher and the shown milestone's status
 line, and on its right search, sort, filter and Display, each with its key, as the settings have it,
-on its tooltip. A column is never too narrow for a heading as long as Cancelled and its count on one
-line: with less room, as beside main, the columns scroll sideways and follow the selection. A card
+on its tooltip. A column is never narrower than 280px, so a card's text stays readable: with less
+room, as beside main, the columns scroll sideways and follow the selection. A card
 an agent changes leaves them where you scrolled them, unless it moved the selection to another
 column. The columns show only the shown milestone's cards: each open milestone, a parent with its
 children under it, then `unplanned` and `all`. M shows the next and Shift+M opens them as a list the

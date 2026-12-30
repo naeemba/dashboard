@@ -192,3 +192,4 @@ One line per merged change: date and why.
   (board-decision-35)
 - 2026-12-30 — A column is wide enough for a heading as long as Cancelled and its count on one line,
   with its scrollbar showing: beside main, "Cancelled" broke mid-word
+- 2026-12-30 — A column is at least 280px wide: at 200px the text of its cards was squeezed and cut
