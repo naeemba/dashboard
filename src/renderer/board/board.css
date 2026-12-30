@@ -169,7 +169,8 @@
 /* A lane: a soft panel the cards sit on, under a heading that names it and counts what is in it. */
 .board-column {
   flex: 1;
-  min-width: 148px;
+  /* Room for "Cancelled", a filtered count such as 12/345, the gear and the scrollbar on one line. */
+  min-width: 200px;
   overflow-y: auto;
   padding: 10px;
   border: 1px solid var(--line);
@@ -194,6 +195,7 @@
 }
 
 .board-count {
+  flex: none;
   margin-left: auto;
   padding: 1px 8px;
   border-radius: 999px;

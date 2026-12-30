@@ -190,3 +190,5 @@ One line per merged change: date and why.
   new column can start from an example, building a card, QA or review: seven columns, two of which
   start agents, were a lot to meet first, and an instruction had to be written from nothing
   (board-decision-35)
+- 2026-12-30 — A column is wide enough for a heading as long as Cancelled and its count on one line,
+  with its scrollbar showing: beside main, "Cancelled" broke mid-word
