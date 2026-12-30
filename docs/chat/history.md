@@ -165,3 +165,5 @@ One line per merged change: date and why.
 - 2026-12-30 — A conversation is read when its screen is first looked at, from its end, and the rest
   as you go back to it: a launch read every open project's whole, and main held 700 MB
   (chat-decision-25)
+- 2026-12-30 — A button beside each web link and file link on a Claude screen, and Alt+Shift+G,
+  choose where that one thing opens

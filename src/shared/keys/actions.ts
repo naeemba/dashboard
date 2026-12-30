@@ -129,7 +129,7 @@ export type InkCommand = 'pen' | 'eraser' | 'color' | 'width' | 'undo' | 'clear'
 
 // What the Claude screen's own keys ask of it. One action kind for all of them, answered by the chat
 // view, so the renderer passes them on without a case each.
-export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'summary' | 'image' | 'copy' | 'copy-rich' | 'copy-markdown' | 'link' | 'interrupt' | 'model' | 'permission-mode' | 'new' | 'suggestion' | 'task-select' | 'task-stop' | 'task-background' | 'agents' | 'workflow' | 'history' | 'editor' | 'stash' | 'fast' | 'workers' | 'workers-withdraw' | 'context' | 'usage' | 'refresh-usage' | 'attachments';
+export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'summary' | 'image' | 'copy' | 'copy-rich' | 'copy-markdown' | 'link' | 'link-menu' | 'interrupt' | 'model' | 'permission-mode' | 'new' | 'suggestion' | 'task-select' | 'task-stop' | 'task-background' | 'agents' | 'workflow' | 'history' | 'editor' | 'stash' | 'fast' | 'workers' | 'workers-withdraw' | 'context' | 'usage' | 'refresh-usage' | 'attachments';
 
 // Which screens hear the key. `global` is heard everywhere, including while a shell has the keyboard.
 // `terminals`, `board`, `manager`, `command`, `log`, `queues` and `feedback` are each heard only on
@@ -629,6 +629,10 @@ export const ACTIONS: readonly ActionEntry[] = [
   {
     name: 'claude-link', description: 'Follow the selected entry\'s next link: a pane link lands on the pane, a file link opens where Settings has files open, a web link opens in the browser',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'link' }, mac: 'Alt+G', other: 'Alt+G',
+  },
+  {
+    name: 'claude-link-menu', description: 'Choose where to open the selected entry\'s next web or file link, or copy it',
+    group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'link-menu' }, mac: 'Alt+Shift+G', other: 'Alt+Shift+G',
   },
   {
     name: 'claude-interrupt', description: 'Stop the turn, declining anything it is asking',

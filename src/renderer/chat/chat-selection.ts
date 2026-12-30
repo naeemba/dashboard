@@ -3,13 +3,14 @@ import { pressNext, type Walked } from '../../shared/chat/chat-commands';
 import type { ChatCommand } from '../../shared/keys/actions';
 import { placeAfter } from './chat-earlier';
 import { PASTE_FACES, type DrawnEntry } from './chat-entries';
+import { LINK_MENU } from './chat-link-menu';
 import { walkTo } from './chat-summary';
 
 // The Claude screen's selection: a drawn entry, or a turn's worked row in the summary view, and where
 // the copy, paste and link keys last landed in it, so the next press on the same entry takes the one
 // after.
 
-export type PressCommand = Extract<ChatCommand, 'copy' | 'copy-rich' | 'copy-markdown' | 'link'>;
+export type PressCommand = Extract<ChatCommand, 'copy' | 'copy-rich' | 'copy-markdown' | 'link' | 'link-menu'>;
 
 export type ChatSelection = {
   // The drawn entry selected, null for none or a worked row.
@@ -33,6 +34,7 @@ const NONE: Record<PressCommand, string> = {
   'copy-rich': 'This entry has no paste box to copy. A tool call or message shows its paste boxes once unfolded.',
   'copy-markdown': 'This entry has no paste box to copy. A tool call or message shows its paste boxes once unfolded.',
   'link': 'This entry has no link to follow. A tool call or message shows its links once unfolded.',
+  'link-menu': 'This entry has no web or file link to open. A tool call or message shows its links once unfolded.',
 };
 
 const TARGETS: Record<PressCommand, string> = {
@@ -40,7 +42,10 @@ const TARGETS: Record<PressCommand, string> = {
   'copy-rich': `.${PASTE_FACES['copy-rich'].className}`,
   'copy-markdown': `.${PASTE_FACES['copy-markdown'].className}`,
   'link': 'a',
+  'link-menu': `.${LINK_MENU}`,
 };
+
+export const isPressCommand = (command: ChatCommand): command is PressCommand => command in TARGETS;
 
 export function createSelection(drawn: () => DrawnEntry[], rows: () => HTMLElement[], onNotice: (message: string) => void): ChatSelection {
   let selected: number | null = null;

@@ -29,6 +29,8 @@ export type BrowserView = {
   // The keyboard to the web page on screen, or the address bar when there is no tab.
   focus(): void;
   runCommand(command: BrowserCommand): void;
+  // A new tab on a web address or a whole path; false when it was refused, which is said.
+  open(address: string): Promise<boolean>;
   statusLabel(): string;
   // Every tab gone, the screen staying: the manager's on a host change, its page never discarded.
   reset(): void;
@@ -250,6 +252,7 @@ export function createBrowserView(options: BrowserOptions): BrowserView {
     element,
     focus: focusPage,
     runCommand: (command) => commands[command](),
+    open: (address) => act('open', { url: address }),
     statusLabel: () => {
       const tab = shownTab();
       return tab === undefined ? 'no tab' : tabName(tab);

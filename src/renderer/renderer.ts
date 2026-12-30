@@ -431,6 +431,7 @@ const builder = createPageBuilder({
   worktrees: () => worktrees,
   openFile: (page, index, link) => openFileLink(page, index, link),
   showEditor: (page) => showEditor(page),
+  showBrowser: (page) => { if (pages[activeIndex] === page) setMode('browser'); },
   viewFile, openFileInCode, hasEditor: codeDoor.hasEditor, toggleChanges: (page, index) => diffPanel.toggleBeside(page, index),
   closePane: (page, index) => closePane(page, index, panePorts), sendComments: drawer.sendComments,
   goToPane: (id) => goToPaneId(id), returnKeyboard: (page) => focusMode(page, false),

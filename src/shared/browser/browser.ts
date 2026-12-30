@@ -1,3 +1,5 @@
+import { isPdfPath } from '../chat/chat-pdf';
+
 // A project's browser as main holds it and the screen draws it: its tabs in order and the one on
 // screen. Main owns it (src/main/electron/browser-views.ts) and pushes it on every change; the screen
 // never keeps a copy of its own to go stale.
@@ -18,6 +20,12 @@ export type BrowserTab = {
 export type BrowserState = { tabs: BrowserTab[]; active: number | null };
 
 export const NO_TABS: BrowserState = { tabs: [], active: null };
+
+// The files on this disk a tab shows (local-files.ts in main); the Claude screen's link menu offers the
+// browser for these alone.
+export const PAGE_FILE = /\.html?$/i;
+export const IMAGE_FILE = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico)$/i;
+export const opensInBrowser = (file: string): boolean => PAGE_FILE.test(file) || IMAGE_FILE.test(file) || isPdfPath(file);
 
 // Where on the window the tab on screen is drawn, in the window's own pixels.
 export type BrowserBounds = { x: number; y: number; width: number; height: number };

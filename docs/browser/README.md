@@ -31,10 +31,10 @@ A file loads when you name it: a path from `/` or `~/`, or a `file://` address
 the `browser_open` and `browser_go` tools read those from the folder their
 session started in, so give them a whole path). An `.html` loads with the files beside it, so its
 relative images and scripts load; an image, or a folder of images, opens as a
-gallery, each image under its name.
+gallery, each image under its name; a PDF opens in Chromium's viewer.
 Anything else is refused, as is a path with nothing there. Each one is served at
 `dashboard-file://<id>/`, a random id of its own, and that is all it serves: the
-`.html`'s folder and what is in it, the folder's images, or the one image, never
+`.html`'s folder and what is in it, the folder's images, or the one image or PDF, never
 a file above it, one a link points out to, or a dotfile; a gallery serves its
 images and no other file. A page in the home folder, a folder above it or a
 disk's root is refused, as it would share all of it; an image or a gallery
@@ -446,7 +446,7 @@ The keys are in `src/shared/keys/browser-actions.ts` and
 - Given three tabs along the top and the page has the keyboard, when you press Ctrl+9, then
   nothing moves and the next letter you type lands in the page.
 - Given you typed `file:///etc/passwd`, when you press Enter, then nothing loads
-  and the status bar says it is not a web page, an image or a folder.
+  and the status bar says it is not a web page, an image, a PDF or a folder.
 - Given a worker in `/tmp/qa190` runs `browser open ./gallery.html`, which loads
   `shots/a.png`, then its tab shows the page with the image, and a request for
   `../secret.txt` from it is not found.

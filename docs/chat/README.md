@@ -209,6 +209,14 @@ or in VS Code when Settings says so (nvim-decision-3). A path naming a line (`ma
 it, centred and lit a moment, in a text file; rendered markdown and pretty-printed JSON open at the
 top. A file outside every folder the screen knows (`/tmp/cg-index.log`) opens too.
 
+Beside each web link and file link is a small button (`chat-link-menu.ts`) whose menu says where to
+open that one thing. A web link opens in a new tab of the project's browser, or is copied. A file
+opens in the editor, nvim or VS Code as Settings says, or its whole path is copied; an HTML file, an
+image or a PDF can open in the project's browser too. With the browser turned off its row is left
+out. Alt+Shift+G opens the menu of the selected entry's first link, and the next one's on each
+press; the arrows and Enter, or a row's digit, choose. A click on the link itself is unchanged. In
+an agent's conversation, Tab reaches the buttons and Space opens one.
+
 When a worker this session dispatched finishes its turn, the app tells Claude so
 in the conversation, queued behind whatever it is doing; one paused on its own
 background work for thirty minutes is told as paused, not stopped.
@@ -400,14 +408,14 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   top of what is there), `chat-entries.ts`, `chat-markdown.ts`, `chat-tools.ts`, `chat-diff.ts`,
   `chat-events.ts`, `chat-fold.ts`, `chat-tags.ts`, `chat-reveal.ts`, `chat-paint-gate.ts`,
   `chat-live-view.ts`, `chat-live-cut.ts`, `chat-stamp.ts`, `chat-screen-click.ts`,
-  `chat-screen-links.ts`, `chat-turns.ts` (the conversation split into turns for the summary view:
-  what opened each, the work counted, main's last message, then each open question; and which
-  notices arrived together), `chat-summary.ts` (the summary view's rows and its worked and notices
-  rows' words), `chat-summary-view.ts` (the rows laid over the drawn log, the view kept per screen),
-  `chat-live-line.ts` (what the summary view's live line names, and whether anything is still
-  going), `chat-live-line-view.ts` (the line drawn at the log's end, its tick and what opening it
-  does), `chat-selection.ts` (the selected entry or worked row, and the copy, paste and link keys'
-  walks)
+  `chat-screen-links.ts`, `chat-link-menu.ts`, `chat-turns.ts` (the conversation split into turns
+  for the summary view: what opened each, the work counted, main's last message, then each open
+  question; and which notices arrived together), `chat-summary.ts` (the summary view's rows and its
+  worked and notices rows' words), `chat-summary-view.ts` (the rows laid over the drawn log, the
+  view kept per screen), `chat-live-line.ts` (what the summary view's live line names, and whether
+  anything is still going), `chat-live-line-view.ts` (the line drawn at the log's end, its tick and
+  what opening it does), `chat-selection.ts` (the selected entry or worked row, and the copy, paste
+  and link keys' walks)
 - Around the box: `chat-prompt-view.ts` (the box itself), `chat-box-commands.ts` (its keys),
   `chat-prompt-editor.ts`, `chat-ask-view.ts`, `chat-ask-rows.ts`, `chat-pdf.ts`,
   `chat-menu-view.ts`, `chat-foot-view.ts`, `foot-choices.ts`, `chat-status.ts`, `chat-history.ts`,
@@ -425,9 +433,9 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `chat-cache-clock.ts` (the rule is `src/shared/usage/cache-warmth.ts`); the popup it opens is
   `src/renderer/app/anchored-popup.ts` with `popup-placement.ts`
 - Styles: `chat.css`; the foot row and its context and usage popups in
-  `chat-foot.css`; the question box in `chat-ask.css`; the task strip in `chat-tasks.css`. The v3
-  look over them all is `chat-v3.css`, the popups and sheets it opens `chat-dialogs-v3.css`, and its
-  searches `src/renderer/app/dialogs-v3.css`
+  `chat-foot.css`; the question box in `chat-ask.css`; a link's menu button in `chat-link-menu.css`;
+  the task strip in `chat-tasks.css`. The v3 look over them all is `chat-v3.css`, the popups and
+  sheets it opens `chat-dialogs-v3.css`, and its searches `src/renderer/app/dialogs-v3.css`
 
 ## Scenarios
 
@@ -525,6 +533,8 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   when it is drawn, then the path is a link, and a click, Alt+G on its entry or
   the letter Alt+O puts over it opens the file in the drawer's viewer, or in
   VS Code when Settings says so; a path naming no file, or a `.env` file, stays plain text.
+- Given a selected message links `report.pdf`, when you press Alt+Shift+G and pick the browser, then
+  the project's browser comes on screen with the PDF in a new tab.
 - Given a worker's finished report in main's thread names a file its worktree
   added, when it is drawn, then the path links to the worktree's copy.
 - Given Claude has answered, when you point at the context meter or open its popup, then it
