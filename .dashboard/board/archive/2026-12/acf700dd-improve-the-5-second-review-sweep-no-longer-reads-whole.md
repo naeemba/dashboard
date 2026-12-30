@@ -1,8 +1,8 @@
 ---
 id: acf700dd-8a62-44ff-9bff-92bb6deaec42
 title: "[Improve] The 5-second review sweep no longer reads whole boards of worktrees"
-column: Review
-order: 3
+column: Done
+order: 842
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 864
 assignee: Naeem Baghi
 agent: terminal 7
 createdAt: 2026-12-30T14:29:13.746Z
-updatedAt: 2026-12-30T14:48:56.257Z
+updatedAt: 2026-12-30T15:41:53.007Z
+finishedAt: 2026-12-30T15:41:53.007Z
 ---
 
 - Now: 19% of the main process's work is reading boards, and 77% of that is one sweep every 5 s. For one card's pull request number it reads the whole board in each worktree, and the project's board, each time. #849 and #850 fixed the re-parsing, but every sweep still looks at every card file of every board.
@@ -32,3 +33,11 @@ Ship passed: PR #864 is open and pnpm check passes: an idle review sweep now che
 <!-- comment 2026-12-30T14:48:56.176Z -->
 
 Pull request #864 opened: [Improve] Stop the review sweep reading whole boards https://github.com/naeemba/dashboard/pull/864
+
+<!-- comment 2026-12-30T15:40:10.641Z -->
+
+Review of #864 converged, ready to merge. 2 rounds, 8 findings fixed, 0 rejected, none open. CI passes on a19e655fa; the windows check failed once and passed on a rerun: a timing race in pane-host-older.test.ts (write EPIPE), a file this pull request does not touch. Added in review: before the sweep removes a worktree or moves a card into Review it reads the board again, and does neither if the card moved. The before and after numbers in docs/performance/history.md are from before the review fixes and were not measured again.
+
+<!-- comment 2026-12-30T15:41:53.007Z -->
+
+Pull request #864 merged: [Improve] Stop the review sweep reading whole boards https://github.com/naeemba/dashboard/pull/864

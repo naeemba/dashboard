@@ -6,6 +6,7 @@ import { clampIndex } from '../../shared/app/clamp-index';
 import { foldOf, redrawEntries, type DrawnEntry } from './chat-entries';
 import { screenClick } from './chat-screen-click';
 import { watchFileLinks } from './chat-file-links';
+import { openLinkMenu } from './chat-link-menu';
 import { nearBottom } from './chat-scroll';
 import type { ChatViewOptions } from './chat-view';
 import { searchOverlay, viewerOverlay, type ClosedBy } from '../app/overlay';
@@ -25,7 +26,7 @@ export type AgentsView = {
   update(): void;
 };
 
-type Say = Pick<ChatViewOptions, 'bridge' | 'slot' | 'onNotice' | 'onError' | 'goToPane' | 'openFile'> & { openPdf(tile: HTMLElement): void; openWorkflow(task: ChatTask, closed: (by: ClosedBy) => void): void };
+type Say = Pick<ChatViewOptions, 'bridge' | 'slot' | 'onNotice' | 'onError' | 'goToPane' | 'openFile' | 'projectPath' | 'editFile' | 'openInBrowser' | 'hasEditor' | 'isAway'> & { openPdf(tile: HTMLElement): void; openWorkflow(task: ChatTask, closed: (by: ClosedBy) => void): void };
 
 export function createAgentsView(transcript: () => Transcript, say: Say, back: () => void): AgentsView {
   let listChanged: (() => void) | null = null;
@@ -100,9 +101,16 @@ export function createAgentsView(transcript: () => Transcript, say: Say, back: (
       if (stick && box) box.scrollTop = box.scrollHeight;
     }
 
-    // A click selects its entry and does what it does in the main log. A pane link puts the
-    // conversation away without going back to the list: the pane cannot be reached under a dialog.
+    // A click selects its entry and does what it does in the main log. A pane link, and the editor and
+    // the browser from a link's menu, put the conversation away without going back to the list: none
+    // of them can be reached under a dialog. The box has the keyboard first, for a pane that is gone, a
+    // file the browser refuses, or VS Code's own window.
     let leaving = false;
+    const leave = (): void => {
+      leaving = true;
+      close();
+      back();
+    };
     log.addEventListener('click', (event) => {
       const clicked = event.target instanceof Element ? event.target : null;
       const index = drawn.findIndex((entry) => entry.element.contains(clicked));
@@ -113,10 +121,14 @@ export function createAgentsView(transcript: () => Transcript, say: Say, back: (
         openExternal: (url) => say.bridge.openExternal(url),
         openJobLog: (id, log) => showJobLog(say.bridge, id, log, say),
         goToPane: (pane) => {
-          leaving = true;
-          close();
+          leave();
           say.goToPane(pane);
         },
+        openMenu: (button) => void openLinkMenu(button, {
+          ...say,
+          editFile: (file, line) => { leave(); say.editFile(file, line); },
+          openInBrowser: (address) => { leave(); say.openInBrowser(address); },
+        }, () => { if (!button.isConnected) log.parentElement?.focus(); }),
       });
     });
 

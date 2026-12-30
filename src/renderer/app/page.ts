@@ -85,10 +85,14 @@ export type PageOptions = {
   openFile(page: Page, index: number, link: FileLink): void;
   // The page's nvim put in front, started if it is not running, when it is the page you are on.
   showEditor(page: Page): void;
+  // The page's browser put in front, when it is the page you are on.
+  showBrowser(page: Page): void;
   // A file link on a Claude screen of the page, opened where Settings has files open.
   viewFile(page: Page, file: string, line?: number): void;
   openFileInCode: FileDoors['openFileInCode'];
   hasEditor: CodeDoor['hasEditor'];
+  // Whether the window is joined to a host, whose disk the projects' files are then on.
+  isAway(): boolean;
   // A worker's changes button: its branch's diffs beside it (diff-panel.ts).
   toggleChanges(page: Page, index: number): void;
   // The comments on the branch checked out in the folder, sent to its agent, from a worker's strip of them.
@@ -636,6 +640,10 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
       onTurn: drawDots,
       showEditor: () => options.showEditor(page),
       openFile: (file, line) => options.viewFile(page, file, line),
+      editFile: (file, line) => options.openFile(page, MAIN_INDEX, { path: file, line, start: 0, end: 0 }),
+      openInBrowser: (address) => void page.browser?.open(address).then((isOpened) => { if (isOpened) options.showBrowser(page); }),
+      hasEditor: () => options.hasEditor(page.project.path),
+      isAway: options.isAway,
       withdrawKey: () => options.settings().keys['claude-workers-withdraw'] ?? null,
       binding: (name) => options.settings().keys[name] ?? null,
       goToPane(id) {

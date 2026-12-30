@@ -319,8 +319,8 @@ a project's main and the manager did not work.
   to send code to.
 - **`--model`, `--effort` and `--mode` are refused** where workers run on another agent, and not
   dropped: `pane start --model opus` would otherwise start something else and say it was done.
-- **A ship starts the agent with the card's text in place of `/start-task`**, a skill only Claude
-  has. It is held to the same clean checkout and fresh base as a Claude's.
+- **A ship starts the agent on the card's text**, as it does a Claude (skills-decision-7). It is
+  held to the same clean checkout and fresh base as a Claude's.
 - **Rights are the role's, as before.** Main and the manager have the wider sandboxes that
   `agent-instructions.ts` already tells them of. A main in the sandbox still starts no ship and no
   review (workers-decision-26); it starts a worker on the card, and the refusal says how.

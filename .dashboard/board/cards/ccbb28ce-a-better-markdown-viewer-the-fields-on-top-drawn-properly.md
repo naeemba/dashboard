@@ -1,16 +1,17 @@
 ---
 id: ccbb28ce-bbbf-4963-b372-d6725e87faf7
 title: "A better Markdown viewer: the fields on top drawn properly, and a cleaner page"
-column: Ship
-order: 1
+column: Review
+order: 4
 priority: medium
 milestone: v3
 parent: null
 branch: a-better-markdown-viewer-the-fields-on-top
+pullRequest: 865
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-28T15:56:08.645Z
-updatedAt: 2026-12-30T14:13:40.866Z
+updatedAt: 2026-12-30T15:15:53.241Z
 ---
 
 Asked for by the person: a better viewer for .md files, clean and improved, with Obsidian as the example (fields on top, the text below). Started on their word, 2026-12-30. Viewing only: no editing in the viewer.
@@ -28,3 +29,15 @@ Not in this card: editing in the viewer; opening the file elsewhere, which is ca
 <!-- comment 2026-12-30T14:13:40.866Z -->
 
 Made the picture of the look, nothing built yet: /tmp/markdown-viewer-look/look.png (dark left, light right). It draws card a2b55e13, a small made-up file with tags (no card has a list field), and docs/app/windows-setup.md. Its CSS is /tmp/markdown-viewer-look/viewer.css, drawn from the v3 tokens. Waiting for the person's answer before building.
+
+<!-- comment 2026-12-30T15:15:31.788Z -->
+
+Built the approved look in https://github.com/naeemba/dashboard/pull/865 (commit 74217f1b2). front-matter.ts draws the fields on top as a table, lists as tags, and shows fields that do not parse as written. doc-viewer.css is the cleaner page. chat-markdown.ts marks a card's comment lines, and the viewer draws them small and grey. Drawer docs updated. pnpm check passes (9765 tests). Seen in the demo app in the v3 look, dark and light, and in today's look; pictures are in the pull request. In a Files tab the page takes the theme's own background; over the page the dialog keeps its own. Not reviewed yet, and CI was not waited for. pr-severity says a human should review it, because it writes fields from any file as HTML (escaped). The installed app needs a rebuild and restart to show it.
+
+<!-- comment 2026-12-30T15:15:36.598Z -->
+
+Ship passed: The Markdown viewer draws the fields on top as a table over a cleaner page, with small grey comment markers, in pull request #865. pnpm check passes and the demo app shows the approved look; review and CI are still to come.
+
+<!-- comment 2026-12-30T15:15:53.196Z -->
+
+Pull request #865 opened: [Feature] Show a markdown file's fields as a table on a cleaner page https://github.com/naeemba/dashboard/pull/865

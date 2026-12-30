@@ -24,6 +24,23 @@ in turns, nine syncs a run, at a load of 18 to 27 on 16 threads. Median, with th
 - **The first sync after a launch gains less**: it parses 1 card but still makes all 863 pages. Its
   holds came to 353 ms against 459, and its longest was no shorter (185 ms against 161, four runs).
 - What is left was not profiled. Each sync still reads every card file of the scratch folder.
+## 2026-12-30: the review sweep, part of finding 3 of the second review, fixed
+
+The sweep reads one card's file in a worktree, and a project's board only when its folder changed
+(board-decision-36). Counted from inside the app's own `reviewSweep`, with no instance: four cards
+standing still in two projects, six copies of this repository's board (861 cards), 40 sweeps after
+the first. Five runs of each build in turns, at a load of 17 to 27 on 16 threads, so read the times
+as rough; the counts do not depend on it.
+
+| One sweep with nothing changed | Before | After |
+|---|---|---|
+| Files and folders asked for their stamp | 5,166 | 18 |
+| Files read | 18 | 4 |
+| Folders listed | 36 | 26 |
+| Time, median of the five runs (each run) | 37 ms (29, 36, 37, 41, 42) | 3 ms (2, 2, 3, 4, 7) |
+
+- What is left is mostly listing the worktrees' card folders to find the one file.
+- The installed app was not measured again: it needs a rebuild and a restart.
 
 ## 2026-12-30: finding 4 of the second review, fixed
 

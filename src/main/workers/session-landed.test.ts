@@ -164,12 +164,12 @@ describe('pane landed', () => {
 
 // What `pr land` asks when its pull request conflicts with the base.
 describe('pane conflicted', () => {
-  it('sends /pr-conflicts to the agent on the branch, as main\'s work', async () => {
+  it('asks the agent on the branch in plain words to resolve it and push, as main\'s work', async () => {
     const { ask, typed } = await finished();
-    expect(await ask(['conflicted', 'card-one', '12', '--from', '2:0'])).toEqual({ ok: true, output: 'sent /pr-conflicts 12 to 2:1' });
+    expect(await ask(['conflicted', 'card-one', '12', '--from', '2:0'])).toEqual({ ok: true, output: 'asked 2:1 to resolve the conflict on 12' });
     expect(typed).toHaveLength(1);
-    // A prompt naming the command: the report ask send appends would be a bare command's arguments.
-    expect(typed[0]).toBe('2:1 Run /pr-conflicts 12.');
+    expect(typed[0]).toMatch(/^2:1 Pull request 12 conflicts with its base branch\..*Resolve.*push.*contradict.*abort the merge, push nothing/);
+    expect(typed[0]).not.toContain('/pr-conflicts');
   });
 
   // A review pane's own land is waiting on this answer, and the land alone is on the branch.

@@ -183,7 +183,7 @@ export async function askLanded(by: 'branch' | 'card', name: string, directory: 
 }
 
 // What `pr land` asks of `pane conflicted` once a pull request conflicts: the app's line when an agent
-// on the branch was sent /pr-conflicts; '' when no agent is on it or outside a pane; why not when the
+// on the branch was asked to resolve it; '' when no agent is on it or outside a pane; why not when the
 // app refused or could not be reached, so that reads apart from an empty branch.
 export async function askConflicted(branch: string, pullRequest: string, directory: string): Promise<{ handed: boolean; line: string }> {
   const reply = await askFromLand({ kind: 'conflicted', branch, pullRequest, from: null }, conflictedWords(branch, pullRequest, process.env.DASHBOARD_PANE), directory);

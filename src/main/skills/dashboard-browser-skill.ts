@@ -43,8 +43,8 @@ time:
    Every other tool takes that id. To check a page of your own, never start a
    server: open its file by its whole path, \`/tmp/qa/gallery.html\`, \`~/shots\` or
    \`file:///tmp/qa/a.png\`. An .html loads with the files beside it, its relative
-   images and scripts; an image, or a folder of images, opens as a gallery. A
-   page that fits in its address can also be a \`data:text/html,...\` one.
+   images and scripts; an image, or a folder of images, opens as a gallery; a
+   PDF opens in the viewer. A page that fits in its address can also be a \`data:text/html,...\` one.
 2. After one fact on a page (a salary, a date, a price, a name), \`browser_read\`
    with \`find\` first: the text, or a /regex/, any case. It prints only the
    blocks that match, each under its heading with a block either side, and

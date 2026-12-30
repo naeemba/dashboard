@@ -328,7 +328,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     if (command.kind === 'export') void exportConversation(bridge, slot, options, entries, command.rest).then(focus);
   }
 
-  followLinks(element, log, options);
+  followLinks(element, log, options, focus);
 
   function focus(): void {
     if (question()) ask.focus();

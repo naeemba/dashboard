@@ -3,7 +3,9 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Refused } from '../../shared/app/bridge';
+import { IMAGE_FILE, PAGE_FILE } from '../../shared/browser/browser';
 import { escapeHtml } from '../../shared/app/escape-html';
+import { isPdfPath } from '../../shared/chat/chat-pdf';
 import { wholePath } from '../app/whole-path';
 import { isInside } from '../panes/shell-directory';
 
@@ -13,9 +15,6 @@ import { isInside } from '../panes/shell-directory';
 
 export const LOCAL_SCHEME = 'dashboard-file';
 export const isLocalTab = (url: string): boolean => url.startsWith(`${LOCAL_SCHEME}://`);
-
-const PAGE = /\.html?$/i;
-const IMAGE = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico)$/i;
 
 // A disk's root, the home folder or a folder above it: a page's grant there would reach every file in
 // home, or on that disk.
@@ -57,8 +56,8 @@ ${figures.length === 0 ? '<p>No images in this folder.</p>' : figures.join('\n')
 }
 
 // A grant: the folder its files are served from, and what of it: a page's whole folder, a gallery's
-// own images, or the one image named.
-type Grant = { folder: string; kind: 'page' | 'gallery' | 'image'; only: string | null };
+// own images, or the one image or PDF named.
+type Grant = { folder: string; kind: 'page' | 'gallery' | 'file'; only: string | null };
 
 export function localFiles(fetchFile: (url: string) => Promise<Response>, home: string) {
   const grants = new Map<string, Grant>();
@@ -72,7 +71,7 @@ export function localFiles(fetchFile: (url: string) => Promise<Response>, home: 
     return host;
   };
   const serves = ({ folder, kind, only }: Grant, real: string): boolean =>
-    kind === 'page' ? isInside(real, folder) : kind === 'image' ? real === only : path.dirname(real) === folder && IMAGE.test(real);
+    kind === 'page' ? isInside(real, folder) : kind === 'file' ? real === only : path.dirname(real) === folder && IMAGE_FILE.test(real);
 
   const notFound = (): Response => new Response('Not found', { status: 404 });
   // No referrer leaves a file's page for the web, where it would name the grant's id.
@@ -86,7 +85,7 @@ export function localFiles(fetchFile: (url: string) => Promise<Response>, home: 
   async function gallery({ folder, only }: Grant): Promise<Response> {
     const names = only !== null
       ? [path.basename(only)]
-      : (await readdir(folder, { withFileTypes: true })).filter((entry) => entry.isFile() && !entry.name.startsWith('.') && IMAGE.test(entry.name)).map((entry) => entry.name).sort();
+      : (await readdir(folder, { withFileTypes: true })).filter((entry) => entry.isFile() && !entry.name.startsWith('.') && IMAGE_FILE.test(entry.name)).map((entry) => entry.name).sort();
     const page = galleryPage(path.basename(only ?? folder), names);
     return withRules(new Response(page, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
   }
@@ -107,15 +106,16 @@ export function localFiles(fetchFile: (url: string) => Promise<Response>, home: 
       if (found.isDirectory()) return `${LOCAL_SCHEME}://${grant(real, 'gallery')}/`;
       if (path.basename(real).startsWith('.')) return { refused: `${asked} is a dotfile, which is never served` };
       const name = encodeURIComponent(path.basename(real));
-      if (found.isFile() && PAGE.test(real)) {
+      if (found.isFile() && PAGE_FILE.test(real)) {
         // Only a page's grant is its whole folder, so only a page there would read every file in it.
         if (tooWideForAPage(folder, await realpath(home).catch(() => home))) {
           return { refused: `${asked} would share all of ${folder}: open a folder inside it` };
         }
         return `${LOCAL_SCHEME}://${grant(folder, 'page')}/${name}`;
       }
-      if (found.isFile() && IMAGE.test(real)) return `${LOCAL_SCHEME}://${grant(folder, 'image', real)}/`;
-      return { refused: `${asked} is not a web page, an image or a folder` };
+      if (found.isFile() && IMAGE_FILE.test(real)) return `${LOCAL_SCHEME}://${grant(folder, 'file', real)}/`;
+      if (found.isFile() && isPdfPath(real)) return `${LOCAL_SCHEME}://${grant(folder, 'file', real)}/${name}`;
+      return { refused: `${asked} is not a web page, an image, a PDF or a folder` };
     },
 
     // The answer to a request of the scheme: the gallery at the grant's root, else a file inside it.

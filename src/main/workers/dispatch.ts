@@ -269,7 +269,7 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
       + ` background (${LONGEST_BACKGROUND_RUN}): it waits for its checks and`
       + ' merges the commit they passed on. A land stopped at that time limit has not failed: run it once'
       + ' more, it notes the head again. Its last line is the verdict: `merged <n> at <sha>` needs no'
-      + ' `gh pr view` after it. On a conflict it sends /pr-conflicts to the agent on the branch and lands'
+      + ' `gh pr view` after it. On a conflict it asks the agent on the branch to resolve it and lands'
       + ' once that push passes, so leave the land running; `conflicts with <base>: <files>` as its last'
       + ' line means no agent was on the branch, or the push never came: send it to whoever works the'
       + ' branch. To wait for a pull request\'s CI without merging, run'

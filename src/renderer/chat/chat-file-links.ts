@@ -4,6 +4,7 @@ import { fileLinksIn } from '../nvim/file-links';
 import type { FileLink } from '../../shared/panes/links';
 import { fileLookup, type FindFiles, type Known } from './chat-file-lookup';
 import type { DrawnEntry } from './chat-entries';
+import { linkMenuButton } from './chat-link-menu';
 
 // File paths in the Claude screen's messages made links that open the file. What counts
 // as a path is file-links.ts's, the terminal panes' own rule; whether it names a file is main's
@@ -56,7 +57,7 @@ export function watchFileLinks(log: HTMLElement, find: FindFiles, entries: () =>
     if (!node.isConnected) return;
     const parts = fileParts(node.data, links, known);
     if (parts.length === 1 && typeof parts[0] === 'string') return;
-    node.replaceWith(...parts.map((part) => {
+    node.replaceWith(...parts.flatMap<string | Node>((part) => {
       if (typeof part === 'string') return part;
       const anchor = document.createElement('a');
       anchor.className = FILE_LINK;
@@ -65,7 +66,7 @@ export function watchFileLinks(log: HTMLElement, find: FindFiles, entries: () =>
       anchor.dataset.file = part.file;
       if (part.line !== undefined) anchor.dataset.line = String(part.line);
       anchor.textContent = part.text;
-      return anchor;
+      return [anchor, linkMenuButton()];
     }));
   }
 

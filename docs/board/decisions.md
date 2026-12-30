@@ -1048,6 +1048,9 @@ worktree: main names the folders in one place, so no door that closes one can fo
 **The 8 read last stay the limit for a folder nobody names**: a sync's scratch checkout, which is
 read and then written, and every folder of a `board` command, which has no list of open projects.
 
+**Since board-decision-36 a worktree's board is not among the kept ones**: the sweep reads one card
+there, so nothing reads those boards in rounds any more.
+
 ## board-decision-30: A card file is read again only when its stamp changed
 
 2026-12-30. **Main reads a card file again only when its inode, size, modification time or change
@@ -1236,6 +1239,28 @@ setting would end what Review, Done and Doing do by name on the whole board (boa
 
 **It counts as read once you add the column.** The whole text is beside the list before you choose
 it, and in the form after. It is the app's own, not one that came by git.
+
+## board-decision-36: The review sweep reads one card in a worktree, and a board when its folder changed
+
+2026-12-30. **The sweep finds a card's file in a worktree by its name and reads only that one. It
+reads a project's board again only when the board's folders, column files or `board.json` have a new
+stamp.** It asked the file system about every card of every such board every 5 seconds, 5,166
+times for four cards in two projects, to learn one pull request number for each. The numbers are in
+[the performance history](../performance/history.md).
+
+**A card file saved in place is not seen by the sweep** until something else on that board changes,
+or the sweep is about to act on a card and finds it moved. The app, the `board` command and git
+replace the file, which changes its folder. Move a card to Done by hand in an editor that writes
+over the file, and its worktree stays until the next change to the board. The board screen still
+shows the move, as it asks about every card (board-decision-30).
+
+**Before it removes a worktree or moves a card into Review, the sweep reads the board itself**, and
+does neither when the card is in another column by then. It also lets go of the board it kept, so
+the next sweep acts on the new column. Change a card's file back from Done to Doing in such an
+editor while a terminal stands in its worktree, and closing the terminal would otherwise remove the
+worktree of a card at work.
+
+**Not by the folder watch**, for the reason in board-decision-30: a platform can refuse one.
 
 ## board-decision-37: A card parsed in one folder is known in every other
 

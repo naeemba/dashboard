@@ -135,6 +135,14 @@ describe('localFiles', () => {
     expect((await body(new URL('notes.txt', url).href)).status).toBe(404);
   });
 
+  it('serves a PDF itself, and grants nothing else in its folder', async () => {
+    const paper = path.join(qa, 'shots', 'the paper.pdf');
+    writeFileSync(paper, 'd');
+    const url = await served(paper);
+    expect(await body(url)).toEqual({ status: 200, text: await real(paper) });
+    expect((await body(new URL('a.png', url).href)).status).toBe(404);
+  });
+
   it("takes back an address it granted, as a file's tab shows it, and refuses one it did not", async () => {
     const url = await served(path.join(qa, 'gallery.html'));
     expect(await files.serve(new URL('shots/a.png', url).href)).toBe(new URL('shots/a.png', url).href);
@@ -150,10 +158,10 @@ describe('localFiles', () => {
     expect(await served('~/qa190/gallery.html')).toMatch(/\/gallery\.html$/);
   });
 
-  it('refuses what is not there, and a file that is no page or image', async () => {
+  it('refuses what is not there, and a file that is no page, image or PDF', async () => {
     expect(await files.serve('/nowhere/at/all.html')).toEqual({ refused: 'there is no file or folder at /nowhere/at/all.html' });
     const notes = path.join(qa, 'shots', 'notes.txt');
-    expect(await files.serve(notes)).toEqual({ refused: `${notes} is not a web page, an image or a folder` });
+    expect(await files.serve(notes)).toEqual({ refused: `${notes} is not a web page, an image, a PDF or a folder` });
   });
 
   it('never grants a page the home folder whole, while an image or a gallery there serves only images', async () => {
