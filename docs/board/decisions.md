@@ -1062,7 +1062,7 @@ turns, at a load of 14 to 22 on 16 threads, median:
 
 | From launch to | Before | After |
 |---|---|---|
-| All five projects open | 1,675 ms | 880 ms |
+| All five projects open | 1,677 ms | 880 ms |
 | The first long conversation drawn | 1,878 ms | 893 ms |
 
 **A card moved outside the app before its board is read is not in the log**: there is no board yet
