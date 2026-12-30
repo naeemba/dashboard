@@ -277,3 +277,6 @@ One line per merged change: date and why.
   five seconds of waiting for the host
 - 2026-12-26 — A start with no kind named, and a shipped card, run on the agent the rules name for
   workers (agents-decision-18)
+- 2026-12-30 — A card's worker closes when the app sees its pull request merge, not only after
+  main's own `pr land`, and an `--after` start goes then too: a merged card may wait for a release
+  in a column that is not finished (board-decision-28)

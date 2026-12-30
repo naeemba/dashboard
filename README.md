@@ -126,6 +126,8 @@ right](docs/screenshots/terminals.png)
   The card says which column's run it is in, whether that is at work, waits for a place or waits for
   you, and Shift+R, or a click on Run again, runs its column on it once more.
   Moving a card while its run is at work asks whether to stop it or let it finish.
+  A column can also say that cards come to it when their pull request opens, merges or is closed
+  without merging, so merged cards can wait in a Ready to release until you release them.
   Agents edit the board only through the `board` command. Enter or a click opens a card's window,
   with its subtasks and comments, where a click or Enter on a field edits it. / finds a card: the
   live ones first, each with its column, priority, age and pull request, and its description beside

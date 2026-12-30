@@ -45,6 +45,7 @@ export function project(over: Partial<ColumnRunPorts> = {}, worktrees: WorktreeE
     kept,
     keptSeen: readAlready(),
     keptCounts: keptInMemory(),
+    movedPast: () => undefined,
     board: () => state.board,
     worktrees: () => state.worktrees,
     recordWorktree: (entry) => { state.worktrees = [entry]; return entry; },

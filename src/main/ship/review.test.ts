@@ -70,6 +70,12 @@ describe('a card in an unlisted column', () => {
     const columns = board.columns.map((column) => (column.name === REVIEW_COLUMN ? { ...column, instruction: '/review', pass: 'Shiped' } : column));
     expect(columnUnclear({ columns }, CARD)).toBe(false);
   });
+
+  // Else the worktrees of cards that may not have merged would go while the file is broken.
+  it('has an unclear column too while another column\'s pull request setting cannot be read', () => {
+    const { columns } = boardWithCard();
+    expect(columnUnclear({ columns: [...columns, newColumn('Released', [], { type: 'finished', pullRequestMerged: 'yes' })] }, CARD)).toBe(true);
+  });
 });
 
 describe('followedPullRequest', () => {

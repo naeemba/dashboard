@@ -5,12 +5,15 @@ import type { MoveSource } from '../../../shared/board/column-entry';
 import { terminalId } from '../../../shared/panes/terminals';
 import { channels } from '../../app/channels';
 import { readBoard, writeBoard } from '../../board/board-store';
+import type { PullRequest } from '../../board/pull-request-column';
+import { FOLLOW_GAP_MS } from '../../board/pull-request-sweep';
 import { git, useGitTestEnvironment } from '../../board/create-task-git-fixture';
 import type { ColumnRun } from '../../columns/column-runs';
 import { seenInstructions } from '../../columns/seen-instructions';
 import { keptInMemory } from '../../testing/kept-state';
 import { temporaryFolder } from '../../testing/temporary-folder';
 import { STOP_SETTLE_MS, type QueueEntry } from '../../workers/pane-pool';
+import type { QueuedStart } from '../pane/queue';
 import type { WorkerStop } from '../../workers/worker-stops';
 import { needless } from '../action';
 import { cardActions, type CardActionsMain } from './card-actions';
@@ -38,6 +41,7 @@ function reporting(over: Partial<CardResultPorts> = {}, start = boardInQa({ pass
     asked: () => undefined,
     failedTwice: () => undefined,
     mark: (_run, ended, reason) => { seen.marks.push(`${ended}: ${reason}`); },
+    moved: () => undefined,
     tellMain: (_projectPath, text) => { seen.told.push(text); },
     ...over,
   };
@@ -105,6 +109,17 @@ describe('card.result', () => {
     expect(unneeded.seen.told).toEqual([]);
   });
 
+  it('counts the card as moved by its result when only what the next column starts was refused', async () => {
+    const moved: string[] = [];
+    const over = { moved: (_projectPath: string, id: string) => { moved.push(id); } };
+    await reporting({ ...over, move: async () => ({ refused: 'the board has a broken file' }) }).report('pass');
+    expect(moved).toEqual([]);
+    const board = boardInQa({ pass: 'Review' });
+    const reads = [board, moveCardById(board, 'card', columnNamed(board, 'Review'))!];
+    await reporting({ ...over, move: async () => ({ refused: 'no pane is free' }), read: () => ({ board: reads.shift()!, brokenFiles: [] }) }).report('pass');
+    expect(moved).toEqual(['card']);
+  });
+
   it('writes nothing without a run on the card, or on a board that does not parse', async () => {
     const board = boardInQa({});
     for (const over of [
@@ -135,22 +150,33 @@ describe('card.result as card-actions.ts wires it', () => {
   afterEach(() => { vi.useRealTimers(); });
 
   // A card in Doing, beside a QA that passes to Review and fails to Doing. A start puts an agent in pane 1.
-  function qaProject() {
+  function qaProject(start = moveCardById(boardInQa({ pass: 'Review', fail: 'Doing' }), 'card', 0)!) {
     const projectPath = temporaryFolder('dashboard-card-result-');
     const worktreePath = temporaryFolder('dashboard-card-result-worktree-');
     for (const folder of [projectPath, worktreePath]) git(folder, 'init', '--quiet');
     // A run's prompt names the base branch.
     git(projectPath, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
-    writeBoard(projectPath, moveCardById(boardInQa({ pass: 'Review', fail: 'Doing' }), 'card', 0)!);
+    writeBoard(projectPath, start);
     const keptSeen = keptInMemory();
     seenInstructions(keptSeen).add(projectPath, '/qa');
-    const seen = { prompts: [] as string[], asked: [] as string[], released: [] as string[] };
+    const seen = { prompts: [] as string[], asked: [] as string[], released: [] as string[], forgeAsks: 0, removed: [] as string[], logged: [] as string[] };
+    let queued: QueuedStart[] = [];
     const agents = new Set<string>();
     let worktrees: WorktreeEntry[] = [];
     let stop: WorkerStop | undefined;
     let isInTurn = false;
+    let closeFailure: string | undefined;
+    let drainFailure: string | undefined;
+    let pull: PullRequest | null = null;
     const made = cardActions({
       table: channels(), autoLoop: () => false, slotOf: () => 0, tellMain: () => undefined,
+      pullRequestOf: async () => { seen.forgeAsks++; return pull; },
+      shellLivesIn: async () => false,
+      removeWorktree: async (worktreePath: string) => { seen.removed.push(worktreePath); return { ok: true, message: '', dirty: [] }; },
+      log: ({ message }: { message: string }) => {
+        if (closeFailure === undefined) throw new Error(message);
+        seen.logged.push(message);
+      },
       boardSync: { sync: async () => undefined },
       boardLog: { wrote: (_projectPath: string, _next: Board, write: () => void) => { write(); } },
       worktrees: () => worktrees,
@@ -172,14 +198,29 @@ describe('card.result as card-actions.ts wires it', () => {
       // The pool with a slot free: a start nothing holds begins at once.
       startWork: async (start: QueueEntry) => (made.pool.runHeld(start) === null ? made.pool.beginCard(start, start.work as Parameters<typeof made.pool.beginCard>[1]) : { output: 'queued' }),
       columns: {
-        kept: keptInMemory(), keptSeen, keptCounts: keptInMemory(), marked: () => undefined, sandboxRefusal: async () => null,
+        kept: keptInMemory(), keptSeen, keptCounts: keptInMemory(), keptMoves: keptInMemory(), marked: () => undefined, sandboxRefusal: async () => null,
         agentIn: (pane: string) => agents.has(pane),
         makeWorktree: async () => ({ output: '', branch: 'fix-login', worktreePath }),
         workers: () => ({
           stopOf: () => stop,
           ask: (_pane: string, text: string) => { seen.asked.push(text); },
-          release: async (pane: string) => { agents.delete(pane); seen.released.push(pane); return { output: '' }; },
-          pool: { drain: () => undefined, waiting: () => [] },
+          release: async (pane: string) => {
+            // Closing takes a moment, so a run begun after it is later than the merge that ended this one.
+            vi.advanceTimersByTime(1);
+            agents.delete(pane);
+            isInTurn = false;
+            drainFailure = closeFailure;
+            seen.released.push(pane);
+            return { output: '' };
+          },
+          pool: {
+            drain: () => {
+              const failure = drainFailure;
+              drainFailure = undefined;
+              if (failure !== undefined) throw new Error(failure);
+            },
+            waiting: () => queued,
+          },
         }),
       },
     } as unknown as CardActionsMain);
@@ -193,7 +234,32 @@ describe('card.result as card-actions.ts wires it', () => {
     return {
       seen,
       column: () => board().columns.find(({ cards }) => cards.length > 0)?.name,
+      comments: () => cardById(board(), 'card')?.comments?.map((comment) => comment.body) ?? [],
+      async pullRequestIs(state: PullRequest['state']) {
+        pull = { number: 12, state, title: 'Fix the login race', url: 'https://github.com/o/r/pull/12' };
+        vi.advanceTimersByTime(FOLLOW_GAP_MS);
+        await made.pullRequests.check(projectPath);
+      },
+      // As another app on the board writes it, pulled in from git.
+      async othersWrite(fields: Partial<Card>) {
+        const { columns } = board();
+        writeBoard(projectPath, { columns: columns.map((column) => ({ ...column, cards: column.cards.map((each) => ({ ...each, ...fields })) })) });
+        await made.pullRequests.check(projectPath);
+        await look();
+      },
+      // The look at the queue after a pane closes throws, once for each pane.
+      closingFails: (message: string) => { closeFailure = message; },
+      reviewSweep: () => made.reviews.run(),
+      qaQueued(isQueued: boolean) {
+        const entry = { id: 'q1', projectPath, cardId: 'card', work: { kind: 'column', title: 'Fix login', column: 'QA' } };
+        queued = isQueued ? [{ entry, wait: { isForPlace: true, why: '' } } as QueuedStart] : [];
+      },
+      personMovesTo(column: string) {
+        writeBoard(projectPath, moveCardById(board(), 'card', columnNamed(board(), column))!);
+        made.personMoved('card');
+      },
       mark: () => made.runsShown(projectPath, board()).runs.card,
+      isOnRun: () => made.runsShown(projectPath, board()).underWay.card !== undefined,
       // As a pull request or the run of another column moves it.
       appMovesToQa: () => enter('automatic'),
       // The screen has saved its own move before it asks (project-files-ipc.ts).
@@ -318,5 +384,101 @@ describe('card.result as card-actions.ts wires it', () => {
     expect(project.seen.prompts).toHaveLength(7);
     await runEnds(project, 'fail', 'the page is blank');
     expect(project.column()).toBe('Doing');
+  });
+
+  describe('with the card\'s pull request', () => {
+    const followed = (goes: { pass?: string }): Board => ({ columns: [
+      newColumn('Doing', [card]),
+      newColumn('QA', [], { type: 'in progress', instruction: '/qa', ...goes }),
+      newColumn('Accepted', []),
+      newColumn('Checking', [], { type: 'in progress', pullRequestOpened: true }),
+      newColumn('Ready to release', [], { type: 'in progress', pullRequestMerged: true }),
+    ] });
+
+    it('lets the result\'s move be the only one when the pull request opened during the run', async () => {
+      const project = qaProject(followed({ pass: 'Accepted' }));
+      await project.appMovesToQa();
+      await project.pullRequestIs('OPEN');
+      expect(project.column()).toBe('QA');
+      await runEnds(project, 'pass', 'it works');
+      await project.pullRequestIs('OPEN');
+      expect(project.column()).toBe('Accepted');
+      expect(project.comments()).toContainEqual(expect.stringMatching(/^Pull request #12 opened: /));
+    });
+
+    it('moves the card for that pull request once a run is over that moved it nowhere', async () => {
+      const project = qaProject(followed({}));
+      await project.appMovesToQa();
+      await project.pullRequestIs('OPEN');
+      await runEnds(project, 'pass', 'it works');
+      expect(project.column()).toBe('QA');
+      await project.pullRequestIs('OPEN');
+      expect(project.column()).toBe('Checking');
+    });
+
+    it('leaves a card where the person moved it past its run, though the pull request opened during that', async () => {
+      const project = qaProject(followed({ pass: 'Accepted' }));
+      await project.appMovesToQa();
+      await project.pullRequestIs('OPEN');
+      project.personMovesTo('Doing');
+      await runEnds(project, 'pass', 'it works');
+      await project.pullRequestIs('OPEN');
+      expect(project.column()).toBe('Doing');
+    });
+
+    it('ends the run at the merge, closing its agent in the middle of a turn, and moves the card', async () => {
+      const project = qaProject(followed({ pass: 'Accepted' }));
+      await project.appMovesToQa();
+      await project.pullRequestIs('MERGED');
+      expect(project.seen.released).toEqual([terminalId(0, 1)]);
+      expect(project.isOnRun()).toBe(false);
+      expect(project.column()).toBe('Ready to release');
+    });
+
+    it('starts what the merged column runs though ending the run before it failed', async () => {
+      const project = qaProject({ columns: [
+        newColumn('Doing', [card]),
+        newColumn('QA', [], { type: 'in progress', instruction: '/qa' }),
+        newColumn('Ready to release', [], { type: 'in progress', instruction: '/qa', pullRequestMerged: true }),
+      ] });
+      await project.appMovesToQa();
+      project.closingFails('the queue is broken');
+      await project.pullRequestIs('MERGED');
+      expect(project.seen.logged).toEqual([expect.stringContaining('the queue is broken')]);
+      expect(project.column()).toBe('Ready to release');
+      expect(project.seen.prompts).toHaveLength(2);
+    });
+
+    it('ends the run at a merge another app wrote on the card', async () => {
+      const project = qaProject(followed({}));
+      await project.appMovesToQa();
+      await project.othersWrite({ pullRequest: 12, comments: [{ body: 'Pull request #12 merged: Fix the login race', at: new Date().toISOString() }] });
+      expect(project.seen).toMatchObject({ released: [terminalId(0, 1)], forgeAsks: 0 });
+      expect(project.isOnRun()).toBe(false);
+    });
+
+    it('asks the forge about no card while a pull request setting cannot be read', async () => {
+      const { columns } = followed({});
+      const broken = qaProject({ columns: [...columns, newColumn('Released', [], { type: 'finished', pullRequestClosed: 'yes' })] });
+      await broken.othersWrite({ branch: 'fix-login' });
+      expect(broken.seen.forgeAsks).toBe(0);
+      const sound = qaProject({ columns });
+      await sound.othersWrite({ branch: 'fix-login' });
+      expect(sound.seen.forgeAsks).toBe(1);
+    });
+
+    it('keeps the review sweep off a card whose run waits in the queue', async () => {
+      const project = qaProject({ columns: [
+        newColumn('Doing', [{ ...card, pullRequest: 12 }]), newColumn('Review', []), newColumn('QA', [], { type: 'in progress', instruction: '/qa' }), newColumn('Done', []),
+      ] });
+      await project.appMovesToQa();
+      await project.agentDies();
+      project.qaQueued(true);
+      await project.reviewSweep();
+      expect(project.seen.removed).toEqual([]);
+      project.qaQueued(false);
+      await project.reviewSweep();
+      expect(project.seen.removed).toHaveLength(1);
+    });
   });
 });

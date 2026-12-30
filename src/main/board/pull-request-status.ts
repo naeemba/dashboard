@@ -1,6 +1,7 @@
 import { allCards, type Board } from '../../shared/board/board';
 import type { PullRequestShown, PullRequestStatus } from '../../shared/board/pull-request-status';
-import { merged, type PullRequest } from './pull-request-column';
+import { merged } from '../../shared/board/pull-request-line';
+import type { PullRequest } from './pull-request-column';
 
 // A pull request's glyph (board-decision-9), from the same list answer card.follow reads its column
 // from: `gh pr list` with pullRequestListArguments asking for these fields too, or on GitLab

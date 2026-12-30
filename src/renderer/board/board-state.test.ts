@@ -414,4 +414,9 @@ describe('commitComment', () => {
   it('opening the box and closing it empty is not a change', () => {
     expect(commitComment(start, '  \n ')).toBe(start);
   });
+
+  it('takes no line that reads as the app\'s own about a pull request', () => {
+    expect(commitComment(start, ' Pull request #12 merged into the wrong branch')).toBe(start);
+    expect(commitComment(start, 'Note: pull request #12 merged into the wrong branch')).not.toBe(start);
+  });
 });

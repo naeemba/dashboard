@@ -1,8 +1,8 @@
 import { BOARD_FOLDER_PATH, boardFolderPath, peekBoard, readBoard } from '../board/board-store';
 import { isCardSetAside } from '../board/board-files';
-import { awaitsReview, columnUnclear, followedPullRequest, intoReview, isCancelled, reviewHeldBack, reviewPrompt, reviewRefused, worktreeKept } from './review';
+import { awaitsReview, columnUnclear, followedPullRequest, intoReview, isCancelled, isReviewedByApp, reviewHeldBack, reviewPrompt, reviewRefused, worktreeKept } from './review';
 import { failureText } from '../../shared/errors/failure';
-import { allCards, cardById, REVIEW_COLUMN, reviewColumnIndex, reviewsByName, type Board } from '../../shared/board/board';
+import { allCards, cardById, hasPullRequestSettings, REVIEW_COLUMN, reviewColumnIndex, reviewsByName, type Board } from '../../shared/board/board';
 import { COLUMN_SETTINGS_FILE } from '../../shared/board/column-type';
 import type { CardMoveAnswer, Refused, ShipResult, WorktreeRemoval, WorktreeEntry } from '../../shared/app/bridge';
 import type { WorktreeHeld } from '../workers/worktree-held';
@@ -98,7 +98,8 @@ export type ReviewPorts = {
   pullRequestEnded: (projectPath: string, pullRequest: number) => Promise<Ended | null>;
   // The branch the pull request is on, asked with it. Null when the forge cannot say.
   pullRequestBranch: (projectPath: string, pullRequest: number) => Promise<string | null>;
-  // Whether the card is on a run of its column (column-runs.ts), whose worktree and agent are not the sweep's.
+  // Whether the card is on a run of its column (column-runs.ts), or one waits in the queue: its worktree and
+  // agent are not the sweep's.
   runOn: (cardId: string) => boolean;
   // Whether the card's review waits in the pane pool's queue: one the person asked for is not held.
   reviewQueued: (cardId: string) => boolean;
@@ -390,7 +391,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       if (held.said(entry.cardId, reason)) return;
       const board = boardOf(entry.projectPath);
       const pullRequest = finishedIn(entry, board);
-      if (pullRequest !== null && board !== null && reviewsByName(board) && awaitsReview(board, entry.cardId) === true) tellHeld(entry, pullRequest, reason, true);
+      if (pullRequest !== null && board !== null && reviewsByName(board) && isReviewedByApp(board, entry.cardId) && awaitsReview(board, entry.cardId) === true) tellHeld(entry, pullRequest, reason, true);
       return;
     }
     const board = boardOf(entry.projectPath);
@@ -452,6 +453,8 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       return;
     }
     if (reviewed.has(entry.cardId)) return;
+    // Not marked, as the card can still get there. A start by hand that was only early is not the app's.
+    if (board !== null && !isReviewedByApp(board, entry.cardId) && !retries.has(entry.cardId)) return;
     // A review already running for it. Asked here rather than first, so the card reaching Done is
     // still seen above and its worktree cleared. No pane is waited for here: the move's review starts
     // through card.review, whose pane.start queues it while every worker slot is held.
@@ -583,7 +586,8 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       // Unmarked before the refusal says whether a start follows, as `early` would after it.
       reviewed.delete(id);
       // Needless only when the sweep starts it once the agent ends; otherwise nothing ever does.
-      const follows = startsBySweep(entry);
+      const now = projectBoard(entry.projectPath);
+      const follows = startsBySweep(entry) && (now === null || isReviewedByApp(now, id));
       const refusal = workingRefusal(entry.title, pane ?? '', ports.pausedOn(slot, entry.pane), follows);
       return follows ? needless(refusal) : { refused: refusal };
     }
@@ -612,14 +616,14 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       // Never, on a board without the column: the follow has nowhere to move the card to. Nor does it move
       // the card once there is one: a pull request moves its card once for each state (followStep), and has
       // said "opened" by then. So the person is told to move it.
-      if (board !== null && reviewColumnIndex(board) === -1) {
+      if (board !== null && !hasPullRequestSettings(board) && reviewColumnIndex(board) === -1) {
         return { refused: `"${entry.title}" cannot be reviewed: this board has no ${REVIEW_COLUMN} column; add one in ${BOARD_FOLDER_PATH}/${COLUMN_SETTINGS_FILE}, then move the card into ${REVIEW_COLUMN}` };
       }
       // Only while the follow below runs: left on, the app's own next start would pass for the person's.
       if (byHand && !followed) followedByHand.add(id);
       const answer = followed ? null : await ports.follow(entry.projectPath, id).catch(() => null).finally(() => { followedByHand.delete(id); });
       if (answer === null) {
-        return { refused: `"${entry.title}": the app has not seen a pull request on ${entry.branch} yet; it moves the card into Review once it sees one open, and the review can start then (by itself with review.autoLoop on)` };
+        return { refused: `"${entry.title}": the app has not seen a pull request on ${entry.branch} yet; it looks again every minute, and the review can start once it sees one open (by itself with review.autoLoop on)` };
       }
       return isRefused(answer) || answer.ran === 'review' ? answer : start(id, byHand, true, restart);
     }

@@ -1,7 +1,7 @@
 import { clampIndex } from '../app/clamp-index';
 import type { Refused } from '../app/bridge';
 import { RUN_VERDICTS } from './column-run';
-import { columnMeaning, columnMistake, type ColumnMeaning, type ColumnType } from './column-type';
+import { columnMeaning, columnMistake, hasUnclearPullRequest, PULL_REQUEST_SETTINGS, type ColumnMeaning, type ColumnType, type PullRequestSetting } from './column-type';
 
 // Highest first: this is the order `p` cycles through, and the order a board sorted by priority draws.
 export const PRIORITIES = ['urgent', 'high', 'medium', 'low'] as const;
@@ -86,7 +86,14 @@ export function ownProblem(board: Board, index: number): string | null {
     const target = column[result];
     return target !== undefined && listedColumn(board, target) === -1;
   });
-  return lost.length === 0 ? null : columnMistake(column.name, lost.map((result) => `.${result} names "${column[result]}", which is not a column of this board`));
+  const mistakes = [
+    ...lost.map((result) => `.${result} names "${column[result]}", which is not a column of this board`),
+    ...PULL_REQUEST_SETTINGS.flatMap((setting) => {
+      const other = column[setting] && board.columns.find((each) => each !== column && each[setting]);
+      return other ? [`.${setting} is on "${other.name}" too, and only one column can have it`] : [];
+    }),
+  ];
+  return mistakes.length === 0 ? null : columnMistake(column.name, mistakes);
 }
 
 // Every column is made here, so its type always comes from its settings, or its name without any.
@@ -207,20 +214,47 @@ export function shipColumnIndex(board: Board): number {
   return listedColumn(board, SHIP_COLUMN);
 }
 
+// Where a pull request sends its card on a board whose columns say nothing of pull requests.
+const PULL_REQUEST_COLUMNS: Record<PullRequestSetting, string> = {
+  pullRequestOpened: REVIEW_COLUMN, pullRequestMerged: DONE_COLUMN, pullRequestClosed: DOING_COLUMN,
+};
+
+// Whether any column says that pull requests bring cards to it: the names above are then not asked
+// (board-decision-28).
+export function hasPullRequestSettings(board: Board): boolean {
+  return board.columns.some((column) => PULL_REQUEST_SETTINGS.some((setting) => column[setting]));
+}
+
+// The column a card goes to when its pull request does that, or -1 for none.
+export function pullRequestColumnIndex(board: Board, setting: PullRequestSetting): number {
+  return hasPullRequestSettings(board) ? board.columns.findIndex((column) => column[setting]) : listedColumn(board, PULL_REQUEST_COLUMNS[setting]);
+}
+
+// Whether the board's files leave open where a pull request sends its card: they cannot be read, two
+// columns have one setting, or one is neither true nor false. Its cards then wait for the file to be mended,
+// since a state moves its card once and going by the names meanwhile would spend it.
+export function isPullRequestUnclear(board: Board): boolean {
+  return board.problem !== undefined
+    || PULL_REQUEST_SETTINGS.some((setting) => board.columns.filter((column) => column[setting]).length > 1)
+    || board.columns.some((column) => hasUnclearPullRequest(column.settings));
+}
+
 // The column open pull requests go to: a card is in review when it is in this one.
 export function reviewColumnIndex(board: Board): number {
-  return listedColumn(board, REVIEW_COLUMN);
+  return pullRequestColumnIndex(board, 'pullRequestOpened');
 }
 
-// Whether a card in Review gets the app's own review: not on a board without the column, nor once the
-// column has an instruction, which runs in its place (board-decision-23).
+// Whether a card in review gets the app's own review: only in a column named Review, and not once it has an
+// instruction, which runs in its place (board-decision-23).
 export function reviewsByName(board: Board): boolean {
-  const review = reviewColumnIndex(board);
-  return review !== -1 && board.columns[review].instruction === undefined;
+  const review = board.columns[reviewColumnIndex(board)] as Column | undefined;
+  return review !== undefined && isColumnNamed(review.name, REVIEW_COLUMN) && review.instruction === undefined;
 }
 
+// The cards in review that wait for somebody: with an instruction the column's run has them.
 export function cardsInReview(board: Board | undefined): Card[] {
-  return board !== undefined && reviewsByName(board) ? board.columns[reviewColumnIndex(board)].cards : [];
+  const review = board?.columns[reviewColumnIndex(board)];
+  return review === undefined || review.instruction !== undefined ? [] : review.cards;
 }
 
 // Where the next card to start is read from: the last not started column, or -1.
@@ -382,6 +416,11 @@ export function workParts(card: Card): string[] {
 // and spaces around them do not count.
 export function samePerson(first: string, second: string): boolean {
   return first.trim().toLowerCase() === second.trim().toLowerCase();
+}
+
+// Whether another person's name is on the card. Unknown here (no user.name), nobody's is.
+export function isOthersCard({ assignee }: Card, person: string | undefined): boolean {
+  return assignee !== undefined && person !== undefined && !samePerson(assignee, person);
 }
 
 // What a card has to have to be a card. parseCard drops one written without it, blanking a title
