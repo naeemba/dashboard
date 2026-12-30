@@ -1236,3 +1236,18 @@ setting would end what Review, Done and Doing do by name on the whole board (boa
 
 **It counts as read once you add the column.** The whole text is beside the list before you choose
 it, and in the form after. It is the app's own, not one that came by git.
+
+## board-decision-37: A card parsed in one folder is known in every other
+
+2026-12-30. **A card file with the same path and the same text as one in any folder main keeps is
+not parsed again, and a card with the same fields is not turned into a page again.** A sync reads
+origin's board in a new scratch folder each time, where no file was known. You moved one card, and
+the app stood still while all 863 were parsed and written out as text again. The numbers are in
+[performance](../performance/history.md).
+
+**By the whole text, not git's id of the file.** The scratch folder's files are read anyway, so
+comparing them costs next to nothing, needs no second git call, and cannot take one card for
+another. A card wrongly taken as known would be pushed for everyone.
+
+**The first sync after a launch still makes every page**, as main has parsed the cards by then but
+written none. A `board` command, a new process, parses each card once instead of once per folder.
