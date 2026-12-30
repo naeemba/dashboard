@@ -32,14 +32,20 @@ export function isOthersTurn({ board, cardId, step, pull, hasWorktree, person, l
   return isOthersCard(column.cards[at.card], person) || (mayBeOnRun && column.type !== 'finished') || leftFor() < LEFT_TO_OTHERS_MS;
 }
 
-// When each move was first left to others, for as long as the app runs.
-// ponytail: never trimmed, a line per move left; drop them by the board if it shows.
+// Since when each card's move is left to others, for as long as the app runs.
 export function turnsLeft(now: () => number) {
-  const since = new Map<string, number>();
-  return (cardId: string, { number, state }: PullRequest): number => {
-    const key = `${cardId}\0${number}\0${state}`;
-    const first = since.get(key) ?? now();
-    since.set(key, first);
-    return now() - first;
+  const left = new Map<string, { move: string; since: number }>();
+  return {
+    leftFor(cardId: string, { number, state }: PullRequest): number {
+      const move = `${number} ${state}`;
+      const before = left.get(cardId);
+      const since = before?.move === move ? before.since : now();
+      left.set(cardId, { move, since });
+      return now() - since;
+    },
+    // Nothing is left to another app now: the same move later, as of a pull request opened again, waits anew.
+    taken(cardId: string): void {
+      left.delete(cardId);
+    },
   };
 }

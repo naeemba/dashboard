@@ -1,7 +1,8 @@
-import { isPullRequestUnclear, pullRequestLabel, type Board } from '../../../shared/board/board';
+import { columnNamed, isPullRequestUnclear, moveCardById, pullRequestLabel, selectionOf, type Board } from '../../../shared/board/board';
 import type { CardMoveResult, Refused } from '../../../shared/app/bridge';
 import { brokenFilesRefusal, findCard } from '../../board/board-cli';
-import { followedBranch, followStep, merged, type PullRequest, type RunHold } from '../../board/pull-request-column';
+import { merged } from '../../../shared/board/pull-request-line';
+import { followedBranch, followStep, type PullRequest, type RunHold } from '../../board/pull-request-column';
 import { isOthersTurn } from '../../board/pull-request-turn';
 import { action, isRefused, type CardIdPorts } from '../action';
 import { cardInput, type CardInput } from './card-input';
@@ -18,12 +19,15 @@ export type CardFollowPorts = CardIdPorts & {
   // the forge's answer noted for one that was overruled before it was asked.
   runHold(id: string): RunHold;
   answered(id: string): void;
-  // The project's git user.name, and how long this app has left the move to another one (pull-request-turn.ts).
+  // The project's git user.name, and how long this app has left the move to another one, which starts over once
+  // nothing is left to it (pull-request-turn.ts).
   person(projectPath: string): Promise<string | undefined>;
   leftFor(id: string, pull: PullRequest): number;
+  taken(id: string): void;
   // The card's number, branch and line, written and sent to origin behind it.
   write(projectPath: string, board: Board): void;
-  // The run and the worker of a card just written as merged ended, before the move below starts anything.
+  // The run and the worker of a card just written as merged ended, before its new column starts anything. A
+  // failure in it is logged there: it is never a reason for that column not to start.
   endAtMerge(projectPath: string, board: Board): Promise<void>;
   // card.move, for the column: what entering it starts is its table's to say.
   move(input: CardMoveInput): Promise<CardMoveResult | Refused>;
@@ -65,14 +69,36 @@ export const cardFollow = action<CardFollowPorts, CardInput, CardFollowAnswer>('
     if (pull !== null && isOthersTurn({ board, cardId: id, step, pull, hasWorktree: worktreeBranch !== undefined, person, leftFor: () => ports.leftFor(id, pull) })) {
       return { output: `"${card.title}" is left to the app that has its worktree` };
     }
+    ports.taken(id);
     // Not for a move made while the forge was being asked: its answer can be from before that.
     if (wasMoved) ports.answered(id);
-    if (step.board !== null) {
-      ports.write(projectPath, step.board);
-      if (pull?.state === 'MERGED') await ports.endAtMerge(projectPath, step.board);
-    }
+    if (step.board !== null && pull?.state === 'MERGED') return followMerge(ports, projectPath, id, step.board, step.column, pull.number);
+    if (step.board !== null) ports.write(projectPath, step.board);
     if (step.column === null) return { output: pull === null ? `${branch} has no pull request` : `"${card.title}" follows ${pullRequestLabel(pull.number)}` };
-    const moved = await ports.move({ projectPath, id, column: step.column, source: 'automatic', askedFrom: null });
-    return isRefused(moved) ? moved : { output: moved.output, ran: moved.ran };
+    return moveTo(ports, { projectPath, id, column: step.column });
   },
 });
+
+async function moveTo(ports: CardFollowPorts, to: Pick<CardMoveInput, 'projectPath' | 'id' | 'column' | 'from'>): Promise<CardFollowAnswer | Refused> {
+  const moved = await ports.move({ ...to, source: 'automatic', askedFrom: null });
+  return isRefused(moved) ? moved : { output: moved.output, ran: moved.ran };
+}
+
+// The merge's line and its move in one write: the line says never to ask again, and ending the run waits for
+// its pane to close, so an app that stops meanwhile would leave the card where it was for good. card.move then
+// only starts what the column does, as after a move the screen has saved.
+async function followMerge(ports: CardFollowPorts, projectPath: string, id: string, said: Board, column: string | null, number: number): Promise<CardFollowAnswer | Refused> {
+  const from = columnOf(said, id);
+  const board = column === null ? said : moveCardById(said, id, columnNamed(said, column)) ?? said;
+  ports.write(projectPath, board);
+  await ports.endAtMerge(projectPath, board);
+  if (column === null) return { output: `card ${id} follows ${pullRequestLabel(number)}` };
+  // A move made during that wait is the person's, and stands.
+  if (columnOf(ports.read(projectPath).board, id) !== column) return { output: `card ${id} has moved on from ${column}` };
+  return moveTo(ports, { projectPath, id, column, from });
+}
+
+function columnOf(board: Board, id: string): string | undefined {
+  const at = selectionOf(board, id);
+  return at === null ? undefined : board.columns[at.column].name;
+}

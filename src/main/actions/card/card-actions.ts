@@ -3,7 +3,7 @@ import type { Refused, WorktreeEntry } from '../../../shared/app/bridge';
 import { failureText } from '../../../shared/errors/failure';
 import type { LogDraft } from '../../../shared/app/log-entry';
 import { shipEntry } from '../../../shared/app/log-entry';
-import { cardById, isPullRequestUnclear, REVIEW_COLUMN, type Board } from '../../../shared/board/board';
+import { cardById, REVIEW_COLUMN, type Board } from '../../../shared/board/board';
 import type { RunsShown } from '../../../shared/board/column-run';
 import type { BoardChanges } from '../../board/board-changes';
 import type { BoardSyncQueue } from '../../board/board-sync-queue';
@@ -248,6 +248,8 @@ export function cardActions(main: CardActionsMain): CardActions {
       .catch((error: unknown) => main.log({ level: 'warn', kind: 'pane', message: `pane ${pane} was not closed at its card's merge: ${failureText(error)}` })),
     drain: () => { columns.workers().pool.drain(); },
   });
+  const endAtMerge = (projectPath: string, board: Board) => merges.look(projectPath, board)
+    .catch((error: unknown) => main.log({ level: 'warn', kind: 'board', project: projectPath, message: `what a merge ends was not all ended: ${failureText(error)}` }));
   const follow = bind(cardFollow, {
     read,
     board,
@@ -256,9 +258,9 @@ export function cardActions(main: CardActionsMain): CardActions {
     runHold: (id) => (moves.has(id) ? 'moved' : runs.hasRun(id) ? 'on' : 'none'),
     answered: moves.answered,
     person: gitUserName,
-    leftFor: turnsLeft(Date.now),
+    ...turnsLeft(Date.now),
     write: writeShown,
-    endAtMerge: merges.look,
+    endAtMerge,
     move: (input) => move.call(input),
     now: Date.now,
   });
@@ -267,8 +269,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     followed(projectPath) {
       const { board } = read(projectPath);
       // A merge another app on the board has written ends what is on the card here.
-      void merges.look(projectPath, board);
-      if (isPullRequestUnclear(board)) return [];
+      void endAtMerge(projectPath, board);
       return board.columns.flatMap((column) => column.cards
         .filter((card) => followedBranch(card, column, worktreeBranch(projectPath, card.id), Date.now()) !== undefined)
         .map((card) => card.id));

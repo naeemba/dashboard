@@ -35,14 +35,23 @@ describe('isOthersTurn', () => {
     expect(isOthersTurn(turn('QA', 'Checking', waited))).toBe(true);
     expect(isOthersTurn(turn('QA', 'Checking', { pull: MERGED }))).toBe(false);
   });
+
+  it('takes an open one out of a finished column with an instruction, once it has waited', () => {
+    const released = turn('QA', 'Checking', waited);
+    const columns = released.board.columns.map((column) => (column.name === 'QA' ? { ...column, type: 'finished' as const } : column));
+    expect(isOthersTurn({ ...released, board: { columns } })).toBe(false);
+  });
 });
 
 describe('turnsLeft', () => {
   it('counts from the first asking about each state of the pull request', () => {
     let now = 1000;
-    const leftFor = turnsLeft(() => now);
+    const { leftFor, taken } = turnsLeft(() => now);
     expect(leftFor('card', OPEN)).toBe(0);
     now += 50;
     expect([leftFor('card', OPEN), leftFor('card', MERGED)]).toEqual([50, 0]);
+    taken('card');
+    now += 50;
+    expect(leftFor('card', MERGED)).toBe(0);
   });
 });
