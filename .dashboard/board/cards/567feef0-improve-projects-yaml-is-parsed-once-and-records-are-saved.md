@@ -1,16 +1,17 @@
 ---
 id: 567feef0-959b-46d3-9798-29c543d551ad
 title: "[Improve] projects.yaml is parsed once, and records are saved without waiting for the disk"
-column: Ship
-order: 4
+column: Review
+order: 1
 priority: high
 milestone: v3
 parent: null
 branch: improve-projects-yaml-is-parsed-once-and-re
+pullRequest: 861
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-30T14:28:56.380Z
-updatedAt: 2026-12-30T14:36:39.043Z
+updatedAt: 2026-12-30T14:36:56.558Z
 ---
 
 **1. projects.yaml**
@@ -38,3 +39,7 @@ Left out: slotOf still resolves real paths of the listed projects per open proje
 <!-- comment 2026-12-30T14:36:39.043Z -->
 
 Ship passed: PR 861 is open with both changes: projects.yaml is parsed again only when its text changed, and records save with synchronous = NORMAL. pnpm check passes; it awaits human review, and the speed-up is not yet measured in the installed app.
+
+<!-- comment 2026-12-30T14:36:56.506Z -->
+
+Pull request #861 opened: [Improve] Parse projects.yaml once and save records without a disk wait https://github.com/naeemba/dashboard/pull/861
