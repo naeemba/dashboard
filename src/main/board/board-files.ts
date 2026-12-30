@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, renameSync, rmSync, statSync, type Stats } from 'node:fs';
 import { join } from 'node:path';
 import { orMissing, readText } from '../app/missing-file';
 import { replaceFile } from '../app/replace-file';
@@ -75,30 +75,52 @@ function cardFolders(folder: string): string[] {
   return [CARDS_FOLDER, ...months.filter((entry) => entry.isDirectory()).map((entry) => `${ARCHIVE_FOLDER}/${entry.name}`)];
 }
 
+// Tests whether a card file's name can be this card's. A Markdown name starts with the id's first eight
+// characters and the `-` before the slug, so another card sharing those eight fits too. A name
+// writeBoardFolder fell back to starts with the whole id and then `-` or `.` (`a-b.2.md`,
+// `handwritten.md`), as an old `<id>.json` does.
+function nameTest(id: string): (name: string) => boolean {
+  const start = encodeURIComponent(shortId(id));
+  const whole = encodeURIComponent(id);
+  return (name) => name.startsWith(`${start}-`) || name === `${start}${MARKDOWN_SUFFIX}` || name.startsWith(`${whole}-`) || name.startsWith(`${whole}.`);
+}
+
 // Whether this card's file has been set aside: the card is off the board because its file broke, not
 // because anybody deleted it, and putting the file back brings it back.
 //
-// A Markdown card is found by its name's start, its id's first eight characters and the `-` before the
-// slug: the full id is inside the file, which broke. Two cards sharing those eight would both read as set
-// aside, a chance of one in four billion for two random ids. A name writeBoardFolder fell back to starts
-// with the whole id and then `-` or `.` (`a-b.2.md`, `handwritten.md`), so that start counts too.
+// A Markdown card is found by its name alone: the full id is inside the file, which broke. Two cards
+// sharing the first eight characters would both read as set aside, a chance of one in four billion for
+// two random ids.
 export function isCardSetAside(folder: string, id: string): boolean {
   if (existsSync(join(folder, CARDS_FOLDER, `${cardFileName(id)}${BROKEN_SUFFIX}`))) return true;
-  const start = encodeURIComponent(shortId(id));
-  const whole = encodeURIComponent(id);
+  const isNameOfCard = nameTest(id);
   return cardFolders(folder).some((path) => namesIn(folder, path).some((name) =>
-    (name.startsWith(`${start}-`) || name === `${start}${MARKDOWN_BROKEN_SUFFIX}`
-      || name.startsWith(`${whole}-`) || name.startsWith(`${whole}.`)) && name.endsWith(MARKDOWN_BROKEN_SUFFIX)));
+    name.endsWith(MARKDOWN_BROKEN_SUFFIX) && isNameOfCard(name.slice(0, -BROKEN_SUFFIX.length))));
+}
+
+// One card's record without reading the others' files; null when no file named for it holds it.
+export function readCardRecord(folder: string, id: string): CardRecord | null {
+  const isNameOfCard = nameTest(id);
+  const files = cardFolders(folder)
+    .flatMap((path) => namesIn(folder, path).filter(isNameOfCard).map((name) => `${path}/${name}`))
+    .filter(isCardPath)
+    .sort()
+    .flatMap((path): CardFile[] => {
+      const text = readText(join(folder, path));
+      const card = text === null ? null : parsedOrNull((written) => cardFromFile(path, written), text);
+      return card === null ? [] : [{ path, card }];
+    });
+  return newestCards(files).find((file) => file.card.id === id)?.card ?? null;
 }
 
 // What a pass over a folder read, parsed and wrote, for the next pass to reuse. Parsing the YAML of
 // every card is most of a read: about 65 ms on this repository's 635 cards, against 6 for the same
 // cards as JSON, and writing it is about as much again; the app reads the board on every change it
-// watches, and every 5 seconds in the review sweep. `files` is a card file by its path, not read again
-// while its stamp stays the same and not parsed again while its bytes do (board-decision-30), `written`
-// a card's page by its id while its fields stay the same. Each pass keeps only what it used, so a
-// renamed or deleted card's entry goes with it. The records are shared between reads, so nothing
-// changes one: board-store.ts builds each card anew from its record.
+// watches. `files` is a card file by its path, not read again while its stamp stays the same and not
+// parsed again while its bytes do (board-decision-30), `written` a card's page by its id while its
+// fields stay the same. Each pass keeps only what it used, so a renamed or deleted card's entry goes
+// with it. The records are shared between reads, so nothing changes one: board-store.ts builds each
+// card anew from its record.
 type KnownFile = { stamp: string | null; text: string; card?: CardRecord };
 type WrittenCard = { fields: string; text: string };
 type FolderMemo = { files: Map<string, KnownFile>; written: Map<string, WrittenCard> };
@@ -144,13 +166,30 @@ function readCardFiles(folder: string, paths: readonly string[]): ReadonlyMap<st
   return files;
 }
 
+function stampOf(stats: Stats): string {
+  return `${stats.ino} ${stats.size} ${stats.mtimeMs} ${stats.ctimeMs}`;
+}
+
+// The same while the board's files are the same, without asking about each card: every write here, by
+// the `board` command and by git replaces a card's file, which changes the folder it is in. The files
+// whose bytes are not a card's are asked themselves. `legacyFile` is the project's board.json. Null when
+// something changed too short a time ago to tell the next change from it (SETTLED_MS).
+// ponytail: a card file an editor saves in place changes no folder; stamp each card if that matters.
+export function boardFolderStamp(folder: string, legacyFile: string): string | null {
+  const now = Date.now();
+  const paths = [legacyFile, folder, join(folder, COLUMNS_FILE), join(folder, COLUMN_SETTINGS_FILE), ...cardFolders(folder).map((path) => join(folder, path))];
+  const stats = paths.map((path) => orMissing(() => statSync(path)));
+  if (stats.some((each) => each !== null && now - each.ctimeMs <= SETTLED_MS)) return null;
+  return stats.map((each) => (each === null ? '' : stampOf(each))).join('\0');
+}
+
 // The stamp is taken before the bytes, so a change between the two is read again on the next pass. It
 // has the inode and the change time because a checkout or a copy can set the modification time back.
 function readCardFile(file: string, known: KnownFile | undefined): KnownFile | null {
   const now = Date.now();
   const stats = orMissing(() => statSync(file));
   if (stats === null) return null;
-  const stamp = `${stats.ino} ${stats.size} ${stats.mtimeMs} ${stats.ctimeMs}`;
+  const stamp = stampOf(stats);
   if (known?.stamp === stamp) return known;
   const text = readText(file);
   if (text === null) return null;

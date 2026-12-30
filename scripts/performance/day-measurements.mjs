@@ -217,7 +217,7 @@ export function dayMeasurements(demo, print) {
     }, stage);
   },
 
-  // No demo instance: what the five-second sweep pays to read this repository's board from <count> folders,
+  // No demo instance: what main pays to read this repository's board from <count> folders with nothing changed,
   // the app's own peekBoard loaded through vite. Every folder is a link to the one board, so nothing is
   // copied; <demo> is where the links go.
   boards: async (...counts) => {
@@ -231,7 +231,7 @@ export function dayMeasurements(demo, print) {
       try {
         for (const folder of folders) { symlinkSync(path.join(root, '.dashboard'), path.join(folder, '.dashboard')); peekBoard(folder); }
         const rounds = Array.from({ length: 7 }, () => { const at = performance.now(); for (const folder of folders) peekBoard(folder); return performance.now() - at; }).sort((one, other) => one - other);
-        print('boards', { folders: count, cards: peekBoard(folders[0]).columns.reduce((sum, column) => sum + column.cards.length, 0), oneSweepMs: Math.round(rounds[3]), msPerFolder: +(rounds[3] / count).toFixed(1), percentOfACore: +(rounds[3] / 50).toFixed(1) });
+        print('boards', { folders: count, cards: peekBoard(folders[0]).columns.reduce((sum, column) => sum + column.cards.length, 0), oneRoundMs: Math.round(rounds[3]), msPerFolder: +(rounds[3] / count).toFixed(1) });
       } finally { for (const folder of folders) rmSync(folder, { recursive: true }); }
     }
   },
