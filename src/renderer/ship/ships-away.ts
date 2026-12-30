@@ -69,6 +69,8 @@ export const shipsAway = createShipsAway();
 export type HomePorts = {
   // Read the file into the view. True when the read worked and the view now holds what it read.
   read(): Promise<boolean>;
+  // Takes the ship off the list of those away. After the read: a rename it brings in reaches only the homes listed.
+  forget(): void;
   // Put the card home on what the view holds, and write that. False when there was nothing to move.
   putHome(): Promise<boolean>;
   // Tell every other view of the project that the file changed.
@@ -80,7 +82,9 @@ export type HomePorts = {
 // on its own copy and it writes that copy over whatever the other view shipped since. A read that
 // fails leaves the card in Ship, rather than guess, and the read has already said why.
 export async function bringHome(ports: HomePorts): Promise<void> {
-  if (!(await ports.read())) return;
+  const isRead = await ports.read();
+  ports.forget();
+  if (!isRead) return;
   if (!(await ports.putHome())) return;
   ports.announce();
 }
