@@ -1,5 +1,5 @@
-// A demo the size of a real day, for `measure.mjs switch`, `day`, `work` and `cards`: ten projects with a remote, two of
-// them with this repository's whole board and three worktrees each, a long conversation for each transcript given,
+// A demo the size of a real day, for the measurements of day-measurements.mjs: ten projects with a remote, two of them
+// with this repository's whole board and three worktrees each, a long conversation for each transcript given,
 // a `gh` that answers without the network, and sessions that talk to stand-in-model.mjs instead of a model.
 // usage: node stage-day.mjs <new demo folder> <model port> <transcript.jsonl>...
 /* global process, console, URL */

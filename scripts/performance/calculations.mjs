@@ -42,6 +42,54 @@ export function spread(values) {
   return { samples: sorted.length, median: at(0.5), p90: at(0.9), max: sorted.at(-1) };
 }
 
+// One process of the demo by the name its figures go under: main, Electron's own type of process, the script
+// node runs, else the program.
+function programName({ isMain, words }) {
+  const type = words.map((word) => /^--type=(\S+)/.exec(word)?.[1]).find(Boolean);
+  const script = words.find((word) => /-entry\.m?js$|\.mjs$/.test(word));
+  return isMain ? 'main' : type ?? (script ?? words[0] ?? '').split('/').pop();
+}
+
+// Processes added up by program. Rounded once, after the sum: many small ones would each round away.
+export function programTotals(processes) {
+  const totals = {};
+  for (const process of processes) {
+    const total = totals[programName(process)] ??= { count: 0, privateMB: 0, cpuPercent: 0 };
+    total.count++; total.privateMB += process.privateMB; total.cpuPercent += process.cpuPercent;
+  }
+  return Object.fromEntries(Object.entries(totals).map(([name, total]) => [name, { count: total.count, privateMB: Math.round(total.privateMB), cpuPercent: +total.cpuPercent.toFixed(1) }]));
+}
+
+// What an arrival's page saw, counted from the press, whose time only its Event Timing entry has (the app
+// stops a key it takes). With no entry nothing can be counted from it, and `paint` is null rather than a 0
+// that would read as the fastest press of all.
+export function landing({ entry, changed, late }) {
+  if (!entry) return { paint: null, handler: null };
+  const since = (at) => Math.round(at - entry.start);
+  return { paint: Math.round(entry.paint), handler: Math.round(entry.handler), settled: changed ? since(changed) : 0, late: late.map(([at, lasted]) => [since(at), Math.round(lasted)]) };
+}
+
+// The ten calls that cost main the most, as [name, count, milliseconds]: the same work goes under one name
+// whichever project, card or session it was for. `projects` is the folder the demo's projects are in.
+export function callTotals(calls, projects) {
+  const shared = (text) => text.replaceAll(projects, '*').replace(/\*\/[a-z]+/g, '*').replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, '<id>').replace(/cards\/.*|archive\/.*/, 'board cards').slice(0, 100);
+  const sums = new Map();
+  for (const [name, count, ms] of calls) { const sum = sums.get(shared(name)) ?? [0, 0]; sums.set(shared(name), [sum[0] + count, sum[1] + ms]); }
+  return Object.fromEntries([...sums].sort((one, other) => other[1][1] - one[1][1]).slice(0, 10).map(([name, [count, ms]]) => [name, `${count}x ${Math.round(ms)}ms`]));
+}
+
+const textOf = (message) => (typeof message.content === 'string' ? message.content : (message.content ?? []).map((block) => block.text ?? '').join(' '));
+
+// What the stand-in model does with a Messages API request: `read` is the tool it reads files with and `file`
+// the name of that tool's path, or null for a request that gets a short answer. Only a prompt holding
+// "work on" gets the endless work, and only when there is a tool to do it with.
+export function endlessWork({ tools = [], messages = [] }) {
+  // Claude's Read(file_path) or OpenCode's read(filePath).
+  const read = tools.find((tool) => tool.name.toLowerCase() === 'read');
+  if (!read || !messages.some((message) => message.role === 'user' && /\bwork on\b/.test(textOf(message)))) return null;
+  return { read: read.name, file: Object.keys(read.input_schema?.properties ?? {}).find((name) => /^file_?path$/i.test(name)) ?? 'file_path' };
+}
+
 // A source path as the package (or src/ folder) it belongs to.
 export function ownerOf(source) {
   const packagePath = source.includes('node_modules/') ? source.split('node_modules/').pop() : null;

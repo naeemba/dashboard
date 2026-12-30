@@ -3,10 +3,10 @@
 // docs/performance/README.md says how the demo is staged and why it never touches the installed app.
 /* global process, fetch, WebSocket, setTimeout, URL */
 import { spawn } from 'node:child_process';
-import { copyFileSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { copyFileSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { connect as socketConnect } from 'node:net';
 import path from 'node:path';
-import { debuggerPorts, isDemoProcess, keyEvent, spread } from './calculations.mjs';
+import { debuggerPorts, isDemoProcess, keyEvent, landing, programTotals, spread } from './calculations.mjs';
 
 // The running demo's DevTools ports, read off its stderr (debuggerPorts). Chosen by the system per run,
 // never fixed, so demos in other worktrees and the installed app's own ports are never probed.
@@ -61,6 +61,12 @@ export async function connect(port, pick = (target) => target.type === 'page' ||
 
 export const connectRenderer = () => connect(ports.renderer, (target) => target.type === 'page');
 export const connectMain = () => connect(ports.main);
+
+// Ends the target's CPU profile and leaves it in the demo folder, for `measure.mjs profile`.
+export const saveProfile = async (target, demo, name) => writeFileSync(path.join(demo, `${name}.cpuprofile`), JSON.stringify((await target.send('Profiler.stop')).profile));
+
+// The renderer's running totals, by name.
+const rendererMetrics = async (page) => Object.fromEntries((await page.send('Performance.getMetrics')).metrics.map((metric) => [metric.name, metric.value]));
 
 // --- the demo instance -----------------------------------------------------------------------------
 
@@ -189,6 +195,13 @@ export async function run(page, command) {
   await wait(300);
 }
 
+// <count> new workers on the page in front, the first of them focused.
+export async function openWorkers(page, count = 1) {
+  await keys(page, 'Ctrl+T', ...Array(count).fill('Ctrl+Shift+T'));
+  await wait(1500);
+  await keys(page, 'Alt+2');
+}
+
 // --- CPU and memory from /proc ---------------------------------------------------------------------
 
 const CLOCK_TICKS = 100;
@@ -200,7 +213,7 @@ function statFields(pid) {
 const cpuTicks = (pid) => { const fields = statFields(pid); return Number(fields[11]) + Number(fields[12]); };
 
 // Private memory is what a process holds alone; summed RSS counts every shared page once per process.
-function privateMemory(pid) {
+export function privateMemory(pid) {
   try {
     const rollup = readFileSync(`/proc/${pid}/smaps_rollup`, 'utf8');
     const field = (name) => Number(rollup.match(new RegExp(`^${name}:\\s+(\\d+)`, 'm'))?.[1] ?? 0);
@@ -258,20 +271,14 @@ export async function programs(demo, seconds) {
   const ticks = (pid) => { try { return cpuTicks(pid); } catch { return undefined; } };
   const before = new Map(pids.map((pid) => [pid, ticks(pid)]));
   await wait(seconds * 1000);
-  const groups = {};
-  for (const [pid, at] of before) {
+  return programTotals([...before].flatMap(([pid, at]) => {
     const after = ticks(pid);
-    if (at === undefined || after === undefined) continue;
-    let words;
-    try { words = readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0'); } catch { continue; }
-    const script = words.find((word) => /-entry\.m?js$|\.mjs$/.test(word));
-    const name = pid === mainPid ? 'main' : /--type=(\S+)/.exec(words.join(' '))?.[1] ?? path.basename(script ?? words[0] ?? '');
-    const group = groups[name] ??= { count: 0, privateMB: 0, cpuPercent: 0 };
-    group.count++;
-    group.privateMB = Math.round(group.privateMB + privateMemory(pid).privateMB);
-    group.cpuPercent = +(group.cpuPercent + 100 * (after - at) / CLOCK_TICKS / seconds).toFixed(1);
-  }
-  return groups;
+    if (at === undefined || after === undefined) return [];
+    try {
+      const words = readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0');
+      return [{ isMain: pid === mainPid, words, privateMB: privateMemory(pid).privateMB, cpuPercent: 100 * (after - at) / CLOCK_TICKS / seconds }];
+    } catch { return []; }
+  }));
 }
 
 // The folder the demo's pane host listens in: src/main/panes/pane-host-protocol.ts's paneHostSocket.
@@ -296,12 +303,11 @@ export async function cpuWindow(seconds, others = []) {
   const page = await connectRenderer();
   await page.send('Performance.enable');
   await page.evaluate(`window.__longTasks = []; window.__longTaskObserver?.disconnect(); window.__longTaskObserver = new PerformanceObserver((list) => { for (const entry of list.getEntries()) window.__longTasks.push(Math.round(entry.duration)); }); window.__longTaskObserver.observe({ type: 'longtask' }); true`);
-  const metrics = async () => Object.fromEntries((await page.send('Performance.getMetrics')).metrics.map((metric) => [metric.name, metric.value]));
   const ticksBefore = processes.map((entry) => cpuTicks(entry.pid));
-  const before = await metrics();
+  const before = await rendererMetrics(page);
   await wait(seconds * 1000);
   const ticksAfter = processes.map((entry) => cpuTicks(entry.pid));
-  const after = await metrics();
+  const after = await rendererMetrics(page);
   const longTasks = await page.evaluate('window.__longTasks');
   page.close();
   const share = (name) => +(100 * (after[name] - before[name]) / seconds).toFixed(1);
@@ -357,15 +363,17 @@ export async function keyToPaint(page, chords) {
   return { presses: chords.length, over16ms: events.length, ...spread(events.map((event) => event.duration)), inOrder: events.map((event) => event.duration), handler: events.map((event) => event.handler) };
 }
 
-// One key that lands on a page, and what the landing cost over the second after it: `paint` is input to the
-// next frame (Event Timing), `settled` when the page in front last changed, `late` the long tasks after the
-// key in milliseconds, and layout, style and script are the renderer's own totals. `performance.enable`d page.
+// One key that lands on a page, and what the landing cost over the <watchMs> after it, or until its
+// frame came if that took longer: `paint` is input to the next frame (Event Timing), null when the browser
+// reported none in ENTRY_MS more, as for a frame under 16 ms; `settled` when the page in front last changed,
+// `late` the long tasks after the key in milliseconds, and layout, style and script are the renderer's own
+// totals. The page needs Performance.enable first.
+const ENTRY_MS = 3000;
 export async function arrival(page, chord, watchMs = 1000) {
-  const metrics = async () => Object.fromEntries((await page.send('Performance.getMetrics')).metrics.map((metric) => [metric.name, metric.value]));
   await page.evaluate(`(() => {
     window.__arrival?.stop();
-    const seen = { start: 0, paint: 0, handler: 0, changed: 0, late: [] };
-    const events = new PerformanceObserver((list) => { for (const entry of list.getEntries()) if (entry.name === 'keydown' && !seen.paint) { seen.start = entry.startTime; seen.paint = Math.round(entry.duration); seen.handler = Math.round(entry.processingEnd - entry.processingStart); } });
+    const seen = { entry: null, changed: 0, late: [] };
+    const events = new PerformanceObserver((list) => { for (const entry of list.getEntries()) if (entry.name === 'keydown') seen.entry ??= { start: entry.startTime, paint: entry.duration, handler: entry.processingEnd - entry.processingStart }; });
     events.observe({ type: 'event', durationThreshold: 16 });
     const tasks = new PerformanceObserver((list) => { for (const entry of list.getEntries()) seen.late.push([entry.startTime, entry.duration]); });
     tasks.observe({ type: 'longtask' });
@@ -375,12 +383,13 @@ export async function arrival(page, chord, watchMs = 1000) {
     window.__arrival = seen;
     return true;
   })()`);
-  const before = await metrics();
+  const before = await rendererMetrics(page);
   await press(page, chord);
   await wait(watchMs);
-  const after = await metrics();
-  // Counted from the press itself, which only the Event Timing entry has: the app stops a key it takes.
-  const { start, paint, handler, changed, late } = await page.evaluate('({ ...window.__arrival, stop: undefined })');
+  const deadline = Date.now() + ENTRY_MS;
+  while (Date.now() < deadline && !(await page.evaluate('window.__arrival.entry !== null'))) await wait(50);
+  const after = await rendererMetrics(page);
+  const seen = await page.evaluate('({ ...window.__arrival, stop: undefined })');
   const spent = (name) => Math.round(1000 * (after[name] - before[name]));
-  return { paint, handler, settled: changed ? Math.round(changed - start) : 0, late: late.map(([at, lasted]) => [Math.round(at - start), Math.round(lasted)]), layout: spent('LayoutDuration'), style: spent('RecalcStyleDuration'), script: spent('ScriptDuration') };
+  return { ...landing(seen), layout: spent('LayoutDuration'), style: spent('RecalcStyleDuration'), script: spent('ScriptDuration') };
 }

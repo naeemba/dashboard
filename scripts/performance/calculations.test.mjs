@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { bytesPerSource, debuggerPorts, decodeSegment, heapKinds, isDemoProcess, keyEvent, ownerOf, spread } from './calculations.mjs';
+import {
+  bytesPerSource, callTotals, debuggerPorts, decodeSegment, endlessWork, heapKinds, isDemoProcess, keyEvent, landing, ownerOf, programTotals, spread,
+} from './calculations.mjs';
 
 describe('isDemoProcess', () => {
   const demo = { group: 500, home: '/tmp/perf/home', userData: '/tmp/perf/userdata' };
@@ -57,6 +59,65 @@ describe('spread', () => {
   it('takes nearest-rank median and p90', () => {
     expect(spread([10, 1, 9, 2, 8, 3, 7, 4, 6, 5])).toEqual({ samples: 10, median: 6, p90: 10, max: 10 });
     expect(spread([4])).toEqual({ samples: 1, median: 4, p90: 4, max: 4 });
+  });
+});
+
+describe('programTotals', () => {
+  const process = (words, privateMB = 1, cpuPercent = 0, isMain = false) => ({ isMain, words, privateMB, cpuPercent });
+
+  it('keeps what many small processes add up to', () => {
+    const shells = Array.from({ length: 9 }, () => process(['/usr/bin/zsh'], 0.4, 0.125));
+    expect(programTotals(shells)).toEqual({ zsh: { count: 9, privateMB: 4, cpuPercent: 1.1 } });
+  });
+
+  it('names main, a process of Electron by its type, a script node runs, and any other program', () => {
+    const named = programTotals([
+      process(['electron', '.'], 1, 0, true), process(['/opt/electron', '--type=renderer', '--lang=en']),
+      process(['/usr/bin/node', '/app/pane-host-entry.js', '/tmp/socket']), process(['/usr/bin/git', 'status']),
+    ]);
+    expect(Object.keys(named)).toEqual(['main', 'renderer', 'pane-host-entry.js', 'git']);
+  });
+});
+
+describe('landing', () => {
+  it('counts from the press', () => {
+    const entry = { start: 41000, paint: 48, handler: 3.6 };
+    expect(landing({ entry, changed: 41320.4, late: [[41010, 61.7]] })).toEqual({ paint: 48, handler: 4, settled: 320, late: [[10, 62]] });
+    expect(landing({ entry, changed: 0, late: [] }).settled).toBe(0);
+  });
+
+  it('gives no figure for a press the browser reported nothing of', () => {
+    expect(landing({ entry: null, changed: 41873, late: [[41010, 60]] })).toEqual({ paint: null, handler: null });
+  });
+});
+
+describe('callTotals', () => {
+  it('puts the same work of two projects under one name', () => {
+    expect(callTotals([
+      ['readFileSync /demo/projects/alpha/.dashboard/board/cards/one.md', 2, 3], ['readFileSync /demo/projects/beta/.dashboard/board/cards/two.md', 1, 4],
+    ], '/demo/projects')).toEqual({ 'readFileSync */.dashboard/board/board cards': '3x 7ms' });
+  });
+
+  it('keeps the ten that cost most, dearest first', () => {
+    const totals = callTotals(Array.from({ length: 12 }, (_, index) => [`call ${index}`, 1, index]), '/demo/projects');
+    expect(Object.keys(totals)).toHaveLength(10);
+    expect(Object.entries(totals)[0]).toEqual(['call 11', '1x 11ms']);
+  });
+});
+
+describe('endlessWork', () => {
+  const claude = { name: 'Read', input_schema: { properties: { file_path: {}, limit: {} } } };
+  const openCode = { name: 'read', input_schema: { properties: { filePath: {} } } };
+  const asked = (content, tools) => ({ tools, messages: [{ role: 'user', content }] });
+
+  it('works on a prompt that says so, through whichever read tool the agent has', () => {
+    expect(endlessWork(asked('work on part 1', [claude]))).toEqual({ read: 'Read', file: 'file_path' });
+    expect(endlessWork(asked([{ type: 'text', text: 'work on part 1' }], [openCode]))).toEqual({ read: 'read', file: 'filePath' });
+  });
+
+  it('answers shortly any other prompt, and one with no tool to read with', () => {
+    expect(endlessWork(asked('how does this work?', [claude]))).toBeNull();
+    expect(endlessWork(asked('work on part 1', undefined))).toBeNull();
   });
 });
 

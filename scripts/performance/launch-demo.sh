@@ -6,8 +6,9 @@
 # main's), so demos in other worktrees never collide on one. Every CLAUDE_*,
 # DASHBOARD_* and ANTHROPIC_* variable of the shell it is run from is dropped, so its panes cannot reach
 # that session, and its Agent SDK sessions call no model unless the staged HOME holds a login
-# (stage-screenshots.sh copies yours in; stage-demo.sh does not).
-# usage: launch-demo.sh <demo folder made by stage-demo.sh or stage-screenshots.sh>
+# (stage-screenshots.sh copies yours in; stage-demo.sh does not) or names the stand-in model
+# (stage-day.mjs).
+# usage: launch-demo.sh <demo folder made by stage-demo.sh, stage-day.mjs or stage-screenshots.sh>
 set -eu
 demo=$(cd "$1" && pwd)
 repo=$(cd "$(dirname "$0")/../.." && pwd)
