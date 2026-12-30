@@ -96,21 +96,34 @@ export function isCardSetAside(folder: string, id: string): boolean {
 // JSON, and writing it is about as much again; the app reads the board on every change it watches.
 // `parsed` is a file's record by its path while its bytes stay the same, `written` a card's page by
 // its id while its fields stay the same. Each pass keeps only what it used, so a renamed or deleted
-// card's entry goes with it, and only the folders used last are kept: a sync's scratch checkout is
-// one more folder. The records are shared between reads, so nothing changes one: board-store.ts
-// builds each card anew from its record.
+// card's entry goes with it. The records are shared between reads, so nothing changes one:
+// board-store.ts builds each card anew from its record.
 type ParsedFile = { text: string; card: CardRecord };
 type WrittenCard = { fields: string; text: string };
 type FolderMemo = { parsed: Map<string, ParsedFile>; written: Map<string, WrittenCard> };
-const FOLDERS_KEPT = 8;
+// How many folders nobody names as in use are kept: a sync's scratch checkout, and every folder of a
+// `board` command. Never the ones in use, which are read in rounds: past any number, each read would
+// drop the folder the round needs next, and every board be parsed again (board-decision-29).
+const OTHER_FOLDERS_KEPT = 8;
 const memos = new Map<string, FolderMemo>();
+let foldersInUse: () => readonly string[] = () => [];
+let lastInUse: ReadonlySet<string> = new Set();
 
-// The folder's memo, moved to the end of the queue, the oldest dropped past FOLDERS_KEPT.
+// `folders` is asked on every read and write. A folder it stops naming is let go on the next one.
+export function keepBoardFolders(folders: () => readonly string[]): void {
+  foldersInUse = folders;
+}
+
 function memoOf(folder: string): FolderMemo {
+  const inUse = new Set(foldersInUse());
+  for (const known of lastInUse) if (!inUse.has(known)) memos.delete(known);
+  lastInUse = inUse;
   const memo = memos.get(folder) ?? { parsed: new Map(), written: new Map() };
+  // To the end of the queue, so the first of the others is the one used longest ago.
   memos.delete(folder);
   memos.set(folder, memo);
-  if (memos.size > FOLDERS_KEPT) memos.delete(memos.keys().next().value as string);
+  const others = [...memos.keys()].filter((known) => !inUse.has(known));
+  if (others.length > OTHER_FOLDERS_KEPT) memos.delete(others[0]);
   return memo;
 }
 

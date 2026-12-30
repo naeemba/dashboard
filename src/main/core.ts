@@ -58,7 +58,7 @@ import { launchScopes, stopMainsNow, stopScope } from './processes/launch-scopes
 import { memorySweep, recordedUnits, userServiceCgroup } from './processes/memory-sweep';
 import { settlePaneDeath } from './panes/dead-agent';
 import { boardChanges } from './board/board-changes';
-import { peekBoard } from './board/board-store';
+import { boardFoldersInUse, peekBoard } from './board/board-store';
 import { readMarket } from './markets/markets-fetch';
 import { boardWatchers } from './board/board-watch';
 import { failureText } from '../shared/errors/failure';
@@ -639,7 +639,7 @@ export function startCore(ports: CorePorts) {
   const knownPullRequestStatuses = pullRequestStatuses(now, projectWebAddresses(
     (projectPath) => projectWebAddress(runProgram, projectPath, FORGE_ANSWER_TIMEOUT_MS), (projectPath) => sendToRenderer('board:change', projectPath),
   ));
-  registerProjectFiles(table, boards, boardLog, boardSync, tellOthers, (projectPath) => setImmediate(() => void pullRequests.check(projectPath)), knownPullRequestStatuses.of, (projectPath, board) => runsShown(projectPath, board), (cardId) => personMoved(cardId));
+  registerProjectFiles(table, boards, boardLog, boardSync, tellOthers, (projectPath) => setImmediate(() => void pullRequests.check(projectPath)), knownPullRequestStatuses.of, (projectPath, board) => runsShown(projectPath, board), (cardId) => personMoved(cardId), () => boardFoldersInUse(openProjectPaths(), worktrees.entries().map((entry) => entry.worktreePath)));
   registerPages(table, sendToRenderer, (message) => logStore.log({ level: 'warn', kind: 'app', message }));
 
   // Every screen redraws its pages from the list, so a worker opening or closing is the list again.

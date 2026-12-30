@@ -22,7 +22,7 @@ function wired() {
   const synced: string[] = [];
   const moved: string[] = [];
   const boardSync = { sync: async (path: string) => { synced.push(path); } };
-  registerProjectFiles(table, boards, changes, boardSync, (screen, channel, changed) => told.push([screen, channel, changed]), () => undefined, () => ({ card: { status: 'approved', url: null } }), () => ({ runs: { card: PASSED }, underWay: { other: WORKING } }), (cardId) => { moved.push(cardId); });
+  registerProjectFiles(table, boards, changes, boardSync, (screen, channel, changed) => told.push([screen, channel, changed]), () => undefined, () => ({ card: { status: 'approved', url: null } }), () => ({ runs: { card: PASSED }, underWay: { other: WORKING } }), (cardId) => { moved.push(cardId); }, () => []);
   return { table, told, synced, moved, projectPath };
 }
 
