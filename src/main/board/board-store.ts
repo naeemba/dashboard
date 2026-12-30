@@ -407,7 +407,7 @@ function readBoardFile(projectPath: string, salvage: boolean): { board: Board | 
     // A rename that fails leaves the damaged bytes where they are, so it is one of the read failures
     // the header is about and goes out the same door.
     renameSync(filePath, brokenFile);
-    return { board: emptyBoard(), brokenFiles: [brokenFile] };
+    return { board: null, brokenFiles: [brokenFile] };
   }
 }
 
