@@ -1,13 +1,16 @@
 ---
 id: 2850437c-399a-4a94-a290-b1021b086684
 title: "Start a column from an example: building a card, QA or review"
-column: Backlog
-order: 127
+column: Doing
+order: 0
 priority: high
 milestone: v3/column workflows
 parent: null
+branch: start-a-column-from-an-example-building-a-c
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-29T11:54:11.747Z
-updatedAt: 2026-12-30T11:04:05.951Z
+updatedAt: 2026-12-30T11:04:18.325Z
 ---
 
 A new board has four simple columns and starts nothing. Any board can add a column from an example and change its text.
