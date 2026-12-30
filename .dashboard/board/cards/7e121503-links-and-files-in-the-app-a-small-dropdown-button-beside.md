@@ -7,7 +7,7 @@ priority: medium
 milestone: v3
 parent: null
 createdAt: 2026-12-28T15:33:11.249Z
-updatedAt: 2026-12-30T14:11:48.035Z
+updatedAt: 2026-12-30T14:12:03.715Z
 ---
 
 Asked for by the person. Started on their word, 2026-12-30. Links and files shown in the app get a small dropdown button beside them, to choose where to open that one thing.
@@ -25,3 +25,7 @@ Holds from the project's rules: every choice is reachable from the keyboard (con
 <!-- comment 2026-12-28T15:33:36.079Z -->
 
 Not started on purpose: waits for the person's word.
+
+<!-- comment 2026-12-30T14:12:03.715Z -->
+
+The person gave the word on 2026-12-30: comment 1 no longer holds.
