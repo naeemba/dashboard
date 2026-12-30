@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MANAGER_SLOT } from '../../../shared/manager/manager';
 import { readChoices } from './profile';
-import { mainPurpose, runnerAgent } from './runner-agent';
+import { mainPurpose, namedAgent, runnerAgent } from './runner-agent';
 
 const recipes = [{ id: 'screened', hasOwnScreen: true as const }, { id: 'other' }];
 const profiles = {
@@ -65,5 +65,21 @@ describe('who runs a main, its workers and the manager', () => {
   it('goes by the person\'s own rules for the manager, which works in no project', () => {
     expect(runnerAgent('manager', choices({}, { default: 'other' }), recipes, 'linux')).toBeNull();
     expect(runnerAgent('main', choices({}, { default: 'other' }), recipes, 'linux')).toEqual({ agent: 'other', model: 'large' });
+  });
+});
+
+describe('who runs a worker whose column names the agent', () => {
+  const named = [{ id: 'screened', name: 'Screened', hasOwnScreen: true as const }, { id: 'other', name: 'Other' }];
+  it('is that agent, on the app\'s own screen only where the rules leave workers to it', () => {
+    expect(namedAgent('other', null, named, 'linux')).toBe('other');
+    expect(namedAgent('screened', null, named, 'linux')).toBeNull();
+    expect(namedAgent('screened', 'other', named, 'linux')).toBe('screened');
+  });
+
+  it('is nobody for one the app does not know, a mistake in the rules, or one that cannot run here', () => {
+    expect(namedAgent('gone', null, named, 'linux')).toEqual({ refused: 'there is no agent gone (known: screened, other)' });
+    expect(namedAgent('screened', { refused: 'a mistake' }, named, 'linux')).toEqual({ refused: 'a mistake' });
+    expect(namedAgent('other', null, named, 'win32')).toHaveProperty('refused');
+    expect(namedAgent('screened', null, named, 'win32')).toBeNull();
   });
 });

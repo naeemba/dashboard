@@ -47,7 +47,7 @@ export function workerStarts(ports: SessionPorts, ledger: StartLedger) {
   });
 
   async function run(id: string, slot: number, dispatcherPath: string, words: RunWords): Promise<SessionReply> {
-    const { prompt, choice, name, asker } = words;
+    const { prompt, choice, name, asker, pick } = words;
     // First: a worktree made for another kind is set up with the person's full rights.
     const refusal = kindRefusal(asker, words.as) ?? ledger.refusalOf(id, slot);
     if (refusal !== null) return refused(refusal);
@@ -65,7 +65,7 @@ export function workerStarts(ports: SessionPorts, ledger: StartLedger) {
     const { directory, cardId, addedPrompt, caveats } = place;
     const { index } = paneFromId(id);
     ledger.forget(id);
-    const started = await ports.startWorker(id, { directory, prompt: prompt + addedPrompt, as, choice, cardId, dispatcherPath, name, asker });
+    const started = await ports.startWorker(id, { directory, prompt: prompt + addedPrompt, as, choice, cardId, dispatcherPath, name, asker, pick });
     if (isRefused(started)) return refused(started.refused);
     ledger.dispatched.set(id, { dispatcher: slot, about: workerAbout(prompt) });
     ledger.handedWork(id);

@@ -27,13 +27,13 @@ import { followCalls, runningIn, type ToolCalls } from './running-calls';
 type Kept = {
   projectPath: string; index: number; directory: string; session: string;
   // The work a main or an agent gave it last. Left out for one that was given none.
-  worker?: Omit<AgentWork, 'prompt'>;
+  worker?: Omit<AgentWork, 'prompt' | 'pick'>;
   // Whether that is why it is there. One the person opened stays theirs when it is handed work.
   isWorker?: true;
   // The session of the agent that started it, which its own switches are held to. Work from another changes
   // who hears of it, and not this.
   startedBy?: string;
-  // What the person picked in the message box for the conversation in it, and the session that conversation
+  // What was picked for the conversation in it, by the person in the message box or for its work, and the session that conversation
   // goes on from. A new one with /new has neither.
   pick?: AgentPick;
   from?: string;
@@ -53,7 +53,8 @@ type Kept = {
 
 // A worker's task, the page whose main it is on the books of, and the agent that hears its report in place
 // of that main, when one asked for it.
-export type AgentWork = { prompt: string; dispatcherPath: string; taskName: string | null; asker?: AskingAgent };
+// `pick` is an agent named for it in place of the rules' own.
+export type AgentWork = { prompt: string; dispatcherPath: string; taskName: string | null; asker?: AskingAgent; pick?: AgentPick };
 
 type ForWhoever = { writtenFor: string | undefined };
 
@@ -439,7 +440,7 @@ export function agentPanes(ports: AgentPanePorts) {
   function start(id: string, projectPath: string, directory: string, work?: AgentWork, goesOn?: Pick<Kept, 'pick' | 'from'>): void {
     const before = live.get(id);
     if (before !== undefined) letGo(before);
-    const kept: Kept = { projectPath, index: paneFromId(id).index, directory, session: '', ...goesOn };
+    const kept: Kept = { projectPath, index: paneFromId(id).index, directory, session: '', ...(work?.pick && { pick: work.pick }), ...goesOn };
     if (work !== undefined) {
       const { dispatcherPath, taskName, asker } = work;
       kept.worker = { dispatcherPath, taskName, asker };

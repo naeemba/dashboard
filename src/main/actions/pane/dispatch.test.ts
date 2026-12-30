@@ -229,6 +229,15 @@ describe('screenNeedsShell', () => {
     expect(seen.plainShell).toBe('/work/api');
   });
 
+  it('starts the agent that was picked for the work', async () => {
+    const { seen, dispatch } = started();
+    const pick = { agent: 'opencode', model: 'big/one' };
+    await dispatch.call({ ...RUN, as: 'agent', pick });
+    expect(seen.agent?.[3]).toMatchObject({ pick });
+    expect(await dispatch.call({ ...RUN, as: 'agent', pick: 'opencode' })).toEqual({ refused: 'the agent that was picked was not one the app could read' });
+    expect(await dispatch.call({ ...RUN, as: 'screen', pick })).toEqual({ refused: 'only an agent the app runs itself is picked for a pane' });
+  });
+
   it('starts nothing but an agent of the runner\'s for an agent in the sandbox', async () => {
     const { seen, dispatch } = started();
     for (const as of [null, 'screen', 'terminal']) {
