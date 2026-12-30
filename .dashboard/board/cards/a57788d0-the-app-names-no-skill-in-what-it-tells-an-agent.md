@@ -6,8 +6,11 @@ order: 2
 priority: high
 milestone: v3/column workflows
 parent: null
+branch: the-app-names-no-skill-in-what-it-tells-an
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-30T14:24:51.736Z
-updatedAt: 2026-12-30T14:25:42.566Z
+updatedAt: 2026-12-30T14:25:58.696Z
 ---
 
 Part 1 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: no skill is built into the app for working on a card. Everyone brings their own.
