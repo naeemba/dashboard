@@ -64,7 +64,7 @@ function withTargets(column: Column, from: string, to: string | undefined): Colu
 
 export type ColumnRename = { from: string; to: string };
 
-// The name a column of that name has now.
+// A name that the rename does not touch comes back as it was.
 export const renamedTo = (name: string, { from, to }: ColumnRename): string => (isColumnNamed(name, from) ? to : name);
 
 // The columns of `before` that have another name in `after`. No file says a column was renamed, so it is told from

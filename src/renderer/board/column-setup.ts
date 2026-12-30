@@ -6,13 +6,11 @@ import { openColumnForm, type ColumnFormPorts } from './column-form-view';
 export type ColumnSetupPorts = ColumnFormPorts & {
   // Whether the board takes nothing now, having said why when that lasts.
   refuses(): boolean;
-  // The column the selection is in.
   selected(): number;
   // The selection taken to that column and drawn there.
   select(column: number): void;
   // `act` once a press that began on what `key` names comes up on it.
   onRelease(target: HTMLElement, key: string, act: () => void): void;
-  // The key an action has in the settings.
   binding(actionName: string): string;
 };
 

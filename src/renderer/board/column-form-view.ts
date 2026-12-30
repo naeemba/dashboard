@@ -236,7 +236,7 @@ export function openColumnForm(ports: ColumnFormPorts, index: number, isNew = fa
   }
 
   dialog.addEventListener('keydown', (event) => {
-    // The box has every key while the instruction is typed, the Escape that ends it too.
+    // The box has every key while a text is typed, the Escape that ends it too.
     if (typing !== null || event.defaultPrevented || isModified(event)) return;
     const key = caselessKey(event.key);
     if (key === 'Tab') return event.preventDefault();
