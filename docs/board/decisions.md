@@ -530,8 +530,8 @@ files, and comments already merge through `rebaseBoardChange`, not git.
 
 **Speed.** Parsing YAML for 635 cards took a read 65 ms, against 6 ms for the
 same cards as JSON, and writing them all as YAML a write about as long. So
-`board-files.ts` keeps each file's parsed card while its bytes stay the same,
-and each card's page while its fields stay the same, for the folders
+`board-files.ts` keeps each file's parsed card while the file stays the same
+(board-decision-30), and each card's page while its fields stay the same, for the folders
 board-decision-29 names: a read in the app is back to 5 ms and a write that
 changes one card to 11 ms. A `board` command, a new process, pays the cold cost once. The release
 notes read a ref's cards with one `git show` per card, 1.2 s for 635 cards in a job that runs twice
@@ -978,9 +978,8 @@ One round over folders of this repository's board (853 cards), median of 7, at a
 | 9 | 906 ms | 110 ms |
 | 16 | 1,799 ms | 214 ms |
 
-What is left is reading the files, which are compared by their bytes: a switch during a round over
-16 such folders can still wait up to a fifth of a second. Reading fewer files is a change of its
-own. A folder of this board holds about 4 MB of main's memory.
+What was left is reading the files, which board-decision-30 ends. A folder of this board holds about
+4 MB of main's memory.
 
 **Not by time since the last read.** It needs no list, but the board of an open project left alone
 for longer than the limit would be parsed from nothing when you come back to it.
@@ -990,3 +989,40 @@ worktree: main names the folders in one place, so no door that closes one can fo
 
 **The 8 read last stay the limit for a folder nobody names**: a sync's scratch checkout, which is
 read and then written, and every folder of a `board` command, which has no list of open projects.
+
+## board-decision-30: A card file is read again only when its stamp changed
+
+2026-12-30. **Main reads a card file again only when its inode, size, modification time or change
+time is not what it was.** It read every card file on every look and compared the bytes. With four
+cards in flight in two projects that was about 5,100 files every 5 seconds with nothing changed, and
+a key pressed meanwhile waited for them.
+
+Four cards standing still in two projects with this repository's board (853 cards), counted from
+inside main over 11 s, six runs of each build in turns at a load of 3 to 24 on 16 threads:
+
+| | Before | After |
+|---|---|---|
+| Card files read | 8,530-10,236 | 0 |
+| Card files read in the 5 s after one comment | 6,824-7,677 | under 10 |
+| One sweep, from a profile | 82-88 ms | 27-31 ms |
+| Longest hold of main, median | 86 ms | 52 ms |
+| Longest hold of main, each run | 72, 80, 85, 86, 93, 233 ms | 0, 0, 45, 59, 63, 110 ms |
+
+233 and 110 ms are the runs at a load of 20 and more. One of the six runs after the change read the
+853 cards of a worktree once more, most likely one first read within 2 seconds of being made
+(below).
+
+- **Every look still asks the file system about every card**, so a change by the `board` command, by
+  git or by another app is seen as soon as before. There is no list of changes to miss one from.
+- **The change time is in the stamp** because a program can set the modification time back, and an
+  edit that also keeps the size would then never show on the board.
+- **A file changed less than 2 seconds before it was read has no stamp**, and the next look reads it
+  again. Two edits in one tick of the file system's clock can leave the same stamp, and the board
+  would show the first for good. Git does the same for its index.
+
+**Not by the folder watch.** It could spare the look itself, but the app watches the folders of open
+projects and not the worktrees', and a platform can refuse a watch: the board would then stay old
+with nothing said.
+
+**The hash behind the ids of cards written without one is made when such a card is met.** It ran
+over the whole board on every read, and took as long as reading the files.

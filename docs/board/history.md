@@ -168,3 +168,6 @@ One line per merged change: date and why.
 - 2026-12-30 — A card moved out of a column and back is in that column on origin too while the
   checkout has code changes: the sync measured from the checkout's old HEAD, where the card had
   never moved. It measures from what the checkout last published (board-decision-5)
+- 2026-12-30 — A look at a board reads only the card files that changed: with cards in flight the
+  app read every card of every such board each 5 seconds, and a key pressed meanwhile waited
+  (board-decision-30)

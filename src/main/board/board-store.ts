@@ -285,9 +285,12 @@ function repairCards(columns: Column[], makeId: () => string): Column[] {
 // it on the board is dropped as an edit to a card that is not there. The counter keeps two such cards
 // apart, and repairCards splits a generated id that lands on one the file already uses.
 function idsFor(text: string): () => string {
-  const digest = createHash('sha256').update(text).digest('hex').slice(0, 16);
+  let digest: string | undefined;
   let count = 0;
-  return () => `${digest}-${++count}`;
+  return () => {
+    digest ??= createHash('sha256').update(text).digest('hex').slice(0, 16);
+    return `${digest}-${++count}`;
+  };
 }
 
 // Throws rather than falling back, so readBoard can tell "nothing here made sense" apart from "no
