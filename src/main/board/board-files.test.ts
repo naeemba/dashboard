@@ -198,6 +198,22 @@ describe('the folder', () => {
     expect(cardFromFile).toHaveBeenCalledTimes(5);
   });
 
+  it('keeps the last 8 boards read that are not in use, beside the one in use', () => {
+    const [open, ...others] = Array.from({ length: 10 }, project);
+    for (const path of [open, ...others]) writeBoard(path, startingBoard());
+    onTestFinished(() => keepBoardFolders(() => []));
+    keepBoardFolders(() => [boardFolderPath(open)]);
+    readBoard(open);
+    for (const path of others) readBoard(path);
+    vi.mocked(cardFromFile).mockClear();
+
+    readBoard(others[8]);
+    readBoard(open);
+    expect(cardFromFile).not.toHaveBeenCalled();
+    readBoard(others[0]);
+    expect(cardFromFile).toHaveBeenCalledTimes(5);
+  });
+
   it('keeps an empty column and the order of the columns', () => {
     const path = project();
     const board = startingBoard();
