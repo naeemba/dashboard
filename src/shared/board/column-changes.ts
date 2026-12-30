@@ -68,8 +68,9 @@ export type ColumnRename = { from: string; to: string };
 export const renamedTo = (name: string, { from, to }: ColumnRename): string => (isColumnNamed(name, from) ? to : name);
 
 // The columns of `before` that have another name in `after`. No file says a column was renamed, so it is told from
-// the cards: a column that is gone whose cards are now mostly in a new one. One without cards was renamed
-// when it alone went and one alone came.
+// the cards: a column that is gone, and of its cards now in new columns, most are in this one. Those that moved on
+// to a column that was there already say nothing of its name. One without cards was renamed when it alone went and
+// one alone came.
 export function columnRenames(before: Board, after: Board): ColumnRename[] {
   const missingFrom = (board: Board) => ({ name }: Column): boolean => !listedColumns(board).some((each) => each.name === name);
   const gone = listedColumns(before).filter(missingFrom(after));
@@ -78,10 +79,10 @@ export function columnRenames(before: Board, after: Board): ColumnRename[] {
   const left = allCards(after).map((card) => card.id);
   return gone.flatMap(({ name, cards }) => {
     const ids = new Set(cards.map((card) => card.id));
-    const staying = left.filter((id) => ids.has(id)).length;
-    const to = staying === 0
-      ? (gone.length === 1 && added.length === 1 ? added[0] : undefined)
-      : added.find((column) => column.cards.filter((card) => ids.has(card.id)).length * 2 > staying);
+    const landedIn = (column: Column): number => column.cards.filter((card) => ids.has(card.id)).length;
+    const landed = added.reduce((sum, column) => sum + landedIn(column), 0);
+    const isAlone = gone.length === 1 && added.length === 1 && !left.some((id) => ids.has(id));
+    const to = landed === 0 ? (isAlone ? added[0] : undefined) : added.find((column) => landedIn(column) * 2 > landed);
     return to === undefined ? [] : [{ from: name, to: to.name }];
   });
 }

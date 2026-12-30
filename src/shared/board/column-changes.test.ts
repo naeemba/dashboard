@@ -72,6 +72,21 @@ describe('columnRenames', () => {
     expect(columnRenames(before, boardOf(column('Todo', ['a', 'b']), column('Ideas'), column('Test', ['c', 'd'])))).toEqual([{ from: 'QA', to: 'Test' }]);
   });
 
+  it('does not count the cards that moved on to a column that was there already', () => {
+    const half = boardOf(column('Todo', ['a']), column('QA', ['b', 'c']), column('Done'));
+    expect(columnRenames(half, boardOf(column('Todo', ['a']), column('Test', ['c']), column('Done', ['b'])))).toEqual([{ from: 'QA', to: 'Test' }]);
+  });
+
+  it('tells no rename from the one card of a column that moved on', () => {
+    const single = boardOf(column('Todo'), column('QA', ['b']), column('Done'));
+    expect(columnRenames(single, boardOf(column('Todo'), column('Test'), column('Done', ['b'])))).toEqual([]);
+  });
+
+  it('tells no rename when the cards are split evenly between two new columns', () => {
+    const split = boardOf(column('QA', ['b', 'c']));
+    expect(columnRenames(split, boardOf(column('Test', ['b']), column('Ideas', ['c'])))).toEqual([]);
+  });
+
   it('tells a renamed column without cards when one went and one came', () => {
     const empty = boardOf(column('Todo'), column('QA'));
     expect(columnRenames(empty, boardOf(column('Todo'), column('Test')))).toEqual([{ from: 'QA', to: 'Test' }]);

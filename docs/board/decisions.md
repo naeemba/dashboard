@@ -1183,12 +1183,14 @@ help.
 ([spec](column-workflows-spec.md), requirement 24).
 
 **No file says that a column was renamed.** `columnRenames` in `column-changes.ts` compares two
-boards: a column that is gone, and most of whose cards are in a new one, was renamed. One without
+boards. A column that is gone was renamed to the new one that has most of those of its cards that
+are in a new column; a card in a column that was there already says nothing of the name. One without
 cards was renamed when it alone went and one alone came. An id per column would say it outright, but
 the settings file is keyed by name so that people can write it by hand, and an older app would drop
 the ids. Told from the boards, one rule serves the save, the sync, undo, and a rename a colleague
 made that arrives from git. What it gets wrong: take an empty column off and add another in one
-sync, and what was written to the first meanwhile lands on the second.
+sync, and what was written to the first meanwhile lands on the second. Delete a column with one of
+its cards put in a new column and the rest in old ones, and that new column counts as its new name.
 
 **A rename moves no card.** Every card's file is rewritten with the new name, but its date stays, no
 move is logged, and no run starts or loses its card. Taken for moves, renaming QA would have counted
