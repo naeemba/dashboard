@@ -1,7 +1,7 @@
 ---
 id: 7e121503-eccc-4049-9053-72c691c3223b
 title: "Links and files in the app: a small dropdown button beside them, to open in the editor, the browser, or copy"
-column: Ship
+column: Review
 order: 0
 priority: medium
 milestone: v3
@@ -11,7 +11,7 @@ pullRequest: 860
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-28T15:33:11.249Z
-updatedAt: 2026-12-30T14:33:54.537Z
+updatedAt: 2026-12-30T14:34:52.878Z
 ---
 
 Asked for by the person. Started on their word, 2026-12-30. Links and files shown in the app get a small dropdown button beside them, to choose where to open that one thing.
@@ -45,3 +45,7 @@ Needs a human review. Not merged; CI not waited for. The installed app needs a r
 <!-- comment 2026-12-30T14:33:53.803Z -->
 
 Ship passed: Links and files on a Claude screen have a menu button (Alt+Shift+G) to open in the editor or the project's browser, or copy. Pull request #860 is open, local checks pass, and it needs a human review.
+
+<!-- comment 2026-12-30T14:34:52.754Z -->
+
+Pull request #860 opened: [Feat] Add a menu beside links to choose where they open https://github.com/naeemba/dashboard/pull/860
