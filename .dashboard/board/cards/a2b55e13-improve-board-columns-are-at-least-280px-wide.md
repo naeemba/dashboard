@@ -6,8 +6,11 @@ order: 0
 priority: medium
 milestone: v3
 parent: null
+branch: improve-board-columns-are-at-least-280px-wi
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-30T14:05:10.089Z
-updatedAt: 2026-12-30T14:05:29.972Z
+updatedAt: 2026-12-30T14:05:44.197Z
 ---
 
 - Now: a column can shrink to 200px, the minimum since pull request #858. That is still too low: card texts are squeezed and cut.
