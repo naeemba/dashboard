@@ -11,7 +11,7 @@ pullRequest: 852
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:53:39.400Z
-updatedAt: 2026-12-30T01:25:58.772Z
+updatedAt: 2026-12-30T01:58:57.771Z
 ---
 
 A column can name the agent and model its runs use, so one agent builds and another does the QA. It can also name a column the card sits in while the run works, as a card dropped in Ship sits in Doing.
@@ -45,3 +45,7 @@ For whoever builds this:
 <!-- comment 2026-12-30T01:25:58.620Z -->
 
 Pull request #852 opened: Let a column choose its agent and model, and where its card sits meanwhile https://github.com/naeemba/dashboard/pull/852
+
+<!-- comment 2026-12-30T01:58:57.771Z -->
+
+Review loop on #852: converged, ready to merge. Two rounds, 7 findings fixed, none rejected, nothing open. Main was merged in afterwards (bbc807ded) for a conflict in docs/board/decisions.md, both entries kept. CI passes on that commit. No round changed what the card asked for or its design.
