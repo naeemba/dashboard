@@ -2,6 +2,7 @@ import hljs from 'highlight.js/lib/common';
 import { Marked, type Tokens } from 'marked';
 import { escapeHtml } from '../../shared/app/escape-html';
 import { safeImage } from '../../shared/app/safe-image';
+import { MARKER_LINE } from '../../shared/board/comment-marker.mjs';
 import { pasteBlock, type TextDirection } from '../../shared/chat/chat-paste';
 
 // What Claude writes, as HTML the chat pane can put on screen. Everything that arrives here is text a
@@ -31,13 +32,10 @@ export function highlightCode(code: string, language: string | undefined): strin
   return known ? hljs.highlight(code, { language: known }).value : escapeHtml(code);
 }
 
-// The line a card's file puts above each comment (card-file.mjs), marked so the viewer can draw it small.
-const CARD_COMMENT_MARKER = /^<!-- comment(?: [^\n]+)? -->\n*$/;
-
 const marked = new Marked({
   gfm: true,
   renderer: {
-    html: ({ text, block }: Tokens.HTML | Tokens.Tag) => (block && CARD_COMMENT_MARKER.test(text)
+    html: ({ text, block }: Tokens.HTML | Tokens.Tag) => (block && MARKER_LINE.test(text.trimEnd())
       ? `<p class="card-comment-marker">${escapeHtml(text.trim())}</p>` : escapeHtml(text)),
     code: ({ text, lang }: Tokens.Code) => {
       // A paste block is a box of drawn markdown, its source kept for its copy buttons (chat-decision-20).

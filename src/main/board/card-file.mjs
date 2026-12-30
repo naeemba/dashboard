@@ -1,4 +1,5 @@
 import { parse, stringify } from 'yaml';
+import { MARKER_LINE } from '../../shared/board/comment-marker.mjs';
 
 // A card file's bytes and the record they hold, in either format (board-decision-11). Plain JavaScript
 // so scripts/cards-at.mjs reads cards at a tag with this same code: a second copy of the
@@ -118,10 +119,9 @@ const BODY_FIELDS = ['notes', 'comments'];
 // the lockfile; the round trip over this repository's own cards is what notices a version that moves.
 const YAML_OPTIONS = { lineWidth: 0 };
 
-// A comment starts at a line that is exactly its marker, an HTML comment so GitHub shows none of it.
+// A comment starts at a line that is exactly its marker (MARKER_LINE), an HTML comment so GitHub shows none of it.
 // Its `at` goes in as it is when it reads as a timestamp, and as a JSON string otherwise, with `>`
 // escaped so the marker cannot end early.
-const MARKER_LINE = /^<!-- comment(?: (.+))? -->$/;
 const PLAIN_AT = /^[\w:.+-]+$/;
 // A line of a note or a comment that would read as a marker, or as one escaped: it is written with one
 // more `\` in front, and read with one fewer, so a note may hold any line at all.
