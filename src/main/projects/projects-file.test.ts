@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { agentCapsFor, bumpsVersion, findProjects, landsPullRequest, projectFeatures, worktreesFor, worktreeSetupFor, readProjects, type Project } from './projects-file';
+import { agentCapsFor, bumpsVersion, findProjects, landsPullRequest, projectFeatures, projectsListed, worktreesFor, worktreeSetupFor, readProjects, type Project } from './projects-file';
 
 const FILE = `- name: new-crm
   aka: [crm]
@@ -110,6 +110,20 @@ describe('readProjects', () => {
       'projects.yaml:1: project has no name',
       'projects.yaml:3: "x" already names the project on line 1',
     ] });
+  });
+});
+
+describe('projectsListed', () => {
+  const listed = (text: string) => {
+    const read = projectsListed(text, 'projects.yaml');
+    if (!read.ok) throw new Error(read.message);
+    return read.projects;
+  };
+
+  it('parses the file again only when it changed, and sees the change at once', () => {
+    const before = listed('- name: a\n  path: /a\n');
+    expect(listed('- name: a\n  path: /a\n')).toBe(before);
+    expect(listed('- name: b\n  path: /a\n')).toMatchObject([{ name: 'b' }]);
   });
 });
 
