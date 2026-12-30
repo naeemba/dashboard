@@ -17,6 +17,7 @@ import {
   type Card,
   type Change,
 } from '../../shared/board/board';
+import { commentRefusal } from '../../shared/board/pull-request-line';
 import { baseName } from '../../shared/app/base-name';
 import type { Action } from '../../shared/keys/actions';
 import { isActionOf } from '../keys/action-of';
@@ -148,6 +149,8 @@ export function createBoardView(options: BoardOptions): BoardView {
   // Which field the card is open on, or null. Two fields edit in place now, and they commit on
   // different keys: a title has no newline to make, a description does.
   let editing: EditableField | null = null;
+  // The last comment that was refused, so that its card's box opens with it: a paragraph is not typed twice.
+  let refusedComment: { cardId: string; text: string } | null = null;
   // One number per read, because Ctrl+B Ctrl+T Ctrl+B can leave two reads running at once. The keys are
   // dead until the newest read lands (`reads.pending()`), and a read that is no longer the
   // newest throws its result away. A single flag let the first read clear it, the keys go live, and the
@@ -410,12 +413,23 @@ export function createBoardView(options: BoardOptions): BoardView {
     // A title, a branch and a pull request number are opened to replace, so they come up selected and
     // one keystroke retypes them, so no click may open one here (board-decision-10). A description is
     // opened to add a line to, and selecting it would let that keystroke wipe what is already there;
-    // a comment box comes up empty, so there is nothing to select either way.
+    // a comment box comes up empty, or with the text that was refused, to change its first words.
     if (MULTILINE.includes(field)) input.setSelectionRange(input.value.length, input.value.length);
     else input.select();
   }
 
+  // Under the keyboard alone: a box you clicked away from would hold every key of the board, so that one
+  // closes and `c` brings its text back.
+  function staysOpenRefused(text: string): boolean {
+    const refused = commentRefusal(text);
+    const cardId = editingCardId();
+    refusedComment = refused === null || cardId === undefined ? null : { cardId, text };
+    if (refused !== null) options.onNotice(refused);
+    return refused !== null && editorInput() === document.activeElement;
+  }
+
   function commitEditing(field: EditableField, value: string, goingTo: EventTarget | null): void {
+    if (field === 'comment' && staysOpenRefused(value)) return;
     editing = null;
     // Asked before the redraw below, which takes what was clicked on the board off the page. Focus moved
     // from a blur handler wins, so taking it back would leave a shell clicked into without the keyboard,
@@ -439,7 +453,8 @@ export function createBoardView(options: BoardOptions): BoardView {
   }
 
   function renderEditor(field: EditableField, value: string): HTMLElement {
-    return cardEditor(field, value, (typed, goingTo) => commitEditing(field, typed, goingTo), () => editing === field);
+    const kept = field === 'comment' && refusedComment?.cardId === editingCardId() ? refusedComment?.text : undefined;
+    return cardEditor(field, kept ?? value, (typed, goingTo) => commitEditing(field, typed, goingTo), () => editing === field);
   }
 
   function renderCard(card: Card, columnIndex: number, selected: boolean, fields: readonly DisplayField[]): HTMLElement {

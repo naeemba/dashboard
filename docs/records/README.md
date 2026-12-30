@@ -54,6 +54,7 @@ costs that value.
 | `column-runs` | The columns' runs under way, the marks of those that ended, and the branches an agent in the sandbox worked on | When one of them changes |
 | `seen-instructions` | The columns' instructions you have read and agreed to, as hashes, each for one project | When you agree to one |
 | `run-counts` | How often each card ran in a column, and why it last failed there | When a run starts or ends, and when you move the card |
+| `run-moves` | The cards a run's result has moved since the forge was last asked about them | When one is moved, and when the forge has answered |
 | `agent-panes` | The panes with an agent of the runner's, each with its folder and session, the agent picked for it and the session it goes on from | When one opens, closes or gets a new conversation |
 | `agent-line` | The secret the agents' keys are worked out from, and the port they ask at | At the first launch, and when the port changes |
 | `session-index` | The drawer's list of past sessions | When a row changes |

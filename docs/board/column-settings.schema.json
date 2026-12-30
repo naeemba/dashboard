@@ -33,6 +33,18 @@
             "description": "The column a card goes to when the agent reports fail. Without one the card stays.",
             "type": "string",
             "pattern": "\\S"
+          },
+          "pullRequestOpened": {
+            "description": "Cards come to this column when their pull request opens. One column at most.",
+            "type": "boolean"
+          },
+          "pullRequestMerged": {
+            "description": "Cards come to this column when their pull request merges. One column at most.",
+            "type": "boolean"
+          },
+          "pullRequestClosed": {
+            "description": "Cards come to this column when their pull request is closed without merging. One column at most.",
+            "type": "boolean"
           }
         }
       }

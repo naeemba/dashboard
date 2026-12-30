@@ -129,6 +129,13 @@ describe('needsYou', () => {
     expect(kinds([row([], [worktree('a', null)])], cancelled, ['/api-a'])).toEqual(['leftover']);
   });
 
+  it('takes a merged card that waits for a release as a Done one', () => {
+    const merged = { ...card('a', '2026-10-01T10:00:00Z', 12), comments: [{ body: 'Pull request #12 merged: Fix login' }] };
+    const waiting: Board = { columns: [newColumn('Doing', []), newColumn('Ready to release', [merged], { type: 'in progress', pullRequestMerged: true })] };
+    expect(kinds([row([stalledPane(0)], [worktree('a', 0)])], waiting, ['/api-a'])).toEqual(['leftover']);
+    expect(kinds([row([stalledPane(0)], [worktree('a', 0)])], waiting)).toEqual([]);
+  });
+
   it('sends Enter on a leftover to its card, which lands with or without a pane', () => {
     const done = board({ Done: [card('a', '2026-10-01T10:00:00Z')] });
     const [leftover] = needsYou([row([], [worktree('a', null)])], () => done, new Set(['/api-a']), noPulls, quiet);

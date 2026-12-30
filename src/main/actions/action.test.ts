@@ -104,7 +104,7 @@ describe('the action registry', () => {
   // asks before a move it writes itself.
   it('serves exactly the verbs the command asks for, and a channel only for card.move, card.run, card.stop and column.agree', () => {
     const table = channels();
-    const { actions } = cardActions({ table, worktrees: () => [], columns: { kept: keptInMemory(), keptSeen: keptInMemory(), keptCounts: keptInMemory() } } as unknown as CardActionsMain);
+    const { actions } = cardActions({ table, worktrees: () => [], columns: { kept: keptInMemory(), keptSeen: keptInMemory(), keptCounts: keptInMemory(), keptMoves: keptInMemory() } } as unknown as CardActionsMain);
     expect(actions.map((each) => verbOf(each.name))).toEqual([...APP_VERBS, 'comment', HELD_VERB]);
     expect(table.handled()).toEqual(['card:move', 'card:run', 'card:stop', 'column:agree']);
   });

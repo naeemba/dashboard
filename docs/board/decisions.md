@@ -961,6 +961,63 @@ an older app's, lets the move through: refusing then would stop every move over 
 **Stopping has no word of the command**, like `card.run`: an agent could end the run that is to
 check its own work.
 
+## board-decision-28: Columns say where pull requests bring cards, and a run's own result wins
+
+2026-12-30. The owner approved it ([spec](column-workflows-spec.md), requirements 6, 8 and 16 to
+19).
+
+**Any one of the three settings turns the names off for the whole board.** Mixing them would send a
+merged card to Done on a board that only said where open ones go, and nobody could say "a merge
+moves nothing". A board with none keeps the names until its owner has set it up.
+
+**A mistake in them stops every pull request's move, not one column's.** A state moves its card
+once. Going by the names while the file is broken would spend that move on the wrong column, and
+mending the file would not bring the card back.
+
+**While a run is on, an open or closed pull request is not even said on the card.** The line is the
+record that the move was made, so without it the next check after the run still moves the card. A
+result that moves the card is remembered until the forge has answered once more: the agent often
+opens its pull request seconds before it reports, and the check that finds it comes after. The forge
+is asked at that moment, so only what happened before the move is overruled. A run that waits in the
+queue holds too, or a card you put in QA would be taken to Review with QA never run.
+
+**An open pull request still takes its card out of a finished column, also after a run's result.**
+Finished says merged, as in board-decision-6. A merge leaves a card in a finished column alone, as
+before: you moved it further than the merge would.
+
+**A merge ends the run in the middle of its turn, and another worker only between turns.** The run's
+result has nothing left to decide. A review that has just merged is still writing its report, so any
+other worker is kept as `pr land` keeps one (workers-decision-1). One with background work running
+is kept as well, which `pr land` would close: the app cannot tell which pane merged, and closing the
+one whose `pr land` it was would leave the checkout behind the merge and the report unwritten. A
+worker is closed at the merge the app sees and never by a later check: one kept, or found merged at
+launch, can have new work. A run is closed with its background work too, or its card would wait on
+work that decides nothing: a column whose instruction runs `pr land` can leave the checkout behind
+the merge until the next ship or land.
+
+**The merge's line and its move are one write, before the run is ended.** The line says never to ask
+about the card again, and closing the run's pane takes seconds: an app that quit in between would
+leave the card in QA for good. What the new column starts still waits for the run to end.
+
+**Waiting cards and queued starts go by the line that says merged, with its time.** Merged cards may
+sit in a column in progress for weeks, so its type cannot say that the work is in. A start queued
+before that time was for work now merged; one queued after is the merged column's own. A merged card
+moved back before the column for merged ones is at work again, so `--after` waits for it: only its
+place says so, since its line stays.
+`board comment` and the board's comment box refuse such a line, or an agent's words would end a run.
+An edit of the card's file still can.
+
+**The app with the worktree makes a move that starts a run, and another waits five minutes.** Both
+see the merge. The one without would make the worktree again and run there. It cannot give up for
+good: `pr land` can remove the worktree before the merge is seen, and then nobody has it. For
+somebody else's card it does give up, or their agent's work would run on your computer. The cost:
+that card waits until their app is open.
+
+**The app's review stays with the name Review.** It is one of the things still done by name. On a
+board with these settings the sweep makes no move of its own, and a card's place says nothing about
+being past review: only a merge or a finished column does, and a merge no longer once the card is
+moved back to work, so the worktree of its new work stays.
+
 ## board-decision-29: The parsed boards of the folders in use are kept, not a number of them
 
 2026-12-30. **Main keeps the parsed cards of the manager's board, every open project's and every

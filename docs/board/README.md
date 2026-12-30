@@ -57,7 +57,10 @@ place; everything said about the card as the work goes on is appended to the
 trail instead, so an agent recording what it found cannot take out what you
 wrote. The card says how many there are, opening it reads them oldest first, a
 click on that count opens the card scrolled to them, and c writes one — from
-the board or from the card.
+the board or from the card. Text that starts like one of the app's own lines about a pull request,
+such as "Pull request #12 merged", is refused there and by `board comment`: the app reads those
+lines as its record. The box stays open with your text, and if you clicked away, c on that card
+brings it back.
 
 A card can be planned for a milestone, a free name such as `2.85`, where one slash makes a parent
 and a child: `v3/alpha` and `v3/beta` under `v3`. It is one line in the card's header, `milestone:
@@ -109,7 +112,8 @@ the screen you can, and it then stays until that card has moved too.
 What the app does by a column's name works on a board with that column, and not on one without:
 moving a card into Ship starts an agent, a card in Review is reviewed, and a pull request moves its
 card to Review, Done or Doing. On a board with Ideas, Building and Shipped a pull request moves
-nothing: every agent is told so, and main moves the card into Shipped once it has merged.
+nothing, unless a column says that it does ([below](#columns-pull-requests-bring-cards-to)): every
+agent is told so, and main moves the card into Shipped once it has merged.
 `board review` refuses there, naming the missing column.
 
 An app from before column types puts Backlog, Ship, Review and Cancelled back, empty, whenever it
@@ -202,7 +206,7 @@ run of its own. What the agent writes in a message moves nothing.
 - A run counts towards the worker limits and waits in the queue like any start
   ([workers](../workers/README.md)).
 - Ship and Review run their instruction when they have one, in place of what their names start.
-  A pull request that opens still moves its card to Review.
+  A pull request that opens still moves its card to Review, once no run is on the card.
 - A start from Ship, from the review or by `pane start --card` moves the card to Doing without
   running Doing's instruction: an agent is on the card already.
 
@@ -257,6 +261,46 @@ project's workers run on. If the sandbox can't hold it, for example with `bwrap`
 card waits and says why. Run the column again, or move the card out of it and back, to start it all
 the same, outside the sandbox. A card another run or a pull request
 moved there always waits.
+
+### Columns pull requests bring cards to
+
+Three settings of a column, each `true` on one column at most (board-decision-28):
+
+| Setting | Cards come to the column when their pull request |
+|---|---|
+| `pullRequestOpened` | opens. A card in this column is in review |
+| `pullRequestMerged` | merges |
+| `pullRequestClosed` | is closed without merging |
+
+    "Checking": { "type": "in progress", "pullRequestOpened": true },
+    "Ready to release": { "type": "in progress", "pullRequestMerged": true },
+    "Released": { "type": "finished" }
+
+Here a merged card waits in Ready to release until you move it to Released. A board with any of the
+three goes by them alone, and what no column has moves nothing: above, a closed pull request leaves
+its card where it is. A board with none goes by the names Review, Done and Doing
+([below](#the-column-follows-the-pull-request)). When a card moves, and that it moves once, is the
+same for both.
+
+- While a run is on the card, or waits in the queue, a pull request that opens or closes moves
+  nothing. A run that ends without moving the card lets it move then. A result that moves the card
+  is the only move: Doing passes to QA, and the card stays in QA though its pull request is open.
+  Your moving the card past a run at work counts the same.
+- A merge ends the card's run at once and closes its agent, wherever the card goes. The card's
+  other worker closes too, or is kept for the reasons `pane landed` keeps one
+  ([workers](../workers/README.md)), such as one in the middle of its turn. One with background work
+  running is kept too: it may be the `pr land` that merged. What was queued on the card before the
+  merge is dropped, and a card that waits for it with `--after` starts. Moved back before the column
+  for merged ones, the card is at work again: its new worktree stays, and a card queued `--after` it
+  then waits.
+- With two people's apps on one board, the one with the card's worktree makes a move that starts a
+  run. An app without it leaves the card for five minutes, and for good when somebody else is on the
+  card. It also leaves an open or closed pull request of a card in a column with an instruction,
+  which can be on a run the app cannot see.
+- The app's own review starts only when the column for open pull requests is named Review and has no
+  instruction. `board review` runs one where the card is, without moving it.
+- The same setting on two columns, or a value that is not `true` or `false`, is written in red over
+  the column, and no pull request moves a card of the board until it is mended. It then does.
 
 ### A card that will not be done
 
@@ -352,7 +396,9 @@ committed. Every other reason is asked once and the comment is the end of it.
 
 ### The column follows the pull request
 
-Nobody has to move a shipped card: the app does it (board-decision-6). Handing a
+Nobody has to move a shipped card: the app does it (board-decision-6). This says it by the names: on
+a board whose columns have the settings above, those columns stand for Review, Done and Doing.
+Handing a
 card to an agent, by a ship, the review, `pane run --card` or a restore at
 launch, writes its branch on it and moves it into Doing, unless it is in Doing
 or past it already. From then on the
@@ -369,7 +415,7 @@ which says running and mergeable but not a failed pipeline:
   merged.
 - merged: into Done.
 - closed without merging: back to Doing from Review or Done; from anywhere else
-  the line is written and the card stays, without `; back to Doing`.
+  the line is written and the card stays, without `; moved to Doing`.
 
 Each of those is said on the card when it differs from the last line about that
 pull request, naming the pull request, its title and its link
@@ -627,7 +673,8 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
 - A column's run: `src/shared/board/column-entry.ts` (what entering a column starts),
   `src/main/columns/column-runs.ts` (the runs and the marks they leave), `run-steps.ts` (when an
   agent is asked, closed or given up on), `run-counts.ts` (the runs and fails that make the app ask
-  you), `run-prompt.ts` (what it is told),
+  you), `run-prompt.ts` (what it is told), `run-moves.ts` (the cards a run's result moved past their
+  pull request), `merge-ends.ts` (what a merge ends),
   `src/main/actions/card/result.ts` (`board result`), `src/main/actions/card/run.ts` (the column run
   again), `src/main/actions/card/stop.ts` and `held.ts` (a run stopped, and a command's move held),
   `src/renderer/board/run-line.ts` (what a card says of its run), `card-runs.ts` (the keys
@@ -642,6 +689,8 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   here, asking, failing or ended), `src/renderer/app/asking-panes.ts` (which panes ask, and when the
   board in front is drawn again for one), the keys in `src/shared/keys/board-actions.ts`
 - The column from the pull request: `pull-request-column.ts` (its decisions),
+  `src/shared/board/pull-request-line.ts` (the lines it says on a card, and what they mean),
+  `pull-request-turn.ts` (which of two apps makes the move),
   `merge-request.ts` (gh or glab, by `src/main/app/forge.ts`), `pull-request-sweep.ts` (when),
   the card.follow and card.start actions in
   `src/main/actions/card/`, each beside its `.test.ts`
@@ -906,6 +955,24 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given a card whose pull request has a check running, when it fails, then the card's glyph turns
   from ◌ to ✗ within a minute without the board being touched (`pull-request-status.test.ts` checks
   that `record` reports the change; main sending `board:change` on it is checked by hand).
+- Given a column with `pullRequestOpened`, when a card's pull request opens, then the card goes
+  there and not to Review; merged with no column for it, it stays where it is
+  (`pull-request-column.test.ts`).
+- Given a run on a card, when its pull request opens, then nothing moves until the run ends; when
+  the result moves the card, that is the only move (`result.test.ts`).
+- Given a run at work, when the card's pull request merges, then its agent is closed and the card
+  goes to the column for merged ones (`result.test.ts`, `merge-ends.test.ts`).
+- Given a card queued `--after` another, when that one's pull request merges into a column in
+  progress, then the card starts; when that one was moved back to Doing first, then it waits
+  (`pane-pool.test.ts`).
+- Given a run on a card that merged, when the app stops while the run's pane closes, then the card
+  is in the column for merged ones already; moved by you meanwhile, it stays where you put it
+  (`follow.test.ts`).
+- Given two apps on one board, when a pull request's move starts a run, then the app with the card's
+  worktree makes it, also for a pull request closed and opened again days later
+  (`pull-request-turn.test.ts`, `follow.test.ts`).
+- Given one of the three settings on two columns, when a pull request opens, then no card moves, and
+  both columns say so (`board.columns.test.ts`, `follow.test.ts`).
 - Given gh is offline, when the app checks, then no card moves, nothing is written, and the log has
   one warning until a check goes through (`pull-request-sweep.test.ts`).
 - Given a filter keeps a card only because you just changed it, when an arrow moves the selection

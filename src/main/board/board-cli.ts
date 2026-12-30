@@ -33,6 +33,7 @@ import { columnEntry } from '../../shared/board/column-entry';
 import { inMilestone, milestoneFrom } from '../../shared/board/milestones';
 import { readFlagList, readFlagMap } from '../command/flags';
 import { USAGE } from './board-usage';
+import { commentRefusal } from '../../shared/board/pull-request-line';
 import { AND_LIST } from '../app/and-list';
 
 // Every decision the command line makes. The board it is handed and the board it answers with are
@@ -418,6 +419,8 @@ export function runBoardCommand(
     // The same rule the board's own box and parseCard hold a comment to. Without a word here `board
     // comment <id> ""` would answer as a success and append nothing.
     if (!isCommentBody(body)) return { ok: false, message: 'comment needs something to say' };
+    const refusal = commentRefusal(body);
+    if (refusal !== null) return { ok: false, message: refusal };
     const commented = addComment(board, selection, body);
     const card = commented.board.columns[selection.column].cards[selection.card];
     return { ok: true, output: `${card.title}  ·  ${commentCount(card)}`, board: commented.board };

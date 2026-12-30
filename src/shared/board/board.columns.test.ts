@@ -10,12 +10,14 @@ import {
   dropCard,
   emptyBoard,
   isFinishedColumn,
+  isPullRequestUnclear,
   isWaitingColumn,
   moveCardById,
   moveCardToColumn,
   renameCard,
   returnFromShip,
   reviewColumnIndex,
+  reviewsByName,
   selectionOf,
   shipColumnIndex,
   shipHome,
@@ -75,6 +77,18 @@ describe('the Review column', () => {
     expect(cardsInReview({ columns: [newColumn('Review', cards)] })).toEqual(cards);
     expect(cardsInReview({ columns: [newColumn('Review', cards, { type: 'in progress', instruction: '/review' })] })).toEqual([]);
   });
+
+  it('is in review by the setting whatever the column\'s name, and gets the app\'s own review only by the name', () => {
+    const cards = board(['a']).columns[0].cards;
+    const opened = (name: string) => ({ columns: [newColumn('Doing', []), newColumn(name, cards, { type: 'in progress', pullRequestOpened: true })] });
+    expect(cardsInReview(opened('Checking'))).toEqual(cards);
+    expect([reviewsByName(opened('Checking')), reviewsByName(opened('Review'))]).toEqual([false, true]);
+  });
+
+  it('cannot be told while a pull request setting is neither true nor false', () => {
+    const merges = (value: unknown) => ({ columns: [newColumn('Released', [], { type: 'finished', pullRequestMerged: value })] });
+    expect([isPullRequestUnclear(merges('yes')), isPullRequestUnclear(merges(true))]).toEqual([true, false]);
+  });
 });
 
 describe('columnProblem', () => {
@@ -82,6 +96,12 @@ describe('columnProblem', () => {
     const qa = (pass: string) => ({ columns: [newColumn('QA', [], { type: 'in progress', instruction: '/qa', pass }), newColumn('Review', [])] });
     expect(columnProblem(qa('review'), 0)).toBeNull();
     expect(columnProblem(qa('Reveiw'), 0)).toBe('.dashboard/board/column-settings.json: columns.QA.pass names "Reveiw", which is not a column of this board');
+  });
+
+  it('names the other column that has the same pull request setting', () => {
+    const [qa, checking, done] = ['QA', 'Checking', 'Done'].map((name) => newColumn(name, [], { type: 'in progress', [name === 'Done' ? 'pullRequestMerged' : 'pullRequestOpened']: true }));
+    expect(columnProblem({ columns: [qa, checking, done] }, 0)).toContain('columns.QA.pullRequestOpened is on "Checking" too');
+    expect(columnProblem({ columns: [qa, checking, done] }, 2)).toBeNull();
   });
 
   it('finds nothing wrong with a column the board does not have, whatever is wrong with its last one', () => {
