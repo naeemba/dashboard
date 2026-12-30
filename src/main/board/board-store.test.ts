@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, symlink
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { newColumn } from '../../shared/board/board';
+import { newColumn, type Board } from '../../shared/board/board';
 import { boardWith, formerBoard } from '../../shared/board/test-board';
 
 // Lets one test make the salvage rename fail the way a held-open file does on Windows; every other
@@ -390,6 +390,19 @@ describe('peekCard', () => {
     expect(peekCard(root, 'two')).toBeNull();
   });
 
+  it('tells apart cards whose ids share the first eight characters', () => {
+    const root = project();
+    writeBoard(root, boardWith('Todo', 'abcdefgh-1', 'abcdefgh-2'));
+    expect(['abcdefgh-1', 'abcdefgh-2', 'abcdefgh-3'].map((id) => peekCard(root, id)?.title)).toEqual(['abcdefgh-1', 'abcdefgh-2', undefined]);
+  });
+
+  it('answers a finished card from the archive', () => {
+    const root = project();
+    writeBoard(root, boardWith('Done', 'one'));
+    expect(readdirSync(join(root, BOARD_FOLDER_PATH, 'archive'))).toHaveLength(1);
+    expect(peekCard(root, 'one')).toMatchObject({ id: 'one', title: 'one' });
+  });
+
   it('answers null for a card whose file does not parse, and leaves the file where it is', () => {
     const root = project();
     writeBoard(root, boardWith('Todo', 'one'));
@@ -405,22 +418,45 @@ describe('peekCard', () => {
 describe('boardsWhenChanged', () => {
   afterEach(() => { vi.useRealTimers(); });
 
-  it('answers the same board until a card changes', () => {
+  // A project whose board was read once and is kept.
+  function kept(board: Board): { root: string; boardOf: (projectPath: string) => Board | null } {
     const root = project();
-    writeBoard(root, boardWith('Todo', 'one'));
-    // Both writes can land in one tick of the file system's clock, so the first is dated back.
-    utimesSync(join(root, BOARD_FOLDER_PATH, 'cards'), 0, 0);
+    writeBoard(root, board);
+    // Two writes can land in one tick of the file system's clock, so the first is dated back.
+    const folder = join(root, BOARD_FOLDER_PATH);
+    for (const path of readdirSync(folder, { recursive: true, encoding: 'utf8' })) utimesSync(join(folder, path), 0, 0);
     // A folder changed in the last two seconds is always read again.
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 10_000 });
     const boardOf = boardsWhenChanged();
     const first = boardOf(root);
     expect(first).toEqual(readBoard(root).board);
     expect(boardOf(root)).toBe(first);
+    return { root, boardOf };
+  }
 
-    const changed = boardWith('Todo', 'one');
-    changed.columns.flatMap((column) => column.cards)[0].notes = 'more';
+  it.each(['Todo', 'Done'])('answers the same board until a card in %s changes', (column) => {
+    const { root, boardOf } = kept(boardWith(column, 'one'));
+    const changed = readBoard(root).board;
+    changed.columns.flatMap((each) => each.cards)[0].notes = 'more';
     writeBoard(root, changed);
-    expect(boardOf(root)?.columns.flatMap((column) => column.cards)[0].notes).toBe('more');
+    expect(boardOf(root)?.columns.flatMap((each) => each.cards)[0].notes).toBe('more');
+  });
+
+  it.each([
+    { file: 'columns.json', from: 'Later', to: 'Someday', column: { name: 'Someday' } },
+    { file: 'column-settings.json', from: 'not started', to: 'finished', column: { type: 'finished' } },
+  ])('reads the board again when only $file changed', ({ file, from, to, column }) => {
+    const { root, boardOf } = kept({ columns: [newColumn('Later', [], { type: 'not started' })] });
+    const path = join(root, BOARD_FOLDER_PATH, file);
+    writeFileSync(path, readFileSync(path, 'utf8').replace(from, to));
+    expect(boardOf(root)?.columns[0]).toMatchObject(column);
+  });
+
+  it('reads a board changed a moment ago again', () => {
+    const root = project();
+    writeBoard(root, boardWith('Todo', 'one'));
+    const boardOf = boardsWhenChanged();
+    expect(boardOf(root)).not.toBe(boardOf(root));
   });
 });
 

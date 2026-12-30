@@ -7,6 +7,8 @@ import { COLUMN_SETTINGS_FILE } from '../../shared/board/column-type';
 import { CARD, boardWithCard, columnOfCard, flight, inDone, MOVED, ports, sweepWith } from './review-flow-fixture';
 import { reviewSweep } from './review-flow';
 
+vi.mock('../board/board-store', { spy: true });
+
 // The card's file written over where it is, as an editor saves it: no folder changes, so the board the
 // sweep keeps still has the card in its old column.
 function editColumnInPlace(projectPath: string, from: string, to: string): void {
@@ -69,6 +71,16 @@ describe('reviewSweep clearing a finished worktree', () => {
     await sweep.run();
     await sweep.run();
     expect(log.removed).toEqual([entry.worktreePath, entry.worktreePath]);
+  });
+
+  it('reads no whole board on a tick with nothing changed', async () => {
+    const { entry } = flight(null);
+    letTheBoardSettle();
+    const sweep = sweepWith(ports(entry).ports);
+    await sweep.run();
+    vi.mocked(readBoard).mockClear();
+    await sweep.run();
+    expect(readBoard).not.toHaveBeenCalled();
   });
 
   // The usual case: nothing on the worktree's board, only the number card.follow put on the card.
