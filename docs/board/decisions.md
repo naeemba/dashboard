@@ -967,7 +967,7 @@ check its own work.
 recorded worktree's, however many, and lets one go once it is none of these.** It kept the 8 folders
 read last. The manager and the review sweep read their boards in rounds, so from the ninth folder on
 each read dropped the one needed next, and every board was parsed again every 5 seconds. You
-switched project during such a round and the window hung for up to half a second.
+switched project during such a round and the window hung for half a second or more.
 
 One round over folders of this repository's board (853 cards), median of 7, at a load of 10 to 14 on
 16 threads:
