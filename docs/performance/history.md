@@ -134,7 +134,7 @@ ms:
 
 ### Rust or Bun
 
-Neither, now. No heavy job was found that cannot be avoided: findings 1 to 5 are the same files and
+Neither, now. No heavy job was found that cannot be avoided: findings 1 to 4 are the same files and
 conversations read again. The pane host, with its copy of each terminal's screen, was at 0% and
 16–19 MB with agents at work. It was not measured again under a flood of output.
 
