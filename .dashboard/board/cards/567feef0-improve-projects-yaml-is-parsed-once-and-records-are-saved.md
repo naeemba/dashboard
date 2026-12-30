@@ -1,13 +1,13 @@
 ---
 id: 567feef0-959b-46d3-9798-29c543d551ad
 title: "[Improve] projects.yaml is parsed once, and records are saved without waiting for the disk"
-column: Backlog
-order: 136
+column: Ship
+order: 4
 priority: high
 milestone: v3
 parent: null
 createdAt: 2026-12-30T14:28:56.380Z
-updatedAt: 2026-12-30T14:28:56.381Z
+updatedAt: 2026-12-30T14:29:51.903Z
 ---
 
 **1. projects.yaml**

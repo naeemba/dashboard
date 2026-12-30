@@ -1,13 +1,13 @@
 ---
 id: b5c421be-0113-4952-beec-d1dbf18eb3b9
 title: "[Improve] Main starts fewer programs, and none of them holds the window"
-column: Backlog
-order: 137
+column: Ship
+order: 3
 priority: high
 milestone: v3
 parent: null
 createdAt: 2026-12-30T14:29:05.659Z
-updatedAt: 2026-12-30T14:29:05.660Z
+updatedAt: 2026-12-30T14:29:51.841Z
 ---
 
 - Now: 12% of the main process's work is starting programs such as git. The longest freezes, 0.25 to 0.4 s each, are single starts while the main process is large (340 to 505 MB).
