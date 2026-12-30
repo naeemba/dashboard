@@ -1,8 +1,8 @@
 ---
 id: 421a718a-e240-4fdd-b83b-ec17dc028779
 title: A column chooses its agent and model, and where the card sits while it works
-column: Review
-order: 0
+column: Done
+order: 834
 priority: high
 milestone: v3/column workflows
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 852
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:53:39.400Z
-updatedAt: 2026-12-30T01:58:57.771Z
+updatedAt: 2026-12-30T01:59:59.584Z
+finishedAt: 2026-12-30T01:59:59.584Z
 ---
 
 A column can name the agent and model its runs use, so one agent builds and another does the QA. It can also name a column the card sits in while the run works, as a card dropped in Ship sits in Doing.
@@ -49,3 +50,7 @@ Pull request #852 opened: Let a column choose its agent and model, and where its
 <!-- comment 2026-12-30T01:58:57.771Z -->
 
 Review loop on #852: converged, ready to merge. Two rounds, 7 findings fixed, none rejected, nothing open. Main was merged in afterwards (bbc807ded) for a conflict in docs/board/decisions.md, both entries kept. CI passes on that commit. No round changed what the card asked for or its design.
+
+<!-- comment 2026-12-30T01:59:59.511Z -->
+
+Pull request #852 merged: Let a column choose its agent and model, and where its card sits meanwhile https://github.com/naeemba/dashboard/pull/852
