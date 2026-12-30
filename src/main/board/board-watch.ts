@@ -26,7 +26,7 @@ export function isBoardFile(fileName: string | null): boolean {
 
 // How long a burst of events waits before the board is read. One save of a moved card is a few
 // events; the first write of a board still in board.json is one per card, a hundred and seventy on
-// this repo's own, and each would otherwise read every card file again and redraw the screen.
+// this repo's own, and each would otherwise go over every card file and redraw the screen.
 const SETTLE_MS = 30;
 
 // `lastWritten` is the bytes the app itself last put in the file. Without this comparison the app is

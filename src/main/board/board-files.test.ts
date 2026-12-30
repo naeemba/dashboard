@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { addCard, allCards, cardById, emptyBoard, moveCardById, type Board, type Card, newColumn } from '../../shared/board/board';
@@ -11,8 +11,9 @@ import { temporaryFolder } from '../testing/temporary-folder';
 
 // The board kept one file per card: the move off board.json, and the merges it exists for.
 
-// The real module, with its calls counted.
+// The real modules, with their calls counted.
 vi.mock('./card-file.mjs', { spy: true });
+vi.mock('node:fs', { spy: true });
 
 useGitTestEnvironment();
 
@@ -30,6 +31,20 @@ function cardFiles(projectPath: string): string[] {
     .map((path) => path.replaceAll('\\', '/'))
     .filter(isCardPath)
     .sort();
+}
+
+// The card files `action` reads, each named once, by path relative to the board folder.
+function cardFilesReadBy(projectPath: string, action: () => void): string[] {
+  vi.mocked(readFileSync).mockClear();
+  action();
+  const read = vi.mocked(readFileSync).mock.calls.map(([file]) => String(file));
+  return cardFiles(projectPath).filter((path) => read.includes(join(projectPath, BOARD_FOLDER_PATH, path)));
+}
+
+// The clock stopped this long after now, for the rest of the test.
+function stopClock(millisecondsAhead: number): void {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + millisecondsAhead });
+  onTestFinished(() => { vi.useRealTimers(); });
 }
 
 function titles(board: Board, column: string): string[] {
@@ -178,6 +193,54 @@ describe('the folder', () => {
 
     expect(round()).toStrictEqual(paths.map(() => 5));
     expect(cardFromFile).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['read of the board', readBoard],
+    ['snapshot', boardSnapshot],
+  ])('reads no card file on a second %s when none changed, and only the changed one after a change', (_name, look) => {
+    const path = project();
+    writeBoard(path, startingBoard());
+    stopClock(60_000);
+    const [changed] = cardFiles(path);
+    const before = look(path);
+
+    expect(cardFilesReadBy(path, () => expect(look(path)).toStrictEqual(before))).toEqual([]);
+
+    const file = join(path, BOARD_FOLDER_PATH, changed);
+    writeFileSync(file, `${readFileSync(file, 'utf8')}\nA line added by hand.\n`);
+    expect(cardFilesReadBy(path, () => expect(JSON.stringify(look(path))).toContain('A line added by hand.'))).toEqual([changed]);
+  });
+
+  it('reads a card file changed less than 2 seconds ago again on the next look', () => {
+    const path = project();
+    writeBoard(path, withCard(emptyBoard(), 0, 'one'));
+    const [card] = cardFiles(path);
+    stopClock(0);
+    // From the file's own change time, so a slow write cannot use up the 2 seconds.
+    vi.setSystemTime(statSync(join(path, BOARD_FOLDER_PATH, card)).ctimeMs + 1_900);
+    readBoard(path);
+
+    expect(cardFilesReadBy(path, () => readBoard(path))).toEqual([card]);
+  });
+
+  it('sees an edit that keeps the size of a card file and puts its modification time back', () => {
+    const path = project();
+    writeBoard(path, withCard(emptyBoard(), 0, 'old title'));
+    const file = join(path, BOARD_FOLDER_PATH, cardFiles(path)[0]);
+    // A whole second, which utimesSync can put back exactly.
+    const modifiedAt = new Date('2026-01-01T00:00:00Z');
+    utimesSync(file, modifiedAt, modifiedAt);
+    stopClock(60_000);
+    readBoard(path);
+    const before = statSync(file);
+
+    writeFileSync(file, readFileSync(file, 'utf8').replace('old title', 'new title'));
+    // Until the file system's clock ticks, the change time is still the one before the edit.
+    do utimesSync(file, modifiedAt, modifiedAt); while (statSync(file).ctimeMs === before.ctimeMs);
+
+    expect(statSync(file)).toMatchObject({ ino: before.ino, size: before.size, mtimeMs: before.mtimeMs });
+    expect(allCards(readBoard(path).board).map((card) => card.title)).toEqual(['new title']);
   });
 
   it('parses the cards of a board no longer in use again, and not those of one still in use', () => {

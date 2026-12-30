@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { orMissing, readText } from '../app/missing-file';
 import { replaceFile } from '../app/replace-file';
@@ -91,16 +91,21 @@ export function isCardSetAside(folder: string, id: string): boolean {
       || name.startsWith(`${whole}-`) || name.startsWith(`${whole}.`)) && name.endsWith(MARKDOWN_BROKEN_SUFFIX)));
 }
 
-// What a pass over a folder parsed and wrote, for the next pass to reuse. Parsing the YAML of every
-// card is most of a read: about 65 ms on this repository's 635 cards, against 6 for the same cards as
-// JSON, and writing it is about as much again; the app reads the board on every change it watches.
-// `parsed` is a file's record by its path while its bytes stay the same, `written` a card's page by
-// its id while its fields stay the same. Each pass keeps only what it used, so a renamed or deleted
-// card's entry goes with it. The records are shared between reads, so nothing changes one:
-// board-store.ts builds each card anew from its record.
-type ParsedFile = { text: string; card: CardRecord };
+// What a pass over a folder read, parsed and wrote, for the next pass to reuse. Parsing the YAML of
+// every card is most of a read: about 65 ms on this repository's 635 cards, against 6 for the same
+// cards as JSON, and writing it is about as much again; the app reads the board on every change it
+// watches, and every 5 seconds in the review sweep. `files` is a card file by its path, not read again
+// while its stamp stays the same and not parsed again while its bytes do (board-decision-30), `written`
+// a card's page by its id while its fields stay the same. Each pass keeps only what it used, so a
+// renamed or deleted card's entry goes with it. The records are shared between reads, so nothing
+// changes one: board-store.ts builds each card anew from its record.
+type KnownFile = { stamp: string | null; text: string; card?: CardRecord };
 type WrittenCard = { fields: string; text: string };
-type FolderMemo = { parsed: Map<string, ParsedFile>; written: Map<string, WrittenCard> };
+type FolderMemo = { files: Map<string, KnownFile>; written: Map<string, WrittenCard> };
+// A file changed this short a time before it was read has no stamp, and is read again: a second change
+// in the same tick of the file system's clock can leave its size and times as they were. Two seconds is
+// the coarsest such clock (FAT).
+const SETTLED_MS = 2000;
 // How many folders nobody names as in use are kept: a sync's scratch checkout, and every folder of a
 // `board` command. Never the ones in use, which are read in rounds: past any number, each read would
 // drop the folder the round needs next, and every board be parsed again (board-decision-29).
@@ -118,7 +123,7 @@ function memoOf(folder: string): FolderMemo {
   const inUse = new Set(foldersInUse());
   for (const known of lastInUse) if (!inUse.has(known)) memos.delete(known);
   lastInUse = inUse;
-  const memo = memos.get(folder) ?? { parsed: new Map(), written: new Map() };
+  const memo = memos.get(folder) ?? { files: new Map(), written: new Map() };
   // To the end of the queue, so the first of the others is the one used longest ago.
   memos.delete(folder);
   memos.set(folder, memo);
@@ -127,11 +132,34 @@ function memoOf(folder: string): FolderMemo {
   return memo;
 }
 
-function parsedCard(known: Map<string, ParsedFile>, used: Map<string, ParsedFile>, path: string, text: string): CardRecord {
-  const hit = known.get(path);
-  const entry = hit?.text === text ? hit : { text, card: cardFromFile(path, text) };
-  used.set(path, entry);
-  return entry.card;
+// The card files at these paths; one gone since they were listed is left out.
+function readCardFiles(folder: string, paths: readonly string[]): ReadonlyMap<string, KnownFile> {
+  const memo = memoOf(folder);
+  const files = new Map<string, KnownFile>();
+  for (const path of paths) {
+    const file = readCardFile(join(folder, path), memo.files.get(path));
+    if (file !== null) files.set(path, file);
+  }
+  memo.files = files;
+  return files;
+}
+
+// The stamp is taken before the bytes, so a change between the two is read again on the next pass. It
+// has the inode and the change time because a checkout or a copy can set the modification time back.
+function readCardFile(file: string, known: KnownFile | undefined): KnownFile | null {
+  const now = Date.now();
+  const stats = orMissing(() => statSync(file));
+  if (stats === null) return null;
+  const stamp = `${stats.ino} ${stats.size} ${stats.mtimeMs} ${stats.ctimeMs}`;
+  if (known?.stamp === stamp) return known;
+  const text = readText(file);
+  if (text === null) return null;
+  return { stamp: now - stats.ctimeMs > SETTLED_MS ? stamp : null, text, card: known?.text === text ? known.card : undefined };
+}
+
+function parsedCard(path: string, file: KnownFile): CardRecord {
+  file.card ??= cardFromFile(path, file.text);
+  return file.card;
 }
 
 function writtenCard(known: Map<string, WrittenCard>, used: Map<string, WrittenCard>, card: StoredCard): string {
@@ -184,20 +212,15 @@ export function readBoardFolder(folder: string, salvage: boolean): StoredBoard |
   const columns = columnFile(COLUMNS_FILE, columnsText, parseColumnNames);
   const settings = columnFile(COLUMN_SETTINGS_FILE, settingsText, parseColumnSettings);
   const files: CardFile[] = [];
-  const memo = memoOf(folder);
-  const parsed = new Map<string, ParsedFile>();
   let text = columnsText ?? '';
-  for (const path of paths) {
-    const cardText = readText(join(folder, path));
-    if (cardText === null) continue;
-    text += `\0${path}\0${cardText}`;
+  for (const [path, file] of readCardFiles(folder, paths)) {
+    text += `\0${path}\0${file.text}`;
     try {
-      files.push({ path, card: parsedCard(memo.parsed, parsed, path, cardText) });
+      files.push({ path, card: parsedCard(path, file) });
     } catch {
       setAside(join(folder, path));
     }
   }
-  memo.parsed = parsed;
   const problem = problems.length === 0 ? {} : { problem: `${problems.join('; ')}. No column starts anything until it is mended.` };
   return { columns, settings, ...problem, cards: newestCards(files).map((file) => file.card), text, brokenFiles };
 }
@@ -211,7 +234,7 @@ function snapshotOf(columnsText: string | null, settingsText: string | null, car
 }
 
 export function boardFolderSnapshot(folder: string): string | null {
-  const cards = cardFilePaths(folder).map((path) => [path, readText(join(folder, path)) ?? ''] as const);
+  const cards = [...readCardFiles(folder, cardFilePaths(folder))].map(([path, file]) => [path, file.text] as const);
   return snapshotOf(readText(join(folder, COLUMNS_FILE)), readText(join(folder, COLUMN_SETTINGS_FILE)), cards);
 }
 
@@ -225,17 +248,13 @@ export function boardFolderSnapshot(folder: string): string | null {
 // write was handed, because peekBoard skipped it, and that absence is not a deletion: removing it would
 // take the card and its bytes both, with nothing set aside and nothing said.
 export function writeBoardFolder(folder: string, columns: readonly Column[]): string {
-  const onDisk = new Map<string, string>();
   const stored: CardFile[] = [];
   const memo = memoOf(folder);
-  const parsed = new Map<string, ParsedFile>();
   const written = new Map<string, WrittenCard>();
-  for (const path of cardFilePaths(folder)) {
-    const text = readText(join(folder, path));
-    if (text === null) continue;
-    onDisk.set(path, text);
+  const onDisk = readCardFiles(folder, cardFilePaths(folder));
+  for (const [path, file] of onDisk) {
     try {
-      stored.push({ path, card: parsedCard(memo.parsed, parsed, path, text) });
+      stored.push({ path, card: parsedCard(path, file) });
     } catch {
       // A file that does not parse has no place to keep; the card it was is rewritten below if it is on the board.
     }
@@ -273,7 +292,7 @@ export function writeBoardFolder(folder: string, columns: readonly Column[]): st
   }
 
   for (const [path, text] of wanted) {
-    if (onDisk.get(path) !== text) replaceFile(join(folder, path), text);
+    if (onDisk.get(path)?.text !== text) replaceFile(join(folder, path), text);
   }
   const columnsOnDisk = readText(join(folder, COLUMNS_FILE));
   const columnsText = columnNamesText(columns, columnsOnDisk);
@@ -283,7 +302,6 @@ export function writeBoardFolder(folder: string, columns: readonly Column[]): st
   for (const path of removable) {
     if (!wanted.has(path)) rmSync(join(folder, path), { force: true });
   }
-  memo.parsed = parsed;
   memo.written = written;
   return snapshotOf(columnsText, settingsText, [...wanted].sort(([first], [second]) => (first < second ? -1 : first > second ? 1 : 0))) ?? '';
 }
