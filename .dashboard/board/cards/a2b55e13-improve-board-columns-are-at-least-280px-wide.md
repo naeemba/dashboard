@@ -1,13 +1,13 @@
 ---
 id: a2b55e13-bf70-4216-9227-3e63bf748414
 title: "[Improve] Board columns are at least 280px wide"
-column: Backlog
-order: 133
+column: Ship
+order: 0
 priority: medium
 milestone: v3
 parent: null
 createdAt: 2026-12-30T14:05:10.089Z
-updatedAt: 2026-12-30T14:05:10.090Z
+updatedAt: 2026-12-30T14:05:29.972Z
 ---
 
 - Now: a column can shrink to 200px, the minimum since pull request #858. That is still too low: card texts are squeezed and cut.
