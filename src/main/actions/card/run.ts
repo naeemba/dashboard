@@ -10,7 +10,7 @@ import type { CardMovePorts } from './move';
 export type CardRunPorts = CardIdPorts & Pick<CardMovePorts, 'read' | 'projectBoard' | 'run'> & {
   // The cards being moved, or whose run is being asked for, now.
   asking: Asking;
-  // Why this column's run of the card is not over, or null (column-runs.ts).
+  // Why this column's run of the card, or another's that has it sit here, is not over, or null (column-runs.ts).
   underWay(projectPath: string, id: string, column: string): string | null;
   // What the card's columns counted of it starts over.
   personMoved(id: string): void;

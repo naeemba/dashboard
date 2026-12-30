@@ -238,8 +238,8 @@ export async function unheldReason(asked: Asked, given: Choices, ports: StartPor
   return 'refused' in choice ? choice : whyUnprotected(choice.profile, ports);
 }
 
-// The agent and the model the person picked on the screen, or a column of the board names. How it is held is not theirs to change there: that is
-// as the chat it goes on from is held (`before`), else as the rules say for the purpose.
+// The agent and the model the person picked on the screen, or a column of the board names. Neither changes how it
+// is held: that is as the chat it goes on from is held (`before`), else as the rules say for the purpose.
 export async function pickedChoice(purpose: string, { agent, model }: AgentPick, before: { level: Profile['level']; switches: Profile['sandbox'] } | undefined, given: Choices, ports: StartPorts): Promise<StartChoice | Refused> {
   const { profile: ruled, passedOver } = ruledFor(purpose, given);
   if (before === undefined && ruled !== null && passedOver.length > 0 && isUnheld(ruled)) return mistakeRefusal(purpose, passedOver);

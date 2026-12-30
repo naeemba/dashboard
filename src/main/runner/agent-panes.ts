@@ -33,8 +33,8 @@ type Kept = {
   // The session of the agent that started it, which its own switches are held to. Work from another changes
   // who hears of it, and not this.
   startedBy?: string;
-  // What was picked for the conversation in it, by the person in the message box or for its work, and the session that conversation
-  // goes on from. A new one with /new has neither.
+  // What was picked for the conversation in it, by the person in the message box or for its work, and the
+  // session that conversation goes on from. A new one with /new has neither.
   pick?: AgentPick;
   from?: string;
   // A main's: whom the rules named as its conversation began. Not what it runs on, which can be a second choice
