@@ -74,6 +74,7 @@ export type Action =
   | { kind: 'board-instruction' }
   | { kind: 'board-run' }
   | { kind: 'board-column' }
+  | { kind: 'board-column-add' }
   | { kind: 'board-search' }
   | { kind: 'board-add' }
   | { kind: 'board-delete' }

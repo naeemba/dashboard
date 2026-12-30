@@ -16,6 +16,7 @@ function controlElement({ label, control, text, isUnset, binding, swatch }: RowD
     case 'copy': return part('div', 'settings-copy', part('span', '', text), baseButton({ text: 'Copy', glyph: 'copy' }));
     case 'open': return baseButton({ text: 'Open' });
     case 'reset': return baseButton({ text: 'Reset' });
+    case 'delete': return baseButton({ text });
     case 'key': return binding ? keycaps(binding) : valueControl({ text, isUnset: true });
     case 'value': {
       const glyph = swatch === undefined ? undefined : part('span', 'settings-swatch');

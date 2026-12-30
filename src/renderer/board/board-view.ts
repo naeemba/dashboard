@@ -9,6 +9,7 @@ import {
   detachCard,
   dropCard,
   hasSubtasks,
+  isColumnNamed,
   isTitle,
   moveCardToColumn,
   pullRequestFrom,
@@ -17,6 +18,7 @@ import {
   type Card,
   type Change,
 } from '../../shared/board/board';
+import { columnRenames } from '../../shared/board/column-changes';
 import { commentRefusal } from '../../shared/board/pull-request-line';
 import { baseName } from '../../shared/app/base-name';
 import type { Action } from '../../shared/keys/actions';
@@ -56,6 +58,7 @@ import { keyboardMoveRefusal } from './done-lock';
 import {
   addBlankCard,
   applyChange,
+  applyColumns,
   boardIsBusy,
   COMMITS,
   initialBoardState,
@@ -209,7 +212,9 @@ export function createBoardView(options: BoardOptions): BoardView {
     ...options,
     isProjectBoard,
     board: () => state.board,
-    save: (board) => apply(applyChange(state, { board, selection: state.selection })),
+    save: (board, column) => apply(applyColumns(state, board, column)),
+    isRunning: (column) => [...Object.values(cardMarks.underWay), ...Object.values(cardMarks.runs)].some((run) => isColumnNamed(run.column, column)),
+    selected: () => state.selection.column,
     focus: () => element.focus({ preventScroll: true }),
     refuses: () => {
       if (busy()) sayIfUnread();
@@ -311,9 +316,11 @@ export function createBoardView(options: BoardOptions): BoardView {
     if (fresh) editing = null;
     const wasEditing = editingCardId();
     const carried = editing === null ? null : takeEdit(editorInput());
-    const { column } = state.selection;
+    const { board: shownBoard, showsTheFile: wasRead, selection: { column } } = state;
     state = next;
     if (readWorked) saves.read(next.board);
+    // An arrival too: a rename can land while another screen is up. Nothing was shown before the first read.
+    if (readWorked && wasRead) shipsAway.renamed(options.projectPath, columnRenames(shownBoard, next.board));
     // The box only goes back on the card it was opened on. A write that drops that card leaves the
     // selection on the row it held, which is now the next card down — and a box drawn there would be
     // that card's box with your text in it, so pressing Enter renames a card you never opened.
@@ -366,6 +373,7 @@ export function createBoardView(options: BoardOptions): BoardView {
   function apply(next: BoardState): Promise<boolean> {
     let written = Promise.resolve(true);
     if (next !== state) {
+      shipsAway.renamed(options.projectPath, columnRenames(state.board, next.board));
       changedCardId = changedCardIdAfter(state.board, state.selection, next.board, next.selection);
       state = next;
       // Said once the write lands, since a write that lands clears the status bar.
@@ -600,7 +608,7 @@ export function createBoardView(options: BoardOptions): BoardView {
         section.append(empty);
       }
       return section;
-    }));
+    }), columnSetup.addButton(state.board) ?? '');
     const right = toolbar.element(filter, showing.sort, visible.flat().length, allCards(state.board).length);
     const scrolled = element.querySelector('.board-columns')?.scrollLeft ?? 0;
     element.replaceChildren(milestones.element(state.board, shown, asked, right), ...problemLines(state.board.problem ?? null), columns);
@@ -817,6 +825,7 @@ export function createBoardView(options: BoardOptions): BoardView {
         case 'board-open': return openDetail();
         case 'board-instruction': return cardRuns.read(cardAt(state.board, state.selection));
         case 'board-column': return columnSetup.open(state.selection.column);
+        case 'board-column-add': return columnSetup.add();
         case 'board-run': return cardRuns.again(cardAt(state.board, state.selection));
         case 'board-search': return openSearch();
         case 'board-undo': return moving.undo();

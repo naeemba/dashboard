@@ -1,0 +1,69 @@
+import { DOING_COLUMN, hasPullRequestSettings, listedColumn, pullRequestColumnIndex, type Board } from '../../shared/board/board';
+import { settingsPointingAt } from '../../shared/board/column-changes';
+import { columnEntry } from '../../shared/board/column-entry';
+import { PULL_REQUEST_SETTINGS, type ColumnTarget, type PullRequestSetting } from '../../shared/board/column-type';
+
+// What a column does that another name, or taking it off, ends (board-decision-34), as its form says it before.
+
+export const TARGET_LABELS: Record<ColumnTarget, string> = { working: 'While it works', pass: 'On pass', fail: 'On fail' };
+
+const ENTERING = { ship: 'a card moved here starts a worker', review: 'a card moved here is reviewed' };
+const ARRIVING: Record<PullRequestSetting, string> = {
+  pullRequestOpened: 'a card comes here when its pull request opens',
+  pullRequestMerged: 'a card comes here when its pull request merges',
+  pullRequestClosed: 'a card comes here when its pull request is closed without merging',
+};
+
+const arrivals = (board: Board, index: number): string[] => PULL_REQUEST_SETTINGS
+  .filter((setting) => pullRequestColumnIndex(board, setting) === index).map((setting) => ARRIVING[setting]);
+
+// What the app does with the column for its name alone.
+function workByName(board: Board, name: string): string[] {
+  const index = listedColumn(board, name);
+  if (index === -1) return [];
+  const entry = columnEntry({ column: board.columns[index], source: 'user', autoLoop: true, projectBoard: true });
+  return [
+    ...(entry === 'ship' || entry === 'review' ? [ENTERING[entry]] : []),
+    ...(listedColumn(board, DOING_COLUMN) === index ? ['a card comes here when its work starts'] : []),
+    ...(hasPullRequestSettings(board) ? [] : arrivals(board, index)),
+  ];
+}
+
+// All it does, by its name or by a setting.
+const workOf = (board: Board, name: string): string[] => [...new Set([...workByName(board, name), ...arrivals(board, listedColumn(board, name))])];
+
+// `next` is the board once the form is saved, null while it cannot be, and `name` is null for a new column.
+export function nameNote(board: Board, name: string | null, next: Board | null, nextName: string): string | undefined {
+  const before = name === null ? [] : workByName(board, name);
+  if (name === nextName) return before.length === 0 ? undefined : `By this name alone, ${before.join(', and ')}.`;
+  // What a setting of the column does from now on has not ended.
+  const kept = next === null ? [] : workOf(next, nextName);
+  const ended = before.filter((work) => !kept.includes(work));
+  const begun = next === null ? [] : workByName(next, nextName).filter((work) => !before.includes(work));
+  const notes = [
+    ...(ended.length === 0 ? [] : [`The name ${name} did this, and it ends: ${ended.join(', and ')}.`]),
+    ...(begun.length === 0 ? [] : [`By the new name alone, ${begun.join(', and ')}.`]),
+  ];
+  return notes.length === 0 ? undefined : notes.join(' ');
+}
+
+// The settings a deletion clears, as in "On pass of Doing, While it works of Ship".
+function clearedBy(board: Board, name: string): string {
+  return settingsPointingAt(board, name).map(({ column, setting }) => `${TARGET_LABELS[setting]} of ${column}`).join(', ');
+}
+
+export function deleteColumnQuestion(board: Board, name: string): string {
+  const cleared = clearedBy(board, name);
+  const ended = workOf(board, name);
+  return [
+    `Delete the column ${name}?`,
+    ...(cleared === '' ? [] : [`These settings name it and are cleared: ${cleared}.`]),
+    ...(ended.length === 0 ? [] : [`This ends: ${ended.join(', and ')}.`]),
+  ].join(' ');
+}
+
+// `board` is the one from before.
+export function columnDeletedNotice(board: Board, name: string): string {
+  const cleared = clearedBy(board, name);
+  return cleared === '' ? `${name} is deleted` : `${name} is deleted, and these settings that named it are cleared: ${cleared}`;
+}

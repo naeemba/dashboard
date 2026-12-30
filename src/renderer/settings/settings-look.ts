@@ -4,7 +4,7 @@
 // What the v3 look draws at a row's end, by what Enter does on the row: turns it over, lists its values, takes a
 // key or a typed value, or does the one thing it is for. A `text` is of many lines, so it is under the row's name,
 // as wide as the row.
-export type RowControl = 'switch' | 'list' | 'key' | 'value' | 'text' | 'copy' | 'open' | 'reset';
+export type RowControl = 'switch' | 'list' | 'key' | 'value' | 'text' | 'copy' | 'open' | 'reset' | 'delete';
 
 // A row as either look draws it. `text` is what it is set to, in words.
 export type RowDrawing = {

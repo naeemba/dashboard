@@ -1,11 +1,13 @@
 import type { Board } from '../../shared/board/board';
-import { iconOnlyButton } from '../app/icons';
-import { formRefusal } from './column-form';
+import { iconOnlyButton, type IconName } from '../app/icons';
+import { addRefusal, formRefusal } from './column-form';
 import { openColumnForm, type ColumnFormPorts } from './column-form-view';
 
 export type ColumnSetupPorts = ColumnFormPorts & {
   // Whether the board takes nothing now, having said why when that lasts.
   refuses(): boolean;
+  // The column the selection is in.
+  selected(): number;
   // The selection taken to that column and drawn there.
   select(column: number): void;
   // `act` once a press that began on what `key` names comes up on it.
@@ -17,6 +19,7 @@ export type ColumnSetupPorts = ColumnFormPorts & {
 // What the board's columns are set up with: the form, and the buttons that open it.
 export function createColumnSetup(ports: ColumnSetupPorts) {
   const open = (index: number): void => openColumnForm(ports, index);
+  const add = (): void => openColumnForm(ports, ports.selected(), true);
 
   // The gear on a column's heading, or null for a column with no form. The selection goes to that column first,
   // as with a click on a card. It acts as the button comes up, as a card does and for the same reason.
@@ -28,11 +31,21 @@ export function createColumnSetup(ports: ColumnSetupPorts) {
       ports.select(index);
       open(index);
     };
+    return setupButton('board-column-settings', 'settings', `Settings of ${name} (${ports.binding('board-column')})`, `gear of ${name}`, press);
+  }
+
+  // After the last column, or null on a board that takes none.
+  function addButton(board: Board): HTMLButtonElement | null {
+    if (addRefusal(board, ports.isProjectBoard) !== null) return null;
+    return setupButton('board-column-add', 'add', `Add a column (${ports.binding('board-column-add')})`, 'new column', () => { if (!ports.refuses()) add(); });
+  }
+
+  function setupButton(className: string, glyph: IconName, text: string, key: string, press: () => void): HTMLButtonElement {
     // A click with no press behind it is the keyboard's.
-    const button = iconOnlyButton('board-column-settings', 'settings', `Settings of ${name} (${ports.binding('board-column')})`, (event) => { if (event.detail === 0) press(); });
-    ports.onRelease(button, `gear of ${name}`, press);
+    const button = iconOnlyButton(className, glyph, text, (event) => { if (event.detail === 0) press(); });
+    ports.onRelease(button, key, press);
     return button;
   }
 
-  return { open, gear };
+  return { open, add, gear, addButton };
 }

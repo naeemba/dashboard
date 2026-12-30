@@ -183,3 +183,6 @@ One line per merged change: date and why.
 - 2026-12-30 — `O`, or the gear on a column, opens its settings as a form, saved as a whole, and an
   instruction written there counts as read: a column could only be set up by writing
   `column-settings.json` by hand (board-decision-33)
+- 2026-12-30 — Shift+N, or the + after the last column, adds a column, and a column's form renames,
+  moves and deletes it: that took an edit of two files, and a column renamed there left its cards
+  behind under the old name (board-decision-34)

@@ -4,6 +4,7 @@ import {
   addBlankCard,
   applyAutomaticChange,
   applyChange,
+  applyColumns,
   boardIsBusy,
   commitAssignee,
   commitBranch,
@@ -19,6 +20,7 @@ import {
   type BoardState,
 } from './board-state';
 import { rebaseBoardChange } from '../../shared/board/board-merge';
+import { withColumnAdded, withColumnPlaced, withoutColumn } from '../../shared/board/column-changes';
 import { board } from '../../shared/board/test-board';
 
 function state(next: Board, selection: Selection): BoardState {
@@ -43,6 +45,23 @@ describe('applyChange', () => {
   it('hands back the same state when the operation did nothing', () => {
     const empty = state(board(['a'], []), { column: 1, card: 0 });
     expect(applyChange(empty, deleteCard(empty.board, empty.selection))).toBe(empty);
+  });
+});
+
+describe('applyColumns', () => {
+  const start = state(board([], ['a', 'b'], []), { column: 1, card: 1 });
+
+  it('keeps the selection on its card when its column moves or one before it goes, in one undo step', () => {
+    const placed = applyColumns(start, withColumnPlaced(start.board, 'Column 1', ''), 'Column 1');
+    expect(placed.selection).toEqual({ column: 0, card: 1 });
+    expect(applyColumns(start, withoutColumn(start.board, 'Column 0')).selection).toEqual({ column: 0, card: 1 });
+    expect(undoChange(placed)).toMatchObject({ selection: start.selection, board: { columns: [{ name: 'Column 0' }, { name: 'Column 1' }, { name: 'Column 2' }] } });
+  });
+
+  it('goes to a column just added, and to the last one when an empty last one goes', () => {
+    expect(applyColumns(start, withColumnAdded(start.board, 'Ideas', 'Column 1'), 'Ideas').selection).toEqual({ column: 2, card: 0 });
+    const last = state(start.board, { column: 2, card: 0 });
+    expect(applyColumns(last, withoutColumn(start.board, 'Column 2')).selection).toEqual({ column: 1, card: 0 });
   });
 });
 
