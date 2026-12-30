@@ -469,15 +469,14 @@ one went.
 
 A column named Review takes the cards whose pull request is open, wherever it
 stands, unless the board has
-[pull request settings](#columns-pull-requests-bring-cards-to). A new board has none, and gets one
-when you add a column of that name; without one the card stays where it is when
-its pull request opens. It is the one place a column here is not about what has merged. Once an
-agent has written a pull request number onto its card and gone quiet — the number alone is not
-enough, since it keeps working after it pushes that, and taking its folder away mid-run would take
-the work with it — the card lands in Review, the worktree the work was written in is thrown away,
-and a fresh one is cut from the same branch in the same folder with a pane that reviews the pull
-request and merges it. The badge reads reviewing while that runs, and the card reaches Done when the
-pull request is merged.
+[pull request settings](#columns-pull-requests-bring-cards-to). A new board has no Review column,
+and gets one when you add it; without one the card stays where it is when its pull request opens.
+Review is the one place a column here is not about what has merged. Once an agent has written a pull
+request number onto its card and gone quiet — the number alone is not enough, since it keeps working
+after it pushes that, and taking its folder away mid-run would take the work with it — the card
+lands in Review, the worktree the work was written in is thrown away, and a fresh one is cut from
+the same branch in the same folder with a pane that reviews the pull request and merges it. The
+badge reads reviewing while that runs, and the card reaches Done when the pull request is merged.
 
 Once it is in Done and no pane has a shell left in it — opened there, moved
 there with cd, or running a program it started there — the worktree is removed
