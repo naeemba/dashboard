@@ -2,7 +2,7 @@ import type { ModelInfo, PermissionResult, Query, SlashCommand } from '@anthropi
 import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import type { ChatContent, ChatPreferences, ChatSessions, ChatState, ExportWrite } from '../../shared/app/bridge';
+import type { ChatContent, ChatPreferences, ChatSessions, ChatState, ConversationPage, ExportWrite } from '../../shared/app/bridge';
 import { measureOf, type ChatMeasure } from '../../shared/chat/chat-status';
 import { EMPTY_TRANSCRIPT, withEarlier } from '../../shared/chat/chat-transcript';
 import { HISTORY_CONVERSATIONS, sentPrompts, staleConversations, type PromptsRead } from '../../shared/chat/chat-history';
@@ -18,9 +18,11 @@ import { fileCandidates } from '../nvim/file-open';
 import { exportTarget } from './chat-export-target';
 import { findChatFiles } from './chat-file-find';
 import { sessionToMeasure } from './chat-start';
+import { conversationPage } from './conversation-pages';
 import { onScreen, type SlotConversation } from './slot-conversation';
 import { resumeRefusal } from '../actions/session/resume';
 import { rewindRefusal } from '../actions/session/rewind';
+import { claudeFolder } from '../workers/language-servers';
 import type { PermissionAsk } from '../../shared/chat/chat-elicitation';
 import type { ChatHost } from './chat-sessions';
 import { NO_PROJECT_FOLDER, pageFolder } from '../projects/page-folder';
@@ -191,14 +193,20 @@ export function registerChatChannels(table: Channels, ports: ChatChannelPorts): 
     return rewoundTo(await getSessionMessages(live, { dir: projectPath }), cut);
   }
 
-  // What a screen opening this page needs to catch up: the conversation it would resume, the
-  // questions the session is waiting on, and the choices made so far.
-  table.handle('chat:read', async (_screen, slot: number): Promise<ChatState> => {
-    const messages = await transcript(slot);
-    // Taken after the read, so a question answered on another screen while it ran is not handed back
-    // as still waiting.
-    const asks = await ports.asks(slot);
-    return { messages, asks, preferences: ports.preferences(slot) };
+  // What a screen opening this page needs at once: the questions the session is waiting on, and the choices
+  // made so far. Every open project asks at launch, so the conversation is apart, below.
+  table.handle('chat:read', async (_screen, slot: number): Promise<ChatState> => (
+    { asks: await ports.asks(slot), preferences: ports.preferences(slot) }
+  ));
+
+  // The conversation this page would resume, a page at a time from its end, asked for once its screen is
+  // looked at. One a /rewind left cut is read whole: the cut can be anywhere in it, and the next prompt
+  // carries it on in a file of its own.
+  handle('chat-conversation:read', { messages: [], before: null }, async (slot, projectPath, before?: number): Promise<ConversationPage> => {
+    const { live, cut } = ports.conversation(slot, projectPath);
+    if (live === undefined) return { messages: [], before: null };
+    if (cut !== undefined) return { messages: await transcript(slot), before: null };
+    return conversationPage(live, projectPath, claudeFolder(process.env, homedir()), before ?? undefined);
   });
 
   // A PDF the conversation names, for the tile that opens it. A mention is relative to the session's

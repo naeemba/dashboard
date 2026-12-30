@@ -806,7 +806,7 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
   }
 
   // Main on the left, full height, with `views` to its right: a card with a header like the panes'. Main is
-  // the page's Claude session, its history read now so it is there the first time you look.
+  // the page's Claude session, its conversation read the first time you look (chat-conversation.ts).
   function addMain(page: Page, views: readonly HTMLElement[]): void {
     const { slot } = page;
     const chat = chatFor(page, slot, terminalId(slot, MAIN_INDEX));

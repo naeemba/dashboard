@@ -19,6 +19,8 @@ export type ChatSelection = {
   pick(row: HTMLElement | null): void;
   // Moves along the rows on screen; down from none stays on none.
   walk(step: number): void;
+  // That many entries are now drawn above the ones there were.
+  shift(count: number): void;
   // Leaves nothing selected without redrawing it: a sent prompt, or a conversation gone.
   forget(): void;
   press(command: PressCommand): void;
@@ -78,6 +80,7 @@ export function createSelection(drawn: () => DrawnEntry[], rows: () => HTMLEleme
       const shown = rows();
       pick(shown[walkTo(shown.length, shown.findIndex((each) => each === row()), step) ?? -1] ?? null);
     },
+    shift(count) { if (selected !== null) selected += count; },
     forget() {
       selected = null;
       selectedRow = null;

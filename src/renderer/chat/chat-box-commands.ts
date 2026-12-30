@@ -21,7 +21,7 @@ type BoxScreen = {
   // The keyboard is in a part of the screen that Escape only leaves.
   isAside(): boolean;
   interrupt(): void;
-  // The prompts of the project's earlier sessions, and this one's own.
+  // The prompts of the project's earlier sessions, and this one's own, whole once those are in.
   earlier(): Promise<string[][]>;
   own(): string[];
 };
@@ -49,7 +49,7 @@ export function runBoxCommand(command: ChatCommand, screen: BoxScreen): boolean 
       screen.editor.open();
       return true;
     case 'history':
-      showPromptHistory(screen.earlier(), screen.own(), box.element, screen.notices, focus);
+      showPromptHistory(screen.earlier(), screen.own, box.element, screen.notices, focus);
       return true;
     case 'stash':
       box.stash();

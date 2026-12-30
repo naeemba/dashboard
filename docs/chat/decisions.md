@@ -44,8 +44,8 @@ opened stays until the project closes.
 The app keeps the conversation's id per project in its records (records-decision-5),
 never in `.dashboard/`, since a conversation is personal and the board is tracked. The id is the one
 each turn's `init` message reports, not one the app picks: `/clear` moves the session to a new
-conversation with a new id, and only `init` says which. The next launch reads it back with
-`getSessionMessages` and resumes it on the next prompt. A resume of a conversation that is gone,
+conversation with a new id, and only `init` says which. The next launch reads it back
+(chat-decision-25) and resumes it on the next prompt. A resume of a conversation that is gone,
 which the CLI says as "No conversation found" before its first `init`, forgets the id, so the prompt
 after it starts fresh instead of failing the same way again. Any other failure before `init` keeps
 it: a missing executable or a spawn error says nothing about the conversation, and forgetting on one
@@ -156,8 +156,8 @@ from the screen (a new conversation, `/resume`, a rewind) stops the session and 
 Neither the message type nor the method is in the pinned SDK's types (0.3.316, still true of
 0.3.332); both were checked against it by sending two prompts into a running turn and cancelling
 the second: it was reported `cancelled` and never ran, the first ran after the turn. A screen that
-opens while a prompt waits does not see it: the queue lives in the session, and `chat:read` only
-reads the transcript.
+opens while a prompt waits does not see it: the queue lives in the session, and the
+screen reads only the transcript.
 
 ## chat-decision-8: /btw is the session's own side question, through a call the SDK does not declare
 
@@ -584,3 +584,23 @@ contradict the meters it opens over.
 Another agent's limits stay in its own foot: they are another account's. The cache's warmth and the
 version went to the context meter's tooltip and its popup's heading, which the context key opens, so
 neither needs the mouse.
+
+## chat-decision-25: A conversation is read when it is looked at, from its end, a page at a time
+
+Every open project's conversation was read whole at launch. With eight long ones main held about
+700 MB until its memory was next collected, for screens nobody had looked at.
+
+- **The Agent SDK still says which lines are the conversation.** `getSessionMessages` has a `limit`,
+  but reads the file first and cuts after. So `conversation-pages.ts` hands it a stretch of the file
+  through its `sessionStore` option, and it follows the chain of messages in that. Following it here
+  would be a second copy of rules that change with Claude Code: compactions, branches, parallel tool
+  calls. `sessionStore` is marked alpha: if a new SDK drops it, `conversation-pages.test.ts` fails.
+- **A page starts where no tool call is parted from its result**: at a prompt, or at the first piece
+  of an answer. A stretch with no such place is read again twice as long.
+- **The screen being on the window starts the read**, not `shown()`: a worker's screen is told it is
+  shown as it is built, on a page that may be behind another.
+- **A turn on a screen not read yet reads it first.** Its events wait for the read, then go after
+  what it found. Drawn at once they would stand alone, and the conversation before them would be
+  left out. What a session says as it starts reads nothing, or every worker started at launch would.
+- **A conversation a /rewind left cut is read whole**: the cut can be anywhere in it, and it lasts
+  only until the next prompt.

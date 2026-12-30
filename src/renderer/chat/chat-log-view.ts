@@ -2,13 +2,13 @@ import type { ChatTask } from '../../shared/chat/chat-tasks';
 import type { Transcript } from '../../shared/chat/chat-transcript';
 import type { ChatCommand } from '../../shared/keys/actions';
 import { imageOverlay } from '../app/overlay';
-import { foldOf, PDF_TILE, redrawEntries, type DrawnEntry } from './chat-entries';
+import { drawEarlier, foldOf, PDF_TILE, redrawEntries, type DrawnEntry } from './chat-entries';
 import { listedJobs } from './chat-job-view';
 import { createLiveBlock } from './chat-live-view';
 import { createLiveLineView } from './chat-live-line-view';
 import { createPaintGate } from './chat-paint-gate';
 import { revealed } from './chat-reveal';
-import { fillReachesEnd, nearBottom } from './chat-scroll';
+import { fillReachesEnd, nearBottom, nearTop } from './chat-scroll';
 import { createSelection } from './chat-selection';
 import { createSummaryView } from './chat-summary-view';
 
@@ -29,6 +29,10 @@ export type LogViewOptions = {
   openTask(task: ChatTask): void;
   openPdf(tile: HTMLElement): void;
   onNotice(message: string): void;
+  // For a conversation read a page at a time: the screen came into view, and the reader is near the top of
+  // what is drawn.
+  onView?(): void;
+  onTop?(): void;
 };
 
 export type LogView = {
@@ -36,6 +40,8 @@ export type LogView = {
   drawn(): DrawnEntry[];
   // True for a folded or scrolled-out worker too, whose paints are held.
   onShownPage(): boolean;
+  // Whether any of the screen is on the window.
+  inView(): boolean;
   // Asks for a paint, and `paint` does one now.
   render(): void;
   paint(): void;
@@ -96,6 +102,8 @@ export function createLogView(options: LogViewOptions): LogView {
   function paint(): void {
     painting = 0;
     options.paint();
+    // A page too short to scroll sends no scroll event.
+    reachTop();
   }
 
   // The streaming block catches up with what has arrived a few characters a frame (chat-reveal.ts),
@@ -104,7 +112,13 @@ export function createLogView(options: LogViewOptions): LogView {
   // would force a layout right after the last frame's write.
   let revealing = 0;
   let pinned = true;
-  log.addEventListener('scroll', () => { pinned = nearBottom(log); }, { passive: true });
+  log.addEventListener('scroll', () => {
+    pinned = nearBottom(log);
+    reachTop();
+  }, { passive: true });
+  function reachTop(): void {
+    if (options.onTop && inView && log.clientHeight > 0 && nearTop(log)) options.onTop();
+  }
   // A log under a hidden page or view has no layout, so a paint's scroll to the end does nothing there:
   // a reply that lands while the screen is out of sight would sit below the prompt once it is back. Its
   // box going from nothing to a size is the screen coming back, and a pinned log goes to its end then.
@@ -115,6 +129,7 @@ export function createLogView(options: LogViewOptions): LogView {
   new IntersectionObserver((entries) => {
     inView = entries[entries.length - 1].isIntersecting;
     paints.back();
+    if (inView) options.onView?.();
   }).observe(options.screen);
   function keepEnd(): void {
     if (pinned) log.scrollTop = log.scrollHeight;
@@ -132,6 +147,12 @@ export function createLogView(options: LogViewOptions): LogView {
   // A key acts on the rows drawn, the task panel's too, and a screen out of view has not drawn the newest.
   function paintOwed(): void {
     if (!inView) options.paint();
+  }
+
+  // An entry's box is filled once it comes near the screen.
+  function fillLater(fresh: DrawnEntry & { fill: () => void }): void {
+    unfilled.set(fresh.element, fresh.fill);
+    nearScreen.observe(fresh.element);
   }
 
   // Work that folds under a selected message takes the selection to its worked row.
@@ -163,17 +184,21 @@ export function createLogView(options: LogViewOptions): LogView {
     element: log,
     drawn: () => drawn,
     onShownPage: () => log.closest('[hidden]') === null,
+    inView: () => inView,
     render,
     paint,
     draw(transcript, turnStarted) {
       if (transcript.entries !== drawnEntries) {
         drawnEntries = transcript.entries;
-        redrawEntries(drawn, transcript.entries, selection.index(), (element) => log.insertBefore(element, live), (fresh) => {
-          unfilled.set(fresh.element, fresh.fill);
-          nearScreen.observe(fresh.element);
-        });
+        // Read only when a page may be coming in on top: it lays the log out.
+        const below = drawn[0]?.entry === transcript.entries[0] ? 0 : log.scrollHeight - log.scrollTop;
+        const added = drawEarlier(drawn, transcript.entries, fillLater);
+        selection.shift(added);
+        redrawEntries(drawn, transcript.entries, selection.index(), (element) => log.insertBefore(element, live), fillLater);
         summary.arrange(transcript.entries, drawn);
         keepSelection();
+        // What was being read stays where it was under the page that came in above it.
+        if (added > 0) log.scrollTop = log.scrollHeight - below;
       }
       written = transcript.live;
       if (written !== paintedLive && !revealing) reveal();
@@ -181,7 +206,11 @@ export function createLogView(options: LogViewOptions): LogView {
       liveLine.draw({ entries: transcript.entries, jobs: listedJobs(), tasks: transcript.tasks, turnStarted, now: Date.now() });
     },
     keepEnd,
-    toEnd() { log.scrollTop = log.scrollHeight; },
+    // Also for what is drawn next, on a screen out of sight too.
+    toEnd() {
+      pinned = true;
+      log.scrollTop = log.scrollHeight;
+    },
     forgetSelection: () => selection.forget(),
     selectEntry(index) {
       paintOwed();

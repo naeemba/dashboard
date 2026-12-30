@@ -4,6 +4,12 @@ export function nearBottom(box: HTMLElement): boolean {
   return box.scrollHeight - box.scrollTop - box.clientHeight < 40;
 }
 
+// Whether the reader is near the top of what is drawn, so what comes before it is read and drawn by the
+// time they are there. A box with nothing to scroll is at its top.
+export function nearTop(box: Pick<HTMLElement, 'scrollTop'>): boolean {
+  return box.scrollTop < 600;
+}
+
 type FillEntry = Pick<IntersectionObserverEntry, 'isIntersecting' | 'boundingClientRect'>;
 
 // Whether entries the near-screen observer just filled can push the log's end down: only a fill in

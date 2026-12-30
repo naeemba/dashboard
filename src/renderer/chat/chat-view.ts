@@ -8,6 +8,7 @@ import { isActionOn } from '../../shared/features/features';
 import type { AgentPanePush, ChatContent, DashboardBridge, ChatPreferences } from '../../shared/app/bridge';
 import { createAskPanel } from './chat-ask-view';
 import { createAttachments } from './chat-attachments';
+import { createConversation } from './chat-conversation';
 import { createLogView } from './chat-log-view';
 import { createChipStrip } from '../drawer/comment-chip-strip';
 import { openTilePdf } from './chat-pdf';
@@ -29,7 +30,7 @@ import { createCacheClock } from './chat-cache-clock';
 import { followLinks } from './chat-screen-links';
 import { workingLine, type ChatMeasure, type FootState } from '../../shared/chat/chat-status';
 import {
-  afterReset, applyEvent, EMPTY_TRANSCRIPT, preferencesOf, turnTokens, withEarlier, type ChatEvent, type ImageType, type Transcript,
+  afterReset, applyEvent, EMPTY_TRANSCRIPT, preferencesOf, turnTokens, type ChatEvent, type ImageType, type Transcript,
 } from '../../shared/chat/chat-transcript';
 import { promptParts, withdrawable } from './chat-queue';
 import { createQueueStrip } from './chat-queue-view';
@@ -124,6 +125,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const log = createLogView({
     viewKey: `chat-view:${options.projectPath}:${paneFromId(options.paneId).index}`, screen: element, paint, openPdf,
     openJobLog: (id, file) => showJobLog(bridge, id, file, options), openTask: (task) => agents.open(task), onNotice: options.onNotice,
+    onView: () => void conversation.open(), onTop: () => void conversation.earlier(),
   });
   // The ask box's rows and a digit on a manager row both answer here.
   const answer = (id: string, result: PermissionResult): void => {
@@ -133,6 +135,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const ask = createAskPanel(answer, bridge.openExternal);
   const box = createPromptBox({
     commands: () => bridge.chatCommands(slot), files: () => bridge.chatFiles(slot), sent: () => sentPrompts(transcript.entries),
+    earlier: () => conversation.earlier(),
     withdraw, send, dropAttachment: () => { if (attachments.list().length > 0) attachments.dropLast(); else chips.dropLast(); },
   });
   const prompt = box.element;
@@ -164,8 +167,13 @@ export function createChatView(options: ChatViewOptions): ChatView {
   // Main starts in auto mode; chat-sessions.ts seeds it so, and this agrees until the read says.
   let mode: PermissionMode = 'auto';
   const measures = createMeasures(bridge, slot, options.projectPath, drawFoot, options.onNotice, options.onError);
-  let earlierRead = false;
-  // Bumped by a new conversation, so a read of the earlier one that comes back after it is dropped.
+  const conversation = createConversation({
+    read: (before) => bridge.chatConversation(slot, before),
+    transcript: () => transcript,
+    show: showRead,
+    failed: (error) => options.onError(`Earlier conversation not read: ${failureText(error)}`),
+  });
+  // Bumped by a new conversation, so a read of the earlier one's state that comes back after it is dropped.
   let resets = 0;
 
   // One row under the box: on the left the model, the mode and what Claude is doing; on the right the
@@ -210,7 +218,8 @@ export function createChatView(options: ChatViewOptions): ChatView {
     void showWorkers({ bridge, slot, anchor: count, withdrawKey: options.withdrawKey, goToPane: options.goToPane, onNotice: options.onNotice })
       .then((landed) => { if (!landed) focus(); });
   };
-  const showContext = (): void => void measures.show(() => footAnchor(FOOT_CONTEXT), () => transcript, noteNow, log.selectEntry).then(focus);
+  const showContext = (): void => void conversation.whole()
+    .then(() => measures.show(() => footAnchor(FOOT_CONTEXT), () => transcript, noteNow, log.selectEntry)).then(focus);
   // Over the status bar's plan meters; with none there, on an API key, over the context meter to say so.
   // It reads what the bar shows, the newest from any screen; its own only while the bar has none.
   const openUsage = (): void => {
@@ -367,19 +376,27 @@ export function createChatView(options: ChatViewOptions): ChatView {
     if (change.fast !== undefined) fast = change.fast;
   }
 
-  function readEarlier(): void {
-    if (earlierRead) return;
-    earlierRead = true;
+  // The questions waiting and the choices made, which the project's dot and its row in the manager show
+  // before anyone looks at the screen.
+  function readState(): void {
     const reading = resets;
     bridge.chatRead(slot).then((state) => {
       if (reading !== resets) return;
-      transcript = withEarlier(transcript, state.messages);
       choose(state.preferences);
       for (const waiting of state.asks) addAsk(waiting);
-      updateSheets();
-      log.paint();
-      log.toEnd();
-    }, (error: unknown) => options.onError(`Earlier conversation not read: ${failureText(error)}`));
+      drawFoot();
+    }, (error: unknown) => options.onError(`Questions and settings not read: ${failureText(error)}`));
+  }
+
+  function showRead(read: Transcript, came: 'end' | 'earlier'): void {
+    const known = sentPrompts(transcript.entries).length;
+    transcript = read;
+    if (came === 'earlier') box.earlierCame(sentPrompts(read.entries).length - known);
+    if (came === 'end') log.toEnd();
+    tellTurn();
+    updateSheets();
+    if (log.inView()) log.paint();
+    else log.render();
   }
 
   // A question the session is waiting on. One that is already here — told of it while the read was
@@ -400,7 +417,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   function clear(event: Extract<ChatEvent, { kind: 'reset' }>): void {
     resets++;
     log.clear();
-    transcript = afterReset(transcript, event);
+    transcript = afterReset(conversation.forget(), event);
     asks = [];
     measures.forget();
     box.forgetRecalled();
@@ -414,10 +431,16 @@ export function createChatView(options: ChatViewOptions): ChatView {
     editor.takeBack();
   }
 
+  const earlierPrompts = async (): Promise<string[][]> => {
+    const [others] = await Promise.all([bridge.chatHistory(slot), conversation.whole()]);
+    return others;
+  };
+
   const taskScreen: TaskScreen = { options, slot, strip: tasks, agents, workflows, stop };
   const commandScreen: CommandScreen = {
     bridge, slot, options, prompt, configure, focus, showContext,
     transcript: () => transcript,
+    whole: () => conversation.whole().then(() => transcript.entries),
     model: () => model,
     mode: () => mode,
     effort: () => effort,
@@ -441,9 +464,9 @@ export function createChatView(options: ChatViewOptions): ChatView {
       answer(first.id, result);
       return true;
     },
-    // Reads the conversation in; the page calls it once, when it is built.
+    // The page calls it once, when it is built. The conversation waits for the screen to be looked at.
     open() {
-      readEarlier();
+      readState();
     },
     // The screen on view. Main starts the page's session for its first measure, so a page you never
     // look at runs no CLI.
@@ -462,15 +485,16 @@ export function createChatView(options: ChatViewOptions): ChatView {
       // read back, which for a new one is nothing.
       if (event.kind === 'reset') {
         clear(event);
-        earlierRead = false;
-        return readEarlier();
+        readState();
+        if (log.inView()) void conversation.open();
+        return;
       }
       if (event.kind === 'message' && event.message.subtype === 'commands_changed' && Array.isArray(event.message.commands)) {
         box.setCommands(event.message.commands as CommandRow[]);
       }
       const change = preferencesOf(event);
       if (change) choose(change);
-      transcript = applyEvent(transcript, event);
+      if (!conversation.holds(event)) transcript = applyEvent(transcript, event);
       if (event.kind === 'message' && event.message.type === 'result') measures.take();
       render();
     },
@@ -479,7 +503,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
         log, box, attachments, chips, editor, notices: options, focus, suggestion: transcript.suggestion, isAside: tasks.holdsKeyboard,
         // Always sent: this screen may not know of a turn another one started, and interrupting an idle
         // session does nothing.
-        interrupt: () => bridge.chatInterrupt(slot), earlier: () => bridge.chatHistory(slot), own: () => sentPrompts(transcript.entries),
+        interrupt: () => bridge.chatInterrupt(slot), earlier: earlierPrompts, own: () => sentPrompts(transcript.entries),
       })) return;
       if (command === 'workers') openWorkers();
       if (command === 'context') showContext();

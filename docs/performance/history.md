@@ -5,6 +5,34 @@ number, where in the code, what you notice, and a fix sized small, medium or
 large. Findings are ranked by what you notice. Commands are in
 [README.md](README.md).
 
+## 2026-12-30: finding 4 of the second review, fixed
+
+A conversation is read when its screen is first shown, and only its end (chat-decision-25). Same
+machine, the day demo with eight conversations of 60 to 330 MB, eight launches of each build in
+turns, at a load of 5 to 50 from other work: the memory held through that, the times did not, so
+read them as rough.
+
+| | Before | After |
+|---|---|---|
+| Main, private, 17 s after launch | 686–780 MB, once 320 | 168–242 MB |
+| Main's highest | 686–780 MB | 168–243 MB |
+| Main, 37 s after launch | 93–94 MB | 93–96 MB |
+| Renderer, after visiting five projects | 171–176 MB | 116–163 MB |
+| Launch to the long conversation on screen, median (best) | 3.3 s (2.2) | 2.7 s (1.5) |
+| First visit to another project, to its conversation drawn, median (worst) | 24 ms (198) | 101 ms (256) |
+
+- The last row is what it costs: the conversation used to be drawn before you came to it, and is now
+  read as you arrive.
+- **The memory in finding 4 was not all conversations.** The demo starts with no saved token counts,
+  so the usage sweep reads every staged log from nothing, on a thread of main's: with no
+  conversation at all main then reached 1.2 GB. These runs had it off,
+  `{"features":{"usage":false}}` in the demo's `home/.config/dashboard/settings.json`. The installed
+  app keeps its counts and reads only what is new.
+- The SDK already read a conversation only back to its last compaction. What was heavy was a long
+  stretch since: 12 to 26 MB of messages, and up to 270 MB of memory to read one.
+- The pages put together were the SDK's own whole read, message for message, on all 1,899
+  conversations over 300 KB on this machine whose folder could be told.
+
 ## 2026-12-30: second review (v3, commit 512ed60db)
 
 Linux, i7-11800H (16 threads), headless weston, `.vite/` build, a model scripted on the same

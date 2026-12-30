@@ -9,7 +9,7 @@ import { rewind } from './chat-rewind-view';
 import { branch, chooseModel, copyReply, renameConversation, resume, showEdits } from './chat-screen-commands';
 import type { SearchRow } from '../../shared/app/fuzzy';
 import { footModeRows, type FootSetting } from './foot-choices';
-import type { Transcript } from '../../shared/chat/chat-transcript';
+import type { ChatEntry, Transcript } from '../../shared/chat/chat-transcript';
 import type { ChatViewOptions } from './chat-view';
 import { searchOverlay } from '../app/overlay';
 
@@ -23,6 +23,8 @@ export type CommandScreen = {
   options: ChatViewOptions;
   prompt: HTMLTextAreaElement;
   transcript(): Transcript;
+  // Every entry of the conversation, the part not scrolled back to yet read first.
+  whole(): Promise<ChatEntry[]>;
   model(): string | null;
   mode(): PermissionMode;
   effort(): ChosenEffort;
@@ -40,20 +42,20 @@ export function runScreenCommand(command: ScreenCommand, screen: CommandScreen):
   switch (command.kind) {
     case 'resume': showResume(screen); break;
     case 'context': screen.showContext(); break;
-    case 'diff': showEdits(screen.transcript().entries, options); break;
+    case 'diff': void screen.whole().then((entries) => showEdits(entries, options)); break;
     case 'rewind': showRewind(screen); break;
     case 'mcp': void manageMcp(bridge, slot, options).then(focus); break;
     case 'model': showModels(screen, command.rest); break;
     case 'branch': showBranch(screen, command.rest); break;
     case 'effort': showEfforts(screen, command.rest); break;
-    case 'copy': void copyReply(screen.transcript().entries, command.rest, options); break;
+    case 'copy': void screen.whole().then((entries) => copyReply(entries, command.rest, options)); break;
     case 'fast': {
       const named = namedFast(command.rest, screen.fast());
       if (named === undefined) options.onNotice(`Fast mode has no ${command.rest}. Try on or off.`);
       else screen.configure({ fast: named });
       break;
     }
-    case 'export': void exportConversation(bridge, slot, options, screen.transcript().entries, command.rest).then(focus); break;
+    case 'export': void screen.whole().then((entries) => exportConversation(bridge, slot, options, entries, command.rest)).then(focus); break;
     case 'rename': renameConversation(bridge, slot, command.rest, options); break;
     case 'btw': showAside(screen, command.rest); break;
     case 'plan':
