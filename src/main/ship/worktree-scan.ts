@@ -52,10 +52,15 @@ export async function listWorktrees(projectPath: string, parse = parseWorktreeLi
 
 // Whether git has to be asked for a project's worktrees. A repository keeps each one it made under
 // `.git/worktrees` and removes that folder with the last, so without it there is none to list. A `.git`
-// that is no folder, or none at all, is a worktree or a folder inside a repository: git knows.
+// that is no folder, or none at all, is a worktree or a folder inside a repository: git knows. One that
+// cannot be read is git's to fail on, for that project alone.
 export function mayHaveWorktrees(projectPath: string): boolean {
   const gitFolder = path.join(projectPath, '.git');
-  return !isDirectory(gitFolder) || existsSync(path.join(gitFolder, 'worktrees'));
+  try {
+    return !isDirectory(gitFolder) || existsSync(path.join(gitFolder, 'worktrees'));
+  } catch {
+    return true;
+  }
 }
 
 // `records` are the app's own, so a worktree git lists is answered under the path and project its
