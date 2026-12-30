@@ -1074,7 +1074,8 @@ also where cards are worked with no run, and those would never follow their pull
 with your card at work on your other computer for longer than that, this one can move it to Review
 in the middle of the run. The run's result then moves nothing. Ship passes, the card stays in
 Review, and the check in QA is skipped. Its comment says that Ship passed, and the main session on
-the computer of the run is told that the pass went nowhere.
+the computer of the run is told that the pass went nowhere. Had QA passed to Review instead, the
+card would be where the pass sends it, and nobody is told.
 
 **The column chooses the agent and never how it is held.** Its rights and its sandbox are what the
 person's rules say of workers, as for an agent picked on the screen. So Claude named by a column

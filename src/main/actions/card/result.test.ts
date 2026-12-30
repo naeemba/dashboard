@@ -125,6 +125,14 @@ describe('card.result', () => {
     expect(comments()).toEqual(['QA passed: the button is dead']);
   });
 
+  it('says nothing to main of a sitting card that was moved to where its result sends it', async () => {
+    const moved = moveCardById(boardInQa({ pass: 'Review' }), 'card', 2)!;
+    const { report, seen, comments } = reporting({ reporting: () => ({ ...run, sitsIn: 'Doing' }) }, moved);
+    await report('pass');
+    expect(seen).toMatchObject({ moves: [], marks: [], told: [] });
+    expect(comments()).toEqual(['QA passed: the button is dead']);
+  });
+
   it('does not say that a card stays in a column that is off the board', async () => {
     const renamed: Board = { columns: [newColumn('Doing', [card]), newColumn('Checks', [])] };
     const { report } = reporting({ reporting: () => ({ ...run, sitsIn: 'Doing' }) }, renamed);

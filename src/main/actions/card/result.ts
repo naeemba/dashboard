@@ -67,13 +67,16 @@ export const cardResult = action<CardResultPorts, CardResultInput, { output: str
     const own = listedColumn(board, name);
     const isThere = at.column === own;
     const isSitting = run.sitsIn !== undefined && at.column === listedColumn(board, run.sitsIn);
+    // Read off the board of this moment: the person may have changed where it goes since the run began.
+    const column: Column | undefined = board.columns[own];
+    const target = columnProblem(board, own) === null ? column?.[result] : undefined;
     if (!(isThere || isSitting) || run.isLeft === true) {
       // Back in the column, as after an undo, the card shows how the run ended.
       if (isThere) ports.mark(run, ended, reason);
-      // The person's own move here ends the sitting, so something else moved this one: nobody asked for the
-      // result to go nowhere.
-      else if (run.sitsIn !== undefined) {
-        ports.tellMain(projectPath, `"${run.title}" ${ended} ${name}, and that moved nothing: the card sat in ${run.sitsIn} and was moved to ${board.columns[at.column].name} meanwhile, not by the person here. Tell them, since the card did not go where ${name} sends it.`);
+      // The person's own move on the screen ends the sitting, so another app or a command moved this one. One
+      // that is where its result sends it is no news.
+      else if (run.sitsIn !== undefined && (target === undefined || at.column !== listedColumn(board, target))) {
+        ports.tellMain(projectPath, `"${run.title}" ${ended} ${name}, and that moved nothing: the card sat in ${run.sitsIn} and was moved to ${board.columns[at.column].name} meanwhile. Tell the person, since the card did not go where ${name} sends it.`);
       }
       return { output: `${said}. The card was moved meanwhile, so it stays where it is. ${OVER}` };
     }
@@ -82,9 +85,6 @@ export const cardResult = action<CardResultPorts, CardResultInput, { output: str
       ports.failedTwice(run, failedBefore, reason);
       return { output: `${said}. It is the second fail there, so nothing sends it on. ${stays}, for the person. ${OVER}` };
     }
-    // Read off the board of this moment: the person may have changed where it goes since the run began.
-    const column: Column | undefined = board.columns[own];
-    const target = columnProblem(board, own) === null ? column?.[result] : undefined;
     if (target === undefined || isColumnNamed(target, name)) {
       ports.mark(run, ended, reason);
       return { output: `${said}. ${stays}, for the person. ${OVER}` };
