@@ -20,6 +20,7 @@ import {
   type Change,
   type Selection,
 } from '../../shared/board/board';
+import { commentRefusal } from '../../shared/board/pull-request-line';
 import { stampedChanges } from '../../shared/board/stamped-changes';
 import { clampIndex } from '../../shared/app/clamp-index';
 import type { EditableField } from './card-editor';
@@ -172,8 +173,10 @@ export function commitNotes(state: BoardState, notes: string): BoardState {
 // Escape commits, as with a description: Enter is a newline in a comment. Unlike the four above there
 // is nothing to compare against — a comment is appended rather than replacing a field — so the no-op
 // ruling is entirely addComment's: it hands back the same board for a blank body, and applyChange
-// leaves the state alone for a board that did not move.
+// leaves the state alone for a board that did not move. The view shows commentRefusal's words for a line that
+// is the app's own to write.
 export function commitComment(state: BoardState, body: string): BoardState {
+  if (commentRefusal(body) !== null) return state;
   return applyChange(state, addComment(state.board, state.selection, body));
 }
 

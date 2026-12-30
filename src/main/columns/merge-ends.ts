@@ -1,5 +1,5 @@
 import { allCards, type Board, type Card } from '../../shared/board/board';
-import { merged, mergedAt } from '../board/pull-request-column';
+import { merged, mergedAt } from '../../shared/board/pull-request-line';
 
 export type MergeEndPorts = {
   // The card's run begun before the merge ended, its agent closed; whether there was one (column-runs.ts).

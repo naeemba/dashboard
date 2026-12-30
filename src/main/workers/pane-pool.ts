@@ -11,7 +11,7 @@ import { workerChoiceOf, type WorkerChoice } from '../../shared/workers/worker-c
 import type { Settings, WorkerCaps } from '../../shared/settings/settings';
 import { isFilledText, isFilledTextOrNull } from '../actions/input';
 import type { BudgetVerdict } from '../command/budget-cli';
-import { merged, mergedAt } from '../board/pull-request-column';
+import { merged, mergedAt } from '../../shared/board/pull-request-line';
 import { finishedColumnOf } from './auto-release';
 import { isLimitHold } from './usage-limit';
 import type { RunWords } from './session-cli';

@@ -2,12 +2,12 @@ import {
   addComment, isPullRequestNumber, pullRequestColumnIndex, selectionOf, setBranch, setPullRequest,
   type Board, type Card, type Column,
 } from '../../shared/board/board';
+import { merged, pullRequestLine, SAID, saidPrefix, type PullRequestState } from '../../shared/board/pull-request-line';
 
 // Every decision behind a card's column following its pull request (board-decision-6): which cards are
 // asked about, what `gh` answered, and what that does to the card. card.follow runs it; the sweep in
 // pull-request-sweep.ts says when.
 
-export type PullRequestState = 'OPEN' | 'MERGED' | 'CLOSED';
 // The last three are what the card's glyph is read from (pull-request-status.ts), as gh sent them:
 // only that file reads them, and it checks each.
 export type PullRequest = {
@@ -19,10 +19,6 @@ export type PullRequest = {
 // catch a card moved to Done before its pull request merged, which is how kamandsystem #19 sat in Done
 // unmerged; short enough that the app's first run does not ask `gh` about every card ever finished.
 export const DONE_FOLLOWED_MS = 24 * 60 * 60 * 1000;
-
-// The three things the app says on a card, one per pull request and state. The first words are how
-// the app knows it has said one already, so they never change: the title after them may.
-const SAID = { OPEN: 'opened', MERGED: 'merged', CLOSED: 'closed without merging' } as const;
 
 // What `gh pr list` asks for: what the comments name, what the card's glyph is read from
 // (pull-request-status.ts), the head commit a merged one ended on (mergedHead in finished-work.ts),
@@ -64,46 +60,16 @@ function isPullRequest(value: unknown): value is PullRequest {
     && typeof title === 'string' && typeof url === 'string';
 }
 
-function saidPrefix(pullRequest: number, state: PullRequestState): string {
-  return `Pull request #${pullRequest} ${SAID[state]}`;
-}
-
-// What one of the lines above says, or undefined for any other comment. The app takes such a line as its own
-// record of the pull request, so `board comment` refuses one (board-cli.ts).
-export function pullRequestLine(body: string): { pullRequest: number; state: PullRequestState } | undefined {
-  const pullRequest = Number(/^Pull request #(\d+) /.exec(body)?.[1]);
-  const state = (Object.keys(SAID) as PullRequestState[]).find((each) => body.startsWith(saidPrefix(pullRequest, each)));
-  return state === undefined ? undefined : { pullRequest, state };
-}
-
 // `into` only for a closed one whose card moves: on a card in Todo it says so and leaves it.
 export function pullRequestComment(pull: PullRequest, into: string | null = null): string {
   const moved = into === null ? '' : `; moved to ${into}`;
   return `${saidPrefix(pull.number, pull.state)}: ${pull.title} ${pull.url}${moved}`;
 }
 
-// Whether the card's merge is on it: the last thing its pull request does.
-export function merged(card: Card): boolean {
-  return mergeLine(card) !== undefined;
-}
-
-// When the merge was put on the card. Before it, or on a line with no time, it is later than nothing.
-export function mergedAt(card: Card): number {
-  const at = mergeLine(card)?.at;
-  return at === undefined ? -Infinity : Date.parse(at);
-}
-
 // Whether the last thing said about the card's pull request is that it closed: the number stays on the
 // card, and new work on it has opened nothing yet.
 export function isClosedUnmerged(card: Card): boolean {
   return card.pullRequest !== undefined && lastSaid(card, card.pullRequest) === 'CLOSED';
-}
-
-function mergeLine({ pullRequest, comments }: Card): { at?: string } | undefined {
-  return comments?.find(({ body }) => {
-    const line = pullRequestLine(body);
-    return line?.pullRequest === pullRequest && line?.state === 'MERGED';
-  });
 }
 
 // The state the newest line about this pull request said, or undefined before any. A pull request

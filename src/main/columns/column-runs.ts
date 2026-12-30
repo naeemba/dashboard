@@ -1,6 +1,7 @@
 import type { Refused, ShipResult, WorktreeEntry } from '../../shared/app/bridge';
 import { cardById, columnProblem, instructionOf, isColumnNamed, listedColumn, selectionOf, type Board, type Column } from '../../shared/board/board';
 import { isRunVerdict, isRunWait, RUN_ENDS, type RunMark, type RunMarks, type RunProgress, type RunsShown, type RunVerdict, type RunWait } from '../../shared/board/column-run';
+import { mergedAt } from '../../shared/board/pull-request-line';
 import { isRecord } from '../../shared/app/is-record';
 import { failureText } from '../../shared/errors/failure';
 import { paneFromId, paneLabel, terminalId } from '../../shared/panes/terminals';
@@ -11,7 +12,6 @@ import type { MadeWorktree } from '../actions/worktree/make';
 import type { QueuedStart } from '../actions/pane/queue';
 import type { BaseBranch } from '../app/base-branch';
 import type { KeptValue } from '../records/state';
-import { mergedAt } from '../board/pull-request-column';
 import { cardAlone } from '../ship/card-brief';
 import { notOpenRefusal } from '../ship/ship';
 import { entryForCard } from '../ship/worktree-store';

@@ -17,6 +17,7 @@ import {
   type Card,
   type Change,
 } from '../../shared/board/board';
+import { commentRefusal } from '../../shared/board/pull-request-line';
 import { baseName } from '../../shared/app/base-name';
 import type { Action } from '../../shared/keys/actions';
 import { isActionOf } from '../keys/action-of';
@@ -434,6 +435,8 @@ export function createBoardView(options: BoardOptions): BoardView {
       const read = pullRequestFrom(value);
       if ('refused' in read) options.onNotice(read.refused);
     }
+    const commentRefused = field === 'comment' ? commentRefusal(value) : null;
+    if (commentRefused !== null) options.onNotice(commentRefused);
     void apply(COMMITS[field](state, value));
     if (!leftBoard) element.focus();
   }

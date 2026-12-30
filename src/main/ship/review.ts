@@ -1,5 +1,6 @@
 import { addComment, cardAt, cardById, hasPullRequestSettings, isPullRequestUnclear, typeProblem, isBefore, isFinishedColumn, moveCardById, reviewColumnIndex, reviewsByName, selectionOf, type Board } from '../../shared/board/board';
-import { isClosedUnmerged, merged } from '../board/pull-request-column';
+import { merged } from '../../shared/board/pull-request-line';
+import { isClosedUnmerged } from '../board/pull-request-column';
 import { posixQuoted } from '../../shared/panes/shell';
 import { guideLines } from '../../shared/features/features';
 import type { Forge } from '../app/forge';

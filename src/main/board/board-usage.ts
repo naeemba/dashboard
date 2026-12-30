@@ -66,7 +66,8 @@ pull, commit or push is needed before or after a board command: it does its own.
 
 A pull request moves its card to Review when it opens, Done when it merges and Doing when it is closed
 unmerged. When any column has pullRequestOpened, pullRequestMerged or pullRequestClosed in
-column-settings.json, it moves the card to those columns alone, and a merge ends the card's run.
+column-settings.json, it moves the card to those columns alone. On any board, a merge ends the
+card's run.
 
 A move is refused while a column's run is on the card: the run's result moves it, or the person does.
 
