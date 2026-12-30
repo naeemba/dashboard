@@ -351,7 +351,8 @@ Folders: `src/main/settings/`, `src/shared/settings/`, `src/renderer/settings/`.
   `settings-place.ts`, the search, the walking and what each key does; `settings-view.ts` and
   `settings.css`, the frame, the lists of sections and what a row does. A new setting is a row in
   `settings-sections.ts`
-- how a row is drawn: `settings-look.ts`, what a look answers; `settings-classic.ts`, the look with
+- how a row is drawn: `settings-look.ts`, what a look answers and the description of a row it is
+  given (`drawingOf`; a board column's form gives its own); `settings-classic.ts`, the look with
   `appearance.v3` off, and `settings-v3.ts` with `settings-v3.css`, the one with it on. A change to
   a row's drawing is made in both
 - `font-choice.ts`: the Font row's list, and which installed fonts are monospace

@@ -1,0 +1,51 @@
+/* A column's settings (column-form-view.ts): the settings screen's rows in a dialog of their own. */
+
+.column-form-dialog ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Said, not set: no arrow stops on it. */
+.column-form-name {
+  cursor: default;
+}
+
+.column-form-name:hover {
+  background: none;
+}
+
+.column-form-dialog .dialog-keys {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.column-form-line {
+  flex: 1;
+}
+
+.column-form-dialog .board-problem {
+  margin: 0 0 var(--space-12);
+}
+
+/* The gear at the end of a column's heading. */
+.board-column-settings {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.board-column-settings:hover {
+  background: var(--hover);
+  color: var(--text-strong);
+}
+
+.board-column-settings[hidden] {
+  display: none;
+}

@@ -7,7 +7,9 @@ import { groupBox, plainRow, switchRow } from '../parts/rows';
 import type { DrawnRow, RowDrawing, SettingsLook } from './settings-look';
 
 // A button here has no press of its own: a click on it is the row's, which acts once.
-function controlElement({ label, control, text, isUnset, binding, swatch }: RowDrawing, isArmed: boolean): HTMLElement {
+type EndControl = Exclude<RowDrawing['control'], 'switch' | 'text'>;
+
+function controlElement({ label, control, text, isUnset, binding, swatch }: RowDrawing & { control: EndControl }, isArmed: boolean): HTMLElement {
   if (isArmed) return valueControl({ text: 'press a key…', isTyping: true });
   switch (control) {
     case 'list': return selectControl({ label, value: text });
@@ -15,7 +17,6 @@ function controlElement({ label, control, text, isUnset, binding, swatch }: RowD
     case 'open': return baseButton({ text: 'Open' });
     case 'reset': return baseButton({ text: 'Reset' });
     case 'key': return binding ? keycaps(binding) : valueControl({ text, isUnset: true });
-    case 'switch':
     case 'value': {
       const glyph = swatch === undefined ? undefined : part('span', 'settings-swatch');
       if (glyph !== undefined) glyph.style.background = swatch!;
@@ -31,7 +32,12 @@ function drawn(row: RowDrawing, isArmed: boolean, usual: string | null): DrawnRo
     const element = switchRow({ ...words, isOn });
     return { element, value: element };
   }
-  const value = part('div', 'settings-control', controlElement(row, isArmed));
+  if (control === 'text') {
+    const value = part('div', `settings-text${row.isUnset ? ' unset' : ''}`, row.text);
+    value.dir = 'auto';
+    return { element: plainRow({ ...words, below: value }), value };
+  }
+  const value = part('div', 'settings-control', controlElement({ ...row, control }, isArmed));
   return { element: plainRow({ ...words, end: value }), value };
 }
 

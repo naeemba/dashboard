@@ -159,7 +159,9 @@ export type CardMoveRequest = CardInput & { column: string; from?: string };
 export type CardMoveResult = { output: string; ran: ColumnEntry; started: string };
 export type CardMoveAnswer = CardMoveResult | Refused;
 // A column's instruction as it was on the screen when the person agreed to it.
-export type InstructionShown = { projectPath: string; column: string; instruction: string };
+// `changedFrom` is of a text whose agent or model alone the person chose in the column's form: the text before,
+// which they must have read.
+export type InstructionShown = { projectPath: string; column: string; instruction: string; changedFrom?: string };
 
 // What a removal answers. `dirty` is the files in the way when the answer is no, so the dialog can ask
 // a second time naming them rather than deciding on its own what "dirty enough" means. Named here

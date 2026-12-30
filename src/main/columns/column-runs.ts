@@ -583,6 +583,7 @@ export function columnRuns(ports: ColumnRunPorts) {
     isOnSandboxedBranch,
     unreadHold,
     textToAgreeOf: (projectPath: string, name: string): string | undefined => textToAgreeOf(ports.board(projectPath), name),
+    hasRead: seen.has,
     // The person has read this text: the runs that waited for that go on.
     agreed(projectPath: string, instruction: string): void {
       seen.add(projectPath, instruction);

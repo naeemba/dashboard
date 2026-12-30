@@ -70,12 +70,14 @@ import type { DisplayField } from './card-display';
 import { cardItem } from './card-item';
 import { createCardMoving } from './card-moving';
 import { createCardRuns } from './card-runs';
+import { formRefusal } from './column-form';
+import { openColumnForm } from './column-form-view';
 import { runLine } from './run-line';
 import { isManagerPath } from '../../shared/manager/manager';
 import { createMilestoneRow, pickMilestoneName } from './milestone-row';
 import { ALL_CARDS, inMilestone, viewLabel, viewShowing, type MilestoneView } from '../../shared/board/milestones';
 import { confirmOverlay, searchOverlay } from '../app/overlay';
-import { columnIcon, icon } from '../app/icons';
+import { columnIcon, icon, iconOnlyButton } from '../app/icons';
 import { createBoardToolbar } from './board-toolbar';
 import { createNewestRead } from '../app/newest-read';
 
@@ -137,6 +139,7 @@ export const SELECTED_CARD = '.board-card.selected';
 type ReadOutcome = { fresh: boolean; next: BoardState; message: string; readWorked: boolean; mark: number };
 
 export function createBoardView(options: BoardOptions): BoardView {
+  const isProjectBoard = !isManagerPath(options.projectPath);
   const element = document.createElement('div');
   element.className = 'board';
   // The board takes the keyboard as a whole; cards are not separately focusable, so arrow keys move a
@@ -459,7 +462,7 @@ export function createBoardView(options: BoardOptions): BoardView {
 
   function renderCard(card: Card, columnIndex: number, selected: boolean, fields: readonly DisplayField[]): HTMLElement {
     const runKeys = { read: options.binding('board-instruction'), again: options.binding('board-run') };
-    const run = runLine(state.board, columnIndex, { mark: cardMarks.runs[card.id], progress: cardMarks.underWay[card.id], isAsking: asking.has(card.id), isProjectBoard: !isManagerPath(options.projectPath) }, runKeys);
+    const run = runLine(state.board, columnIndex, { mark: cardMarks.runs[card.id], progress: cardMarks.underWay[card.id], isAsking: asking.has(card.id), isProjectBoard }, runKeys);
     const item = cardItem(card, selected, {
       board: state.board,
       editing,
@@ -521,6 +524,26 @@ export function createBoardView(options: BoardOptions): BoardView {
     openDetail(atComments);
   }
 
+  function openColumn(index: number): void {
+    openColumnForm({
+      ...options,
+      isProjectBoard,
+      board: () => state.board,
+      save: (board) => apply(applyChange(state, { board, selection: state.selection })),
+      focus: () => element.focus({ preventScroll: true }),
+    }, index);
+  }
+
+  // The gear on a column's heading. The selection goes to that column first, as with a click on a card.
+  function settingsButton(name: string, index: number): HTMLButtonElement {
+    return iconOnlyButton('board-column-settings', 'settings', `Settings of ${name} (${options.binding('board-column')})`, () => {
+      if (busy()) return sayIfUnread();
+      if (state.selection.column !== index) state = { ...state, selection: { column: index, card: 0 } };
+      render();
+      openColumn(index);
+    });
+  }
+
   // G: the marked cards still on the board, or the selected one, given the name picked for them.
   function setMilestoneOf(ids: readonly string[], current: string | undefined): void {
     const clearable = ids.some((id) => cardById(state.board, id)?.milestone !== undefined);
@@ -559,6 +582,7 @@ export function createBoardView(options: BoardOptions): BoardView {
         ? `${visible[columnIndex].length}/${column.cards.length}`
         : String(column.cards.length);
       heading.append(icon(columnIcon(column)), column.name, count);
+      if (formRefusal(state.board, columnIndex, isProjectBoard) === null) heading.append(settingsButton(column.name, columnIndex));
       const list = document.createElement('ul');
       list.append(...visible[columnIndex].map((cardIndex) =>
         renderCard(column.cards[cardIndex], columnIndex, columnIndex === state.selection.column && cardIndex === state.selection.card, fields)));
@@ -789,6 +813,7 @@ export function createBoardView(options: BoardOptions): BoardView {
         case 'board-delete': return confirmDelete();
         case 'board-open': return openDetail();
         case 'board-instruction': return cardRuns.read(cardAt(state.board, state.selection));
+        case 'board-column': return openColumn(state.selection.column);
         case 'board-run': return cardRuns.again(cardAt(state.board, state.selection));
         case 'board-search': return openSearch();
         case 'board-undo': return moving.undo();

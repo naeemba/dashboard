@@ -5,8 +5,9 @@ import type { RowDrawing, SettingsLook } from './settings-look';
 
 // The rows while `appearance.v3` is off.
 
-function valueElement({ text, binding, swatch }: RowDrawing, isArmed: boolean, usual: string | null): HTMLElement {
-  const value = part('span', 'settings-value');
+function valueElement({ control, isUnset, text, binding, swatch }: RowDrawing, isArmed: boolean, usual: string | null): HTMLElement {
+  const value = part('span', control === 'text' ? `settings-text${isUnset ? ' unset' : ''}` : 'settings-value');
+  if (control === 'text') value.dir = 'auto';
   if (swatch !== undefined) {
     const drawn = part('span', 'settings-swatch');
     drawn.style.background = swatch;
@@ -26,6 +27,7 @@ export const classicLook: SettingsLook = {
     const value = valueElement(row, isArmed, usual);
     const element = part('li', 'settings-row', label, value);
     element.classList.toggle('selected', isSelected);
+    element.classList.toggle('with-text', row.control === 'text');
     return { element, value };
   },
   list: (_title, rows) => part('ul', '', ...rows),

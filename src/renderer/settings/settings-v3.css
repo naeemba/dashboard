@@ -141,6 +141,21 @@ html.v3 .settings-box {
   field-sizing: content;
 }
 
+html.v3 .settings-text {
+  padding-bottom: var(--space-12);
+  color: var(--base-strong);
+}
+
+html.v3 .settings-text.unset {
+  color: var(--base-muted);
+}
+
+html.v3 .settings-text .settings-box {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+}
+
 html.v3 .settings-edit-actions {
   gap: 0;
 }
