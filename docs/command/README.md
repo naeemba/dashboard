@@ -75,24 +75,23 @@ the project's remote's base and the head commit, touching no checkout. A failed 
 a refused merge exits 1 and merges nothing. The last line is always the
 verdict, a failure's detail above it: `merged 12 at <sha>`, or `conflicts with main: <files> — merge
 origin/main into the branch, …`. Before that verdict, a land hands the conflict on: it asks the app
-`pane conflicted`, which sends `Run /pr-conflicts <n>.` to the first agent on the branch (never the
-pane the land runs in; a prompt, since the report ask after a bare command would be its
-arguments), prints `sent /pr-conflicts 12 to 2:1`, then reads the pull request every minute until
-its head moves, and lands that, at most `HAND_OFFS` times. The minutes come from one budget
-of 90 for the whole land (`NEW_HEAD_WAIT_MS`), not per hand-off, so the land prints its verdict
-inside the two-hour background run instead of being stopped and rerun into a second
-`/pr-conflicts`. With no agent on the branch, or the budget spent, the conflict line is the verdict
-and main sends it on. A conflict `git merge-tree` merges cleanly is no conflict to git: GitHub
-ignores `.gitattributes` merge drivers, so `docs/**/history.md`'s `merge=union` reads `CONFLICTING`
-there. Both `pr wait` and `pr land` then resolve it without an agent (`pushCleanMerge`): the clean
-tree is committed onto the head with the base as second parent (`git commit-tree`, no checkout
-touched), pushed to the branch with a lease on the head it merged, so git refuses a branch anybody
-pushed to since or a fork's branch the project's remote lacks, and the new head waited on as after
-a hand-off, printing `merged origin/main into fix-it cleanly at <sha> and pushed it`. A land that
-met the conflict only once the head's checks had passed (GitHub refused the merge) merges that
-pushed merge without waiting on its checks, when its first parent is the head they passed on: its
-verdict ends `its checks passed on <sha>, before main was merged into it`. Waiting on them again put
-the head at the back of a one-runner queue each time main moved, and two lands ran out at two hours
+`pane conflicted`, which asks the first agent on the branch (never the pane the land runs in) to
+merge the base, resolve and push, prints `asked 2:1 to resolve the conflict on 12`, then reads the
+pull request every minute until its head moves, and lands that, at most `HAND_OFFS` times. The
+minutes come from one budget of 90 for the whole land (`NEW_HEAD_WAIT_MS`), not per hand-off, so the
+land prints its verdict inside the two-hour background run instead of being stopped and rerun into a
+second ask. With no agent on the branch, or the budget spent, the conflict line is the verdict and
+main sends it on. A conflict `git merge-tree` merges cleanly is no conflict to git: GitHub ignores
+`.gitattributes` merge drivers, so `docs/**/history.md`'s `merge=union` reads `CONFLICTING` there.
+Both `pr wait` and `pr land` then resolve it without an agent (`pushCleanMerge`): the clean tree is
+committed onto the head with the base as second parent (`git commit-tree`, no checkout touched),
+pushed to the branch with a lease on the head it merged, so git refuses a branch anybody pushed to
+since or a fork's branch the project's remote lacks, and the new head waited on as after a hand-off,
+printing `merged origin/main into fix-it cleanly at <sha> and pushed it`. A land that met the
+conflict only once the head's checks had passed (GitHub refused the merge) merges that pushed merge
+without waiting on its checks, when its first parent is the head they passed on: its verdict ends
+`its checks passed on <sha>, before main was merged into it`. Waiting on them again put the head at
+the back of a one-runner queue each time main moved, and two lands ran out at two hours
 (command-decision-18). A base whose rules require the checks on every head refuses that merge, and
 the land waits on them. The verdict after it, a conflict's files too, ends
 `a merge of main was pushed to fix-it, so pull fix-it before pushing to it again`, since it is the
@@ -151,7 +150,7 @@ branch it runs on, whose own ids it would otherwise step past on every run. The 
 `FETCH_HEAD`, which two workers fetching in one repository at once fought over
 (one exit 128). A diff that cannot be read is named on stderr and left out; a
 failed fetch or list exits 1, as does any git, gh or glab call still running
-after a minute. `/start-task` names it where workers ran
+after a minute. Before it, workers ran
 `for n in $(gh pr list ...); do gh pr diff $n; done | grep`, 8 calls in 4 of 51
 sessions swept.
 
@@ -310,7 +309,7 @@ it, and a closed pane or project frees it. A crash closes none, so the launch's
 `pane.reap` drops every lease of its own copy whose pane has no live shell.
 The table, `pane-ports.json` beside the settings file, is shared by every copy
 of the app, so a second copy skips the first's ranges; full, a pane gets no
-range rather than a shared one. The start-task and dashboard-browser skills tell
+range rather than a shared one. A shipped card's prompt and the dashboard-browser skill tell
 workers to listen there.
 
 Each pane, screen and main also gets a temporary folder of its own on disk:
@@ -353,7 +352,7 @@ run, since a GitHub outage holds each for minutes of tries.
 Every Claude screen the app starts has the server as `dashboard`, and knows its
 pane the way the command does, from the environment it was started in
 (command-decision-9). A terminal worker (`pane run --terminal`) does not. Main's
-prompt and `/start-task` point at the tools; the tools the command's Bash rules
+prompt points at the tools; the tools the command's Bash rules
 allow are allowed unasked, and `project add`, `set`, `open`, `close` and `focus`,
 `workers` and `browser_proxy` are asked (command-decision-17). Outside the app:
 `claude mcp add dashboard -- dashboard mcp`.
@@ -507,8 +506,8 @@ Folders: `src/main/command/`.
 - Given gh answers `error connecting to api.github.com` for a minute, when `pr land` asks, then it
   asks again 5, 10 and 20 seconds on and lands once GitHub answers.
 - Given a pull request whose branch a worker pane is on conflicts with main, when `pr land 12`
-  runs, then it prints `sent /pr-conflicts 12 to <pane>`, and once the worker pushes its merge it
-  waits on that commit's checks and merges it, with no turn of main's.
+  runs, then it prints `asked <pane> to resolve the conflict on 12`, and once the worker pushes its
+  merge it waits on that commit's checks and merges it, with no turn of main's.
 - Given a pull request no agent's branch is on conflicts with main on `src/a.ts`, when `pr land`
   or `pr wait` runs, then it waits on nothing and its last line is `conflicts with main: src/a.ts
   — merge origin/main into the branch, resolve, push, and run it again`, exit 1.

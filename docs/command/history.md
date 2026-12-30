@@ -121,3 +121,5 @@ One line per merged change: date and why.
 - 2026-12-25 — `dashboard guide [<topic>]`: how an agent uses one part of the app (docs/agents)
 - 2026-12-25 — An agent in the sandbox reaches the running app, for a list of commands: before,
   `pane`, `browser`, `job`, `message` and `feedback` all failed for it (command-decision-19)
+- 2026-12-30 — `pr land` asks the agent on a conflicting branch in plain words to resolve it and
+  push, where it sent `/pr-conflicts` (skills-decision-7)

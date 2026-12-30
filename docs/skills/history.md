@@ -64,3 +64,5 @@ One line per merged change: date and why.
   drifted while sharing their method
 - 2026-12-25 — A skill of a feature turned off is removed from disk, if unedited (skills-decision-5)
 - 2026-12-26 — Nothing is written to `~/.claude` on a machine without it (skills-decision-6)
+- 2026-12-30 — `/start-task` is out of the app, and the copy installed is removed at launch: the app
+  tells an agent the work in plain words and names no skill (skills-decision-7)

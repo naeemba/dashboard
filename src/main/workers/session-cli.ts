@@ -50,8 +50,8 @@ export type SessionCommand =
   // (auto-release.ts). `from` is the pane the command ran in, never released by its own command: a
   // review pane's own land, or a worker moving its own card, is still mid-turn waiting on the answer.
   | { kind: 'landed'; by: 'branch' | 'card'; name: string; from: string | null }
-  // What `pr land` asks when the pull request conflicts with its base: the agent on that branch sent
-  // /pr-conflicts, never the pane `from` names, which is the land itself.
+  // What `pr land` asks when the pull request conflicts with its base: the agent on that branch
+  // asked to resolve it, never the pane `from` names, which is the land itself.
   | { kind: 'conflicted'; branch: string; pullRequest: string; from: string | null }
   // What the worktree guard asks when it refuses an edit in another worktree: the pane holding that
   // worktree (worktreeHeld), or '' when no agent is at work in it.
@@ -201,9 +201,9 @@ landed is what pr land runs once it merged, and a board
 move into a finished or cancelled column: it releases the worker on that branch or in that card's
 worktree, never the pane --from names, and prints \`released <id>\`, or \`kept <id>: <why>\` for one
 something keeps (the keyboard, a question, mid-turn, typed into by you, or no main handed it work).
-conflicted is what pr land runs when the pull request conflicts with its base: it sends
-/pr-conflicts <pull request> to the first agent on that branch, never the pane --from names, and
-prints \`sent /pr-conflicts <pull request> to <id>\`, or nothing when no agent is on it.
+conflicted is what pr land runs when the pull request conflicts with its base: it asks
+the first agent on that branch, never the pane --from names, to resolve it and push, and prints
+\`asked <id> to resolve the conflict on <pull request>\`, or nothing when no agent is on it.
 held is what the worktree guard runs when it refuses an edit in another worktree: it prints the id
 of the pane holding that worktree, or nothing when none does.
 ci is what pr wait and pr land run around their wait on the checks: with wait, a worker waiting
@@ -680,8 +680,8 @@ export function landedLine(reply: SessionReply): string {
   return reply.ok ? reply.output : `no worker released: ${reply.output.split('\n')[0]}`;
 }
 
-// What `pr land` makes of the app's answer to `pane conflicted`: handed when an agent was sent
-// /pr-conflicts (a line naming it), not when no agent is on the branch (''), and the first line of
+// What `pr land` makes of the app's answer to `pane conflicted`: handed when an agent was asked
+// to resolve it (a line naming it), not when no agent is on the branch (''), and the first line of
 // why not when the app refused, as an app from before `pane conflicted` does with its usage.
 export function conflictedLine(reply: SessionReply): { handed: boolean; line: string } {
   return reply.ok ? { handed: reply.output !== '', line: reply.output } : { handed: false, line: `conflict not handed on: ${reply.output.split('\n')[0]}` };

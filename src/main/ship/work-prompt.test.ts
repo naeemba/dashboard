@@ -1,20 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { agentWorkPrompt, BUMP_VERSION, CARD_COMMENTS, KEEP_VERSION, REVIEW_LOOP, workPrompt } from './work-prompt';
+import { agentWorkPrompt, BUMP_VERSION, CARD_COMMENTS, KEEP_VERSION, OPEN_PULL_REQUEST, REVIEW_LOOP, WAIT_ON_CI, workPrompt } from './work-prompt';
 
 const cardId = 'fc2bf7b0-1234-4321-8888-aaaaaaaaaaaa';
 
 describe('workPrompt', () => {
-  // The command's only word is the card: everything a hand run of /start-task does not need is the
-  // app's prose, one choice each, so the skill carries no branch for it (skills-decision-4).
-  it('starts /start-task on the card, then names the base, its remote and the version and review chosen', () => {
-    const bumped = workPrompt(cardId, true, { remote: 'origin', branch: 'main' }, true).split('\n\n');
-    expect(bumped[0]).toBe(`/start-task ${cardId}`);
-    expect(bumped[1]).toContain('The base branch is main, on the remote origin.');
-    expect(bumped.slice(2)).toEqual([BUMP_VERSION, REVIEW_LOOP, CARD_COMMENTS]);
-    const kept = workPrompt(cardId, false, { remote: 'gitlab', branch: 'develop' }, false).split('\n\n');
-    expect(kept[1]).toContain('The base branch is develop, on the remote gitlab.');
-    // No review: the skill's own wait on CI holds, so the prompt says nothing of it.
-    expect(kept.slice(2)).toEqual([KEEP_VERSION, CARD_COMMENTS]);
+  it('says the work in plain words, with the card, the base, its remote and the version and review chosen', () => {
+    const bumped = workPrompt(cardId, true, { remote: 'origin', branch: 'main' }, true);
+    expect(bumped).toContain(`for card ${cardId}`);
+    expect(bumped).toContain('The base branch is main, on the remote origin.');
+    for (const part of [BUMP_VERSION, OPEN_PULL_REQUEST, REVIEW_LOOP, CARD_COMMENTS]) expect(bumped).toContain(part);
+    expect(bumped).not.toContain(WAIT_ON_CI);
+    const kept = workPrompt(cardId, false, { remote: 'gitlab', branch: 'develop' }, false);
+    expect(kept).toContain('The base branch is develop, on the remote gitlab.');
+    for (const part of [KEEP_VERSION, WAIT_ON_CI]) expect(kept).toContain(part);
+    expect(kept).not.toContain(REVIEW_LOOP);
+  });
+
+  // skills-decision-7: a slash command or the word itself would send the agent to a skill it may not have.
+  it('names no skill', () => {
+    for (const reviewLoop of [true, false]) {
+      expect(workPrompt(cardId, true, { remote: 'origin', branch: 'main' }, reviewLoop)).not.toMatch(/(^|[\s`(])\/[a-z]|skill/im);
+    }
   });
 
   it('puts the brief last, after a blank line', () => {

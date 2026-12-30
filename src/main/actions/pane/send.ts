@@ -70,7 +70,7 @@ export const STARTS_CLAUDE_REFUSAL = 'typing claude starts a worker with none of
 
 // The setting a line like `/model opus` changes: model, effort or fast. It starts no turn, so it gets no
 // report ask (which would reach the command as its arguments) and the pane is not counted at work. Any
-// other slash command, a skill like `pane conflicted`'s /pr-conflicts, is work and handed over as a
+// other slash command, a skill among them, is work and handed over as a
 // prompt is. On a screen these are the screen's own commands, read only from its box, so
 // pane.send refuses them there; pane.model switches a screen's model.
 const SETTING_COMMANDS: ReadonlySet<string> = new Set(['model', 'effort', 'fast']);

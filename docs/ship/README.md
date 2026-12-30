@@ -28,10 +28,10 @@ ship or review is queued, and its worktree is
 made, or swapped for the review's, only when it starts (workers-decision-11). The agent itself, and
 the review's, is started by pane.dispatch: a Claude screen off Windows, Claude Code in the terminal
 on it (workers-decision-8). When the rules name another agent for workers, a card's is that one, in
-the sandbox: it gets the card's text (`agentWorkPrompt`) in place of `/start-task`, installs the
-packages itself, takes no `--model`, `--effort` or `--mode`, and only you start its review
-(agents-decision-18, workers-decision-26). It is refused for uncommitted changes and a base that
-cannot be fetched as any ship is. Every worktree, a ship's, a review's or a throwaway's, is
+the sandbox: it gets the same text less what only a pane of the app needs (`agentWorkPrompt`),
+installs the packages itself, takes no `--model`, `--effort` or `--mode`, and only you start its
+review (agents-decision-18, workers-decision-26). It is refused for uncommitted changes and a base
+that cannot be fetched as any ship is. Every worktree, a ship's, a review's or a throwaway's, is
 made by worktree.make and removed by worktree.remove; the record naming a card's pane is written by
 the keeper's `givePane`, whichever door started the agent. Once the worktree is added, worktree.make
 runs the project's frozen install, picked by its lockfile (`pnpm install --frozen-lockfile`,
@@ -42,15 +42,14 @@ as `stopped after 5 minutes`), is a warning in the log, with ten lines of what t
 on stdout and stderr from the first that names an error (pnpm says why on stdout, npm at the top of
 stderr above its help); the worktree stays.
 
-The agent is started on `/start-task <card id>` (`workPrompt`), the skill a person types for any
-ticket ([skills](../skills/README.md#start-task)), followed by what only a shipped card's agent
-needs, a paragraph each, chosen by the app rather than by the skill (skills-decision-4): that the
-worktree and its branch are made, off `<remote>/<base branch>`, and not to be redone; the version
-policy, the project's `bumpVersion` in `projects.yaml` read at each ship, leave every version alone
-unless it says `true` (projects-decision-1), and how to bump when it does, from the base merged in
-first; settings `review.autoLoop`, read at each ship: on, the app's review waits on CI, so the
-agent reports the number and ends its turn; off, the prompt says nothing and the skill's own wait
-on CI holds; and that whatever stops it before a pull request opens goes in a comment on the card.
+The agent is told the work in plain words and no skill (`workPrompt`, skills-decision-7): read the
+project's rules and what is in flight, work in small commits with a test, run the checks, push and
+open a pull request, or change nothing and say why. The version policy is the project's
+`bumpVersion` in `projects.yaml` read at each ship: leave every version alone unless it says `true`
+(projects-decision-1). A Claude is told more: that the worktree and its branch are made; how to run
+a server; to open the pull request with `pr create` (command-decision-11); to say on the card what
+stops it; and, by settings `review.autoLoop`, read at each ship, either to report the number and end
+its turn, since the app's review waits on CI, or to wait on CI itself.
 
 After a blank line the prompt carries the card's brief, read at the ship
 (`card-brief.ts`): the card and each subtask as the `board show` command prints them, then every

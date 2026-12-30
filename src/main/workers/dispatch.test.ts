@@ -105,7 +105,7 @@ describe('mainPrompt verbs', () => {
     expect(prompt).toContain('finish <id>');
     expect(prompt).toContain('`node "$DASHBOARD_COMMAND" pr land <n>`');
     expect(prompt).toContain('`node "$DASHBOARD_COMMAND" pr wait <n>`');
-    expect(prompt).toContain('On a conflict it sends /pr-conflicts to the agent on the branch');
+    expect(prompt).toContain('On a conflict it asks the agent on the branch to resolve it');
     // The queue holds over the limit, so main no longer runs budget before each round.
     expect(prompt).toContain('The queue also holds while the 7-day usage is at or over the limit');
     expect(prompt).toContain('`budget --cap <n>`');

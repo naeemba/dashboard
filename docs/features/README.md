@@ -25,7 +25,7 @@ Folders: `src/shared/features/`, `src/main/features/`.
 | Feature | Can be turned off | What it owns, in short |
 |---|---|---|
 | projects | no | The tabs and the drawer, `project`, `pr` and `docs` |
-| agents | no | The Claude screen, `mcp`, `message`, `profile`, `guide`, `/start-task` |
+| agents | no | The Claude screen, `mcp`, `message`, `profile`, `guide` |
 | terminals | no | The terminals view and its keys, the shell and the font |
 | settings | no | The settings screen, updates, zoom and theme, `app` and `--version` |
 | keys | no | The help dialog and every binding in the file |
@@ -159,7 +159,7 @@ path, so one answer reaches every door.
 ## Open questions
 
 - Prose that names a feature in passing is split for the browser only: the help blurbs, the MCP
-  server's instructions, the command's usage and the `/start-task` text still name the others.
+  server's instructions and the command's usage still name the others.
 
 Left as they are with their feature off:
 

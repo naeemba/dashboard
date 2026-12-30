@@ -1,7 +1,6 @@
 import type { BaseBranch } from '../app/base-branch';
+import { LONG_RUNS, LONGEST_BACKGROUND_RUN } from '../skills/background-runs';
 
-// What a shipped card's agent is told that a person typing /start-task is not (skills-decision-4):
-// each is chosen here, where the app knows it, so the skill carries no branch a hand run never takes.
 // The version: the project's bumpVersion in projects.yaml (projects-decision-1).
 export const KEEP_VERSION = 'This project does not bump its version for a card: leave package.json\'s version, and every'
   + ' other place the project keeps one, as it is, even if something else you read says to bump it. A project whose CI'
@@ -13,30 +12,31 @@ export const BUMP_VERSION = 'This project bumps its version for a card, in the s
   + ' is shared by every worktree and the next card to reach the same number would fail on it. A project with no'
   + ' package.json is bumped wherever it keeps its version. Commit the bump on its own.';
 // settings.review.autoLoop: whether the app starts a review, which waits on CI, once the pull request opens.
-// Off, the prompt says nothing and the skill's own wait on CI holds.
+// Off, the agent waits on CI itself (WAIT_ON_CI).
 export const REVIEW_LOOP = 'Once the pull request opens, the app starts a review on it, which waits on CI, when your turn'
   + ' ends: first leave nothing to hold it, `git status --short` printing nothing, or it waits for a commit of those'
   + ' changes. Then end your turn with your report and the number: main confirms the review started. Do not wait on its'
   + ' CI yourself: a wait left running here is killed when that review starts, with the report promised after it.';
+export const WAIT_ON_CI = 'Once the pull request is open, wait on its CI: `node "$DASHBOARD_COMMAND" pr wait <n>`, or'
+  + ` \`glab ci status --wait\` on GitLab, run in the background (${LONGEST_BACKGROUND_RUN}). Fix what fails.`;
+// A worker that retried `gh pr create` by hand after a 502 opened a second one (command-decision-11).
+export const OPEN_PULL_REQUEST = 'On GitHub, open the pull request with `node "$DASHBOARD_COMMAND" pr create`, which takes'
+  + ' the flags of `gh pr create`.';
 export const CARD_COMMENTS = 'Whatever stops you before a pull request is open also goes in a comment on the card, naming'
   + ' what and why.';
 
-// What the agent shipping a card is started on: /start-task with the card's id, then what only a
-// dispatched worker needs, then the card and what else is in flight (card-brief.ts). The report line
-// main reads is added after it all (workerPrompt in workers/dispatch.ts).
-// A function rather than the string spelled out at each call site, because a ship writes it twice — once when it starts and once when it is
-// finished after stopping part way — and two copies drift.
+// What a Claude shipping a card is started on: the work as any agent has it, then what only a session
+// in a pane of the app needs. The report line main reads is added after it all (workerPrompt in
+// workers/dispatch.ts).
 export function workPrompt(cardId: string, bumpVersion: boolean, base: BaseBranch, reviewLoop: boolean, brief = ''): string {
-  const worktree = 'The app made this worktree and its branch for the card and started you in a pane here: none of'
-    + ` it is yours to redo. The base branch is ${base.branch}, on the remote ${base.remote}.`;
-  return [`/start-task ${cardId}`, worktree, bumpVersion ? BUMP_VERSION : KEEP_VERSION, reviewLoop ? REVIEW_LOOP : '', CARD_COMMENTS, brief]
-    .filter((part) => part !== '')
-    .join('\n\n');
+  const worktree = `The app made this worktree and its branch for card ${cardId} and started you in a pane here: none of`
+    + ' it is yours to redo.';
+  return agentWorkPrompt(bumpVersion, base, worktree, LONG_RUNS, OPEN_PULL_REQUEST, reviewLoop ? REVIEW_LOOP : WAIT_ON_CI, CARD_COMMENTS, brief);
 }
 
-// The same for an agent of the runner's, which has no /start-task and no review coming (workers-decision-26). How
-// it works in the sandbox, comments and reports it has from its instructions (agent-instructions.ts).
-export function agentWorkPrompt(bumpVersion: boolean, base: BaseBranch, brief: string): string {
+// The work in plain words, for any agent (skills-decision-7). How one of the runner's works in the sandbox,
+// comments and reports it has from its instructions (agent-instructions.ts).
+export function agentWorkPrompt(bumpVersion: boolean, base: BaseBranch, ...details: string[]): string {
   return [
     'Work on the card below, on your own from start to end.',
     `The base branch is ${base.branch}, on the remote ${base.remote}. Read the project's own rules for agents first, and look at`
@@ -47,6 +47,6 @@ export function agentWorkPrompt(bumpVersion: boolean, base: BaseBranch, brief: s
     `Then push your branch and open a pull request against ${base.branch}: what changed and why, how you tested it, and what is`
       + ' left out. When you cannot push, leave the work committed and say so.',
     'When the card is wrong, unclear or cannot be done, change nothing and say why.',
-    brief,
+    ...details,
   ].filter((part) => part !== '').join('\n\n');
 }

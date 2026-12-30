@@ -463,7 +463,7 @@ describe('conflictedWords', () => {
 
   // Handed only when the app named an agent: an empty answer or an older app's refusal waits on no push.
   it('reads the app\'s answer as handed, nobody on the branch, or refused', () => {
-    expect(conflictedLine({ ok: true, output: 'sent /pr-conflicts 12 to 2:1' })).toEqual({ handed: true, line: 'sent /pr-conflicts 12 to 2:1' });
+    expect(conflictedLine({ ok: true, output: 'asked 2:1 to resolve the conflict on 12' })).toEqual({ handed: true, line: 'asked 2:1 to resolve the conflict on 12' });
     expect(conflictedLine({ ok: true, output: '' })).toEqual({ handed: false, line: '' });
     expect(conflictedLine({ ok: false, output: 'no such command: conflicted\n\npane — the Dashboard panes' })).toEqual({ handed: false, line: 'conflict not handed on: no such command: conflicted' });
   });
