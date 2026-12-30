@@ -142,8 +142,16 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
     waiting.delete(session);
     const isWhole = copy(session);
     places.delete(session);
-    if (isWhole) rmSync(spoolFile(folder, session), { force: true });
-    return isWhole;
+    if (!isWhole) return false;
+    try {
+      // Before the file goes: a power cut could keep the delete and lose the copy (records-decision-1).
+      store.flush();
+    } catch (error: unknown) {
+      warn(`What an agent said is not safely on the disk, so its spool was kept: ${failureText(error)}`);
+      return false;
+    }
+    rmSync(spoolFile(folder, session), { force: true });
+    return true;
   }
 
   const heldSessions = (): string[] => [...runners].flatMap(({ sessions }) => [...sessions]);

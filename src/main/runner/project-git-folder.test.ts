@@ -1,11 +1,13 @@
-import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import type { DatabaseSync } from 'node:sqlite';
 import { expect, it } from 'vitest';
 import { realPlace } from '../app/real-path';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
+import { keptState, type Rows } from '../records/state';
+import { testRecords } from '../testing/kept-state';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { runnerSuite } from '../testing/windows-skips';
-import type { Rows } from '../records/state';
 import { projectGitFolder } from './project-git-folder';
 
 useGitTestEnvironment();
@@ -46,6 +48,18 @@ runnerSuite('a project\'s own git folder', () => {
     projects.forEach(repository);
     await Promise.all(projects.map((project) => projectGitFolder(project, rows)));
     expect(Object.keys(rows.read())).toHaveLength(2);
+  });
+
+  it('is in the main database file at once, where a power cut cannot take it', async () => {
+    const foldersIn = (database: DatabaseSync) => keptState(database, (_kind, error) => { throw error; }).rows('git-folders');
+    const { file, database } = testRecords();
+    const project = temporaryFolder('git-folder-');
+    const own = repository(project);
+    await projectGitFolder(project, foldersIn(database));
+    // Without the log beside it, which a power cut can lose.
+    const alone = path.join(temporaryFolder('git-folder-'), 'dashboard.sqlite');
+    copyFileSync(file, alone);
+    expect(foldersIn(testRecords(alone).database).read()).toEqual({ [realPlace(project)]: own });
   });
 
   it('stays what it was when `.git` comes to name another project\'s', async () => {

@@ -66,8 +66,8 @@ costs that value.
 
 A write does not wait for the disk (records-decision-1): a crash of the app
 loses only what was not written yet, a power cut can lose the last records too.
-One that fails (a full disk) is an error in the log, and
-the app goes on with what it holds in memory.
+Only `git-folders` does wait. A write that fails (a full disk) is an error in the
+log, and the app goes on with what it holds in memory.
 
 ## The agents' sessions
 

@@ -124,7 +124,7 @@ notes the last number it has in the same write, so a crash of either side loses
 nothing and repeats nothing (agents-decision-5). The first line says the file's
 version. A line cut in half by a crash is left where it is. A file from a newer
 build is left too, and the log says so. The file goes once the session is over
-and copied.
+and its copy is on the disk (records-decision-1).
 
 **Leaving.** With no app connected, the runner brings things to an end:
 
@@ -151,8 +151,8 @@ One that comes while the runner is still on its way up waits for it, and then st
 **When it ends badly.** An agent that dies, or a killed runner and every agent in
 it, leaves the session `interrupted`. The next message resumes it. The history an
 agent then repeats is not stored again. When the last of a spool cannot be copied
-(a full disk), the file stays, and the session's next message or answer copies it
-first, or is refused.
+or put on the disk (a full disk), the file stays, and the session's next message
+or answer copies it first, or is refused.
 
 **The profile.** A start asks which [profile](#profiles-and-rules) the rules give the
 folder's role (`worker`, `main` or `manager`) and uses its agent, model, effort, level
