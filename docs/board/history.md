@@ -193,6 +193,9 @@ One line per merged change: date and why.
 - 2026-12-30 — A column is wide enough for a heading as long as Cancelled and its count on one line,
   with its scrollbar showing: beside main, "Cancelled" broke mid-word
 - 2026-12-30 — A column is at least 280px wide: at 200px the text of its cards was squeezed and cut
+- 2026-12-30 — A sync parses and writes out only the card that changed: each one read origin's board
+  in a new scratch folder where no card was known, and moving a card held the app for 0.3 to 0.4 s
+  (board-decision-37)
 - 2026-12-30 — The review sweep reads one card in a worktree, and a project's board only when its
   folder changed: it asked for the stamp of every card of every such board each 5 seconds. A card
   file saved in place no longer reaches it by itself (board-decision-36)

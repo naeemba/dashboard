@@ -278,6 +278,18 @@ describe('the folder', () => {
     expect(cardFromFile).toHaveBeenCalledTimes(5);
   });
 
+  it('reads a card file by its own text when another board has other text at the same path', () => {
+    const [first, second] = [project(), emptyFolderBoard()];
+    writeBoard(first, withCard(formerBoard(), 0, 'first title'));
+    readBoard(first);
+    const [path] = cardFiles(first);
+    const text = readFileSync(join(first, BOARD_FOLDER_PATH, path), 'utf8');
+
+    put(second, path, text.replace('first title', 'second title'));
+
+    expect(allCards(readBoard(second).board).map((card) => card.title)).toEqual(['second title']);
+  });
+
   it('keeps an empty column and the order of the columns', () => {
     const path = project();
     const board = startingBoard();
