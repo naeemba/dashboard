@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newColumn, ownProblem, unlistedColumn, type Board } from '../../shared/board/board';
+import { newColumn, ownProblem, textToAgreeOf, unlistedColumn, type Board } from '../../shared/board/board';
 import type { WelcomeAgent } from '../../shared/welcome/welcome';
 import {
   agentRows, draftOf, formGroups, formRefusal, isChanged, modelRows, readBySaving, targetRows, withDraft, withField, type ColumnDraft, type FormField,
@@ -78,11 +78,21 @@ describe('withField', () => {
     expect(withField(qa, 'agent', 'opencode')).toMatchObject({ agent: 'opencode', model: undefined });
     expect(withField(qa, 'agent', 'claude').model).toBe('opus');
   });
+
+  it('keeps a text as the column reads it, without the space around it', () => {
+    expect(withField(qa, 'instruction', ' Test it\n').instruction).toBe('Test it');
+  });
 });
 
 describe('readBySaving', () => {
   it('counts a text written in the form as read, with the agent and model shown beside it', () => {
     expect(readBySaving(qa, withField(qa, 'instruction', 'Test it'))).toEqual({ instruction: expect.stringMatching(/^Test it\n\nRun by the agent claude, on its model opus/) });
+  });
+
+  it('counts as read the very text the saved column asks for, when a new line was left at its end', () => {
+    const draft = withField(qa, 'instruction', 'Test it\n');
+    const next = withDraft(board, 'QA', qa, draft) as Board;
+    expect(readBySaving(qa, draft)?.instruction).toBe(textToAgreeOf(next, 'QA'));
   });
 
   it('counts another agent for a text only when that text was read before', () => {
