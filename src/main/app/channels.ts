@@ -25,7 +25,7 @@ export type RemoteTarget = {
 
 export function channels(): Channels {
   const handlers = new Map<string, { handler: ChannelHandler; action?: string }>();
-  // Every listener a channel has, in the order they were added: `session:restored` has two.
+  // Every listener a channel has, in the order they were added: `session:restored` has several.
   const listeners = new Map<string, ChannelHandler[]>();
   let thrown: (channel: string, error: unknown, action: string | undefined) => void = () => undefined;
   function fail(channel: string, error: unknown): never {

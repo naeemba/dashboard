@@ -31,6 +31,9 @@ export type ManagerReadsPorts = {
   peekBoard(projectPath: string): Promise<BoardPeek | null>;
   scanWorktrees(projectPaths: string[]): Promise<ScannedWorktree[]>;
   readBudget(): Promise<BudgetReading>;
+  // The launch is still opening the saved projects, or the pages are being put back on coming home from
+  // a host. Main reads a whole board in one go, so one asked for now keeps the projects after it waiting.
+  isRestoring(): boolean;
   // An answer landed; the list should be drawn again.
   onRead(): void;
   now(): number;
@@ -178,6 +181,7 @@ export function createManagerReads(ports: ManagerReadsPorts): ManagerReads {
     budget: () => budget,
     worktreesOf: (projectPath) => scanned.filter((worktree) => worktree.projectPath === projectPath),
     refresh(projectPaths, worktreePaths) {
+      if (ports.isRestoring()) return;
       for (const path of [...peeks.keys()]) {
         if (projectPaths.includes(path)) continue;
         peeks.delete(path);

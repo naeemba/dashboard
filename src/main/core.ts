@@ -79,7 +79,7 @@ import { registerLog } from './app/log-ipc';
 import { appRecords } from './records/app-records';
 import { registerSnoozes } from './manager/snooze-store';
 import { registerWhatsNew } from './app/whats-new-store';
-import { registerProjectFiles, watchProjectBoard } from './app/project-files-ipc';
+import { registerProjectFiles } from './app/project-files-ipc';
 import { syncBoard } from './board/board-sync-git';
 import { boardSyncQueue } from './board/board-sync-queue';
 import { sessionIndexStore } from './workers/session-index-store';
@@ -457,7 +457,7 @@ export function startCore(ports: CorePorts) {
       // Before its shells, which are named after it.
       holdProjectName(picked.path);
       spawnProject(picked, index);
-      watchProjectBoard(boards, boardLog, picked.path);
+      watchProjectBoard(picked.path);
       refreshFeatures();
     }
     // rememberRecentPath and listOpenedProject swallow their own failures: the shells are already running,
@@ -639,7 +639,7 @@ export function startCore(ports: CorePorts) {
   const knownPullRequestStatuses = pullRequestStatuses(now, projectWebAddresses(
     (projectPath) => projectWebAddress(runProgram, projectPath, FORGE_ANSWER_TIMEOUT_MS), (projectPath) => sendToRenderer('board:change', projectPath),
   ));
-  registerProjectFiles(table, boards, boardLog, boardSync, tellOthers, (projectPath) => setImmediate(() => void pullRequests.check(projectPath)), knownPullRequestStatuses.of, (projectPath, board) => runsShown(projectPath, board), (cardId) => personMoved(cardId), () => boardFoldersInUse(openProjectPaths(), worktrees.entries().map((entry) => entry.worktreePath)));
+  const watchProjectBoard = registerProjectFiles(table, boards, boardLog, boardSync, tellOthers, (projectPath) => setImmediate(() => void pullRequests.check(projectPath)), knownPullRequestStatuses.of, (projectPath, board) => runsShown(projectPath, board), (cardId) => personMoved(cardId), () => boardFoldersInUse(openProjectPaths(), worktrees.entries().map((entry) => entry.worktreePath)));
   registerPages(table, sendToRenderer, (message) => logStore.log({ level: 'warn', kind: 'app', message }));
 
   // Every screen redraws its pages from the list, so a worker opening or closing is the list again.

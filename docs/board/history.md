@@ -171,6 +171,8 @@ One line per merged change: date and why.
 - 2026-12-30 — A look at a board reads only the card files that changed: with cards in flight the
   app read every card of every such board each 5 seconds, and a key pressed meanwhile waited
   (board-decision-30)
+- 2026-12-30 — At launch every saved project opens before any board is read, and the boards are read
+  one at a time after (board-decision-31)
 - 2026-12-30 — A column can say that cards come to it when their pull request opens, merges or is
   closed: only Review, Done and Doing got them, by name, so a merged card could not wait for a
   release. A run holds an open or closed one until it ends, and a merge ends the run and starts the

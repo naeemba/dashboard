@@ -1083,3 +1083,24 @@ with nothing said.
 
 **The hash behind the ids of cards written without one is made when such a card is met.** It ran
 over the whole board on every read, and took as long as reading the files.
+
+## board-decision-31: A launch opens every project before it reads a board
+
+2026-12-30. **Main reads a project's board, which the first move made outside the app is compared
+with, once the window says every saved project is open (`session:restored`), and then one board for
+each turn of its event loop. The manager asks for no board, worktree
+scan or budget until then either.** Main read each board
+as its project opened, and the manager, in front until the restore ends, asked for the first one
+too. You started the app and waited for five boards to be read before the fifth project was there.
+
+Five projects, each with this repository's board, two rounds of four launches of each build taken in
+turns, at a load of 14 to 22 on 16 threads, median:
+
+| From launch to | Before | After |
+|---|---|---|
+| All five projects open | 1,677 ms | 880 ms |
+| The first long conversation drawn | 1,878 ms | 893 ms |
+
+**A card moved outside the app before its board is read is not in the log**: there is no board yet
+to compare it with. The board itself shows the move. That is about the first second or two of a
+launch, and closing it would take the read this puts off.

@@ -19,6 +19,7 @@ const scan = (dirty: string[], clean: string[] = [], unreadable: string[] = []):
 
 function harness() {
   let now = 1_000;
+  let restoring = false;
   const boardReads: { path: string; answer: PromiseWithResolvers<Board | null> }[] = [];
   const dirtyChecks: PromiseWithResolvers<ScannedWorktree[]>[] = [];
   const budgetReads: PromiseWithResolvers<BudgetReading>[] = [];
@@ -43,8 +44,13 @@ function harness() {
     },
     onRead,
     now: () => now,
+    isRestoring: () => restoring,
   });
-  return { reads, boardReads, dirtyChecks, budgetReads, onRead, pulls, advance: (by: number) => { now += by; } };
+  return {
+    reads, boardReads, dirtyChecks, budgetReads, onRead, pulls,
+    advance: (by: number) => { now += by; },
+    setRestoring: (value: boolean) => { restoring = value; },
+  };
 }
 
 describe('isStale', () => {
@@ -81,6 +87,18 @@ describe('createManagerReads', () => {
     advance(BOARD_STALE_MS);
     reads.refresh(['/api'], []);
     expect(boardReads).toHaveLength(2);
+  });
+
+  // A read here holds the main process while the other saved projects wait to open.
+  it('reads nothing while saved projects are reopening, and everything on the first refresh after', () => {
+    const { reads, boardReads, dirtyChecks, budgetReads, setRestoring } = harness();
+    const readCounts = () => ({ boards: boardReads.length, scans: dirtyChecks.length, budgets: budgetReads.length });
+    setRestoring(true);
+    reads.refresh(['/api'], ['/api.worktrees/a']);
+    expect(readCounts()).toEqual({ boards: 0, scans: 0, budgets: 0 });
+    setRestoring(false);
+    reads.refresh(['/api'], ['/api.worktrees/a']);
+    expect(readCounts()).toEqual({ boards: 1, scans: 1, budgets: 1 });
   });
 
   it('draws again when an answer lands, and not when the board read back the same', async () => {
