@@ -116,11 +116,11 @@ export function readCardRecord(folder: string, id: string): CardRecord | null {
 // What a pass over a folder read, parsed and wrote, for the next pass to reuse. Parsing the YAML of
 // every card is most of a read: about 65 ms on this repository's 635 cards, against 6 for the same
 // cards as JSON, and writing it is about as much again; the app reads the board on every change it
-// watches. `files` is a card file by its path, not read again while its
-// stamp stays the same and not parsed again while its bytes do (board-decision-30), `written` a card's
-// page by its id while its fields stay the same. Each pass keeps only what it used, so a renamed or
-// deleted card's entry goes with it. The records are shared between reads, so nothing changes one:
-// board-store.ts builds each card anew from its record.
+// watches. `files` is a card file by its path, not read again while its stamp stays the same and not
+// parsed again while its bytes do (board-decision-30), `written` a card's page by its id while its
+// fields stay the same. Each pass keeps only what it used, so a renamed or deleted card's entry goes
+// with it. The records are shared between reads, so nothing changes one: board-store.ts builds each
+// card anew from its record.
 type KnownFile = { stamp: string | null; text: string; card?: CardRecord };
 type WrittenCard = { fields: string; text: string };
 type FolderMemo = { files: Map<string, KnownFile>; written: Map<string, WrittenCard> };

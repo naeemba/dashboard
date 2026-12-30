@@ -419,8 +419,8 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       // Marked before asking, because asking waits on `ps` and `lsof`, and a tick that starts while
       // they are still out must not reach this card too and remove the worktree a second time. Not
       // while a shell still stands in it: the mark comes off again, so the worktree goes on the first
-      // tick after the last one is closed. What waiting costs is one `ps`
-      // and one `lsof` every five seconds, shared by every card waiting on that tick.
+      // tick after the last one is closed. What waiting costs is one `ps` and one `lsof` every five
+      // seconds, shared by every card waiting on that tick.
       settled.add(entry.cardId);
       if (await ports.shellLivesIn(entry.worktreePath) || !isStillWhereKept(board, entry)) {
         settled.delete(entry.cardId);
@@ -437,12 +437,13 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     //
     // Whether it is marked is the difference between those two. A deleted card is never coming back with
     // that id and its worktree stays on disk — only a card seen past Review has it removed — so leaving it
-    // unmarked costs a look for its set-aside file every five seconds for the rest of the run, which is
-    // the cost the branch above marks to avoid. A file that was set aside is the opposite: restore it from git and the
-    // card is back, and a sweep that marked it in between would start no review again until you
-    // restarted, with nothing on screen saying why. An empty board is a whole board.json moved aside, and
-    // a card whose own file sits beside the cards under `.broken` is one card set aside, so only a board
-    // with cards on it that lacks this one, with no set-aside file of its own, is the deletion and marked.
+    // unmarked costs, every five seconds for the rest of the run, a listing of the worktree's card folders
+    // for its pull request number and one of the project's for its set-aside file. A file that was set
+    // aside is the opposite: restore it from git and the card is back, and a sweep that marked it in
+    // between would start no review again until you restarted, with nothing on screen saying why. An empty
+    // board is a whole board.json moved aside, and a card whose own file sits beside the cards under
+    // `.broken` is one card set aside, so only a board with cards on it that lacks this one, with no
+    // set-aside file of its own, is the deletion and marked.
     //
     // What that costs, and it is a real card: the same id can come back. `d` deletes and `u` puts the
     // board back with the card exactly as it was, and `git checkout .dashboard/board` undoes a `board`
@@ -450,10 +451,10 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     // as far as this line is concerned, and one tick — five seconds — is all it takes to land in
     // between. The card is then back in Ship reading `shipped · fix-login · terminal 3`, with its
     // worktree still on disk, and no review ever starts for it again until you restart the app or ship
-    // the card again. The mark stays anyway:
-    // asking the board whether the card has come back is the read the mark exists to avoid, so there is
-    // no cheap version of this that covers it. If it becomes worth more than this paragraph, `forget`
-    // is already exported and `board:change` already fires in main for every open project's folder.
+    // the card again. The mark stays anyway, as an undo that a tick lands in the middle of is rarer than
+    // a deleted card whose worktree is left on disk. If it becomes worth more than this paragraph, it is
+    // cheap to end: the board is kept between ticks, so asking it whether a marked card is back costs a
+    // few stamps.
     if (awaits === null) {
       const deleted = board !== null && allCards(board).length > 0 && !isCardSetAside(boardFolderPath(entry.projectPath), entry.cardId);
       if (deleted) settled.add(entry.cardId);
