@@ -7,7 +7,7 @@ priority: high
 milestone: v3/column workflows
 parent: null
 createdAt: 2026-12-29T11:54:24.450Z
-updatedAt: 2026-12-29T11:54:24.450Z
+updatedAt: 2026-12-30T13:52:33.607Z
 ---
 
 The behaviour fixed in the app by column name is taken out. **Start this only when the person says their own boards are set up**: every project ships through these columns.
@@ -28,3 +28,7 @@ docs/board/column-workflows-spec.md, approved 2026-12-29. Its Approach and "Deci
 ## After
 
 2850437c-399a-4a94-a290-b1021b086684 (Start a column from an example: building a card, QA or review)
+
+<!-- comment 2026-12-30T13:52:33.607Z -->
+
+The person decided on 2026-12-30: this card also takes the /start-task skill out of the app. Everyone brings their own skills and the app forces no way of working. Remove the skill, its tests and docs, and what still names it, and have the app delete the copy it installed under ~/.claude/skills, as it did for work-card. A start on a card by command must not name the skill either. Still starts only once the person's boards are set up; 185ac1ea would make that quicker.
