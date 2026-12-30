@@ -79,7 +79,7 @@ export const HOOK_VERBS: readonly string[] = ['notify', 'failed'];
 // one is made at, left out for the base branch.
 // `name` is --name, what the pane is called while the worker is in it, left out for its card's or prompt's.
 // `asker` and `pick` are never typed: the agent of the runner's that asked, when one did, and the one a column of
-// the board names to be started (board-decision-31).
+// the board names to be started (board-decision-32).
 export type RunWords = { prompt: string; card: string | null; worktree: boolean; from?: string; folder: string | null; as: WorkerKind | null; choice: WorkerChoice; name?: string; asker?: AskingAgent; pick?: AgentPick };
 
 // What a worker's hooks say beside its state: a Stop hook its last message, a prompt hook who put the

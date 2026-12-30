@@ -39,7 +39,7 @@ Neither door holds any of the logic; each only asks.
   person moves the card (board-decision-27). The screen's alone, like card.run. Does nothing when
   that run is over already; refused when its agent's pane does not close, and the run goes on.
 - **card.sit**: a card put in the column its run has it sit in while it works, and back when the run
-  ends without moving it (board-decision-31). Starts nothing in either. No door of its own: only the
+  ends without moving it (board-decision-32). Starts nothing in either. No door of its own: only the
   columns' runs call it.
 - **card.held**: why no command moves a card now, or nothing. Asked by a `board move` that edits the
   files itself; card.move asks the same for the others (board-decision-27).

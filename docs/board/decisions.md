@@ -1048,7 +1048,7 @@ worktree: main names the folders in one place, so no door that closes one can fo
 **The 8 read last stay the limit for a folder nobody names**: a sync's scratch checkout, which is
 read and then written, and every folder of a `board` command, which has no list of open projects.
 
-## board-decision-31: A card can sit in another column while its run works, and a column names its agent
+## board-decision-32: A card can sit in another column while its run works, and a column names its agent
 
 2026-12-30. The owner approved both fields ([spec](column-workflows-spec.md), requirement 4). How
 they work was left open.

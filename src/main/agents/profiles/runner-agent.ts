@@ -25,7 +25,7 @@ export function runnerAgent(purpose: string, choices: Choices, recipes: readonly
   return profile === null || recipe?.hasOwnScreen === true ? null : { agent: profile.agent, model: profile.model };
 }
 
-// Who runs a worker that a column of the board names the agent of (board-decision-31), as runnerAgent answers it,
+// Who runs a worker that a column of the board names the agent of (board-decision-32), as runnerAgent answers it,
 // where `ruled` is whom the rules name. Null for the app's own screen only where the rules leave workers to it:
 // that screen has no sandbox, and a board that came from git must not take a worker out of the person's.
 export function namedAgent(named: string, ruled: string | Refused | null, recipes: readonly Pick<AgentRecipe, 'id' | 'name' | 'hasOwnScreen' | 'untried'>[], platform: NodeJS.Platform): string | Refused | null {

@@ -107,7 +107,7 @@ conversation itself, not changes to app state.
 | report a run's result | card.result, `actions/card/result.ts` | CLI `board result`, over a sandboxed agent's line too, through `line/agent-rights.ts` | no; the move is card.move |
 | run a card's column again | card.run, `actions/card/run.ts` | IPC `card:run` | no; no CLI door, on purpose (board-decision-26) |
 | stop a card's run | card.stop, `actions/card/stop.ts` | IPC `card:stop` | no; no CLI door, on purpose (board-decision-27) |
-| put a card where it sits for its run, and back | card.sit, `actions/card/sit.ts` | the columns' runs, `columns/column-runs.ts` | no; no door of its own (board-decision-31) |
+| put a card where it sits for its run, and back | card.sit, `actions/card/sit.ts` | the columns' runs, `columns/column-runs.ts` | no; no door of its own (board-decision-32) |
 | ask whether a run holds a card | card.held, `actions/card/held.ts` | the command, before a move it writes itself | reads only |
 | agree to a column's instruction | column.agree, `actions/column/agree.ts` | IPC `column:agree` | no; no CLI door, on purpose (board-decision-24) |
 | move, any other column, or any move on a worktree's board | `board-cli.ts:53` (`asksApp` false) writes the file | CLI `board move` | by design: works with the app closed (actions README, Known limits); an open app is asked card.held first |

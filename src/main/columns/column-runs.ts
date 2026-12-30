@@ -93,7 +93,7 @@ export type ColumnRunPorts = {
 // `isLeft` is of a run left to finish, whose card was moved as its agent came up, or by the person while it
 // worked: its result moves the card no more, and the card's next run waits for it (board-decision-27).
 // `sitsIn` is the column its card was put in to sit in while it works, until the person moves the card
-// (board-decision-31).
+// (board-decision-32).
 export type ColumnRun = { projectPath: string; cardId: string; title: string; column: string; startedAt: number | null; begunAt?: number; inSandbox?: boolean; askedAt?: number; question?: { text: string; since: number; answeredAt?: number }; result?: RunVerdict; isLeft?: boolean; sitsIn?: string };
 type KeptMark = RunMark & { projectPath: string; cardId: string };
 type EndedRun = Pick<ColumnRun, 'projectPath' | 'cardId' | 'column' | 'sitsIn'>;

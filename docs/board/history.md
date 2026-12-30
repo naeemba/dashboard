@@ -174,4 +174,4 @@ One line per merged change: date and why.
   cards that waited for it (board-decision-28)
 - 2026-12-30 — A column can name the agent and model of its runs, and the column a card sits in
   while one works: every run was on the project's one agent, so the agent that built a card also
-  checked it, and a card at work in Ship could not show in Doing (board-decision-31)
+  checked it, and a card at work in Ship could not show in Doing (board-decision-32)
