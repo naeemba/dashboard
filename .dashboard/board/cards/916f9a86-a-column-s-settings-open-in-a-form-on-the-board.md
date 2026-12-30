@@ -1,16 +1,17 @@
 ---
 id: 916f9a86-b638-41cb-8f73-d05d7eebc0e4
 title: A column's settings open in a form on the board
-column: Doing
+column: Review
 order: 0
 priority: high
 milestone: v3/column workflows
 parent: null
 branch: a-column-s-settings-open-in-a-form-on-the-b
+pullRequest: 854
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:53:49.716Z
-updatedAt: 2026-12-30T01:59:59.034Z
+updatedAt: 2026-12-30T02:24:05.434Z
 ---
 
 Everything a column can have is set in one form, by key and by mouse, and saved to the board's file.
@@ -43,3 +44,7 @@ For whoever builds this:
 - /home has about 6 GB free: one test copy at a time, removed when done.
 - Use the app's own field, select and dialog components, with their padding and spacing, so the form looks like the rest of the app. Put screenshots of it, light and dark, in the pull request.
 - Before the pull request opens, try the finished form in a test copy by keyboard alone and by mouse, and say what you could not try.
+
+<!-- comment 2026-12-30T02:24:05.316Z -->
+
+Pull request #854 opened: Open a column's settings in a form on the board https://github.com/naeemba/dashboard/pull/854
