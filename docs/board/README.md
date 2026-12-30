@@ -219,8 +219,10 @@ takes one. Escape adds nothing.
 - The text is yours: change it in the form, now or later. It names no skill and no agent, and says
   when to pass and when to fail. A later version of the app changes no column made from it.
 - When the board has a column of that name, the name is left for you to type.
-- An example sets nothing else. Say in the form where a pass and a fail send the card: without that
-  it stays, and is in what needs you.
+- An example sets nothing else. Say in the form where a pass and a fail send the card. Without that
+  it stays, and is in what needs you, unless its pull request is open and the board has
+  [a column for those](#columns-pull-requests-bring-cards-to), such as Review: the card then goes
+  there once the run ends, and a review can start. A card from Building does.
 
 #### Rename, move and delete a column
 
@@ -255,7 +257,8 @@ on the card as a comment, and the card goes to the column named for that result,
 run of its own. What the agent writes in a message moves nothing.
 
 - These fields are all optional. With no `instruction` the column starts nothing. With no column
-  named for a result the card stays, marked passed or failed, and is in what needs you.
+  named for a result the card stays, marked passed or failed, and is in what needs you, until an
+  open pull request takes it to [the column for those](#columns-pull-requests-bring-cards-to).
 - An agent that stops without a result is asked for it once, after a turn you typed too. If it stops
   again, or its pane is gone, the run has ended: the card stays, marked, and main is told.
 - A question ends nothing (board-decision-25). The card stays, and the question is in what needs
@@ -462,17 +465,17 @@ synced, the card's file is then left changed (board-decision-5). A
 card already in flight cannot be shipped again; its badge says where the first
 one went.
 
-There is a Review column as well, the one just before Done — placed by the
-column it comes before rather than by a number, so a board with columns of your
-own still gets it. It is the one column the app moves a card into by itself —
-the one place a column here is not about what has merged. Once an agent has
-written a pull request number onto its card and gone quiet — the number alone is
-not enough, since it keeps working after it pushes that, and taking its folder
-away mid-run would take the work with it — the card lands in Review, the
-worktree the work was written in is thrown away, and a fresh one is cut from the
-same branch in the same folder with a pane that reviews the pull request and
-merges it. The badge reads reviewing while that runs, and the card reaches Done
-when the pull request is merged.
+A column named Review takes the cards whose pull request is open, wherever it
+stands, unless the board has
+[pull request settings](#columns-pull-requests-bring-cards-to). A new board has none, and gets one
+when you add a column of that name; without one the card stays where it is when
+its pull request opens. It is the one place a column here is not about what has merged. Once an
+agent has written a pull request number onto its card and gone quiet — the number alone is not
+enough, since it keeps working after it pushes that, and taking its folder away mid-run would take
+the work with it — the card lands in Review, the worktree the work was written in is thrown away,
+and a fresh one is cut from the same branch in the same folder with a pane that reviews the pull
+request and merges it. The badge reads reviewing while that runs, and the card reaches Done when the
+pull request is merged.
 
 Once it is in Done and no pane has a shell left in it — opened there, moved
 there with cd, or running a program it started there — the worktree is removed

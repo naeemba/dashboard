@@ -747,7 +747,8 @@ yours, so they never go over one a colleague chose. A column taken out goes too 
 **The app adds no column to a board.** It used to put Ship, Review, Backlog and Cancelled back on
 every read, so a board with Ideas, Building and Shipped had seven columns. The owner approved any
 columns on 2026-12-29 ([spec](column-workflows-spec.md), requirements 2, 6, 26 and 31). A board that
-names no column at all still gets the default ones: there is nothing to respect yet.
+names no column at all still gets the seven of before (board-decision-35): there is nothing to
+respect yet.
 
 **A card naming a column the board does not have is in an unlisted column: shown, in progress,
 starting nothing.** `Column.unlisted` marks it, and neither column file is given its name. Written

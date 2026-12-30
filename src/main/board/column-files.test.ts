@@ -162,7 +162,7 @@ function ownProject(): string {
   return path;
 }
 
-describe('a board that leaves out columns of the default ones', () => {
+describe('a board that leaves out some of the former columns', () => {
   it('has exactly the columns it names, before and after a save', () => {
     const path = ownProject();
     const { board } = readBoard(path);
