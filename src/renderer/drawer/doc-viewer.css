@@ -3,7 +3,7 @@
 .chat-text.doc-viewer-text {
   max-width: 684px;
   margin: 0 auto;
-  padding: 20px 0 32px;
+  padding: var(--space-20) 0 var(--space-32);
   color: var(--base-text);
   font: var(--type-reading)/1.65 var(--ui-font);
   overflow-wrap: break-word;
@@ -27,7 +27,7 @@
   h1 { font-size: 26px; }
 
   h2 {
-    padding-bottom: 6px;
+    padding-bottom: var(--space-6);
     border-bottom: 1px solid var(--base-line);
     font-size: 20px;
   }
@@ -36,18 +36,18 @@
 
   :is(h4, h5, h6) { font-size: 15px; }
 
-  :is(ul, ol) { padding-inline: 24px 0; }
+  :is(ul, ol) { padding-inline: var(--space-24) 0; }
 
   li { margin: 5px 0; }
 
   li::marker { color: var(--base-muted); }
 
-  li > :is(ul, ol, p) { margin-bottom: 4px; }
+  li > :is(ul, ol, p) { margin-bottom: var(--space-4); }
 
   a { text-decoration: none; }
 
   blockquote {
-    padding: 2px 16px;
+    padding: 2px var(--space-16);
     border-inline-start: 3px solid var(--base-line);
     color: var(--base-muted);
   }
@@ -69,7 +69,7 @@
   }
 
   .chat-code {
-    padding: 12px 16px;
+    padding: var(--space-12) var(--space-16);
     border-radius: var(--radius-card);
     background: var(--base-frame);
     font-size: inherit;
@@ -83,8 +83,8 @@
   }
 
   :is(th, td) {
-    padding: 8px 0;
-    padding-inline-end: 12px;
+    padding: var(--space-8) 0;
+    padding-inline-end: var(--space-12);
     border: 0;
     border-bottom: 1px solid var(--base-line);
     text-align: start;
@@ -92,7 +92,7 @@
   }
 
   .card-comment-marker {
-    margin: 20px 0 4px;
+    margin: var(--space-20) 0 var(--space-4);
     color: var(--base-muted);
     font-size: var(--type-small);
   }
@@ -103,9 +103,9 @@
 .doc-fields {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 5px 24px;
+  gap: 5px var(--space-24);
   margin: 0 0 28px;
-  padding: 0 0 20px;
+  padding: 0 0 var(--space-20);
   border-bottom: 1px solid var(--base-line);
   font-size: var(--type-row);
   line-height: 1.55;
@@ -122,7 +122,7 @@
 .doc-field-empty { color: var(--base-muted); }
 
 .doc-field-tag {
-  margin-inline-end: 6px;
+  margin-inline-end: var(--space-6);
   padding: 2px 9px;
   border-radius: var(--radius-round);
   background: var(--base-selected);
