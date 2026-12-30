@@ -79,8 +79,9 @@ export function openColumnForm(ports: ColumnFormPorts, index: number): void {
     const isSelected = row.field === highlighted;
     const drawn = look.row(row.drawing, { isSelected, isArmed: false, usual: null });
     if (isSelected) valueDrawn = drawn.value;
-    drawn.element.addEventListener('click', (event) => {
-      if (typing !== null && event.target === typing) return;
+    drawn.element.addEventListener('click', () => {
+      // Text selected in the open box can be let go of anywhere in its row.
+      if (typing !== null && row.field === 'instruction') return;
       endTyping();
       highlighted = row.field;
       message = '';
