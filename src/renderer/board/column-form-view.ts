@@ -1,8 +1,9 @@
 import './column-form.css';
 import type { DashboardBridge } from '../../shared/app/bridge';
+import { clampIndex } from '../../shared/app/clamp-index';
 import { markedRows, type SearchRow } from '../../shared/app/fuzzy';
 import { listedColumn, ownProblem, type Board } from '../../shared/board/board';
-import { COLUMN_TARGETS, COLUMN_TYPES, type ColumnType } from '../../shared/board/column-type';
+import { COLUMN_TARGETS, COLUMN_TYPES, PULL_REQUEST_SETTINGS, type ColumnType, type PullRequestSetting } from '../../shared/board/column-type';
 import { failureText } from '../../shared/errors/failure';
 import type { WelcomeAgent } from '../../shared/welcome/welcome';
 import { isNewLook } from '../app/appearance';
@@ -12,10 +13,11 @@ import { part } from '../parts/part';
 import { textEditor } from '../parts/text-editor';
 import { classicLook } from '../settings/settings-classic';
 import { newLook } from '../settings/settings-v3';
-import { keepLooking } from '../welcome/keep-looking';
+import { keepAsking } from '../welcome/keep-looking';
 import { problemLines } from './board-problem';
+import { sendAgreement } from './instruction-dialog';
 import {
-  agentRows, draftOf, formGroups, formRefusal, isChanged, modelRows, readBySaving, targetRows, withDraft, withField,
+  agentRows, columnSpelled, draftOf, formGroups, formRefusal, isChanged, modelRows, readBySaving, targetRows, withDraft, withField,
   type ColumnDraft, type ColumnTarget, type FormField, type FormRow,
 } from './column-form';
 
@@ -36,6 +38,8 @@ const HINT = '↑↓ choose · Enter changes';
 const TYPING = 'Enter starts a new line. Escape ends the typing and keeps the text.';
 
 const isTarget = (field: FormField): field is ColumnTarget => COLUMN_TARGETS.some((target) => target === field);
+const isSwitch = (field: FormField): field is PullRequestSetting => PULL_REQUEST_SETTINGS.some((setting) => setting === field);
+type ListField = Exclude<FormField, 'instruction' | PullRequestSetting>;
 
 // A column's settings as a form (board-decision-33). Nothing is written until it is saved, and then all of it at
 // once: written field by field, a card could enter between two of them and start an agent on half of it.
@@ -135,36 +139,33 @@ export function openColumnForm(ports: ColumnFormPorts, index: number): void {
     box.setSelectionRange(box.value.length, box.value.length);
   }
 
-  // The choices of a field, '' for none. The agents and their models come in while the list is open.
-  async function pick(field: Exclude<FormField, 'instruction'>, choices: (agents: readonly WelcomeAgent[], query: string) => SearchRow<string>[], asksAgents = false): Promise<void> {
+  function choicesOf(field: ListField, agents: readonly WelcomeAgent[], query: string): SearchRow<string>[] {
+    if (field === 'type') return markedRows<ColumnType>([...COLUMN_TYPES], draft.type, (each) => each, query);
+    if (field === 'agent') return agentRows(agents, draft.agent, query);
+    if (field === 'model') return modelRows(agents, draft.agent, draft.model, query);
+    return targetRows(ports.board(), name, field, draft[field], query);
+  }
+
+  // One of a field's choices, '' for none. The agents and their models come in while the list is open.
+  async function pick(field: ListField): Promise<void> {
     let agents: readonly WelcomeAgent[] = [];
     const choice = await searchOverlay<string>({
       name: 'column-form-list',
       placeholder: 'Search',
-      rows: (query) => choices(agents, query),
+      rows: (query) => choicesOf(field, agents, query),
       empty: 'Nothing matches.',
       glyph: () => (field === 'type' || isTarget(field) ? 'board' : 'settings'),
-      opensOn: String(draft[field] ?? ''),
-      ...(asksAgents && {
-        watch(changed) {
-          let isOpen = true;
-          const ask = (): void => {
-            ports.bridge.agentList().then((found) => {
-              if (!isOpen || JSON.stringify(found) === JSON.stringify(agents)) return;
-              agents = found;
-              changed();
-            }, (error: unknown) => {
-              stop();
-              if (isOpen) message = `The agents could not be listed: ${failureText(error)}`;
-            });
-          };
-          const stop = keepLooking(ask);
-          ask();
-          return () => {
-            isOpen = false;
-            stop();
-          };
-        },
+      opensOn: isTarget(field) ? columnSpelled(ports.board(), draft[field]) : draft[field] ?? '',
+      ...((field === 'agent' || field === 'model') && {
+        watch: (changed) => keepAsking({
+          read: () => ports.bridge.agentList(),
+          found(answer) {
+            if (JSON.stringify(answer) === JSON.stringify(agents)) return;
+            agents = answer;
+            changed();
+          },
+          failed(error) { message = `The agents could not be listed: ${failureText(error)}`; },
+        }),
       }),
     });
     dialog.focus();
@@ -174,15 +175,9 @@ export function openColumnForm(ports: ColumnFormPorts, index: number): void {
 
   function change(field: FormField): void {
     if (field === 'instruction') return type();
-    if (field === 'type') return void pick(field, (_agents, query) => markedRows<ColumnType>([...COLUMN_TYPES], draft.type, (each) => each, query));
-    if (isTarget(field)) return void pick(field, (_agents, query) => targetRows(ports.board(), name, field, draft[field], query));
-    if (field === 'agent') return void pick(field, (agents, query) => agentRows(agents, draft.agent, query), true);
-    if (field === 'model') {
-      const { agent } = draft;
-      if (agent === undefined) return say('Choose the agent first: a model is one of that agent\'s.');
-      return void pick(field, (agents, query) => modelRows(agents, agent, draft.model, query), true);
-    }
-    set(field, draft[field] ? undefined : true);
+    if (isSwitch(field)) return set(field, draft[field] ? undefined : true);
+    if (field === 'model' && draft.agent === undefined) return say('Choose the agent first: a model is one of that agent\'s.');
+    void pick(field);
   }
 
   function save(): void {
@@ -195,15 +190,9 @@ export function openColumnForm(ports: ColumnFormPorts, index: number): void {
     void write(next, read);
   }
 
+  // After the write: main agrees only to the text that is in the file.
   async function write(next: Board, read: ReturnType<typeof readBySaving>): Promise<void> {
-    if (!await ports.save(next) || read === null) return;
-    try {
-      // After the write: main agrees only to the text that is in the file.
-      const answer = await ports.bridge.agreeToInstruction({ projectPath: ports.projectPath, column: name, ...read });
-      ports.onNotice('refused' in answer ? answer.refused : answer.output);
-    } catch (error: unknown) {
-      ports.onError(`Instruction not agreed to: ${failureText(error)}`);
-    }
+    if (await ports.save(next) && read !== null) await sendAgreement(ports, { column: name, ...read });
   }
 
   async function leave(): Promise<void> {
@@ -223,7 +212,7 @@ export function openColumnForm(ports: ColumnFormPorts, index: number): void {
       event.preventDefault();
       const fields = rows().map((row) => row.field);
       const to = fields.indexOf(highlighted) + (key === 'ArrowDown' ? 1 : -1);
-      highlighted = fields[Math.min(Math.max(to, 0), fields.length - 1)];
+      highlighted = fields[clampIndex(to, fields.length - 1)];
       return say('');
     }
     if (!['Enter', ' ', 's', 'Escape'].includes(key)) return;

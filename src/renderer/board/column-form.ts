@@ -1,8 +1,9 @@
 import type { Refused } from '../../shared/app/bridge';
 import { isRecord } from '../../shared/app/is-record';
 import {
-  hasPullRequestSettings, isFinishedType, listedColumn, newColumn, type Board, type Column,
+  hasPullRequestSettings, isFinishedType, listedColumn, newColumn, spelledIn, type Board, type Column,
 } from '../../shared/board/board';
+import { changedSettings } from '../../shared/board/board-merge';
 import { COLUMN_TARGETS, PULL_REQUEST_SETTINGS, textToAgree, type ColumnMeaning, type PullRequestSetting } from '../../shared/board/column-type';
 import type { WelcomeAgent } from '../../shared/welcome/welcome';
 import { markedRows, type SearchRow } from '../../shared/app/fuzzy';
@@ -11,7 +12,7 @@ import { shownInstruction } from './shown-instruction';
 
 // What a column's form says and saves (board-decision-33); column-form-view.ts is its screen.
 
-export const FORM_FIELDS = ['type', 'instruction', 'agent', 'model', ...COLUMN_TARGETS, ...PULL_REQUEST_SETTINGS] as const;
+const FORM_FIELDS = ['type', 'instruction', 'agent', 'model', ...COLUMN_TARGETS, ...PULL_REQUEST_SETTINGS] as const;
 export type FormField = (typeof FORM_FIELDS)[number];
 export type ColumnTarget = (typeof COLUMN_TARGETS)[number];
 // What the form holds until it is saved.
@@ -21,7 +22,7 @@ export function draftOf(column: Column): ColumnDraft {
   return Object.fromEntries(FORM_FIELDS.flatMap((field) => (column[field] === undefined ? [] : [[field, column[field]]]))) as ColumnDraft;
 }
 
-export const isChanged = (opened: ColumnDraft, draft: ColumnDraft): boolean => FORM_FIELDS.some((field) => opened[field] !== draft[field]);
+export const isChanged = (opened: ColumnDraft, draft: ColumnDraft): boolean => changedSettings(opened, draft).length > 0;
 
 // A text box writes every line ending as \n, so a text opened there and left alone comes back changed.
 const asBoxed = (text: string | undefined): string => (text ?? '').replace(/\r\n?/g, '\n').trim();
@@ -50,8 +51,7 @@ export function withDraft(board: Board, name: string, opened: ColumnDraft, draft
   const refusal = formRefusal(board, listedColumn(board, name), true);
   if (refusal !== null) return { refused: refusal };
   const column = board.columns[listedColumn(board, name)];
-  const isPicked = opened.agent !== draft.agent || opened.model !== draft.model;
-  const changed = FORM_FIELDS.filter((field) => (field === 'agent' || field === 'model' ? isPicked : opened[field] !== draft[field]));
+  const changed = changedSettings(opened, draft).filter(isFormField);
   const fields: ColumnDraft = { ...draftOf(column), ...Object.fromEntries(changed.map((field) => [field, draft[field]])) };
   const columns = board.columns.map((each) => (each === column ? withSettings(each, fields) : withoutTaken(each, fields)));
   return columns.every((each, at) => each === board.columns[at]) ? board : { ...board, columns };
@@ -89,7 +89,7 @@ export function readBySaving(opened: ColumnDraft, draft: ColumnDraft): { instruc
 
 // One row the arrows walk: the field it sets and how it is drawn.
 export type FormRow = { field: FormField; drawing: RowDrawing };
-export type FormGroup = { title: string; note?: string; rows: FormRow[] };
+type FormGroup = { title: string; note?: string; rows: FormRow[] };
 
 const TARGET_ROWS: Record<ColumnTarget, { label: string; about: string; none: string }> = {
   working: { label: 'While it works', about: 'Where the card sits until the agent is done.', none: 'stays here' },
@@ -99,8 +99,8 @@ const TARGET_ROWS: Record<ColumnTarget, { label: string; about: string; none: st
 const PULL_REQUEST_ROWS: Record<PullRequestSetting, string> = {
   pullRequestOpened: 'When it opens', pullRequestMerged: 'When it merges', pullRequestClosed: 'When it is closed without merging',
 };
-export const NO_AGENT = 'your workers\' agent';
-export const NO_MODEL = 'the agent\'s own';
+const NO_AGENT = 'your workers\' agent';
+const NO_MODEL = 'the agent\'s own';
 
 const chosen = (value: string | undefined, none: string) => ({ text: value ?? none, isUnset: value === undefined });
 
@@ -134,11 +134,14 @@ export function formGroups(board: Board, name: string, draft: ColumnDraft): Form
   ];
 }
 
+// The column a target names, as the board spells it: a name is one column whatever its case. '' for none.
+export const columnSpelled = (board: Board, target: string | undefined): string => spelledIn(board.columns.map((column) => column.name), target ?? '');
+
 // The columns a card can be sent to from this one, and none first, as ''. A card at work sits in no column that
 // says it is done (ownProblem in board.ts).
 export function targetRows(board: Board, name: string, field: ColumnTarget, on: string | undefined, query: string): SearchRow<string>[] {
   const columns = board.columns.filter((column) => column.unlisted !== true && column.name !== name && !(field === 'working' && isFinishedType(column.type)));
-  return markedRows(['', ...columns.map((column) => column.name)], on ?? '', (each) => each || TARGET_ROWS[field].none, query);
+  return markedRows(['', ...columns.map((column) => column.name)], columnSpelled(board, on), (each) => each || TARGET_ROWS[field].none, query);
 }
 
 export function agentRows(agents: readonly WelcomeAgent[], on: string | undefined, query: string): SearchRow<string>[] {
@@ -148,7 +151,7 @@ export function agentRows(agents: readonly WelcomeAgent[], on: string | undefine
 
 // The models that agent says it has, and what is typed when none is called that: a board is shared, and an agent
 // can have a model on another computer that it has not on this one.
-export function modelRows(agents: readonly WelcomeAgent[], agent: string, on: string | undefined, query: string): SearchRow<string>[] {
+export function modelRows(agents: readonly WelcomeAgent[], agent: string | undefined, on: string | undefined, query: string): SearchRow<string>[] {
   const goesTo = new Map(agents.find((each) => each.id === agent)?.models.map((model) => [model.id, model.goesTo]));
   const names = [...new Set(['', ...(on === undefined ? [] : [on]), ...goesTo.keys()])];
   const typed = query.trim();

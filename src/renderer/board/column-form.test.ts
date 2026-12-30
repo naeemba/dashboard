@@ -135,6 +135,8 @@ describe('the lists', () => {
 
   it('offers the other columns, and no finished one to sit in', () => {
     expect(names(targetRows(board, 'QA', 'pass', 'Done', ''))).toEqual(['stays here', 'Todo', 'Doing', 'Review', '● Done']);
+    // A target written by hand is that column whatever its case.
+    expect(names(targetRows(board, 'QA', 'pass', 'done', ''))).toContain('● Done');
     expect(names(targetRows(board, 'QA', 'working', undefined, ''))).toEqual(['● stays here', 'Todo', 'Doing', 'Review']);
   });
 

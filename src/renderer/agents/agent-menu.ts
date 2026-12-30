@@ -3,7 +3,7 @@ import type { ChoiceOption } from '../../shared/agents/agent-record';
 import { markedRows, type SearchRow } from '../../shared/app/fuzzy';
 import type { WelcomeAgent } from '../../shared/welcome/welcome';
 import type { searchOverlay } from '../app/overlay';
-import { keepLooking } from '../welcome/keep-looking';
+import { keepAsking } from '../welcome/keep-looking';
 
 // The menu a model is picked from, grouped by agent: in an agent's message box and in the settings. The agents
 // and their models are the welcome screen's list, and so is what it says of where the code goes.
@@ -80,30 +80,20 @@ export function agentMenu({ read, chat, on, failed }: { read(): Promise<readonly
       name: 'chat-model', placeholder: 'Search models', rows: (query) => menuRows(items, on, query),
       empty: () => (isLooking ? 'Looking for the agents on this machine…' : 'No model matches.'),
       glyph: () => 'settings', ...(on !== null && { opensOn: keyOf(on) }),
-      watch(changed) {
-        let isOpen = true;
-        const look = (): void => {
-          read().then((agents) => {
-            if (!isOpen) return;
-            isLooking = false;
-            const before = JSON.stringify(items);
-            items = menuItems(agents, chat).map(standing);
-            if (items.length === 0 || JSON.stringify(items) !== before) changed();
-          }, (error: unknown) => {
-            if (!isOpen) return;
-            isLooking = false;
-            stop();
-            changed();
-            failed(error);
-          });
-        };
-        const stop = keepLooking(look);
-        look();
-        return () => {
-          isOpen = false;
-          stop();
-        };
-      },
+      watch: (changed) => keepAsking({
+        read,
+        found(agents) {
+          isLooking = false;
+          const before = JSON.stringify(items);
+          items = menuItems(agents, chat).map(standing);
+          if (items.length === 0 || JSON.stringify(items) !== before) changed();
+        },
+        failed(error) {
+          isLooking = false;
+          changed();
+          failed(error);
+        },
+      }),
     },
     item: (choice) => items.find((each) => keyOf(each) === choice),
   };
