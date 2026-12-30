@@ -10,7 +10,7 @@ pullRequest: 818
 assignee: benyamin chehrazi
 agent: terminal 3
 createdAt: 2026-12-25T20:56:43.554Z
-updatedAt: 2026-12-28T15:24:16.673Z
+updatedAt: 2026-12-30T13:25:33.689Z
 finishedAt: 2026-12-28T15:24:16.673Z
 ---
 
@@ -69,5 +69,9 @@ From the review of #821 (settings screen look): #818 adds an 'Open files in' row
 #825 (settings.json that does not read, with a schema) ties every setting to a line in settings-schema.ts by a test. Whichever of #818 and #825 merges second needs that line for the editor setting.
 
 <!-- comment 2026-12-28T15:24:16.513Z -->
+
+Pull request #818 merged: settings: open files in nvim or VS Code, from every door https://github.com/naeemba/dashboard/pull/818
+
+<!-- comment 2026-12-30T13:25:33.560Z -->
 
 Pull request #818 merged: settings: open files in nvim or VS Code, from every door https://github.com/naeemba/dashboard/pull/818
