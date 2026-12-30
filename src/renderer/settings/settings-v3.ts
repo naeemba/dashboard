@@ -6,9 +6,9 @@ import { part } from '../parts/part';
 import { groupBox, plainRow, switchRow } from '../parts/rows';
 import type { DrawnRow, RowDrawing, SettingsLook } from './settings-look';
 
-// A button here has no press of its own: a click on it is the row's, which acts once.
 type EndControl = Exclude<RowDrawing['control'], 'switch' | 'text'>;
 
+// A button here has no press of its own: a click on it is the row's, which acts once.
 function controlElement({ label, control, text, isUnset, binding, swatch }: RowDrawing & { control: EndControl }, isArmed: boolean): HTMLElement {
   if (isArmed) return valueControl({ text: 'press a key…', isTyping: true });
   switch (control) {
