@@ -159,19 +159,24 @@ describe('card.result as card-actions.ts wires it', () => {
     writeBoard(projectPath, start);
     const keptSeen = keptInMemory();
     seenInstructions(keptSeen).add(projectPath, '/qa');
-    const seen = { prompts: [] as string[], asked: [] as string[], released: [] as string[], forgeAsks: 0, removed: [] as string[] };
+    const seen = { prompts: [] as string[], asked: [] as string[], released: [] as string[], forgeAsks: 0, removed: [] as string[], logged: [] as string[] };
     let queued: QueuedStart[] = [];
     const agents = new Set<string>();
     let worktrees: WorktreeEntry[] = [];
     let stop: WorkerStop | undefined;
     let isInTurn = false;
+    let closeFailure: string | undefined;
+    let drainFailure: string | undefined;
     let pull: PullRequest | null = null;
     const made = cardActions({
       table: channels(), autoLoop: () => false, slotOf: () => 0, tellMain: () => undefined,
       pullRequestOf: async () => { seen.forgeAsks++; return pull; },
       shellLivesIn: async () => false,
       removeWorktree: async (worktreePath: string) => { seen.removed.push(worktreePath); return { ok: true, message: '', dirty: [] }; },
-      log: ({ message }: { message: string }) => { throw new Error(message); },
+      log: ({ message }: { message: string }) => {
+        if (closeFailure === undefined) throw new Error(message);
+        seen.logged.push(message);
+      },
       boardSync: { sync: async () => undefined },
       boardLog: { wrote: (_projectPath: string, _next: Board, write: () => void) => { write(); } },
       worktrees: () => worktrees,
@@ -199,8 +204,23 @@ describe('card.result as card-actions.ts wires it', () => {
         workers: () => ({
           stopOf: () => stop,
           ask: (_pane: string, text: string) => { seen.asked.push(text); },
-          release: async (pane: string) => { agents.delete(pane); seen.released.push(pane); return { output: '' }; },
-          pool: { drain: () => undefined, waiting: () => queued },
+          release: async (pane: string) => {
+            // Closing takes a moment, so a run begun after it is later than the merge that ended this one.
+            vi.advanceTimersByTime(1);
+            agents.delete(pane);
+            isInTurn = false;
+            drainFailure = closeFailure;
+            seen.released.push(pane);
+            return { output: '' };
+          },
+          pool: {
+            drain: () => {
+              const failure = drainFailure;
+              drainFailure = undefined;
+              if (failure !== undefined) throw new Error(failure);
+            },
+            waiting: () => queued,
+          },
         }),
       },
     } as unknown as CardActionsMain);
@@ -227,6 +247,8 @@ describe('card.result as card-actions.ts wires it', () => {
         await made.pullRequests.check(projectPath);
         await look();
       },
+      // The look at the queue after a pane closes throws, once for each pane.
+      closingFails: (message: string) => { closeFailure = message; },
       reviewSweep: () => made.reviews.run(),
       qaQueued(isQueued: boolean) {
         const entry = { id: 'q1', projectPath, cardId: 'card', work: { kind: 'column', title: 'Fix login', column: 'QA' } };
@@ -411,6 +433,20 @@ describe('card.result as card-actions.ts wires it', () => {
       expect(project.seen.released).toEqual([terminalId(0, 1)]);
       expect(project.isOnRun()).toBe(false);
       expect(project.column()).toBe('Ready to release');
+    });
+
+    it('starts what the merged column runs though ending the run before it failed', async () => {
+      const project = qaProject({ columns: [
+        newColumn('Doing', [card]),
+        newColumn('QA', [], { type: 'in progress', instruction: '/qa' }),
+        newColumn('Ready to release', [], { type: 'in progress', instruction: '/qa', pullRequestMerged: true }),
+      ] });
+      await project.appMovesToQa();
+      project.closingFails('the queue is broken');
+      await project.pullRequestIs('MERGED');
+      expect(project.seen.logged).toEqual([expect.stringContaining('the queue is broken')]);
+      expect(project.column()).toBe('Ready to release');
+      expect(project.seen.prompts).toHaveLength(2);
     });
 
     it('ends the run at a merge another app wrote on the card', async () => {

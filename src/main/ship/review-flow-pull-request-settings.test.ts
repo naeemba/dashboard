@@ -49,6 +49,15 @@ describe('the review sweep on a board with pull request settings', () => {
     await expect(project('Review', 'opened', atWork).sweep.review(CARD, true)).resolves.toEqual({ refused, needless: true });
   });
 
+  it('tells main of a review held by a paused agent only for a card it reviews by itself', async () => {
+    const paused = { agentWorksIn: () => true, pausedOn: () => 'waiting on 1 background task' };
+    for (const [column, notices] of [['QA', 0], ['Review', 1]] as const) {
+      const { sweep, log } = project(column, 'opened', paused);
+      await sweep.run();
+      expect(log.told).toHaveLength(notices);
+    }
+  });
+
   it('clears the worktree of a merged card, though its column is not finished', async () => {
     const { sweep, log } = project('Ready to release', 'merged');
     await sweep.run();
