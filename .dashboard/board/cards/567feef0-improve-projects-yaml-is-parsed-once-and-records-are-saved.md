@@ -10,7 +10,7 @@ branch: improve-projects-yaml-is-parsed-once-and-re
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-30T14:28:56.380Z
-updatedAt: 2026-12-30T14:36:34.286Z
+updatedAt: 2026-12-30T14:36:39.043Z
 ---
 
 **1. projects.yaml**
@@ -34,3 +34,7 @@ Built and opened https://github.com/naeemba/dashboard/pull/861 (not merged; mark
 2. src/main/records/open-records.ts sets synchronous = NORMAL; records-decision-1 updated.
 pnpm check passes (9762 tests); each new test fails when its change is broken. Not measured again in the installed app, which needs a rebuild and restart.
 Left out: slotOf still resolves real paths of the listed projects per open project, estimated 1 ms at worst with 8 open. No card made.
+
+<!-- comment 2026-12-30T14:36:39.043Z -->
+
+Ship passed: PR 861 is open with both changes: projects.yaml is parsed again only when its text changed, and records save with synchronous = NORMAL. pnpm check passes; it awaits human review, and the speed-up is not yet measured in the installed app.
