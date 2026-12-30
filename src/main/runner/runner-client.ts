@@ -112,7 +112,8 @@ export function agentRunners({ folder, socket: ownSocket, launch, store, warn, t
   let hasLeft = false;
   let isStoppingAll = false;
 
-  // Copied once for the many lines of a burst: each copy waits for the disk, on the app's main thread.
+  // Copied once for the many lines of a burst: each copy is a file read and a transaction on the
+  // app's main thread.
   const waiting = new Set<string>();
   function grew(session: string): void {
     if (waiting.size === 0) setTimeout(() => {
