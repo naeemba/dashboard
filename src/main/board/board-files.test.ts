@@ -214,11 +214,14 @@ describe('the folder', () => {
 
   it('reads a card file changed less than 2 seconds ago again on the next look', () => {
     const path = project();
-    writeBoard(path, startingBoard());
+    writeBoard(path, withCard(emptyBoard(), 0, 'one'));
+    const [card] = cardFiles(path);
     stopClock(0);
+    // From the file's own change time, so a slow write cannot use up the 2 seconds.
+    vi.setSystemTime(statSync(join(path, BOARD_FOLDER_PATH, card)).ctimeMs + 1_900);
     readBoard(path);
 
-    expect(cardFilesReadBy(path, () => readBoard(path))).toEqual(cardFiles(path));
+    expect(cardFilesReadBy(path, () => readBoard(path))).toEqual([card]);
   });
 
   it('sees an edit that keeps the size of a card file and puts its modification time back', () => {
