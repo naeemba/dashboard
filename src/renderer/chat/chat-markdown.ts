@@ -31,10 +31,14 @@ export function highlightCode(code: string, language: string | undefined): strin
   return known ? hljs.highlight(code, { language: known }).value : escapeHtml(code);
 }
 
+// The line a card's file puts above each comment (card-file.mjs), marked so the viewer can draw it small.
+const CARD_COMMENT_MARKER = /^<!-- comment(?: [^\n]+)? -->\n*$/;
+
 const marked = new Marked({
   gfm: true,
   renderer: {
-    html: ({ text }: Tokens.HTML | Tokens.Tag) => escapeHtml(text),
+    html: ({ text, block }: Tokens.HTML | Tokens.Tag) => (block && CARD_COMMENT_MARKER.test(text)
+      ? `<p class="card-comment-marker">${escapeHtml(text.trim())}</p>` : escapeHtml(text)),
     code: ({ text, lang }: Tokens.Code) => {
       // A paste block is a box of drawn markdown, its source kept for its copy buttons (chat-decision-20).
       const paste = pasteBlock(lang);

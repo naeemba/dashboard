@@ -2,6 +2,7 @@ import { icon } from '../app/icons';
 import { viewerOverlay } from '../app/overlay';
 import { openLinksOutside, renderMarkdown } from '../chat/chat-markdown';
 import { dataKeysLine } from './data-folds';
+import { splitFrontMatter } from './front-matter';
 
 // Where a viewer is drawn: the sheet over the page, which Escape puts away, or a sheet that stays on the
 // page, a tab of a project's Files view or a file of the changes panel (sheet-host.ts).
@@ -22,7 +23,8 @@ export function docOverlay(
 ): void {
   const body = document.createElement('div');
   body.className = 'chat-text doc-viewer-text';
-  body.innerHTML = renderMarkdown(text, images);
+  const { fields, body: written } = splitFrontMatter(text);
+  body.innerHTML = fields + renderMarkdown(written, images);
   openLinksOutside(body, openLink);
   sheetOverlay(name, body, edit, closed, host);
 }

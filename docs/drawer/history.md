@@ -67,3 +67,5 @@
   and the Edit row no longer names nvim (nvim-decision-3)
 - 2026-12-29 — Main's button tops the rail with main's state dot, so a collapsed main is still seen
   working or waiting on you
+- 2026-12-30 — A markdown file's front matter is a table of fields over a cleaner page, and a card's
+  comment markers are small and grey: the fields ran together as one line of text

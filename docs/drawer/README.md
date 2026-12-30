@@ -71,7 +71,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - On screen: `drawer-rows.ts`, `drawer-view.ts`, `doc-viewer.ts`,
   `main-button.ts` (the rail's button for main, app-decision-5),
   `open-in-viewer.ts` (a read file shown by kind, in a Files tab or over the
-  manager's page), `drawer.css`
+  manager's page), `front-matter.ts` (the fields on top of a markdown file), `drawer.css`,
+  `doc-viewer.css` (the markdown page)
 - Text other than markdown: `data-folds.ts` (lines, folds, keys),
   `data-viewer.ts` (also the manager log's entry popup, which hands it a copy
   key)
@@ -268,6 +269,10 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given a markdown file row, when you press Enter or click it, then the file is
   shown rendered as markdown: tables, highlighted code, and the images the file
   points at.
+- Given a markdown file with YAML front matter, when it opens, then its fields are a table above the
+  text: names on the left, values as typed on the right, a list as tags, `null` or nothing as
+  "empty". Front matter that does not parse is shown as written.
+- Given a card's file, when it opens, then the marker line above each comment is small and grey.
 - Given any other text file, `src/main.ts` or a `Makefile`, when you press
   Enter, then it is shown highlighted as the language its extension (or, with
   none, its name) names, each line numbered; a language the highlighter does not

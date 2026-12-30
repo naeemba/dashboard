@@ -1,0 +1,129 @@
+/* A markdown file read in the viewer, in both looks. The selectors carry .chat-text to win over the
+   Claude screen's own, whose renderer draws the text. */
+.chat-text.doc-viewer-text {
+  max-width: 684px;
+  margin: 0 auto;
+  padding: 20px 0 32px;
+  color: var(--base-text);
+  font: var(--type-reading)/1.65 var(--ui-font);
+  overflow-wrap: break-word;
+
+  > :first-child { margin-top: 0; }
+
+  img { max-width: 100%; }
+
+  :is(p, ul, ol, blockquote, pre, table) { margin: 0 0 14px; }
+
+  :is(h1, h2, h3, h4, h5, h6, strong, th) {
+    color: var(--base-strong);
+    font-weight: var(--weight-heavy);
+  }
+
+  :is(h1, h2, h3, h4, h5, h6) {
+    margin: 1.7em 0 .55em;
+    line-height: 1.3;
+  }
+
+  h1 { font-size: 26px; }
+
+  h2 {
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--base-line);
+    font-size: 20px;
+  }
+
+  h3 { font-size: 16.5px; }
+
+  :is(h4, h5, h6) { font-size: 15px; }
+
+  :is(ul, ol) { padding-inline: 24px 0; }
+
+  li { margin: 5px 0; }
+
+  li::marker { color: var(--base-muted); }
+
+  li > :is(ul, ol, p) { margin-bottom: 4px; }
+
+  a { text-decoration: none; }
+
+  blockquote {
+    padding: 2px 16px;
+    border-inline-start: 3px solid var(--base-line);
+    color: var(--base-muted);
+  }
+
+  blockquote > :last-child { margin-bottom: 0; }
+
+  hr {
+    margin: 28px 0;
+    border: 0;
+    border-top: 1px solid var(--base-line);
+  }
+
+  code { font: .86em/1.55 var(--mono-font); }
+
+  :not(pre) > code {
+    padding: 2px 5px;
+    border-radius: var(--radius-key);
+    background: var(--base-selected);
+  }
+
+  .chat-code {
+    padding: 12px 16px;
+    border-radius: var(--radius-card);
+    background: var(--base-frame);
+    font-size: inherit;
+    box-shadow: inset 0 0 0 1px var(--base-line);
+  }
+
+  table {
+    width: 100%;
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+
+  :is(th, td) {
+    padding: 8px 0;
+    padding-inline-end: 12px;
+    border: 0;
+    border-bottom: 1px solid var(--base-line);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .card-comment-marker {
+    margin: 20px 0 4px;
+    color: var(--base-muted);
+    font-size: var(--type-small);
+  }
+}
+
+.files-sheet:has(.doc-viewer-text) { background: var(--background); }
+
+.doc-fields {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 5px 24px;
+  margin: 0 0 28px;
+  padding: 0 0 20px;
+  border-bottom: 1px solid var(--base-line);
+  font-size: var(--type-row);
+  line-height: 1.55;
+
+  dt { color: var(--base-muted); }
+
+  dd {
+    min-width: 0;
+    margin: 0;
+    color: var(--base-strong);
+  }
+}
+
+.doc-field-empty { color: var(--base-muted); }
+
+.doc-field-tag {
+  margin-inline-end: 6px;
+  padding: 2px 9px;
+  border-radius: var(--radius-round);
+  background: var(--base-selected);
+}
