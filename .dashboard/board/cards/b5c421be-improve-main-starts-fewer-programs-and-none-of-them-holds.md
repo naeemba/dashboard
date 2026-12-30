@@ -1,8 +1,8 @@
 ---
 id: b5c421be-0113-4952-beec-d1dbf18eb3b9
 title: "[Improve] Main starts fewer programs, and none of them holds the window"
-column: Ship
-order: 3
+column: Review
+order: 6
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,7 @@ pullRequest: 867
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-30T14:29:05.659Z
-updatedAt: 2026-12-30T15:24:53.889Z
+updatedAt: 2026-12-30T15:25:54.998Z
 ---
 
 - Now: 12% of the main process's work is starting programs such as git. The longest freezes, 0.25 to 0.4 s each, are single starts while the main process is large (340 to 505 MB).
@@ -35,3 +35,7 @@ Open: the 0.25-0.4 s freezes never showed in the test, so record the installed a
 <!-- comment 2026-12-30T15:24:52.729Z -->
 
 Ship passed: PR #867 is open: main starts 232 programs instead of 564 in the same test, and no start holds it over 3 ms (58 before). It needs a human review, and a new recording of the installed app to confirm the 0.25-0.4 s freezes are gone.
+
+<!-- comment 2026-12-30T15:25:54.652Z -->
+
+Pull request #867 opened: [Improve] Start fewer programs from main, and from a helper process https://github.com/naeemba/dashboard/pull/867
