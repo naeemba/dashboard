@@ -88,6 +88,11 @@ describe('a card that sits elsewhere while its run works', () => {
     expect(merging.runs.isOn('card')).toBe(false);
   });
 
+  it('has its agent told the column it goes back to on a result with no column', async () => {
+    const { seen } = await sitting();
+    expect(seen.prompts[0]).toContain('Pass moves the card to Review; fail leaves the card in QA, for the person.');
+  });
+
   it('stays where the person moved it', async () => {
     const { runs, run, state, column } = await sitting();
     for (const to of ['Review', 'Doing']) {

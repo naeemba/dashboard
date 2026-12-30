@@ -21,7 +21,7 @@ export type RunBrief = {
   card: string;
 };
 
-const goes = (target: string | undefined): string => (target === undefined ? 'leaves the card where it is, for the person' : `moves the card to ${target}`);
+const goes = (target: string | undefined, column: string): string => (target === undefined ? `leaves the card in ${column}, for the person` : `moves the card to ${target}`);
 
 // Claude Code runs the first form without asking (dispatch.ts's allow rules); the sandbox has only the second.
 const boardCommand = (inSandbox: boolean): string => (inSandbox ? `${COMMAND} board` : 'node "$DASHBOARD_BOARD"');
@@ -48,7 +48,7 @@ export function runPrompt({ instruction, column, pass, fail, cardId, inSandbox, 
       + `Then, as your last step, report your result with one of these commands, once:\n\n${resultCommands(cardId, inSandbox)}\n\n`
       + 'The app acts on that command alone, never on what you write in a message. The reason is a sentence or two that sums it up,'
       + ' and goes on the card too.'
-      + ` Pass ${goes(pass)}; fail ${goes(fail)}. Do not move the card yourself. Your pane closes after the turn you report in,`
+      + ` Pass ${goes(pass, column)}; fail ${goes(fail, column)}. Do not move the card yourself. Your pane closes after the turn you report in,`
       + ' even when the person is typing to you.',
     questionCommand(cardId, inSandbox),
     recipe,
