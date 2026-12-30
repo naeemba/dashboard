@@ -1048,7 +1048,7 @@ worktree: main names the folders in one place, so no door that closes one can fo
 **The 8 read last stay the limit for a folder nobody names**: a sync's scratch checkout, which is
 read and then written, and every folder of a `board` command, which has no list of open projects.
 
-## board-decision-30: A launch opens every project before it reads a board
+## board-decision-31: A launch opens every project before it reads a board
 
 2026-12-30. **Main reads a project's board, which the first move made outside the app is compared
 with, once the window says every saved project is open (`session:restored`), and then one board for
