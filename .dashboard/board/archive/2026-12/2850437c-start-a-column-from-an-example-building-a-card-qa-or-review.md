@@ -1,8 +1,8 @@
 ---
 id: 2850437c-399a-4a94-a290-b1021b086684
 title: "Start a column from an example: building a card, QA or review"
-column: Review
-order: 0
+column: Done
+order: 837
 priority: high
 milestone: v3/column workflows
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 857
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:54:11.747Z
-updatedAt: 2026-12-30T11:45:22.012Z
+updatedAt: 2026-12-30T11:46:24.725Z
+finishedAt: 2026-12-30T11:46:24.725Z
 ---
 
 A new board has four simple columns and starts nothing. Any board can add a column from an example and change its text.
@@ -45,3 +46,7 @@ Pull request #857 opened: [Feat] Start a new column from an example, on a new bo
 <!-- comment 2026-12-30T11:45:22.012Z -->
 
 Review loop on #857 converged, ready to merge: 2 rounds, 6 findings fixed, 0 rejected, nothing open. CI passed on the head commit 8160c1678. No round changed what the card asked for.
+
+<!-- comment 2026-12-30T11:46:24.395Z -->
+
+Pull request #857 merged: [Feat] Start a new column from an example, on a new board of four https://github.com/naeemba/dashboard/pull/857
