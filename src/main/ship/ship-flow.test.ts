@@ -8,7 +8,7 @@ import { readBoard, writeBoard } from '../board/board-store';
 import { shipFlow, type ShipPorts } from './ship-flow';
 import { LONG_RUNS } from '../skills/background-runs';
 import { worktreeHeldText } from '../workers/worktree-held';
-import { CARD_COMMENTS, OPEN_PULL_REQUEST, REVIEW_LOOP, WAIT_ON_CI, workPrompt } from './work-prompt';
+import { CARD_COMMENTS, LOOK_BY_RECIPE, OPEN_PULL_REQUEST, REVIEW_LOOP, WAIT_ON_CI, workPrompt } from './work-prompt';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 
@@ -86,7 +86,8 @@ describe('the prompt a ship starts its agent on', () => {
     writeFileSync(join(projectPath, '.dashboard', 'preview.md'), 'cp "$DASHBOARD_PROJECT_PATH/.env" .\npnpm dev --port $PORT\n');
     const { shipCard, prompts } = ports(projectPath, []);
     await shipCard(request(projectPath));
-    expect(prompts[0]).toMatch(/In flight beside it: .*\n\nTo see the change running, .* from \.dashboard\/preview\.md in .*:\ncp "\$DASHBOARD_PROJECT_PATH\/\.env" \.\npnpm dev --port \$PORT$/);
+    expect(prompts[0]).toContain(`\n\n${LOOK_BY_RECIPE}\n\nTo see the change running, `);
+    expect(prompts[0]).toMatch(/In flight beside it: .*\n\nWhen your change .*\n\nTo see the change running, .* from \.dashboard\/preview\.md in .*:\ncp "\$DASHBOARD_PROJECT_PATH\/\.env" \.\npnpm dev --port \$PORT$/);
   });
 
   it('does the same, branch left at origin\'s tip with a clean tree, when it finishes a ship that stopped part way', async () => {

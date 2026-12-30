@@ -11,7 +11,7 @@ import { git, runProgram } from '../app/git';
 import { baseBranch, type BaseBranch } from '../app/base-branch';
 import { isManagerPath } from '../../shared/manager/manager';
 import { blockingChanges } from './ship';
-import { agentWorkPrompt, workPrompt } from './work-prompt';
+import { agentWorkPrompt, LOOK_BY_RECIPE, workPrompt } from './work-prompt';
 import { fastForwardCheckout } from '../command/fast-forward-checkout';
 import { answering } from '../command/gh-answer';
 import { namedFiles } from '../../shared/ship/named-files';
@@ -68,7 +68,8 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
     const files = Promise.all(inFlight.map(async (other) => ({ ...other, files: await branchFiles(projectPath, base, other.branch) })));
     return Promise.all([files, projectForge(projectPath, runProgram)])
       .then(([withFiles, forge]) => {
-        const brief = [cardBrief(board, cardId, base, withFiles), previewRecipe(projectPath)].filter((part) => part !== '').join('\n\n');
+        const recipe = previewRecipe(projectPath);
+        const brief = [cardBrief(board, cardId, base, withFiles), recipe === '' ? '' : LOOK_BY_RECIPE, recipe].filter((part) => part !== '').join('\n\n');
         const bumps = ports.bumpsVersion(projectPath);
         return inSandbox ? agentWorkPrompt(bumps, base, forge, brief) : workPrompt(cardId, bumps, base, forge, ports.autoLoop() && reviewsByName(board), brief);
       });

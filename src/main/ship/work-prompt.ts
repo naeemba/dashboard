@@ -27,6 +27,10 @@ export const OPEN_PULL_REQUEST = 'On GitHub, open the pull request with `node "$
 export const openMergeRequest = (base: BaseBranch): string => 'This project is on GitLab, where a pull request is a merge'
   + ` request: once the branch is pushed, open it with \`glab mr create --target-branch ${base.branch} --title "<title>"`
   + ' --description "<body>" --push=false --yes`, never gh.';
+// Beside the project's preview recipe, when it has one (ship-decision-11).
+export const LOOK_BY_RECIPE = 'When your change alters what the app shows, run the app by the preview recipe below and look at'
+  + ' the change before you open the pull request, and say in its body what you saw. A review may run in this worktree after'
+  + ' you: leave what the recipe copied in, and anything it says to keep running, even where you are told to stop your servers.';
 export const CARD_COMMENTS = 'Whatever stops you before a pull request is open also goes in a comment on the card, naming'
   + ' what and why.';
 

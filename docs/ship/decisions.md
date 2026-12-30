@@ -223,8 +223,8 @@ of 12 workers shipped a UI change nobody saw in a browser.
   reaches the next one without a commit.
 - **The worker's running preview is not kept for the review**: a server left running in the worker's
   pane holds the pane and the review's start (`LONG_RUNS`). The review runs in the same worktree, so
-  what the recipe copied in is still there, and the skill tells the worker to leave anything the
-  recipe says to keep running.
+  what the recipe copied in is still there, and the prompt tells the worker, beside the recipe, to
+  leave that and anything the recipe says to keep running (`LOOK_BY_RECIPE`).
 - **The review is handed `LONG_RUNS` with the recipe**: the worker has it from its prompt, and a
   review that started the recipe's server at the default timeout lost it at 30 minutes, or left it
   running and its pane paused.

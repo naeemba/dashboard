@@ -62,7 +62,9 @@ line that fits and names the commands that print the rest, each subtask's `board
 included: on Windows the prompt rides PowerShell's command line, which stops at 32,767.
 After the brief comes the project's preview recipe, `.dashboard/preview.md` read from its checkout
 when it has one, and the review prompt carries it too with the background-run rule (`LONG_RUNS`)
-(`previewRecipe` in `../workers/project-brief.ts`, ship-decision-11). A recipe past 6,000
+(`previewRecipe` in `../workers/project-brief.ts`, ship-decision-11). Just before it the agent is
+told to look at a change to what the app shows by it before opening the pull request, and to leave
+what it copied in for the review (`LOOK_BY_RECIPE`). A recipe past 6,000
 characters ends at its last whole line that fits and names the file that holds the rest. It is read
 as the [worker brief](../workers/README.md) is: the same links are not
 followed, and the agent is told of a file that is there and was not read.
