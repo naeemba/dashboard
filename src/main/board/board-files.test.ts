@@ -1,15 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { addCard, allCards, cardById, emptyBoard, moveCardById, type Board, type Card, newColumn } from '../../shared/board/board';
 import { BOARD_FILE_PATH, BOARD_FOLDER_PATH, BOARD_PATHSPECS, boardFolderPath, boardSnapshot, peekBoard, readBoard, writeBoard } from './board-store';
-import { isCardSetAside } from './board-files';
-import { cardToMarkdown, isCardPath, shortId, type StoredCard } from './card-file.mjs';
+import { isCardSetAside, keepBoardFolders } from './board-files';
+import { cardFromFile, cardToMarkdown, isCardPath, shortId, type StoredCard } from './card-file.mjs';
 import { git, useGitTestEnvironment, writeLegacyBoard } from './create-task-git-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 
 // The board kept one file per card: the move off board.json, and the merges it exists for.
+
+// The real module, with its calls counted.
+vi.mock('./card-file.mjs', { spy: true });
 
 useGitTestEnvironment();
 
@@ -162,6 +165,53 @@ describe('the folder', () => {
     const moved = moveCardById(board, cardId(board, 'two'), columnIndex(board, 'Done'));
     if (!moved) throw new Error('no move');
     expect(writeBoard(path, moved)).toBe(boardSnapshot(path));
+  });
+
+  it('parses no card again on a round over 16 boards when no file changed', () => {
+    const paths = Array.from({ length: 16 }, project);
+    onTestFinished(() => keepBoardFolders(() => []));
+    keepBoardFolders(() => paths.map(boardFolderPath));
+    for (const path of paths) writeBoard(path, startingBoard());
+    const round = () => paths.map((path) => allCards(readBoard(path).board).length);
+    round();
+    vi.mocked(cardFromFile).mockClear();
+
+    expect(round()).toStrictEqual(paths.map(() => 5));
+    expect(cardFromFile).not.toHaveBeenCalled();
+  });
+
+  it('parses the cards of a board no longer in use again, and not those of one still in use', () => {
+    const [closed, open, another] = Array.from({ length: 3 }, project);
+    for (const path of [closed, open, another]) writeBoard(path, startingBoard());
+    onTestFinished(() => keepBoardFolders(() => []));
+    keepBoardFolders(() => [closed, open].map(boardFolderPath));
+    readBoard(closed);
+    readBoard(open);
+
+    keepBoardFolders(() => [boardFolderPath(open)]);
+    readBoard(another);
+    vi.mocked(cardFromFile).mockClear();
+
+    readBoard(open);
+    expect(cardFromFile).not.toHaveBeenCalled();
+    readBoard(closed);
+    expect(cardFromFile).toHaveBeenCalledTimes(5);
+  });
+
+  it('keeps the last 8 boards read that are not in use, beside the one in use', () => {
+    const [open, ...others] = Array.from({ length: 10 }, project);
+    for (const path of [open, ...others]) writeBoard(path, startingBoard());
+    onTestFinished(() => keepBoardFolders(() => []));
+    keepBoardFolders(() => [boardFolderPath(open)]);
+    readBoard(open);
+    for (const path of others) readBoard(path);
+    vi.mocked(cardFromFile).mockClear();
+
+    readBoard(others[8]);
+    readBoard(open);
+    expect(cardFromFile).not.toHaveBeenCalled();
+    readBoard(others[0]);
+    expect(cardFromFile).toHaveBeenCalledTimes(5);
   });
 
   it('keeps an empty column and the order of the columns', () => {

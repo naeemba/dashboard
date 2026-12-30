@@ -1,16 +1,17 @@
 ---
 id: ddcc1b3d-5e99-4f65-92be-d3c79856706b
 title: A column says which pull requests bring cards to it
-column: Doing
-order: 3
+column: Review
+order: 1
 priority: high
 milestone: v3/column workflows
 parent: null
 branch: a-column-says-which-pull-requests-bring-car
+pullRequest: 848
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:53:28.733Z
-updatedAt: 2026-12-29T23:26:03.809Z
+updatedAt: 2026-12-29T23:54:50.884Z
 ---
 
 Three optional settings on a column: cards come here when their pull request opens, when it merges, and when it is closed without merging.
@@ -48,3 +49,11 @@ For whoever builds this:
 <!-- comment 2026-12-29T23:26:03.809Z -->
 
 Built and pushed at 215571e6d on a-column-says-which-pull-requests-bring-car; no pull request yet, held on purpose until after the laptop's restart. pnpm check had two failures, a test pinning an old refusal text and a docs line over 100 wide; both are fixed, the test file and the commit hook pass, and the whole suite was not run again. Left to do: open the pull request against main with the spec table (6, 8, 16-19), after docs next-id board decision still answers 28. To say in it: the app was not run by hand, and taking out the moves by name is a later card.
+
+<!-- comment 2026-12-29T23:54:48.901Z -->
+
+Pull request #848 opened: Let columns say which pull requests bring cards to them https://github.com/naeemba/dashboard/pull/848
+
+<!-- comment 2026-12-29T23:54:50.884Z -->
+
+Follow-up, not in this branch: a board command run beside the app's own board sync can lose the app's write. updateCheckout in board-sync-git.ts puts the board's files back to HEAD while it fast-forwards; that is safe inside one process, but the app can read or write the board in that moment. Seen once in a test copy: a result's comment and its move to QA were lost with a board comment running beside it. The file is the same on main.

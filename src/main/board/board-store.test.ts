@@ -34,6 +34,7 @@ import {
   EXPLANATION_FOR_AGENTS,
   EXPLANATION_FOR_PEOPLE,
   SEEDED_DOCS_VERSION,
+  boardFoldersInUse,
   boardPath,
   isManagerHomeDirectory,
   openBoard,
@@ -544,6 +545,16 @@ describe('the manager\'s own board', () => {
 
   it('is kept in the home directory\'s .dashboard', () => {
     inFakeHome((home) => expect(boardPath(manager)).toBe(join(home, BOARD_FILE_PATH)));
+  });
+
+  it('is in use beside the boards of the projects and worktrees', () => {
+    inFakeHome((home) => {
+      expect(boardFoldersInUse(['/work/shop'], ['/work/shop.worktrees/card'])).toEqual([
+        join(home, BOARD_FOLDER_PATH),
+        join('/work/shop', BOARD_FOLDER_PATH),
+        join('/work/shop.worktrees/card', BOARD_FOLDER_PATH),
+      ]);
+    });
   });
 
   it('reads back what was written there', () => {

@@ -29,7 +29,7 @@ import {
   type CardComment,
   type Column,
 } from '../../shared/board/board';
-import { isManagerPath } from '../../shared/manager/manager';
+import { MANAGER_PROJECT, isManagerPath } from '../../shared/manager/manager';
 import { storedMilestone } from '../../shared/board/milestones';
 import type { BoardRead } from '../../shared/app/bridge';
 
@@ -152,6 +152,13 @@ export function boardPath(projectPath: string): string {
 
 export function boardFolderPath(projectPath: string): string {
   return dashboardPath(projectPath, BOARD_FOLDER);
+}
+
+// Every board folder read in rounds, for keepBoardFolders: the manager's, the open projects' and the
+// recorded worktrees' (board-decision-29). The manager's goes by its page's empty path: its folder,
+// MANAGER_FOLDER, is ~/.dashboard already, and taken for a project's path names a board that is not there.
+export function boardFoldersInUse(projectPaths: readonly string[], worktreePaths: readonly string[]): string[] {
+  return [MANAGER_PROJECT.path, ...projectPaths, ...worktreePaths].map(boardFolderPath);
 }
 
 // Whether a project has a board of either kind on disk, read or not.

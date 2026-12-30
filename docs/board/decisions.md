@@ -531,11 +531,11 @@ files, and comments already merge through `rebaseBoardChange`, not git.
 **Speed.** Parsing YAML for 635 cards took a read 65 ms, against 6 ms for the
 same cards as JSON, and writing them all as YAML a write about as long. So
 `board-files.ts` keeps each file's parsed card while its bytes stay the same,
-and each card's page while its fields stay the same: a read in the app is back
-to 5 ms and a write that changes one card to 11 ms. A `board` command, a new
-process, pays the cold cost once. The release notes read a ref's cards with one
-`git show` per card, 1.2 s for 635 cards in a job that runs twice per release:
-left as it is.
+and each card's page while its fields stay the same, for the folders
+board-decision-29 names: a read in the app is back to 5 ms and a write that
+changes one card to 11 ms. A `board` command, a new process, pays the cold cost once. The release
+notes read a ref's cards with one `git show` per card, 1.2 s for 635 cards in a job that runs twice
+per release: left as it is.
 
 ## board-decision-12: A card names who works it, kept when it lands; another person's ship is refused
 
@@ -1017,3 +1017,33 @@ that card waits until their app is open.
 board with these settings the sweep makes no move of its own, and a card's place says nothing about
 being past review: only a merge or a finished column does, and a merge no longer once the card is
 moved back to work, so the worktree of its new work stays.
+
+## board-decision-29: The parsed boards of the folders in use are kept, not a number of them
+
+2026-12-30. **Main keeps the parsed cards of the manager's board, every open project's and every
+recorded worktree's, however many, and lets one go once it is none of these.** It kept the 8 folders
+read last. The manager and the review sweep read their boards in rounds, so from the ninth folder on
+each read dropped the one needed next, and every board was parsed again every 5 seconds. You
+switched project during such a round and the window hung for half a second or more.
+
+One round over folders of this repository's board (853 cards), median of 7, at a load of 10 to 14 on
+16 threads:
+
+| Folders | Before | After |
+|---|---|---|
+| 8 | 114 ms | 119 ms |
+| 9 | 906 ms | 110 ms |
+| 16 | 1,799 ms | 214 ms |
+
+What is left is reading the files, which are compared by their bytes: a switch during a round over
+16 such folders can still wait up to a fifth of a second. Reading fewer files is a change of its
+own. A folder of this board holds about 4 MB of main's memory.
+
+**Not by time since the last read.** It needs no list, but the board of an open project left alone
+for longer than the limit would be parsed from nothing when you come back to it.
+
+**A folder leaves on the next read of any board**, not at the close of a project or the removal of a
+worktree: main names the folders in one place, so no door that closes one can forget to say so.
+
+**The 8 read last stay the limit for a folder nobody names**: a sync's scratch checkout, which is
+read and then written, and every folder of a `board` command, which has no list of open projects.
