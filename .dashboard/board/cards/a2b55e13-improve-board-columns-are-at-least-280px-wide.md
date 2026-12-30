@@ -10,7 +10,7 @@ branch: improve-board-columns-are-at-least-280px-wi
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-30T14:05:10.089Z
-updatedAt: 2026-12-30T14:05:44.197Z
+updatedAt: 2026-12-30T14:11:04.767Z
 ---
 
 - Now: a column can shrink to 200px, the minimum since pull request #858. That is still too low: card texts are squeezed and cut.
@@ -18,3 +18,7 @@ updatedAt: 2026-12-30T14:05:44.197Z
 - If we leave it: card texts stay hard to read whenever the columns are at their minimum width.
 - Where: `.board-column` in `src/renderer/board/board.css`
 - Found in: https://github.com/naeemba/dashboard/pull/858
+
+<!-- comment 2026-12-30T14:11:04.767Z -->
+
+Opened https://github.com/naeemba/dashboard/pull/859. min-width of .board-column in src/renderer/board/board.css goes from 200px to 280px; docs/board README and history updated. pnpm check passes (9760 tests). Seen in the demo app at 1200px with main beside the board, default theme and Mocha: wider columns, the board scrolls sideways. The 280px is inside the padding and border, so a column at its minimum draws about 302px wide. No new test: CSS only, no DOM test environment. The PR is not reviewed yet, and CI was not waited for.
