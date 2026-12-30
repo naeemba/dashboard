@@ -1,8 +1,8 @@
 ---
 id: 567feef0-959b-46d3-9798-29c543d551ad
 title: "[Improve] projects.yaml is parsed once, and records are saved without waiting for the disk"
-column: Review
-order: 1
+column: Done
+order: 839
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 861
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-30T14:28:56.380Z
-updatedAt: 2026-12-30T14:36:56.558Z
+updatedAt: 2026-12-30T14:59:00.194Z
+finishedAt: 2026-12-30T14:59:00.194Z
 ---
 
 **1. projects.yaml**
@@ -43,3 +44,7 @@ Ship passed: PR 861 is open with both changes: projects.yaml is parsed again onl
 <!-- comment 2026-12-30T14:36:56.506Z -->
 
 Pull request #861 opened: [Improve] Parse projects.yaml once and save records without a disk wait https://github.com/naeemba/dashboard/pull/861
+
+<!-- comment 2026-12-30T14:59:00.193Z -->
+
+Pull request #861 merged: [Improve] Parse projects.yaml once and save records without a disk wait https://github.com/naeemba/dashboard/pull/861
