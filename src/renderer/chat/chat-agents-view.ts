@@ -103,11 +103,13 @@ export function createAgentsView(transcript: () => Transcript, say: Say, back: (
 
     // A click selects its entry and does what it does in the main log. A pane link, and the editor and
     // the browser from a link's menu, put the conversation away without going back to the list: none
-    // of them can be reached under a dialog.
+    // of them can be reached under a dialog. The box has the keyboard first, for a pane that is gone, a
+    // file the browser refuses, or VS Code's own window.
     let leaving = false;
     const leave = (): void => {
       leaving = true;
       close();
+      back();
     };
     log.addEventListener('click', (event) => {
       const clicked = event.target instanceof Element ? event.target : null;
@@ -126,7 +128,7 @@ export function createAgentsView(transcript: () => Transcript, say: Say, back: (
           ...say,
           editFile: (file, line) => { leave(); say.editFile(file, line); },
           openInBrowser: (address) => { leave(); say.openInBrowser(address); },
-        }, () => undefined),
+        }, () => { if (!button.isConnected) log.parentElement?.focus(); }),
       });
     });
 
