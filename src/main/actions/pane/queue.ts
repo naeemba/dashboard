@@ -381,12 +381,14 @@ const paneUnqueue = action<PaneQueuePorts, UnqueueInput, { output: string }>('pa
     const entry = ports.pool.entries.find((each) => each.id === queueId);
     if (entry === undefined) return { refused: ports.pool.starting.has(queueId) ? `${queueId} is already starting` : `nothing queued as ${queueId}` };
     if (dispatcherPath !== null && entry.dispatcherPath !== dispatcherPath) return { refused: `${queueId} was queued by another project's main` };
+    // Before the entry is taken off: a rename this read is the first to hear reaches only the queued ones.
+    const board = ports.board(entry.projectPath);
     ports.pool.entries = ports.pool.entries.filter((each) => each !== entry);
     const byYou = dispatcherPath === null;
     settle(ports, entry, byYou ? `${queueId} withdrawn by you on the manager` : `${queueId} withdrawn`, byYou);
     save(ports);
     ports.gone(entry);
-    const column = withdrawnColumn(entry, ports.board(entry.projectPath));
+    const column = withdrawnColumn(entry, board);
     if (column === null || entry.cardId === null) return { output: `withdrew ${queueId}` };
     if ('stays' in column) return { output: `withdrew ${queueId}; ${column.stays}` };
     const moved = await ports.move(entry.projectPath, entry.cardId, column.back);
