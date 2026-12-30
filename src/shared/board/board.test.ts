@@ -1,8 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  BACKLOG_COLUMN,
-  REVIEW_COLUMN,
-  SHIP_COLUMN,
   addCard,
   addComment,
   cardById,
@@ -22,10 +19,11 @@ import {
 import { board, titles } from './test-board';
 
 describe('emptyBoard', () => {
-  it('opens with seven empty columns', () => {
-    expect(emptyBoard().columns.map((column) => column.name))
-      .toEqual([BACKLOG_COLUMN, 'Todo', SHIP_COLUMN, 'Doing', REVIEW_COLUMN, 'Done', 'Cancelled']);
-    expect(emptyBoard().columns.every((column) => column.cards.length === 0)).toBe(true);
+  it('has four columns with a type and nothing else', () => {
+    expect(emptyBoard()).toEqual({
+      columns: [['To do', 'not started'], ['Doing', 'in progress'], ['Done', 'finished'], ['Cancelled', 'cancelled']]
+        .map(([name, type]) => ({ name, type, settings: { type }, cards: [] })),
+    });
   });
 });
 

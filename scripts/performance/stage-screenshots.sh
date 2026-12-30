@@ -27,6 +27,11 @@ echo "{ \"usedPercentage\": 41, \"at\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\" }" > 
 # board <project> "<title>" [add flags]: one card, through the board command as the app writes it.
 board_command() { (cd "$home/projects/$1" && shift && HOME="$home" node "$repo/.vite/build/board-cli-entry.js" "$@"); }
 board() { project=$1; shift; board_command "$project" add "$@" >/dev/null; }
+# The columns many boards have, for a picture with cards in each: a new board has four.
+for project in $projects; do
+  mkdir -p "$home/projects/$project/.dashboard/board"
+  echo '{ "columns": ["Backlog", "Todo", "Ship", "Doing", "Review", "Done", "Cancelled"] }' > "$home/projects/$project/.dashboard/board/columns.json"
+done
 
 folder="$home/projects/acme-shop"
 mkdir -p "$folder/src" "$folder/.dashboard"

@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { expect, it, vi } from 'vitest';
 import type { ProjectOpen } from '../shared/app/bridge';
-import { addCard, columnNamed, emptyBoard, TODO_COLUMN } from '../shared/board/board';
+import { addCard, columnNamed, emptyBoard } from '../shared/board/board';
 import { LOCAL_SCREEN } from '../shared/remote-host/screens';
 import { builtInThemeOf } from '../shared/settings/theme-choice';
 import { fakePorts } from './actions/browser/browser-fixture';
@@ -81,7 +81,7 @@ it('starts in plain Node on a temporary folder, opens and closes a project, keep
     expect(sent).toContain('projects:change');
 
     const board = emptyBoard();
-    const { board: withCard } = addCard(board, { column: columnNamed(board, TODO_COLUMN), card: 0 }, 'a-card', 'Runs without a window');
+    const { board: withCard } = addCard(board, { column: columnNamed(board, 'To do'), card: 0 }, 'a-card', 'Runs without a window');
     await ask('board:write', folders.project, board, withCard);
     expect(JSON.stringify(await ask('board:read', folders.project))).toContain('Runs without a window');
     // Its records are in the folder it was given, never the person's ~/.dashboard (records-decision-2).

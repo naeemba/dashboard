@@ -171,11 +171,16 @@ export const DONE_COLUMN = 'Done';
 
 export const CANCELLED_COLUMN = 'Cancelled';
 
-// The columns of a new board. A board folder whose files name no column has these.
+// What every new board had once, and many have today. A board folder whose files name no column has these.
 export const FORMER_COLUMNS = [BACKLOG_COLUMN, TODO_COLUMN, SHIP_COLUMN, DOING_COLUMN, REVIEW_COLUMN, DONE_COLUMN, CANCELLED_COLUMN];
 
+// Types and nothing else, so no column of a new board has an instruction (board-decision-35).
+const NEW_BOARD_COLUMNS: readonly (readonly [string, ColumnType])[] = [
+  ['To do', 'not started'], [DOING_COLUMN, 'in progress'], [DONE_COLUMN, 'finished'], [CANCELLED_COLUMN, 'cancelled'],
+];
+
 export function emptyBoard(): Board {
-  return { columns: FORMER_COLUMNS.map((name) => newColumn(name, [])) };
+  return { columns: NEW_BOARD_COLUMNS.map(([name, type]) => newColumn(name, [], { type })) };
 }
 
 // Operations copy rather than mutate so the caller can keep the previous board as its undo step.

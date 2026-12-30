@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { moveCardById, newColumn, type Board, type Card } from '../../shared/board/board';
+import { emptyBoard, moveCardById, newColumn, type Board, type Card } from '../../shared/board/board';
 import { formerBoard } from '../../shared/board/test-board';
 import { COLUMN_SETTINGS_FILE, COLUMN_TYPES } from '../../shared/board/column-type';
 import { ALL_CARDS, milestoneStatus, statusText } from '../../shared/board/milestones';
@@ -248,6 +248,13 @@ describe('a board an app from before column types has saved', () => {
     const before = readBoard(path).board;
     put(path, COLUMNS_FILE, { columns: [...Object.keys(CUSTOM), 'Cancelled'] });
     expect(readBoard(path).board).toEqual(before);
+  });
+
+  it('keeps a new board at its four columns', () => {
+    const path = project();
+    writeBoard(path, emptyBoard());
+    put(path, COLUMNS_FILE, { columns: ['Backlog', 'To do', 'Ship', 'Doing', 'Review', 'Done', 'Cancelled'] });
+    expect(readBoard(path).board).toEqual(emptyBoard());
   });
 
   it('shows one put back that holds a card by now, where that app put it', () => {
