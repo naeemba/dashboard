@@ -3,7 +3,7 @@ import type { Board } from '../../shared/board/board';
 import type { PullRequestShown } from '../../shared/board/pull-request-status';
 import type { RunsShown } from '../../shared/board/column-run';
 import { keepBoardFolders } from '../board/board-files';
-import { boardFolderPath, openBoard, peekBoard, writeBoard } from '../board/board-store';
+import { openBoard, peekBoard, writeBoard } from '../board/board-store';
 import { rebaseBoardChange } from '../../shared/board/board-merge';
 import { cardMoves } from '../board/card-moves';
 import type { BoardChanges } from '../board/board-changes';
@@ -28,10 +28,10 @@ export function registerProjectFiles(
   runs: (projectPath: string, board: Board) => RunsShown,
   // The person moved the card: a screen saves nobody else's moves.
   personMoved: (cardId: string) => void,
-  // Every folder whose board is read in rounds: the manager's, the open projects' and the recorded worktrees'.
-  inUse: () => readonly string[],
+  // The board folders whose parsed cards are kept (boardFoldersInUse in board-store.ts).
+  boardFolders: () => readonly string[],
 ): void {
-  keepBoardFolders(() => inUse().map(boardFolderPath));
+  keepBoardFolders(boardFolders);
   // Reading also seeds the folder, so the first Ctrl+B on a project is what creates .dashboard. Seeding
   // is a convenience — writing the two explanation files — so a read-only project folder must not cost
   // the user a board.json that is sitting right there and perfectly readable.
