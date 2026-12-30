@@ -33,6 +33,14 @@ describe('columnMeaning', () => {
     });
   });
 
+  it('reads the pull request settings that are on, and says which is neither true nor false', () => {
+    const settings = { type: 'in progress', pullRequestOpened: true, pullRequestMerged: false };
+    expect(columnMeaning('QA', settings)).toEqual({ type: 'in progress', settings, pullRequestOpened: true });
+    expect(columnMeaning('QA', { ...settings, pullRequestMerged: 'yes' })).toMatchObject({
+      problem: '.dashboard/board/column-settings.json: columns.QA.pullRequestMerged must be true or false',
+    });
+  });
+
   it('names a field it does not know, and still takes the type beside it', () => {
     expect(columnMeaning('Shipped', { type: 'finished', colour: 'red' })).toMatchObject({
       type: 'finished', problem: '.dashboard/board/column-settings.json: columns.Shipped.colour is not a setting of a column',

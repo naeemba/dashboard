@@ -1,4 +1,4 @@
-import { assigneeLabel, cardAt, columnNamed, isFinishedColumn, samePerson, selectionOf, type Board } from '../../../shared/board/board';
+import { assigneeLabel, cardAt, columnNamed, isFinishedColumn, isOthersCard, selectionOf, type Board } from '../../../shared/board/board';
 import type { Refused } from '../../../shared/app/bridge';
 import { notOpenRefusal } from '../../ship/ship';
 import { findCard } from '../../board/board-cli';
@@ -36,13 +36,13 @@ export function workedByOtherRefusal(board: Board, id: string, from: string | nu
   if (at === null) return null;
   const card = cardAt(board, at)!;
   const column = from === null ? at.column : columnNamed(board, from);
-  if (card.assignee === undefined || person === undefined || samePerson(card.assignee, person) || isFinishedColumn(board, column)) return null;
+  if (!isOthersCard(card, person) || isFinishedColumn(board, column)) return null;
   return `"${card.title}" is worked by ${assigneeLabel(card)}: ask them, or clear its assignee (a on the board, \`board set ${card.id} --assignee ""\`) and ship it again`;
 }
 
 // A card handed to an agent in a worktree of its own. card.move runs it for a card entering Ship, and
 // `dashboard board ship <id> [--first] [--after <card id>]` runs it directly: --first puts it at the
-// head of the pane pool's queue, --after holds it there until that card is finished or cancelled, and
+// head of the pane pool's queue, --after holds it there until that card is finished, cancelled or merged, and
 // --model, --effort and --mode are what its agent runs on, as with pane start (worker-choice.ts).
 export const cardShip = action<CardShipPorts, CardShipInput, { output: string }>('card.ship', {
   words: ['id'],

@@ -1,4 +1,6 @@
-import { addComment, cardAt, cardById, typeProblem, isBefore, isFinishedColumn, moveCardById, reviewColumnIndex, selectionOf, type Board } from '../../shared/board/board';
+import { addComment, cardAt, cardById, hasPullRequestSettings, isPullRequestUnclear, typeProblem, isBefore, isFinishedColumn, moveCardById, reviewColumnIndex, reviewsByName, selectionOf, type Board } from '../../shared/board/board';
+import { isWorkOver } from '../../shared/board/pull-request-line';
+import { isClosedUnmerged } from '../board/pull-request-column';
 import { posixQuoted } from '../../shared/panes/shell';
 import { guideLines } from '../../shared/features/features';
 import type { Forge } from '../app/forge';
@@ -24,8 +26,11 @@ import { LONG_RUNS, LONGEST_BACKGROUND_RUN } from '../skills/background-runs';
 // A card the board does not mention answers null. Neither caller reaches here with one: awaitsReview
 // says null for it, and sweepOne returns on that before the move is asked for while `review` refuses.
 // The only way this sees a missing card is the board changing between those reads.
+//
+// Null as well on a board whose columns say where pull requests send its cards: those settings alone move
+// them (board-decision-28), and a review asked for by hand runs where the card is.
 export function intoReview(board: Board, cardId: string): Board | null {
-  return moveCardById(board, cardId, reviewColumnIndex(board));
+  return hasPullRequestSettings(board) ? null : moveCardById(board, cardId, reviewColumnIndex(board));
 }
 
 // The pull request card.follow found for this card, from the project's board: the number, while the
@@ -36,12 +41,23 @@ export function intoReview(board: Board, cardId: string): Board | null {
 // pull request closed unmerged keeps that number, and a fresh ship of it has opened nothing yet. Not in
 // Cancelled, wherever that column sits, and on a board with no Review column only once the card is
 // finished: it has no other column to be in or past.
+//
+// With pull request settings a column's place says nothing: a QA column can stand on either side of the one
+// for open ones. There the last line about the pull request tells one that closed from one that is open.
 export function followedPullRequest(board: Board, cardId: string): number | null {
   const at = selectionOf(board, cardId);
-  const review = reviewColumnIndex(board);
   if (at === null || isCancelled(board, cardId)) return null;
-  if (!isFinishedColumn(board, at.column) && (review === -1 || isBefore(board, at.column, review))) return null;
-  return cardAt(board, at)?.pullRequest ?? null;
+  const card = board.columns[at.column].cards[at.card];
+  const review = reviewColumnIndex(board);
+  const hasNoneYet = hasPullRequestSettings(board) ? isClosedUnmerged(card) : review === -1 || isBefore(board, at.column, review);
+  return hasNoneYet && !isFinishedColumn(board, at.column) ? null : card.pullRequest ?? null;
+}
+
+// Whether the app starts this card's review by itself, so far as its column goes. With pull request
+// settings only in the column they send open ones to, and only a Review without an instruction: the sweep's
+// own move into Review would be one by name.
+export function isReviewedByApp(board: Board, cardId: string): boolean {
+  return !hasPullRequestSettings(board) || (reviewsByName(board) && selectionOf(board, cardId)?.column === reviewColumnIndex(board));
 }
 
 // Whether the card sits in a cancelled column. One of the reasons awaitsReview answers false, exported
@@ -56,7 +72,7 @@ export function isCancelled(board: Board, cardId: string): boolean {
 // column's type misspelt, the card reads as past Review and its worktree would be removed.
 export function columnUnclear(board: Board, cardId: string): boolean {
   const at = selectionOf(board, cardId);
-  return at !== null && (board.columns[at.column].unlisted === true
+  return at !== null && (board.columns[at.column].unlisted === true || isPullRequestUnclear(board)
     || (typeProblem(board, at.column) ?? typeProblem(board, reviewColumnIndex(board))) !== null);
 }
 
@@ -86,10 +102,14 @@ export function columnUnclear(board: Board, cardId: string): boolean {
 // A finished or cancelled card is false wherever its column sits, even on a board that has it in front
 // of Review. A cancelled one will not be done, so it is never pulled into Review. The sweep asks
 // isCancelled before this and leaves its worktree alone (board-decision-4).
+//
+// With pull request settings no place tells a card past its review, only a merge does, until the card is moved
+// back to work: its worktree is then a new one, and removing it would take what the agent left there.
 export function awaitsReview(board: Board, cardId: string): boolean | null {
   const at = selectionOf(board, cardId);
   if (!at) return null;
   if (isFinishedColumn(board, at.column)) return false;
+  if (hasPullRequestSettings(board)) return !isWorkOver(board, at.column, board.columns[at.column].cards[at.card]);
   const review = reviewColumnIndex(board);
   return review === -1 || at.column === review || isBefore(board, at.column, review);
 }
@@ -299,7 +319,7 @@ function pullRequestSteps(pullRequest: number, sayOnCard: string, workflow: stri
       `3. A land that exits 0, printing \`merged ${pullRequest} at <sha>\`, is merged: that line is gh's merge itself,`,
       '   so do not run `gh pr view` afterwards to confirm it. Do not approve it: you are the',
       '   author, and GitHub refuses an approval from the author. The pull request does not need one to',
-      '   merge. Do not move the card: the app moves it to Done once the merge is in.',
+      '   merge. Do not move the card: the app moves it once the merge is in.',
       '',
       '4. Any other ending — the loop stopped short, a round changed what the card asked for or its design',
       '   (name the change, on the card and in your report to main, so main asks the user whether it lands),',
@@ -334,7 +354,7 @@ function mergeRequestSteps(mergeRequest: number, sayOnCard: string, rereview: bo
       ...wait,
       `3. When the pipeline passed, merge the sha you noted before the wait:`,
       `   \`glab mr merge ${mergeRequest} --sha <that sha> --auto-merge=false --yes\`. Do not`,
-      '   approve it: you are the author. Do not move the card: the app moves it to Done once GitLab says merged.',
+      '   approve it: you are the author. Do not move the card: the app moves it once GitLab says merged.',
       '',
       '4. Any other ending — the loop stopped short, a round changed what the card asked for or its design',
       '   (name the change, on the card and in your report to main, so main asks the user whether it lands),',

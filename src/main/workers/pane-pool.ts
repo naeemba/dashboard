@@ -2,6 +2,7 @@ import type { WorkerState } from '../../shared/app/bridge';
 import { relativeAge } from '../../shared/app/age';
 import { baseName } from '../../shared/app/base-name';
 import { cardById, isColumnNamed, listedColumn, selectionOf, type Board } from '../../shared/board/board';
+import { isWorkOver, mergedAt } from '../../shared/board/pull-request-line';
 import { columnEntry } from '../../shared/board/column-entry';
 import { isPaused, pausedOnlyOnCi, type HoldKind, type StopWaiting } from '../../shared/workers/worker-roster';
 import { paneTaskLabel, workerAbout } from '../../shared/panes/terminals';
@@ -47,7 +48,7 @@ export type QueueEntry = {
   // The project the work is in, whose board its card and --after card are on.
   projectPath: string;
   cardId: string | null;
-  // A card that must be finished or cancelled first (`--after`).
+  // A card that must be finished, cancelled or merged first (`--after`).
   after: string | null;
   // The move into Ship, Review or a column with an instruction that queued it, for a withdrawal to
   // undo, or null: a start no move made (`board ship`, `pane start`), or one made on the board screen,
@@ -145,7 +146,8 @@ export type Readiness = { state: 'ready' | 'wait' | 'drop'; why: string };
 // nothing, and holds a ship or a review, which only starts for a card it can find: a card file caught
 // mid-write comes back once it parses. A closed project waits, unless the start opens it (--project,
 // as `pane claim --project` does), and so does a closed page of the main that queued it, which is the
-// one told how the start went. An --after card waits until it is finished. A waiting entry never
+// one told how the start went. An --after card holds the entry until it is finished or its pull request
+// merged, whichever is first (board-decision-28), and again once it is moved back to work. A waiting entry never
 // holds up the ones behind it. The board is read only for an entry with a card or an --after card.
 export function readiness(entry: QueueEntry, open: (path: string) => boolean, boardOf: () => Board | null): Readiness {
   const board = entry.cardId === null && entry.after === null ? null : boardOf();
@@ -155,8 +157,13 @@ export function readiness(entry: QueueEntry, open: (path: string) => boolean, bo
   if (!open(entry.projectPath) && !opensItself) return { state: 'wait', why: `${baseName(entry.projectPath)} is not open` };
   if (!open(entry.dispatcherPath)) return { state: 'wait', why: `${baseName(entry.dispatcherPath)} is not open` };
   if (entry.work.kind !== 'run' && entry.cardId !== null && board === null) return { state: 'wait', why: `the board of ${baseName(entry.projectPath)} cannot be read` };
-  if (entry.after !== null && finishedColumnOf(board, entry.after) === null) return { state: 'wait', why: `after ${cardNamed(board, entry.after)}` };
+  if (entry.after !== null && !isWorkIn(board, entry.after)) return { state: 'wait', why: `after ${cardNamed(board, entry.after)}` };
   return { state: 'ready', why: '' };
+}
+
+function isWorkIn(board: Board | null, cardId: string): boolean {
+  const at = board === null ? null : selectionOf(board, cardId);
+  return board !== null && at !== null && isWorkOver(board, at.column, board.columns[at.column].cards[at.card]);
 }
 
 // A card as a reason names it, by its title in quotes, or by its id when the board does not have it.
@@ -167,12 +174,14 @@ function cardNamed(board: Board | null, cardId: string): string {
 
 // Why a queued card's start is over before it began, or null. A finished column can have an instruction of
 // its own, which a column's run is on: that card is where it should be.
-export function cardGone(board: Board, { cardId, returnTo, work }: QueueEntry): string | null {
+export function cardGone(board: Board, { cardId, returnTo, work, queuedAt }: QueueEntry): string | null {
   if (cardId === null) return null;
   const finished = work.kind === 'column' ? null : finishedColumnOf(board, cardId);
   if (finished !== null) return `card ${cardId} is ${finished}`;
   const at = selectionOf(board, cardId);
   if (at === null) return `card ${cardId} is not on the board`;
+  // Queued before the merge, for work that is in since. What the merge itself starts is queued after it.
+  if (mergedAt(board.columns[at.column].cards[at.card]) > Date.parse(queuedAt)) return `card ${cardId}'s pull request merged`;
   // A column's run asked for again was started by no move, and is still of that column alone.
   const into = work.kind === 'column' ? work.column : returnTo?.into;
   if (into !== undefined && !isColumnNamed(board.columns[at.column].name, into)) return `card ${cardId} left ${into}`;

@@ -170,3 +170,7 @@ One line per merged change: date and why.
   never moved. It measures from what the checkout last published (board-decision-5)
 - 2026-12-30 — At launch every saved project opens before any board is read, and the boards are read
   one at a time after (board-decision-30)
+- 2026-12-30 — A column can say that cards come to it when their pull request opens, merges or is
+  closed: only Review, Done and Doing got them, by name, so a merged card could not wait for a
+  release. A run holds an open or closed one until it ends, and a merge ends the run and starts the
+  cards that waited for it (board-decision-28)

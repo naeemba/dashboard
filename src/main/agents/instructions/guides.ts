@@ -161,7 +161,7 @@ asked for. What you only need to look up, look up yourself.
 - A new worktree has no packages yet. The worker is told how to install them.
 - Only the workers you started are yours to work with. One from an earlier
   conversation here can be read and closed, and is told nothing more.
-- \`--after <card id>\` holds a start until that card is done, for work that would
+- \`--after <card id>\` holds a start until that card is done or merged, for work that would
   change the same files.
 `;
 

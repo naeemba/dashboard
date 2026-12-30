@@ -79,6 +79,9 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   stopOf(id: string): WorkerStop | undefined;
   ask(id: string, text: string): void;
   release(id: string): Promise<{ output: string } | Refused>;
+  // The worker of a card that merged, closed or kept: by the rules of `pane landed`, and kept as well while
+  // its background work runs.
+  closeMerged(id: string, title: string): Promise<void>;
   // The page whose main hears the worker's report: the one that dispatched it, else its own.
   mainOf(id: string): number;
   // The main session in `slot` began a turn, or ended one after its result was read: a worker's stop
@@ -419,6 +422,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   });
   const worktrees = sessionWorktrees(ports, {
     paneProject, worker, openPaneIds, look,
+    hasBackgroundWork: (id) => (states.get(id)?.waiting?.background ?? 0) > 0,
     send(id, slot, dispatcherPath, text) {
       const { path: hearer, asker } = hearerAfter(id, dispatcherPath);
       return send(id, slot, hearer, text, null, asker);
@@ -712,6 +716,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     stopOf: states.get,
     ask: resumeWith,
     release: (id: string) => release.call({ id }),
+    closeMerged: worktrees.closeMerged,
     gaveWork(id: string, slot: number) { if (mainsWorker(id) && mainOf(id) === slot) putToWork(id); },
     pool,
     startCard({ askedFrom, ...start }: CardStart) {

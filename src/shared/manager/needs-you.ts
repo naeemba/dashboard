@@ -5,6 +5,7 @@ import {
 import { isAlerting, takesAnswer, type ManagerRow, type PaneAnswers, type PaneSummary } from './manager';
 import type { WorktreeEntry } from '../app/bridge';
 import { isRunWait, type RunMarks } from '../board/column-run';
+import { isWorkOver } from '../board/pull-request-line';
 import type { PullRequestShown } from '../board/pull-request-status';
 import { FAILED_JOB_MS, failedEnding } from '../jobs/job-result';
 import { shownCommand, type ListedJob } from '../jobs/listed-job';
@@ -54,7 +55,7 @@ export const NEED_LABELS: Record<NeedKind, string> = {
   exited: 'died',
   stalled: 'agent gone quiet',
   review: 'in Review, no review running',
-  leftover: 'finished or cancelled, uncommitted work left',
+  leftover: 'work over, uncommitted files left',
   failed: 'checks failed',
   job: 'job failed',
   memory: 'near its memory cap',
@@ -92,21 +93,21 @@ function worktreeNeeds(
 ): Need[] {
   // Asked of the worktree record, not the card's column: the agent moves its card on the worktree's
   // own board, and the project's board still has it wherever the ship put it back. A Review card is
-  // listed as one already, and a finished or cancelled card's pane is over, not stalled.
+  // listed as one already, and the pane of a card whose work is over is not stalled.
   const review = new Set(cardsInReview(board).map((card) => card.id));
-  const finished = new Map(board?.columns.flatMap((column, index) => (
-    isFinishedColumn(board, index) ? column.cards.map((card) => [card.id, card] as const) : []
+  const over = new Map(board?.columns.flatMap((column, index) => (
+    column.cards.filter((card) => isWorkOver(board, index, card)).map((card) => [card.id, card] as const)
   )));
   return row.worktrees.flatMap((entry): Need[] => {
     const pane = entry.pane === null ? undefined : row.panes.find((candidate) => candidate.index === entry.pane);
-    const working = !entry.reviewing && !review.has(entry.cardId) && !finished.has(entry.cardId);
+    const working = !entry.reviewing && !review.has(entry.cardId) && !over.has(entry.cardId);
     if (working && isStalled(pane)) {
       return [{ ...base, subject: entry.title, kind: 'stalled', since: pane.silentSince, target: { kind: 'pane', index: pane.index } }];
     }
-    // The app removes a finished or cancelled card's worktree on its own once no shell stands in it.
+    // The app removes a finished or merged card's worktree on its own once no shell stands in it.
     // One still here and dirty is one git refused to remove, and it stays until you commit or throw
     // the change away.
-    const card = finished.get(entry.cardId);
+    const card = over.get(entry.cardId);
     if (card && dirty.has(entry.worktreePath)) {
       const since = timeOf(card.updatedAt) ?? timeOf(entry.startedAt) ?? 0;
       return [{
