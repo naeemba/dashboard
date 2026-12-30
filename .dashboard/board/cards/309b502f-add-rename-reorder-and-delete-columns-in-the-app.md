@@ -1,16 +1,17 @@
 ---
 id: 309b502f-4707-4e0d-9c20-bff57d234029
 title: Add, rename, reorder and delete columns in the app
-column: Doing
+column: Review
 order: 0
 priority: high
 milestone: v3/column workflows
 parent: null
 branch: add-rename-reorder-and-delete-columns-in-th
+pullRequest: 856
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:54:00.553Z
-updatedAt: 2026-12-30T09:40:54.522Z
+updatedAt: 2026-12-30T10:17:20.319Z
 ---
 
 Today columns change only by editing a file.
@@ -37,3 +38,7 @@ For whoever builds this:
 - /home has about 8 GB free: one test copy at a time, removed when done.
 - Use the app's own components and spacing, like the column form of #854. Put screenshots, light and dark, in the pull request.
 - Before the pull request opens, try the finished change in a test copy by keyboard alone and by mouse, and say what you could not try.
+
+<!-- comment 2026-12-30T10:17:20.164Z -->
+
+Pull request #856 opened: [Feat] Add, rename, reorder and delete columns in the app https://github.com/naeemba/dashboard/pull/856
