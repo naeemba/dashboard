@@ -123,8 +123,11 @@
 .doc-field-empty { color: var(--base-muted); }
 
 .doc-field-tag {
+  display: inline-block;
   margin-inline-end: var(--space-6);
   padding: 2px 9px;
   border-radius: var(--radius-round);
   background: var(--base-selected);
 }
+
+.doc-field-tag[hidden] { display: none; }
