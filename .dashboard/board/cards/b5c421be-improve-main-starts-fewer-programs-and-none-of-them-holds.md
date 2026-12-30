@@ -6,8 +6,11 @@ order: 3
 priority: high
 milestone: v3
 parent: null
+branch: improve-main-starts-fewer-programs-and-none
+assignee: Naeem Baghi
+agent: terminal 5
 createdAt: 2026-12-30T14:29:05.659Z
-updatedAt: 2026-12-30T14:29:51.841Z
+updatedAt: 2026-12-30T14:30:22.209Z
 ---
 
 - Now: 12% of the main process's work is starting programs such as git. The longest freezes, 0.25 to 0.4 s each, are single starts while the main process is large (340 to 505 MB).

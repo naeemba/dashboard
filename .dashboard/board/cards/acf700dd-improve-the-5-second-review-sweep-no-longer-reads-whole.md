@@ -6,8 +6,11 @@ order: 5
 priority: high
 milestone: v3
 parent: null
+branch: improve-the-5-second-review-sweep-no-longer
+assignee: Naeem Baghi
+agent: terminal 7
 createdAt: 2026-12-30T14:29:13.746Z
-updatedAt: 2026-12-30T14:29:51.983Z
+updatedAt: 2026-12-30T14:30:22.965Z
 ---
 
 - Now: 19% of the main process's work is reading boards, and 77% of that is one sweep every 5 s. For one card's pull request number it reads the whole board in each worktree, and the project's board, each time. #849 and #850 fixed the re-parsing, but every sweep still looks at every card file of every board.

@@ -6,8 +6,11 @@ order: 4
 priority: high
 milestone: v3
 parent: null
+branch: improve-projects-yaml-is-parsed-once-and-re
+assignee: Naeem Baghi
+agent: terminal 6
 createdAt: 2026-12-30T14:28:56.380Z
-updatedAt: 2026-12-30T14:29:51.903Z
+updatedAt: 2026-12-30T14:30:22.155Z
 ---
 
 **1. projects.yaml**
