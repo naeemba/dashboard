@@ -1,13 +1,13 @@
 ---
 id: a57788d0-eef4-4c10-84ef-9151f93399e3
 title: The app names no skill in what it tells an agent
-column: Backlog
-order: 133
+column: Ship
+order: 2
 priority: high
 milestone: v3/column workflows
 parent: null
 createdAt: 2026-12-30T14:24:51.736Z
-updatedAt: 2026-12-30T14:24:51.737Z
+updatedAt: 2026-12-30T14:25:42.566Z
 ---
 
 Part 1 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: no skill is built into the app for working on a card. Everyone brings their own.
