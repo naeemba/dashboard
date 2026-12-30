@@ -92,17 +92,20 @@ describe('syncBoard', () => {
     expect(git(bare, 'log', '-1', '--format=%s', 'main')).toBe('board: "card a" Todo → Doing');
   });
 
-  it('parses and pushes only the file of the card commented on', async () => {
+  it('parses, writes out and pushes only the card commented on', async () => {
     const { bare, checkout } = project();
     peekBoard(checkout);
     const before = git(bare, 'rev-parse', 'main');
     vi.mocked(cardFromFile).mockClear();
+    vi.mocked(cardToMarkdown).mockClear();
 
     expect(await syncBoard(checkout, command('comment', 'a', 'tests pass'))).toMatchObject({ synced: true });
 
     // Before boardOn below, which parses cards too.
     const parsed = new Set(vi.mocked(cardFromFile).mock.calls.map(([path]) => path));
     expect([...parsed]).toEqual(['cards/a-card-a.md']);
+    const written = new Set(vi.mocked(cardToMarkdown).mock.calls.map(([card]) => card.id));
+    expect([...written]).toEqual(['a']);
     const file = `${BOARD_FOLDER_PATH}/cards/a-card-a.md`;
     expect(git(bare, 'diff', '--name-only', before, 'main')).toBe(file);
     const card = cardById(boardOn(bare)!, 'a')!;
