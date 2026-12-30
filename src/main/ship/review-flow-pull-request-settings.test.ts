@@ -1,13 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { writeBoard } from '../board/board-store';
 import { newColumn, type Card } from '../../shared/board/board';
+import type { ReviewPorts } from './review-flow';
 import { CARD, columnOfCard, flight, ports, sweepWith } from './review-flow-fixture';
 
 vi.mock('../../shared/features/is-feature-on', () => import('../../shared/testing/features-off'));
 
 // A board that goes by the names has its reviewed cards past Review and the others before it. Here QA stands
 // past it, and Ready to release before it.
-function project(column: string, state: 'opened' | 'merged') {
+function project(column: string, state: 'opened' | 'merged', over: Partial<ReviewPorts> = {}) {
   const { entry, projectPath } = flight(null);
   const card: Card = { id: CARD, title: 'Ship it', notes: '', priority: 'medium', parent: null, pullRequest: 12, comments: [{ body: `Pull request #12 ${state}: Ship it` }] };
   const moveTo = (into: string) => {
@@ -19,7 +20,7 @@ function project(column: string, state: 'opened' | 'merged') {
     ].map((each) => (each.name === into ? { ...each, cards: [card] } : each)) });
   };
   moveTo(column);
-  const { ports: made, log } = ports(entry);
+  const { ports: made, log } = ports(entry, over);
   return { log, moveTo, sweep: sweepWith(made), column: () => columnOfCard(projectPath) };
 }
 
@@ -39,6 +40,13 @@ describe('the review sweep on a board with pull request settings', () => {
     await expect(sweep.review(CARD, true)).resolves.toHaveProperty('output');
     expect(log.started).toHaveLength(1);
     expect(column()).toBe('QA');
+  });
+
+  it('promises no later start for a card it does not review by itself', async () => {
+    const atWork = { agentWorksIn: () => true };
+    const refused = 'the agent on "Ship it" is still working';
+    await expect(project('QA', 'opened', atWork).sweep.review(CARD, true)).resolves.toEqual({ refused });
+    await expect(project('Review', 'opened', atWork).sweep.review(CARD, true)).resolves.toEqual({ refused, needless: true });
   });
 
   it('clears the worktree of a merged card, though its column is not finished', async () => {

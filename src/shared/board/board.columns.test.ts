@@ -10,12 +10,14 @@ import {
   dropCard,
   emptyBoard,
   isFinishedColumn,
+  isPullRequestUnclear,
   isWaitingColumn,
   moveCardById,
   moveCardToColumn,
   renameCard,
   returnFromShip,
   reviewColumnIndex,
+  reviewsByName,
   selectionOf,
   shipColumnIndex,
   shipHome,
@@ -74,6 +76,18 @@ describe('the Review column', () => {
     const cards = board(['a']).columns[0].cards;
     expect(cardsInReview({ columns: [newColumn('Review', cards)] })).toEqual(cards);
     expect(cardsInReview({ columns: [newColumn('Review', cards, { type: 'in progress', instruction: '/review' })] })).toEqual([]);
+  });
+
+  it('is in review by the setting whatever the column\'s name, and gets the app\'s own review only by the name', () => {
+    const cards = board(['a']).columns[0].cards;
+    const opened = (name: string) => ({ columns: [newColumn('Doing', []), newColumn(name, cards, { type: 'in progress', pullRequestOpened: true })] });
+    expect(cardsInReview(opened('Checking'))).toEqual(cards);
+    expect([reviewsByName(opened('Checking')), reviewsByName(opened('Review'))]).toEqual([false, true]);
+  });
+
+  it('cannot be told while a pull request setting is neither true nor false', () => {
+    const merges = (value: unknown) => ({ columns: [newColumn('Released', [], { type: 'finished', pullRequestMerged: value })] });
+    expect([isPullRequestUnclear(merges('yes')), isPullRequestUnclear(merges(true))]).toEqual([true, false]);
   });
 });
 
