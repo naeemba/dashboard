@@ -1,8 +1,8 @@
 ---
 id: b5c421be-0113-4952-beec-d1dbf18eb3b9
 title: "[Improve] Main starts fewer programs, and none of them holds the window"
-column: Review
-order: 6
+column: Done
+order: 845
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 867
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-30T14:29:05.659Z
-updatedAt: 2026-12-30T15:54:40.707Z
+updatedAt: 2026-12-30T16:05:53.331Z
+finishedAt: 2026-12-30T16:05:53.331Z
 ---
 
 - Now: 12% of the main process's work is starting programs such as git. The longest freezes, 0.25 to 0.4 s each, are single starts while the main process is large (340 to 505 MB).
@@ -43,3 +44,7 @@ Pull request #867 opened: [Improve] Start fewer programs from main, and from a h
 <!-- comment 2026-12-30T15:54:40.707Z -->
 
 Review loop converged, #867 is ready to merge. Two rounds, nothing left to fix: one unreadable project no longer fails the whole worktree scan (100c35cbb), and four comments were corrected (2127d40c0). main was merged in without conflicts (36ec64ba9). CI passes on that commit; the Windows job passed on its second run, after open-records.test.ts (not in this diff) timed out at 5 s on the first. Open for a person: the CodeQL thread on src/main/app/run-file.ts:24, code scanning alert 21, judged a false positive and needing no code change.
+
+<!-- comment 2026-12-30T16:05:53.331Z -->
+
+Pull request #867 merged: [Improve] Start fewer programs from main, and from a helper process https://github.com/naeemba/dashboard/pull/867
