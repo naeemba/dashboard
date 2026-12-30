@@ -6,7 +6,7 @@ export type MergeEndPorts = {
   endRun(cardId: string, at: number): Promise<boolean>;
   // The pane the card's worktree is worked in, or undefined.
   workerPane(projectPath: string, cardId: string): string | undefined;
-  // A worker whose card merged closed, or kept as `pane landed` keeps one (session-worktrees.ts).
+  // A worker whose card merged closed, or kept (session-worktrees.ts).
   closeMerged(pane: string, title: string): Promise<void>;
   // The queue looked at again, for the cards that start after one that merged.
   drain(): void;

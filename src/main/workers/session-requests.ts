@@ -79,8 +79,8 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   stopOf(id: string): WorkerStop | undefined;
   ask(id: string, text: string): void;
   release(id: string): Promise<{ output: string } | Refused>;
-  // The worker of a card that merged closed, by the rules `pane landed` keeps one by, and kept with
-  // background work running.
+  // The worker of a card that merged, closed or kept: by the rules of `pane landed`, and kept as well while
+  // its background work runs.
   closeMerged(id: string, title: string): Promise<void>;
   // The page whose main hears the worker's report: the one that dispatched it, else its own.
   mainOf(id: string): number;
