@@ -2,6 +2,7 @@ import type { WorkerState } from '../../shared/app/bridge';
 import { relativeAge } from '../../shared/app/age';
 import { baseName } from '../../shared/app/base-name';
 import { cardById, isColumnNamed, listedColumn, selectionOf, type Board } from '../../shared/board/board';
+import { isWorkOver, mergedAt } from '../../shared/board/pull-request-line';
 import { columnEntry } from '../../shared/board/column-entry';
 import { isPaused, pausedOnlyOnCi, type HoldKind, type StopWaiting } from '../../shared/workers/worker-roster';
 import { paneTaskLabel, workerAbout } from '../../shared/panes/terminals';
@@ -11,7 +12,6 @@ import { workerChoiceOf, type WorkerChoice } from '../../shared/workers/worker-c
 import type { Settings, WorkerCaps } from '../../shared/settings/settings';
 import { isFilledText, isFilledTextOrNull } from '../actions/input';
 import type { BudgetVerdict } from '../command/budget-cli';
-import { merged, mergedAt } from '../../shared/board/pull-request-line';
 import { finishedColumnOf } from './auto-release';
 import { isLimitHold } from './usage-limit';
 import type { RunWords } from './session-cli';
@@ -147,7 +147,7 @@ export type Readiness = { state: 'ready' | 'wait' | 'drop'; why: string };
 // mid-write comes back once it parses. A closed project waits, unless the start opens it (--project,
 // as `pane claim --project` does), and so does a closed page of the main that queued it, which is the
 // one told how the start went. An --after card holds the entry until it is finished or its pull request
-// merged, whichever is first (board-decision-28). A waiting entry never
+// merged, whichever is first (board-decision-28), and again once it is moved back to work. A waiting entry never
 // holds up the ones behind it. The board is read only for an entry with a card or an --after card.
 export function readiness(entry: QueueEntry, open: (path: string) => boolean, boardOf: () => Board | null): Readiness {
   const board = entry.cardId === null && entry.after === null ? null : boardOf();
@@ -162,8 +162,8 @@ export function readiness(entry: QueueEntry, open: (path: string) => boolean, bo
 }
 
 function isWorkIn(board: Board | null, cardId: string): boolean {
-  const card = board === null ? undefined : cardById(board, cardId);
-  return finishedColumnOf(board, cardId) !== null || (card !== undefined && merged(card));
+  const at = board === null ? null : selectionOf(board, cardId);
+  return board !== null && at !== null && isWorkOver(board, at.column, board.columns[at.column].cards[at.card]);
 }
 
 // A card as a reason names it, by its title in quotes, or by its id when the board does not have it.

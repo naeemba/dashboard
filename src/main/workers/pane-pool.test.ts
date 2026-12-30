@@ -116,6 +116,17 @@ describe('readiness', () => {
       expect(readiness(entry('q1', { after: 'b' }), open, () => merged('b'))).toEqual(ready);
     });
 
+    it('waits again once the card is moved back before the column for merged ones, by its setting or by name', () => {
+      const [{ cards }] = merged('b').columns;
+      const boards = [
+        [newColumn('Doing', cards), newColumn('Ready to release', [], { type: 'in progress', pullRequestMerged: true })],
+        [newColumn('Doing', cards), newColumn('Done', [])],
+      ];
+      for (const columns of boards) expect(readiness(entry('q1', { after: 'b' }), open, () => ({ columns }))).toEqual({ state: 'wait', why: 'after "b"' });
+      const past = [newColumn('Ready to release', [], { type: 'in progress', pullRequestMerged: true }), newColumn('Staging', cards)];
+      expect(readiness(entry('q1', { after: 'b' }), open, () => ({ columns: past }))).toEqual(ready);
+    });
+
     it('drops the card\'s own start queued before the merge, and keeps one queued since', () => {
       const queuedAt = (minutes: number) => entry('q1', { cardId: 'a', queuedAt: minutesLater(minutes) });
       expect(readiness(queuedAt(-1), open, () => merged('a')).state).toBe('drop');

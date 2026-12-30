@@ -1,4 +1,4 @@
-import type { Card } from './board';
+import { isBefore, isFinishedColumn, pullRequestColumnIndex, type Board, type Card } from './board';
 
 // The lines the app says on a card about its pull request, and what it reads back from them
 // (board-decision-6, board-decision-28). pull-request-column.ts writes them.
@@ -46,4 +46,12 @@ export function merged(card: Card): boolean {
 export function mergedAt(card: Card): number {
   const at = mergeLine(card)?.at;
   return at === undefined ? -Infinity : Date.parse(at);
+}
+
+// Whether the card's work is in or called off: its column is finished or cancelled, or its pull request merged
+// and nobody has moved it back before the column for merged ones, which is how a card goes back to work.
+// `column` is the index of the one the card is in.
+export function isWorkOver(board: Board, column: number, card: Card): boolean {
+  return isFinishedColumn(board, column)
+    || (merged(card) && !isBefore(board, column, pullRequestColumnIndex(board, 'pullRequestMerged')));
 }
