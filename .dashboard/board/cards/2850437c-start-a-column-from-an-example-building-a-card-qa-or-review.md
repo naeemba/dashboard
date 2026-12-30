@@ -1,16 +1,17 @@
 ---
 id: 2850437c-399a-4a94-a290-b1021b086684
 title: "Start a column from an example: building a card, QA or review"
-column: Doing
+column: Review
 order: 0
 priority: high
 milestone: v3/column workflows
 parent: null
 branch: start-a-column-from-an-example-building-a-c
+pullRequest: 857
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T11:54:11.747Z
-updatedAt: 2026-12-30T11:04:18.325Z
+updatedAt: 2026-12-30T11:21:23.588Z
 ---
 
 A new board has four simple columns and starts nothing. Any board can add a column from an example and change its text.
@@ -36,3 +37,7 @@ For whoever builds this:
 - /home has about 9 GB free: one test copy at a time, removed when done.
 - Use the app's own components and spacing, like the column form of #854 and #856. Put screenshots, light and dark, in the pull request.
 - Before the pull request opens, try the finished change in a test copy by keyboard alone and by mouse, and say what you could not try.
+
+<!-- comment 2026-12-30T11:21:23.392Z -->
+
+Pull request #857 opened: [Feat] Start a new column from an example, on a new board of four https://github.com/naeemba/dashboard/pull/857
