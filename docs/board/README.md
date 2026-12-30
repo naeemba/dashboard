@@ -1003,6 +1003,8 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given a column's form, when you save it, then every field is in `column-settings.json`, what was
   written there meanwhile stays, and a pull request setting is on in no other column
   (`column-form.test.ts`).
+- Given a board whose columns had no settings, when you save a column's form and press `u`, then its
+  instruction is out of the file too (`board-state.test.ts`).
 - Given an instruction written in the form, when a card enters the column, then its run starts
   unasked; when only the agent of an instruction nobody here has read was changed, then it is still
   shown first (`column-form.test.ts`, `agree.test.ts`).

@@ -16,6 +16,7 @@ import {
   setNotes,
   setPullRequest,
   withoutEmptyUnlisted,
+  withWrittenSettings,
   type Board,
   type Change,
   type Selection,
@@ -128,7 +129,9 @@ export function applyAutomaticChange(state: BoardState, next: Change): BoardStat
 
 export function undoChange(state: BoardState): BoardState {
   if (state.previous === null) return state;
-  const { board, selection } = state.previous;
+  const { selection } = state.previous;
+  // A merge keeps the disk's settings for a column that has none, so an instruction written since would stay.
+  const board = withWrittenSettings(state.previous.board);
   return { ...state, board: stampedChanges(state.board, board, new Date().toISOString()), selection, previous: null, nextChangeIsAutomatic: false };
 }
 
@@ -203,8 +206,9 @@ export function loadBoard(state: BoardState, board: Board): BoardState {
 // A card that is no longer on the board leaves the selection where it was sitting, clamped, which is
 // the same place the next card up has moved into.
 export function reloadBoard(state: BoardState, board: Board): BoardState {
-  // A read can find what is on screen already: only a mark changed, or this board's own save came back.
-  if (sameBoard(state.board, board)) return { ...state, showsTheFile: true };
+  // A read can find what is on screen already: only a mark changed, or this board's own save came back, with
+  // the types the write filled in.
+  if (sameBoard(withWrittenSettings(state.board), withWrittenSettings(board))) return { ...state, board, showsTheFile: true };
   // Everything but the selection is an arrival's ruling, including losing the undo step: the board in
   // front of you is not the one that step was taken from any more.
   const arrived = loadBoard(state, board);
