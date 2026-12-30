@@ -41,9 +41,12 @@ Folder: `scripts/performance/`.
   and a `gh` and an `ssh` that never reach the network.
 - `stand-in-model.mjs`: the model's side of the Messages API, scripted, on this machine only. The
   staged Claude sessions talk to it, so agents work with no sign-in and no call to anyone: a prompt
-  holding "work on" gets a paragraph and a file read, over and over, until it is stopped.
+  holding "work on" gets a paragraph and a file read, over and over, until it is stopped. A
+  measurement that cannot start it, as when its port is taken, fails at once: stage each demo with a
+  port of its own.
 - `calculations.mjs`: the parts that decide something (which process is the
-  demo's, what a chord sends, quantiles, the source-map split), pinned by
+  demo's, what a chord sends, quantiles, the source-map split, what programs and calls add up to,
+  what a key press cost, what the stand-in model answers), pinned by
   `calculations.test.mjs` in `pnpm test`.
 - `build-log-stream.sh`: a pane's fake build log at a given number of lines a
   second.
@@ -114,7 +117,7 @@ instance:
 | `measure.mjs scrollback $D [lines]` | Four workers on alpha each print `lines` (12000) lines. The renderer before and after, then a heap snapshot's biggest kinds |
 | `measure.mjs switch $L [rounds] [chat-sessions-long.json]` | Each project opened for the first time, then rounds over all of them on their terminals, on their boards, and each to the manager and back. A line a press: the frame, when the page stopped changing, long tasks. The last round is profiled into `$L/switch-renderer.cpuprofile` |
 | `measure.mjs stale $L [rounds]` | Arriving on the manager after 6 s away, when it reads its boards again, beside every time main was held meanwhile. Main's profile goes into `$L/stale-main.cpuprofile` |
-| `measure.mjs work $L [agents] [seconds]` | What main does, counted from inside: processes started and how long each start held it, synchronous file calls, holds over 40 ms. On a project, on the manager, then with agents at work |
+| `measure.mjs work $L [agents] [seconds]` | What main does, counted from inside: processes started and how long each start held it, synchronous file calls (not those of `fs/promises`), holds over 40 ms. On a project, on the manager for a first window that also measures every worktree's folder, on it for a second, then with agents at work. A scan of the manager can be half a minute apart, so give 60 seconds or more to count them |
 | `measure.mjs cards $L [each] [seconds]` | The same with cards in flight whose agents have stopped, and after one comment on a card. It leaves the cards in flight: remove `$L/userdata/worktrees.json` before a run to compare with others |
 | `measure.mjs day $L [agents] [claude\|opencode]` | Agents at work: CPU with their page shown, then hidden, memory and CPU per program, main's profile, and switches meanwhile. `opencode` runs them on the runner, each in its sandbox |
 | `measure.mjs pages $L [charts]` | A manager page with charts: its first draw, coming back to it, idle CPU, memory |
@@ -126,7 +129,7 @@ instance:
 All commands are run as `node scripts/performance/measure.mjs …` from the
 repository root.
 
-`$L` is the bigger demo. The port is any free one, for the stand-in model, and there are at most ten
+`$L` is the bigger demo. The port is any free one, another for each demo, and there are at most ten
 transcripts:
 
     L=/tmp/dashboard-day
@@ -192,7 +195,8 @@ a different state is another run.
   change. It includes the whole echo trip through main, the pty and the shell.
 - **Input to paint** comes from Event Timing entries for `keydown`: the handler
   and the render up to the frame that shows it. The browser reports only
-  presses over 16 ms.
+  presses over 16 ms. In `switch`, `stale`, `cards`, `day` and `pages` a press it reported nothing
+  of has `paint: null`: leave it out of a median.
 
 ## Scenarios
 

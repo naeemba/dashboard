@@ -30,9 +30,11 @@ on a real conversation of over 20 MB. The commands are in [README.md](README.md#
      seven cards waiting, are past the limit.
    - You notice: a switch that is instant one time and hangs for half a second or more the next,
      whenever it falls in a round. Under load it was up to 2.2 s (busy).
-   - This is the likeliest reason main uses about 14% of a core in the running app, against 2.2% on
-     2026-11-26: a round of 9 such folders every 5 s is 16%. It is not proven, as the running app is
-     never probed.
+   - This is the likeliest reason main uses about 14% of a core in the running app, against 2.2% in
+     [November](../research/rust-or-tauri-rewrite.md): a round of 9 such folders every 5 s is 16%.
+     Both are the running app's processor time over about 21 hours up, the first read with `ps`, the
+     second from `/proc`, which count the same. It is not proven, as no measurement here touches the
+     running app.
    - Where: `src/main/board/board-files.ts:105`, `src/main/ship/review-flow.ts` (`run`,
      `finishedIn`), `src/renderer/manager/manager-reads.ts` (`BOARD_STALE_MS`).
    - Fix (small): keep every folder in use, an open project's or a recorded worktree's, not a
@@ -54,20 +56,24 @@ on a real conversation of over 20 MB. The commands are in [README.md](README.md#
    - Fix (medium): in the sweep, read a worktree's one card and not its board. Then have the folder
      watch say when a board has to be read at all.
 4. **At launch main reads the whole conversation of every open project.**
-   - Measured, the day demo: main holds 977–1,297 MB about 17 s after launch, and 266–306 MB half a
-     minute later. The small demo has main at 336 MB, against 201 MB in v2.41.1.
+   - Measured, the day demo with eight conversations of 48–210 MB, four launches (busy): main holds
+     504–804 MB private about 17 s after launch, and 102–207 MB some 20 s later. The small demo has
+     main at 336 MB private, against 201 MB in v2.41.1.
    - A big main also makes each start of a program slower, as main is held while it starts: a median
-     of 3.5 ms at 239 MB, 15 ms at 946 MB and 30 ms at 1,015 MB. The manager on screen starts 32
-     programs in 11 s, which held main for 0.5–1.2 s in all.
+     of 3.5 ms with main at 239 MB, 15 ms at 946 MB and 30 ms at 1,015 MB. These three sizes are
+     RSS, which reads higher: one launch above had 713 MB RSS and 504 MB private. The first 11 s on
+     the manager start 32 programs, which held main for 0.5–1.2 s in all.
    - Where: `chat.open()` in `src/renderer/app/page.ts`, through `chat:read` in
      `src/main/chat/chat-channels.ts`. Only the Claude process waits until its screen is shown.
    - Fix (medium): read a conversation when its screen is first shown, and only its end.
-5. **The manager starts a program for each project and each worktree every 15 s.**
-   - Measured: 32 in 11 s with ten projects and ten worktrees: a `git worktree list` for each
-     project, a `git status` and a `du` for each worktree.
+5. **The manager starts a program for each project and each worktree on every scan.**
+   - Measured, ten projects and seven worktrees, 90 s on the manager: 17 programs a scan, a `git
+     worktree list` for each project and a `git status` for each worktree. A scan came every 32–33 s
+     with nothing happening, and can come every 15 s when the list is drawn more often.
+   - The first visit starts more, 32 in 11 s with ten worktrees: it also runs a `du` for each, which
+     is not run again for five minutes (`SIZE_STALE_MS`).
    - Where: `DIRTY_STALE_MS` in `manager-reads.ts`, `worktree:scan` in `worktree-channels.ts`.
-   - Fix (small): measure a worktree's size once in some minutes, not on every scan. After finding 4
-     is fixed this may not be worth more.
+   - Fix: none of its own. Each start is cheap once finding 4 is fixed.
 6. **Records of a sandboxed agent are saved with a disk sync each time.**
    - Measured: with three OpenCode agents at work, main spends 503 ms of 8 s in SQLite's `COMMIT`.
    - Where: `src/main/records/open-records.ts:98` sets write-ahead logging and leaves `synchronous`
@@ -134,10 +140,13 @@ conversations read again. The pane host, with its copy of each terminal's screen
 
 ### Ruled out
 
-- **Main, idle on a project**, with no card in flight: no program started, no file read and no hold
-  in 11 s.
-- **Main while Claude workers work**, with no card in flight: no program started, no file read and
-  no hold in 11 s.
+- **Main, idle on a project**, with no card in flight: no program started, no synchronous file call
+  and no hold in 11 s.
+- **Main while Claude workers work**, with no card in flight: no program started, no synchronous
+  file call and no hold in 11 s.
+
+An 11 s window mostly misses what main does once a minute: it asks git and `gh` about the pull
+requests of the cards that have a branch. Asynchronous reads (`fs/promises`) are not counted.
 
 ### Not measured
 
