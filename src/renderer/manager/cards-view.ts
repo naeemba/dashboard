@@ -80,8 +80,8 @@ export function createCardsView(options: CardsOptions): BoardView {
     // A mouse gesture that reaches a stacked board makes that board the active one first. mousedown,
     // because it comes before both halves of a click and before dragstart, so one listener covers the
     // click and the drag. Without it the pointer and the keyboard end up on two different projects:
-    // click a card on `api`, then press Shift+Right, and a card in `web` moves — into Ship if it was
-    // in Todo, which makes a worktree and starts an agent on the project you were not looking at.
+    // click a card on `api`, then press Shift+Right, and a card in `web` moves — into a column
+    // with an instruction, say, which makes a worktree and starts an agent on the project you were not looking at.
     // `api`'s own highlight moved, but an inactive board's outline is turned off in the CSS, so
     // nothing on screen says where the keyboard is.
     section.addEventListener('mousedown', () => {
@@ -131,11 +131,7 @@ export function createCardsView(options: CardsOptions): BoardView {
       paths = pages.map((page) => page.project.path);
       // A project that has been closed takes its board with it, or the file would go on being read and
       // drawn under a heading for a project that is no longer open.
-      for (const [path, board] of boards) {
-        if (paths.includes(path)) continue;
-        board.view.close();
-        boards.delete(path);
-      }
+      for (const path of boards.keys()) if (!paths.includes(path)) boards.delete(path);
       const projectBoards = pages.map(boardFor);
       element.replaceChildren(...projectBoards.map((board) => board.section));
       // Every board reads its own file, and a read that fails reports itself through its own onError
@@ -152,11 +148,6 @@ export function createCardsView(options: CardsOptions): BoardView {
     // handing it to every stacked board would do the same thing and read the file once per project.
     reload(projectPath: string): void {
       boards.get(projectPath)?.view.reload(projectPath);
-    },
-    // Nothing calls this today: the manager page is never closed, and open() closes the boards of
-    // projects that went away one at a time. It is here because the view type asks for it.
-    close(): void {
-      for (const board of boards.values()) board.view.close();
     },
     statusLabel(): string {
       const board = boards.get(activePath);

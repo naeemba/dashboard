@@ -1,6 +1,5 @@
-import { BACKLOG_COLUMN, backlogColumnIndex, DOING_COLUMN, hasPullRequestSettings, listedColumn, pullRequestColumnIndex, type Board } from './board';
+import { BACKLOG_COLUMN, backlogColumnIndex, listedColumn, pullRequestColumnIndex, type Board } from './board';
 import { settingsPointingAt } from './column-changes';
-import { columnEntry } from './column-entry';
 import { PULL_REQUEST_SETTINGS, type ColumnTarget, type PullRequestSetting } from './column-type';
 
 // What a column's name does, and what a change to the column ends or begins (board-decision-34), as its form and its
@@ -19,59 +18,44 @@ const UNPLACED = 'a new card with no column waits here';
 const arrivals = (board: Board, index: number): string[] => PULL_REQUEST_SETTINGS
   .filter((setting) => pullRequestColumnIndex(board, setting) === index).map((setting) => ARRIVING[setting]);
 
-// What the app does with the column for its name alone.
-function workByName(board: Board, name: string): string[] {
+// Backlog is the one name that still does something.
+const isBacklog = (board: Board, name: string): boolean => {
   const index = listedColumn(board, name);
-  if (index === -1) return [];
-  return [
-    ...(columnEntry({ column: board.columns[index], projectBoard: true }) === 'ship' ? ['a card moved here starts a worker'] : []),
-    ...(listedColumn(board, BACKLOG_COLUMN) === index ? [UNPLACED] : []),
-    ...(listedColumn(board, DOING_COLUMN) === index ? ['a card comes here when its work starts'] : []),
-    ...(hasPullRequestSettings(board) ? [] : arrivals(board, index)),
-  ];
-}
+  return index !== -1 && listedColumn(board, BACKLOG_COLUMN) === index;
+};
 
-// All it does, by its name, by a setting, or by its place: without a Backlog, the first not started column takes
+// All it does, by a setting or by its place: without a Backlog, the first not started column takes
 // the cards that name none.
 function workOf(board: Board, name: string): string[] {
   const index = listedColumn(board, name);
-  return [...new Set([...workByName(board, name), ...(backlogColumnIndex(board) === index ? [UNPLACED] : []), ...arrivals(board, index)])];
+  return [...(backlogColumnIndex(board) === index ? [UNPLACED] : []), ...arrivals(board, index)];
 }
 
 // `next` is the board once the form is saved, null while it cannot be, and `name` is null for a new column.
 export function nameNote(board: Board, name: string | null, next: Board | null, nextName: string): string | undefined {
-  const before = name === null ? [] : workByName(board, name);
-  if (name === nextName) return before.length === 0 ? undefined : `By this name alone, ${before.join(', and ')}.`;
-  // What the column does from now on by a setting or its place has not ended.
-  const kept = next === null ? [] : workOf(next, nextName);
-  const ended = before.filter((work) => !kept.includes(work));
-  const begun = next === null ? [] : workByName(next, nextName).filter((work) => !before.includes(work));
-  const notes = [
-    ...(ended.length === 0 ? [] : [`The name ${name} did this, and it ends: ${ended.join(', and ')}.`]),
-    ...(begun.length === 0 ? [] : [`By the new name alone, ${begun.join(', and ')}.`]),
-  ];
-  return notes.length === 0 ? undefined : notes.join(' ');
+  const was = name !== null && isBacklog(board, name);
+  if (name === nextName) return was ? `By this name alone, ${UNPLACED}.` : undefined;
+  // What the column does from now on by its place has not ended.
+  if (was) return next !== null && workOf(next, nextName).includes(UNPLACED) ? undefined : `The name ${name} did this, and it ends: ${UNPLACED}.`;
+  return next !== null && isBacklog(next, nextName) ? `By the new name alone, ${UNPLACED}.` : undefined;
 }
 
 // Why a column's agent runs nothing yet, or undefined.
 export const modelNote = (agent: { name: string; needsModel: boolean } | undefined, model: string | undefined): string | undefined => (
   agent?.needsModel === true && model === undefined ? `${agent.name} starts nothing until a model is chosen.` : undefined);
 
-const BY_NAME = 'pull requests go by the names Review, Done and Doing';
+const hasPullRequestSettings = (board: Board): boolean => PULL_REQUEST_SETTINGS.some((setting) => pullRequestColumnIndex(board, setting) !== -1);
 
-// The first setting turned on ends what the names do, for the whole board.
 export const pullRequestsNote = (board: Board): string | undefined => (hasPullRequestSettings(board) ? undefined
-  : `No column has one of these yet, so ${BY_NAME}. Turn one on and they go by these alone.`);
+  : 'No column has one of these yet, so a pull request moves no card.');
 
 // What a save of the column changed for pull requests in the rest of the board. `name` is null for a new column.
 export function pullRequestChanges(before: Board, name: string | null, after: Board, nextName: string): string[] {
-  const [had, has] = [hasPullRequestSettings(before), hasPullRequestSettings(after)];
   const saved = after.columns[listedColumn(after, nextName)];
   const taken = PULL_REQUEST_SETTINGS.filter((setting) => saved[setting])
     .flatMap((setting) => before.columns.filter((column) => column.name !== name && column[setting]).map((column) => `${column.name} no longer has ${setting}: only one column can.`));
   return [
-    ...(!had && has ? ['Pull requests no longer go by the names Review, Done and Doing: they go by the columns\' pull request settings alone.'] : []),
-    ...(had && !has ? [`No column has a pull request setting now, so ${BY_NAME}.`] : []),
+    ...(hasPullRequestSettings(before) && !hasPullRequestSettings(after) ? ['No column has a pull request setting now, so a pull request moves no card.'] : []),
     ...taken,
   ];
 }

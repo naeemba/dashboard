@@ -6,27 +6,19 @@ import {
   backlogColumnIndex,
   cardsInReview,
   columnProblem,
-  deleteCard,
   dropCard,
   isFinishedColumn,
   isPullRequestUnclear,
   isWaitingColumn,
   moveCardById,
   moveCardToColumn,
-  renameCard,
-  returnFromShip,
   reviewColumnIndex,
-  selectionOf,
   shipColumnIndex,
-  shipHome,
   unlistedColumn,
   withoutEmptyShipColumn,
-  withoutEmptyUnlisted,
-  type Board,
-  type ShipHome,
   newColumn,
 } from './board';
-import { board, formerBoard, titles } from './test-board';
+import { board, formerBoard, titles, withPullRequests } from './test-board';
 
 describe('the Ship column', () => {
   it('sits just right of Todo on a board of the former columns', () => {
@@ -61,19 +53,14 @@ describe('withoutEmptyShipColumn', () => {
 });
 
 describe('the Review column', () => {
-  it('is fifth from the left on a board of the former columns', () => {
-    expect(reviewColumnIndex(formerBoard())).toBe(4);
-  });
-
-  it('finds Review whatever case it is written in', () => {
-    expect(reviewColumnIndex({ columns: [newColumn('review', [])] })).toBe(0);
-    expect(reviewColumnIndex({ columns: [newColumn('Todo', [])] })).toBe(-1);
+  it('is the one open pull requests go to, and none on a board of today, whatever its columns\' names', () => {
+    expect(reviewColumnIndex(formerBoard())).toBe(-1);
+    expect(reviewColumnIndex(withPullRequests(formerBoard()))).toBe(4);
   });
 
   it('has no cards waiting on you once it has an instruction', () => {
     const cards = board(['a']).columns[0].cards;
-    expect(cardsInReview({ columns: [newColumn('Review', cards)] })).toEqual(cards);
-    expect(cardsInReview({ columns: [newColumn('Review', cards, { type: 'in progress', instruction: '/review' })] })).toEqual([]);
+    expect(cardsInReview({ columns: [newColumn('Review', cards, { type: 'in progress', pullRequestOpened: true, instruction: '/review' })] })).toEqual([]);
   });
 
   it('is in review by the setting whatever the column\'s name', () => {
@@ -114,9 +101,9 @@ describe('columnProblem', () => {
 });
 
 describe('an unlisted column', () => {
-  it('is never the Ship, Review or Backlog the app looks for', () => {
-    const board = { columns: [newColumn('Todo', []), ...[SHIP_COLUMN, REVIEW_COLUMN, BACKLOG_COLUMN].map((name) => unlistedColumn(name, []))] };
-    expect([shipColumnIndex(board), reviewColumnIndex(board), backlogColumnIndex(board)]).toEqual([-1, -1, 0]);
+  it('is never the Ship or Backlog the app looks for', () => {
+    const board = { columns: [newColumn('Todo', []), ...[SHIP_COLUMN, BACKLOG_COLUMN].map((name) => unlistedColumn(name, []))] };
+    expect([shipColumnIndex(board), backlogColumnIndex(board)]).toEqual([-1, 0]);
   });
 });
 
@@ -179,108 +166,6 @@ describe('moveCardToColumn', () => {
     expect(moveCardToColumn(board, { column: 0, card: 0 }, 9).board).toBe(board);
     expect(moveCardToColumn(board, { column: 1, card: 0 }, 2).board).toBe(board);
   });
-});
-
-// A ship that worked, on main's board.
-describe('returnFromShip', () => {
-  const card = (id: string) => ({ id, title: id, notes: '', priority: 'medium' as const, parent: null });
-  const before: Board = {
-    columns: [
-      newColumn('Todo', [card('a'), card('b'), card('c')]),
-      newColumn(SHIP_COLUMN, []),
-    ],
-  };
-  const shipped = moveCardToColumn(before, { column: 0, card: 1 }, 1).board;
-  const home = shipHome(before, { column: 0, card: 1 });
-
-  it('puts the card back in its row, as it was but for a new date', () => {
-    const back = returnFromShip(shipped, home);
-    const dated = { ...card('b'), updatedAt: expect.any(String) as string };
-    expect(back?.board).toEqual({ columns: [{ ...before.columns[0], cards: [card('a'), dated, card('c')] }, before.columns[1]] });
-    expect(back?.selection).toEqual({ column: 0, card: 1 });
-  });
-
-  it('keeps an edit made while the ship ran, and still takes the card home', () => {
-    const renamed = renameCard(shipped, { column: 1, card: 0 }, 'renamed').board;
-    const back = returnFromShip(renamed, home);
-    expect(back?.board.columns[0].cards[1].title).toBe('renamed');
-    expect(back?.board.columns[1].cards).toEqual([]);
-  });
-
-  it('lands last when the column has shrunk under the row it came from', () => {
-    const shrunk = deleteCard(deleteCard(shipped, { column: 0, card: 1 }).board, { column: 0, card: 0 }).board;
-    const back = returnFromShip(shrunk, home);
-    expect(back?.board.columns[0].cards.map((entry) => entry.id)).toEqual(['b']);
-  });
-
-  it('leaves a card you already moved home yourself where you put it', () => {
-    const moved = moveCardToColumn(shipped, { column: 1, card: 0 }, 0).board;
-    expect(returnFromShip(moved, home)).toBeNull();
-  });
-
-  it('answers null for a card that is no longer on the board', () => {
-    const gone = deleteCard(shipped, { column: 1, card: 0 }).board;
-    expect(returnFromShip(gone, home)).toBeNull();
-  });
-
-  it('shows an unlisted column again for the card whose leaving took it off the board', () => {
-    const older = unlistedColumn('Older', [card('c')]);
-    const unlisted: Board = { columns: [newColumn('Todo', []), newColumn(SHIP_COLUMN, []), unlistedColumn('Old', [card('b')]), older] };
-    const from = { column: 2, card: 0 };
-    const away = withoutEmptyUnlisted(moveCardToColumn(unlisted, from, 1).board);
-    expect(away.columns.map((column) => column.name)).toEqual(['Todo', SHIP_COLUMN, 'Older']);
-    const back = returnFromShip(away, shipHome(unlisted, from));
-    expect(back?.board.columns.slice(2)).toEqual([older, unlistedColumn('Old', [{ ...card('b'), updatedAt: expect.any(String) as string }])]);
-    expect(back?.selection).toEqual({ column: 3, card: 0 });
-  });
-
-  // Ship one card, then another from the same column while the first is still out, and let them come
-  // back in either order. Rows alone put [a, b, c] back as [b, a, c]; the cards below alone as
-  // [a, c, b]. Every pair and every finish order has to leave the column in its order.
-  const ids = ['a', 'b', 'c', 'd'];
-  const column: Board = {
-    columns: [
-      newColumn('Todo', ids.map(card)),
-      newColumn(SHIP_COLUMN, []),
-    ],
-  };
-  type Away = { id: string; home: ShipHome };
-
-  function shipAll(order: string[]): { board: Board; away: Away[] } {
-    let board = column;
-    const away: Away[] = [];
-    for (const id of order) {
-      const from = selectionOf(board, id)!;
-      const home = shipHome(board, from, away.map((entry) => entry.home));
-      board = moveCardToColumn(board, from, 1).board;
-      away.push({ id, home });
-    }
-    return { board, away };
-  }
-
-  function permutations(items: string[]): string[][] {
-    if (items.length <= 1) return [items];
-    return items.flatMap((item, index) =>
-      permutations([...items.slice(0, index), ...items.slice(index + 1)]).map((rest) => [item, ...rest]));
-  }
-
-  const pairs = ids.flatMap((first) => ids.filter((second) => second !== first).map((second) => [first, second]));
-  const triples = permutations(ids).map((order) => order.slice(0, 3));
-
-  it.each([...pairs, ...triples].map((shipped) => ({ label: shipped.join(' then '), shipped })))(
-    'puts ships $label from one column back in their rows, whichever finishes first',
-    ({ shipped }) => {
-      const { board, away } = shipAll(shipped);
-      for (const finish of permutations(away.map((entry) => entry.id))) {
-        let back = board;
-        for (const id of finish) {
-          const entry = away.find((candidate) => candidate.id === id)!;
-          back = returnFromShip(back, entry.home)!.board;
-        }
-        expect(titles(back), `finished ${finish.join(', ')}`).toEqual(titles(column));
-      }
-    },
-  );
 });
 
 // The condition that decides whether a keystroke starts an agent. It was composed inline in the view,

@@ -46,9 +46,7 @@ clears it, and an agent of main's own work writes `--agent main`. The name stays
 when the card lands, so Done says who did it. A ship of a card another person's
 name is on is refused unless it comes out of a finished or cancelled column,
 saying whose it is and that clearing its assignee lets it ship
-(board-decision-12). The move to
-Ship is refused with it, before it is written; a card the board itself moved
-there goes back. `pane run --card` and a restore take another person's card
+(board-decision-12). `pane run --card` and a restore take another person's card
 over without asking.
 
 A card also keeps a comment trail. The description is the one field you edit in
@@ -111,16 +109,33 @@ and its entry in `column-settings.json` (below): a name left in either file is s
 next sync takes it off for everyone.
 
 A card whose column the board does not have is shown all the same, in a column of that name after
-the others. That column is in progress and starts nothing, even one named Ship or Review, is written
+the others. That column is in progress and starts nothing, is written
 to neither file, and is gone once its last card has moved. So a column renamed by hand keeps its old
 name beside it until its cards are moved over. The `board` command puts no card in such a column. On
 the screen you can, and it then stays until that card has moved too.
 
-What the app does by a column's name works on a board with that column, and not on one without:
-moving a card into Ship starts an agent, and a pull request moves its
-card to Review, Done or Doing. On a board with Ideas, Building and Shipped a pull request moves
-nothing, unless a column says that it does ([below](#columns-pull-requests-bring-cards-to)): every
-agent is told so, and main moves the card into Shipped once it has merged.
+No column starts or moves anything for its name, Ship and Review among them (board-decision-39). A
+card that enters one starts an agent only when the column has
+[an instruction](#a-column-with-an-instruction), and a pull request moves its card only to the
+columns that [say so](#columns-pull-requests-bring-cards-to). Where none does, every agent is told
+so, and main moves the card once it has merged.
+
+#### Set up a board that went by the names
+
+Until 2026-12-31 a card moved into Ship started a worker, and a pull request moved its card to
+Review, Done or Doing. To have that again, say it once, with `O` on each column or in
+`column-settings.json`:
+
+    "Ship": {
+      "type": "in progress",
+      "instruction": "Build what the card says and open a pull request.",
+      "working": "Doing"
+    },
+    "Doing": { "type": "in progress", "pullRequestClosed": true },
+    "Review": { "type": "in progress", "pullRequestOpened": true },
+    "Done": { "type": "finished", "pullRequestMerged": true }
+
+Until then the cards stay where you put them, a merged one too.
 
 An app from before column types puts Backlog, Ship, Review and Cancelled back, empty, whenever it
 saves. This one leaves them out again once every other column has an entry in
@@ -162,11 +177,11 @@ as you type it.
 
 A mistake in one column, such as `"type": "finishd"`, is written in red over that column with the
 file and the field, and the column keeps the type its name says. A card moved into it stays there
-and starts nothing, a move into Ship saying why, until the entry is mended. Until then the
-app does not follow its cards' pull requests or remove their worktrees. When
-this file or `columns.json` cannot be read at all, one line above the columns says so, and no column
-starts anything. Neither is ever written over in that state, and the `board` command refuses to
-change the board.
+and starts nothing until the entry is mended, and says why when it has an instruction. Until then
+the app does not follow its cards' pull requests or remove their worktrees. When this file or
+`columns.json` cannot be read at all, one line above the columns says so, and no column starts
+anything. Neither is ever written over in that state, and the `board` command refuses to change the
+board.
 
 ### A column's settings in a form
 
@@ -213,7 +228,7 @@ the MCP tool `board_column_set` (board-decision-38):
   the board does not have, say. A model is not checked, as in the form.
 - It says whether the column was added, changed or already so: a misspelled name adds one.
 - It answers with what the change ends or begins, in the form's words where it has them: what the
-  old name did, an agent that needs a model, pull requests that no longer go by the columns' names,
+  old name did, an agent that needs a model, pull requests that no longer move any card,
   the column a pull request setting was taken from, and another column whose settings no longer
   hold, such as a While it works that names a column now finished.
 - An instruction set this way is shown to you before its first run, unless you had read that text.
@@ -251,10 +266,9 @@ takes one. Escape adds nothing.
 - **Place** is the column it stands right of, or first.
 - **Delete this column**, the last row, asks first and names the settings that point to it, which
   are cleared; the status line names them again after. Refused for a column with cards, those not
-  shown counted, for one with a run whose card sits in another column, for one with a ship sent
-  from this screen that is not back yet, and for the last column.
-- What the app does by the names Ship, Review, Doing, Done and Backlog ends with another name, or
-  with the column. The Name row and the question before a delete say so.
+  shown counted, for one with a run whose card sits in another column, and for the last column.
+- A new card with no column waits in Backlog by that name alone, so renaming or deleting it ends
+  that. The Name row and the question before a delete say so.
 - `u` takes any of these back whole.
 - A column renamed in the files by hand is not followed by its cards (above). Do it here.
 
@@ -303,10 +317,7 @@ run of its own. What the agent writes in a message moves nothing.
   git, so on a shared board only the app the move was made in starts one.
 - A run counts towards the worker limits and waits in the queue like any start
   ([workers](../workers/README.md)).
-- Ship runs its instruction when it has one, in place of the ship its name starts.
-  A pull request that opens still moves its card to Review, once no run is on the card.
-- A start from Ship or by `pane start --card` moves the card to Doing without
-  running Doing's instruction: an agent is on the card already.
+- A start by command, `board ship` or `pane start --card`, leaves the card in its column.
 
 Three more fields say how the column's runs work, each optional too (board-decision-32):
 
@@ -404,11 +415,9 @@ Three settings of a column, each `true` on one column at most (board-decision-28
     "Ready to release": { "type": "in progress", "pullRequestMerged": true },
     "Released": { "type": "finished" }
 
-Here a merged card waits in Ready to release until you move it to Released. A board with any of the
-three goes by them alone, and what no column has moves nothing: above, a closed pull request leaves
-its card where it is. A board with none goes by the names Review, Done and Doing
-([below](#the-column-follows-the-pull-request)). When a card moves, and that it moves once, is the
-same for both.
+Here a merged card waits in Ready to release until you move it to Released. What no column has moves
+nothing: above, a closed pull request leaves its card where it is.
+[Below](#the-column-follows-the-pull-request) is when a card moves.
 
 - While a run is on the card, or waits in the queue, a pull request that opens or closes moves
   nothing. A run that ends without moving the card lets it move then. A result that moves the card
@@ -438,29 +447,27 @@ like any other that undo takes back; only `d` on a card already in one, or on a 
 of that type, deletes it, with its subtasks, after the confirm. Its
 subtasks stay where they are. Entering Cancelled starts nothing, from the board or from `board move
 <id> Cancelled`, and a card leaves it like any column, by key too (board-decision-4). A cancelled
-card is never pulled into Review, and its worktree stays, even once its agent has opened a pull
-request, until the worktree dialog removes it. `d` on a card in Done asks and then deletes it, since
-no key moves a card out of Done. Most of what treats Done as finished treats Cancelled the same: the
-manager's column counts leave both out, the subtask bar counts both as finished, a pane working a
-cancelled card is not stalled, and the release notes' What's new lists only Done.
+card is never moved by its pull request, and its worktree stays, even once its agent has opened a
+pull request, until the worktree dialog removes it. `d` on a card in Done asks and then deletes it,
+since no key moves a card out of Done. Most of what treats Done as finished treats Cancelled the
+same: the manager's column counts leave both out, the subtask bar counts both as finished, a pane
+working a cancelled card is not stalled, and the release notes' What's new lists only Done.
 
-A column named Ship starts work. A new board has none, and gets one when you add a column of that
-name. Moving a card into it — Shift with either arrow, a drop from either side, or
-`dashboard board move <id> Ship` — hands it to an agent, and
-`dashboard board ship <id>` does the same without the move, taking `--model`, `--effort` and
-`--mode` for the agent as `pane start` does ([workers](../workers/README.md)). The command answers
-only once the project's packages are installed in the card's worktree, minutes for a cold `npm ci`,
-so main gives it the Bash tool's longest timeout (`LONGEST_BASH_MS`) as it does
-`pane run --worktree` ([workers](../workers/README.md)). A
-card in Done moves only by dragging it: Shift with an arrow on it is refused with an error naming
-the card, since the highlight may be on the wrong one (board-decision-3). The app refuses, naming
-the files, if the project has a tracked file changed outside .dashboard/ (an untracked one is no
-matter, ship-decision-10), fetches and branches off the project's base branch, makes a worktree in a
-folder beside the project, and starts an agent in a worker that is sitting at a prompt with nothing
-running in it, or in a new worker when none is. The agent is a Claude screen in that pane, as a
-worker main dispatches is, except on Windows, where it is Claude Code in the terminal
-(workers-decision-8). Main is never taken. A pane still standing in an
-earlier card's worktree is taken last, since its transcript is still on screen.
+### Ship a card by command
+
+`dashboard board ship <id>` hands a card to an agent, whatever column it is in, taking `--model`,
+`--effort` and `--mode` for the agent as `pane start` does ([workers](../workers/README.md)). The
+command answers only once the project's packages are installed in the card's worktree, minutes for a
+cold `npm ci`, so main gives it the Bash tool's longest timeout (`LONGEST_BASH_MS`) as it does
+`pane run --worktree` ([workers](../workers/README.md)). A card in Done moves only by dragging it:
+Shift with an arrow on it is refused with an error naming the card, since the highlight may be on
+the wrong one (board-decision-3). The app refuses, naming the files, if the project has a tracked
+file changed outside .dashboard/ (an untracked one is no matter, ship-decision-10), fetches and
+branches off the project's base branch, makes a worktree in a folder beside the project, and starts
+an agent in a worker that is sitting at a prompt with nothing running in it, or in a new worker when
+none is. The agent is a Claude screen in that pane, as a worker main dispatches is, except on
+Windows, where it is Claude Code in the terminal (workers-decision-8). Main is never taken. A pane
+still standing in an earlier card's worktree is taken last, since its transcript is still on screen.
 
 Only what is in the foreground counts as running, and the pane it takes is
 restarted in the worktree: a line you typed but never submitted goes with it,
@@ -474,43 +481,27 @@ other.
 A pane whose shell is still starting is free (docs/panes, its scenarios).
 
 Nothing you have written on this board is touched — the branch gets its own copy
-of the file. The card goes back to where it was once the ship works, carrying a
-line naming its branch and its pane — a column here says what has been merged,
-not what is in flight, and the work stays on its own branch until the pull
-request lands. It goes back to its own row with a new date, which the git sync
-needs to tell the move from git putting the file back; where the board cannot be
-synced, the card's file is then left changed (board-decision-5). A
+of the file. The card stays where it is, carrying a line naming its branch and its pane. A
 card already in flight cannot be shipped again; its badge says where the first
 one went.
 
-A column named Review takes the cards whose pull request is open, wherever it
-stands, unless the board has
-[pull request settings](#columns-pull-requests-bring-cards-to). A new board has no Review column,
-and gets one when you add it; without one the card stays where it is when its pull request opens.
-A card lands in Review when its pull request opens, and the app starts nothing on it: a Review
-column with an instruction runs that, as any column's does (ship-decision-12). The card reaches Done
-when the pull request is merged.
-
-Once it is in Done and no pane has a shell left in it — opened there, moved
-there with cd, or running a program it started there — the worktree is removed
-and the branch kept. An editor opened on a file in it from another folder does
-not count, so save it before the last pane leaves. When the app cannot tell
-where a shell is, because a network drive has stopped answering, the worktree
-waits until it can. A worker's pane that stays open keeps it, so you can
-ask the agent about what it did; the worktree goes a few seconds after you do.
-If git refuses, because something in it is uncommitted, the card says so and the
-worktree waits for you on the worktree list.
+Once the card is finished, or its pull request merged, and no pane has a shell left in it — opened
+there, moved there with cd, or running a program it started there — the worktree is removed and the
+branch kept. An editor opened on a file in it from another folder does not count, so save it before
+the last pane leaves. When the app cannot tell where a shell is, because a network drive has stopped
+answering, the worktree waits until it can. A worker's pane that stays open keeps it, so you can ask
+the agent about what it did; the worktree goes a few seconds after you do. If git refuses, because
+something in it is uncommitted, the card says so and the worktree waits for you on the worktree
+list.
 
 What entering a column starts is one table for the board, the command and the app (docs/actions).
 
 ### The column follows the pull request
 
-Nobody has to move a shipped card: the app does it (board-decision-6). This says it by the names: on
-a board whose columns have the settings above, those columns stand for Review, Done and Doing.
-Handing a
+On a board with the settings above nobody has to move a card with a pull request: the app does it
+(board-decision-6). On one without them it still records the pull request on the card. Handing a
 card to an agent, by a ship, `pane run --card` or a restore at
-launch, writes its branch on it and moves it into Doing, unless it is in Doing
-or past it already. From then on the
+launch, writes its branch on it. From then on the
 app asks `gh pr list --head <branch>` about it, on the login shell's PATH, one call per card, when
 main receives a worker's report, when the board is shown, and every minute, and records the number
 it finds. On a project whose remote's host does not name github it asks
@@ -520,12 +511,11 @@ which says running and mergeable but not a failed pipeline. Which of the two it 
 and kept for ten minutes, or until the one asked cannot answer, so a remote moved to another forge
 can take that long to be followed there. What the answer does:
 
-- open: the card goes into Review, as the app's own move. A card in
-  Done goes back to Review every time while its pull request is open: Done says
-  merged.
-- merged: into Done.
-- closed without merging: back to Doing from Review or Done; from anywhere else
-  the line is written and the card stays, without `; moved to Doing`.
+- open: into the column with `pullRequestOpened`, as the app's own move. A card in a finished
+  column goes back there every time while its pull request is open: finished says merged.
+- merged: into the column with `pullRequestMerged`, unless it is in a finished one.
+- closed without merging: into the column with `pullRequestClosed`, from the one for open ones or a
+  finished one; from anywhere else the line is written and the card stays.
 
 Each of those is said on the card when it differs from the last line about that
 pull request, naming the pull request, its title and its link
@@ -603,7 +593,7 @@ off until turned on. The choice is kept per project in the window's storage (boa
 hidden field's own key still opens its box.
 
 The mouse moves a card too: drag one to another column or to another row in its
-own column and it does what Shift with an arrow does, the drop into Ship
+own column and it does what Shift with an arrow does, a drop into a column with an instruction
 included. A line along a card says where the one you are holding would land. A
 click on a card moves the selection onto it and opens it, which is what Enter
 does there: a window an editor wide and most of the screen tall. Under the title
@@ -629,7 +619,7 @@ cancels, and a blank title is refused. Dragging over the text selects it to copy
 and opens no box. The column, the priority, the milestone and who is working it
 open a short list just below them, the arrows walking it and Enter picking; the
 milestone's ends in New milestone and the last one's in Someone else, each
-asking for a name. A column picked is a move like a drag's, so Ship ships it,
+asking for a name. A column picked is a move like a drag's, so its instruction runs,
 and a card in Done says it moves only by dragging. An edit that could not be
 saved says so on the window's last line, as the status bar behind it is dark. t,
 e and a do the same from the keyboard, t with the title selected, and b, r and c
@@ -959,8 +949,8 @@ board there does not parse, and when it cannot tell which branch on the remote i
   refusal or a failed save said since stays.
 - Given a description with a link, when you click the link, then it opens in the browser; a click
   anywhere else in the description opens its Markdown in a box.
-- Given a card's window, when you press Enter on Column and pick Ship, then the card ships as if you
-  had dragged it there.
+- Given a card's window, when you press Enter on Column and pick one with an instruction, then it
+  runs as if you had dragged the card there.
 - Given the v3 look, when you open a card, then its fields stand beside it as a glyph and a value,
   and Enter on one opens a menu whose rows a digit takes.
 - Given the v3 look and a long trail, when you scroll it, then the card's fields stay in sight.
@@ -1022,9 +1012,9 @@ board there does not parse, and when it cannot tell which branch on the remote i
   and names them (`column-runs.test.ts`).
 - Given you typed the turn a run's agent reported its result in, when that turn ends, then its pane
   closes as it does after any other (`run-steps.test.ts`).
-- Given a run that passed its card to Ship, when its agent is still in the turn it reported in, then
+- Given a card shipped while the agent of its last run is still in the turn it reported in, then
   the ship waits for the run to be over (`column-runs.test.ts`).
-- Given a run still starting, when its card is moved on to Ship, then the ship
+- Given a run still starting, when its card is moved on and shipped, then the ship
   is queued behind that start, not refused (`queue.test.ts`).
 - Given a card whose run is starting, at work, or waits for a place or for its files, when the board
   is read, then the card says which, and of which column (`column-runs.test.ts`,
@@ -1084,29 +1074,28 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given a branch an agent in the sandbox worked on, when a run starts on it, then it is in the
   sandbox; when the sandbox can't hold it, it waits until a person moves the card in again
   (`column-runs.test.ts`, `move.test.ts`, `start-choice.test.ts`).
-- Given Ship with an instruction, when a card enters it, then that runs in place of a ship
-  (`column-entry.test.ts`).
-- Given a board without a Review column, when a card's pull request opens, then the card stays where
-  it is and carries the number and the line (`pull-request-column.test.ts`).
+- Given a column with no instruction, Ship and Review among them, when a card enters it, then
+  nothing starts (`column-entry.test.ts`, `move.test.ts`).
+- Given a board whose columns say nothing of pull requests, when a card's pull request opens, merges
+  or closes, then the card stays where it is and carries the number and the line
+  (`pull-request-column.test.ts`).
 - Given the board's first read failed, when you press a key, then the board refuses it instead of
   writing over the file.
-- Given a card's pull request is open, when its agent finishes, then the card goes in Review, not
-  Done.
-- Given a card in Ship, when its agent starts, then it is in Doing with its branch on it
-  (`start.test.ts`).
-- Given a shipped card in Doing, when gh says its branch's pull request is open, then it is in
-  Review with the number and one line naming the pull request; merged, it is in Done with a second
-  line; closed unmerged from Review, it is back in Doing (`pull-request-column.test.ts`,
-  `follow.test.ts`).
-- Given a shipped card on a GitLab project, when glab says its branch's merge request is open, then
+- Given a card in any column, when an agent is started on it by command, then it stays there with
+  its branch on it (`start.test.ts`).
+- Given Review, Done and Doing with the settings for opened, merged and closed, when gh says a
+  card's pull request is open, then it is in Review with the number and one line naming the pull
+  request; merged, it is in Done with a second line; closed unmerged from Review, it is back in
+  Doing (`pull-request-column.test.ts`, `follow.test.ts`).
+- Given such a board on a GitLab project, when glab says its branch's merge request is open, then
   it is in Review with the iid as its number, as a pull request would be (`merge-request.test.ts`).
-- Given a card moved to Done while its pull request is still open, when the app next checks, then it
-  is back in Review.
+- Given such a board and a card moved to Done while its pull request is still open, when the app
+  next checks, then it is back in Review.
 - Given a card whose pull request has a check running, when it fails, then the card's glyph turns
   from ◌ to ✗ within a minute without the board being touched (`pull-request-status.test.ts` checks
   that `record` reports the change; main sending `board:change` on it is checked by hand).
 - Given a column with `pullRequestOpened`, when a card's pull request opens, then the card goes
-  there and not to Review; merged with no column for it, it stays where it is
+  there; merged with no column for it, it stays where it is
   (`pull-request-column.test.ts`).
 - Given a run on a card, when its pull request opens, then nothing moves until the run ends; when
   the result moves the card, that is the only move (`result.test.ts`).

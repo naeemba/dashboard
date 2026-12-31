@@ -203,3 +203,5 @@ One line per merged change: date and why.
   only the form on the board could, so main could not do it when asked (board-decision-38)
 - 2026-12-31 — A card in Review starts nothing unless the column has an instruction
   (ship-decision-12)
+- 2026-12-31 — Ship, Review and pull requests do nothing until a column's settings say so, and an
+  agent started by command leaves its card in its column (board-decision-39)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cardById, columnNamed, moveCardById, newColumn, unlistedColumn, type Board, type Card } from '../../shared/board/board';
-import { formerBoard } from '../../shared/board/test-board';
+import { formerBoard, withPullRequests } from '../../shared/board/test-board';
 import {
   DONE_FOLLOWED_MS, followedBranch, followStep, latestPullRequest, pullRequestComment, type PullRequest,
 } from './pull-request-column';
@@ -82,8 +82,18 @@ describe('followedBranch', () => {
 });
 
 describe('followStep', () => {
+  const followedBoard = (column: string, fields: Partial<Card> = {}): Board => withPullRequests(boardWith(column, fields));
+
+  it.each([
+    ['OPEN', 'Doing'], ['OPEN', 'Done'], ['MERGED', 'Review'], ['CLOSED', 'Review'], ['CLOSED', 'Done'],
+  ] as const)('leaves the card where it is while no column has a setting, whatever their names, and still says what happened: %s in %s', (state, column) => {
+    const step = followStep(boardWith(column, { branch: 'fix-login' }), 'card', 'fix-login', pull(state));
+    expect(step.column).toBeNull();
+    expect(card(step.board)?.comments?.map((each) => each.body)).toEqual([pullRequestComment(pull(state))]);
+  });
+
   it('moves a card into Review when its pull request opens, recording it and saying so once', () => {
-    const step = followStep(boardWith('Doing'), 'card', 'fix-login', pull('OPEN'));
+    const step = followStep(followedBoard('Doing'), 'card', 'fix-login', pull('OPEN'));
     expect(step.column).toBe('Review');
     expect(card(step.board)).toMatchObject({ pullRequest: 12, branch: 'fix-login' });
     expect(card(step.board)?.comments?.map((each) => each.body)).toEqual([
@@ -95,67 +105,56 @@ describe('followStep', () => {
 
   it('leaves a card moved on from Review once it was said, except out of Done', () => {
     const fields = { pullRequest: 12, branch: 'fix-login', comments: [said('OPEN')] };
-    expect(followStep(boardWith('Doing', fields), 'card', 'fix-login', pull('OPEN'))).toEqual({ board: null, column: null });
-    expect(followStep(boardWith('Done', fields), 'card', 'fix-login', pull('OPEN')).column).toBe('Review');
+    expect(followStep(followedBoard('Doing', fields), 'card', 'fix-login', pull('OPEN'))).toEqual({ board: null, column: null });
+    expect(followStep(followedBoard('Done', fields), 'card', 'fix-login', pull('OPEN')).column).toBe('Review');
   });
 
   it('moves a merged card into Done once, with the line', () => {
     const fields = { pullRequest: 12, branch: 'fix-login', comments: [said('OPEN')] };
-    const step = followStep(boardWith('Review', fields), 'card', 'fix-login', pull('MERGED'));
+    const step = followStep(followedBoard('Review', fields), 'card', 'fix-login', pull('MERGED'));
     expect(step.column).toBe('Done');
     expect(card(step.board)?.comments?.at(-1)?.body).toMatch(/^Pull request #12 merged: /);
     const merged = { ...fields, comments: [said('OPEN'), said('MERGED')] };
-    expect(followStep(boardWith('Doing', merged), 'card', 'fix-login', pull('MERGED'))).toEqual({ board: null, column: null });
-    expect(followStep(boardWith('Done', fields), 'card', 'fix-login', pull('MERGED')).column).toBeNull();
+    expect(followStep(followedBoard('Doing', merged), 'card', 'fix-login', pull('MERGED'))).toEqual({ board: null, column: null });
+    expect(followStep(followedBoard('Done', fields), 'card', 'fix-login', pull('MERGED')).column).toBeNull();
   });
 
   it('takes a finished column of another name as Done: a merge leaves the card there, an open or closed one takes it out', () => {
     const fields = { id: 'card', title: 'Fix login', notes: '', priority: 'medium' as const, parent: null, branch: 'fix-login' };
-    const board = { columns: [newColumn('Doing', []), newColumn('Review', []), newColumn('Shipped', [fields], { type: 'finished' })] };
+    const board = { columns: [newColumn('Doing', [], { type: 'in progress', pullRequestClosed: true }), newColumn('Review', [], { type: 'in progress', pullRequestOpened: true }), newColumn('Shipped', [fields], { type: 'finished' })] };
     const into = (state: PullRequest['state']) => followStep(board, 'card', 'fix-login', pull(state)).column;
     expect([into('MERGED'), into('OPEN'), into('CLOSED')]).toEqual([null, 'Review', 'Doing']);
-  });
-
-  it('leaves the card where it is on a board without Review, Doing and Done, and still says what happened', () => {
-    const fields = { id: 'card', title: 'Fix login', notes: '', priority: 'medium' as const, parent: null, branch: 'fix-login' };
-    const board = (at: number) => ({ columns: [newColumn('Building', []), newColumn('Shipped', [], { type: 'finished' })]
-      .map((column, index) => (index === at ? { ...column, cards: [fields] } : column)) });
-    for (const [at, state] of [[0, 'OPEN'], [0, 'MERGED'], [1, 'OPEN'], [1, 'CLOSED']] as const) {
-      const step = followStep(board(at), 'card', 'fix-login', pull(state));
-      expect(step.column).toBeNull();
-      expect(card(step.board)?.comments?.map((each) => each.body)).toEqual([pullRequestComment(pull(state))]);
-    }
   });
 
   it('sends a card back to Doing from Review or Done when its pull request closes unmerged, once', () => {
     const fields = { pullRequest: 12, branch: 'fix-login' };
     for (const column of ['Review', 'Done']) {
-      const step = followStep(boardWith(column, fields), 'card', 'fix-login', pull('CLOSED'));
+      const step = followStep(followedBoard(column, fields), 'card', 'fix-login', pull('CLOSED'));
       expect(step.column).toBe('Doing');
       expect(card(step.board)?.comments?.at(-1)?.body).toMatch(/^Pull request #12 closed without merging: .*; moved to Doing$/);
     }
-    const todo = followStep(boardWith('Todo', fields), 'card', 'fix-login', pull('CLOSED'));
+    const todo = followStep(followedBoard('Todo', fields), 'card', 'fix-login', pull('CLOSED'));
     expect(todo.column).toBeNull();
     expect(card(todo.board)?.comments?.at(-1)?.body).toBe('Pull request #12 closed without merging: Fix the login race https://github.com/o/r/pull/12');
     const closed = { ...fields, comments: [said('CLOSED')] };
-    expect(followStep(boardWith('Done', closed), 'card', 'fix-login', pull('CLOSED'))).toEqual({ board: null, column: null });
+    expect(followStep(followedBoard('Done', closed), 'card', 'fix-login', pull('CLOSED'))).toEqual({ board: null, column: null });
   });
 
   it('moves a card back into Review when its closed pull request reopens', () => {
     const fields = { pullRequest: 12, branch: 'fix-login', comments: [said('OPEN'), said('CLOSED')] };
-    const step = followStep(boardWith('Doing', fields), 'card', 'fix-login', pull('OPEN'));
+    const step = followStep(followedBoard('Doing', fields), 'card', 'fix-login', pull('OPEN'));
     expect(step.column).toBe('Review');
     expect(card(step.board)?.comments?.at(-1)?.body).toMatch(/^Pull request #12 opened: /);
   });
 
   it('follows a second pull request on the same branch', () => {
     const fields = { pullRequest: 12, branch: 'fix-login', comments: [said('CLOSED')] };
-    const step = followStep(boardWith('Doing', fields), 'card', 'fix-login', pull('OPEN', 13));
+    const step = followStep(followedBoard('Doing', fields), 'card', 'fix-login', pull('OPEN', 13));
     expect(step.column).toBe('Review');
     expect(card(step.board)?.pullRequest).toBe(13);
   });
 
-  // The columns by the names Review, Done and Doing are there too, and are not asked.
+  // Columns named Review, Done and Doing are there too, and are not asked.
   function withSettings(column: string, fields: Partial<Card> = {}): Board {
     const { columns } = boardWith(column === 'Released' ? 'Done' : 'Doing', { branch: 'fix-login', ...fields });
     const board = { columns: [
@@ -176,11 +175,11 @@ describe('followStep', () => {
     ['CLOSED', 'Checking', 'Reworking'],
     ['CLOSED', 'Released', 'Reworking'],
     ['CLOSED', 'Review', null],
-  ] as const)('goes by the settings alone on a board that has them: %s in %s goes to %s', (state, from, to) => {
+  ] as const)('goes by the settings, whatever the columns\' names: %s in %s goes to %s', (state, from, to) => {
     expect(followStep(withSettings(from), 'card', 'fix-login', pull(state)).column).toBe(to);
   });
 
-  it('moves nothing for a state no column has the setting of, once any column has one', () => {
+  it('moves nothing for a state no column has the setting of, though another column has one', () => {
     const { columns } = boardWith('Doing');
     const board = { columns: [...columns, newColumn('Ready to release', [], { type: 'in progress', pullRequestMerged: true })] };
     const step = followStep(board, 'card', 'fix-login', pull('OPEN'));

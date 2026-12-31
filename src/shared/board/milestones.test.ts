@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardWith, formerBoard } from './test-board';
+import { boardWith, formerBoard, withPullRequests } from './test-board';
 import { setMilestone, newColumn, type Board } from './board';
 import {
   ALL_CARDS, UNPLANNED, milestoneFrom, milestoneNames, milestoneStatus, nextView, shownView, statusText, storedMilestone,
@@ -83,7 +83,7 @@ describe('the switcher', () => {
 });
 
 describe('milestoneStatus', () => {
-  const board = plan(columns({ Todo: ['t1', 't2'], Doing: ['w'], Review: ['r1', 'r2'], Done: ['d'], Cancelled: ['x'], Backlog: ['other'] }), {
+  const board = plan(withPullRequests(columns({ Todo: ['t1', 't2'], Doing: ['w'], Review: ['r1', 'r2'], Done: ['d'], Cancelled: ['x'], Backlog: ['other'] })), {
     t1: 'v3/beta', t2: 'v3/alpha', w: 'v3/alpha', r1: 'v3/beta', r2: 'v3/beta', d: 'v3/alpha', x: 'v3',
   });
 

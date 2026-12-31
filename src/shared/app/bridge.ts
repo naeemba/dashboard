@@ -128,7 +128,7 @@ export type ExportWrite = { path: string } | { refused: string };
 // (terminals.ts's paneTaskLabel), which every screen's bar shows under a name you typed.
 export type OpenProjects = { projects: (Project | null)[]; panes: number[][]; manager?: number[]; screens?: string[]; agents?: string[]; editors?: number[]; names?: Record<string, string> };
 
-// What the board hands main when a card is moved into Ship. The slot is the project's page, which is
+// What a ship of a card is started with. The slot is the project's page, which is
 // what says whose workers are candidates for the agent.
 // `choice` is what the card's agent runs on (worker-choice.ts), none when left out.
 export type ShipRequest = { projectPath: string; cardId: string; title: string; slot: number; choice?: WorkerChoice };
@@ -149,11 +149,11 @@ export type AgentPanePush = { kind: 'lines'; session: string; lines: SessionLine
 export type HostConnectAnswer = Refused | { joined: boolean };
 
 // A card moved on the board, asked of main's card.move action: the move written, then whatever
-// entering that column starts. `ran` is which one ran, so the board can walk a shipped card home.
+// entering that column starts. `ran` is what it started.
 // `started` is what the entry's action answered, empty when it ran none. CardInput is what every
 // card action starts from: the project's folder and the card's id.
 export type CardInput = { projectPath: string; id: string };
-// `from` is the column the screen's move took the card out of, for a withdrawn ship or run to undo.
+// `from` is the column the screen's move took the card out of, for a withdrawn run to undo.
 export type CardMoveRequest = CardInput & { column: string; from?: string };
 export type CardMoveResult = { output: string; ran: ColumnEntry; started: string };
 export type CardMoveAnswer = CardMoveResult | Refused;

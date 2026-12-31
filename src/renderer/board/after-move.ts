@@ -7,12 +7,11 @@ import type { ColumnEntry } from '../../shared/board/column-entry';
 // in queue.ts).
 export const startSaid = (output: string): string => output.split('\n')[0];
 
-// `entry` is what the screen took the column to start. A refused run is still one to look at: the card can be
-// back in a column whose run is queued already, and that one may wait for its instruction to be read. A ship
-// says nothing, as it walks the card home.
-export function moveOutcome(answer: CardMoveAnswer, entry: ColumnEntry): { said: string; ran: ColumnEntry } {
-  if ('refused' in answer) return { said: answer.refused, ran: entry === 'run' ? 'run' : 'nothing' };
-  return { said: answer.ran === 'run' ? startSaid(answer.started) : '', ran: answer.ran };
+// A refused run is still one to look at: the card can be back in a column whose run is queued already, and that
+// one may wait for its instruction to be read.
+export function moveOutcome(answer: CardMoveAnswer): { said: string; ran: ColumnEntry } {
+  if ('refused' in answer) return { said: answer.refused, ran: 'run' };
+  return { said: startSaid(answer.started), ran: answer.ran };
 }
 
 // Answers whether no key was pressed since it was called.

@@ -5,6 +5,10 @@ key bindings, theme, font, shell and the rest, and edited from the settings
 screen: sections down the left, a search over every row, and a key row that is
 armed so the next keystroke becomes its key.
 
+What a board's columns do is not in this file or on this screen: `O` on the board opens a column's
+own settings, kept in the project's `.dashboard/board/column-settings.json`. A column does nothing
+until it is set up there ([board](../board/README.md#a-columns-settings-in-a-form)).
+
 ## On screen
 
 What each screen does, in full. The help dialog keeps only a short

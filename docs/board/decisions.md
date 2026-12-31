@@ -50,6 +50,8 @@ whatever column main's folder has it.
 
 ## board-decision-2: A move into Ship ships whatever made it
 
+Superseded on 2026-12-31 by board-decision-39: Ship starts nothing for its name.
+
 **Replaces the rule that a move into Ship had to come from a gesture**, which
 lived in `landsInShip` in `board.ts`: only Shift+Right or a drop shipped, never
 a move to the left and never `board move <id> Ship`, so a key that sent a card
@@ -135,6 +137,9 @@ the truth; the column's moves come sooner too, for one `gh` call per card in
 flight per minute.
 
 ## board-decision-6: A card's column follows its pull request, and the app says so
+
+Which columns these are is superseded on 2026-12-31 by board-decision-39: the settings say it, no
+name.
 
 **The app moves a shipped card: into Doing when its agent starts, into Review
 when its pull request opens, into Done when it merges, back to Doing when it
@@ -964,6 +969,9 @@ check its own work.
 
 ## board-decision-28: Columns say where pull requests bring cards, and a run's own result wins
 
+A board with no setting is superseded on 2026-12-31 by board-decision-39: a pull request moves
+nothing.
+
 2026-12-30. The owner approved it ([spec](column-workflows-spec.md), requirements 6, 8 and 16 to
 19).
 
@@ -1292,3 +1300,21 @@ otherwise run words you never saw.
 **A worker is refused.** The person decided it. A worker on a card could otherwise change what runs
 on every card after its own. It is told by its pane, or in the sandbox by its role. A command typed
 in a terminal outside the app is yours.
+
+## board-decision-39: No column does anything for its name
+
+2026-12-31. **A card that enters a column with no instruction starts nothing, one named Ship or
+Review too, a pull request moves a card only to the columns set up for it, and starting an agent on
+a card leaves it in its column.** It replaces what board-decision-2, board-decision-6 and
+board-decision-28 say of the names Ship, Review, Doing and Done: with them, a column
+named Ship for what has shipped would start an agent on every card put there. The settings do all
+the names did.
+
+**Nothing is written into a board of today.** Its columns get a type from their names and no rule,
+so until a person sets them up a merged card stays where it is. The app could have written the old
+rules in as settings, but the owner wanted none that nobody asked for (the spec's 29).
+
+**Backlog keeps its name's work**: a new card with no column waits there. It starts nothing.
+
+**A shipped card no longer walks home.** The screen moved it back out of Ship once the ship worked.
+A run's `working` column and its result place the card now.

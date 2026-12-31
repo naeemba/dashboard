@@ -62,10 +62,10 @@ const WRITING_ON_BOARD = `Writing:
     ${COMMAND} board column set "<column>" --instruction "<text>" --pass <column>
 
 - \`--notes\` is the card's whole description: \`board set --notes\` replaces it.
-- A card with a branch is moved by the app, from its pull request, to Doing,
-  Review and Done. Move only a card without one, or on a board that lacks the
+- A card with a branch is moved by the app, from its pull request, to the columns
+  set up for that. Move only a card without one, or on a board that lacks the
   column it would go to.
-- Leave Ship, and any column with an instruction, to the person: a card moved
+- Leave a column with an instruction to the person: a card moved
   there starts work in the app, which refuses it from you. Say when a card is
   ready for one.
 - A card that will not be done goes to the cancelled column. None is
@@ -145,7 +145,7 @@ const WORKERS = `A worker is an agent in a pane of its own, with one task. Give 
 asked for. What you only need to look up, look up yourself.
 
     ${COMMAND} pane start --worktree "<prompt>"   a new worktree on a new branch
-    ${COMMAND} pane start --card <id> "<prompt>"  the same for a card, which it moves to Doing
+    ${COMMAND} pane start --card <id> "<prompt>"  the same for a card, in the card's worktree
     ${COMMAND} pane start "<prompt>"              in this checkout, only to read
     ${COMMAND} pane list                          every pane, and whether its worker runs
     ${COMMAND} pane report <id>                   the last message your worker ended a turn with

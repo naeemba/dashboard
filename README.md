@@ -111,37 +111,35 @@ right](docs/screenshots/terminals.png)
   and prints the line to queue. A job shows on the Claude screen as a live card.
   [Jobs](docs/jobs/README.md)
 - **The board.** To do, Doing, Done and Cancelled, or any columns you like, one file per card under
-  `.dashboard/board/`. On a board with a column named Ship, moving a card there makes a branch and a
-  worktree and starts an agent on it; its pull request moves the card from then on. The app
-  starts no review: give the Review column an instruction for that. `dashboard pr land` merges a
-  pull request once CI is green, and starts over when another merge moved the base under it; a
-  failed check is printed as the failing tests, each said to be in the diff or not. A card says who
-  works it, the person and their agent, and another person's card is not shipped. A column says in
-  `column-settings.json` whether its cards are not started, in progress, finished or cancelled, so a
-  board can have any columns: one with Ideas, Building and Shipped counts the same, and the app adds
-  none to it. Today's columns need nothing written. A column can also have an instruction there: a
-  card that enters it starts an agent on it, whose pass or fail moves the card on or back with the
-  reason as a comment. The agent can also ask you a question and go on with your answer, and a card
-  that fails twice in a column waits for you. An instruction you have not read, one that came by git
-  or from an agent, is shown to you once (`I` on the card) before it runs. The card says which
-  column's run it is in, whether that is at work, waits for a place or waits for you, and Shift+R,
-  or a click on Run again, runs its column on it once more. Moving a card while its run is at work
-  asks whether to stop it or let it finish. A column can name the agent and model its runs use, so
-  one agent builds and another checks, and the column a card sits in while one works, as a card
-  dropped in Ship sits in Doing. `O`, or the gear on a column, opens all of that as a form; nothing
-  needs writing in the file. The form also renames, moves and deletes the column, its cards and the
-  settings that name it following a rename, and Shift+N, or the + after the last column, adds one:
-  empty, or from an example for building a card, QA or review, whose text you then change as you
-  like. Main can add, rename, move and set up a column when you ask it to, with
-  `dashboard board column set`. A column can also say that cards come to it when their pull request
-  opens, merges or is closed without merging, so merged cards can wait in a Ready to release until
-  you release them.
-  Agents edit the board only through the `board` command. Enter or a click opens a card's window,
-  with its subtasks and comments, where a click or Enter on a field edits it. / finds a card: the
-  live ones first, each with its column, priority, age and pull request, and its description beside
-  the list. The top row searches, sorts and filters (`needs me`, `running`, `changed today`), its
-  Display button picks the fields every card shows, and Done shows the last 14 days.
-  [Board](docs/board/README.md), [Ship](docs/ship/README.md)
+  `.dashboard/board/`. Moving a card starts nothing until you set its column up: with an
+  instruction, a card that enters it gets a branch, a worktree and an agent. `dashboard pr land`
+  merges a pull request once CI is green, and starts over when another merge moved the base under
+  it; a failed check is printed as the failing tests, each said to be in the diff or not. A card
+  says who works it, the person and their agent, and another person's card is not shipped. A column
+  says in `column-settings.json` whether its cards are not started, in progress, finished or
+  cancelled, so a board can have any columns: one with Ideas, Building and Shipped counts the same,
+  and the app adds none to it. A column can also have an instruction there: a card that enters it
+  starts an agent on it, whose pass or fail moves the card on or back with the reason as a comment.
+  The agent can also ask you a question and go on with your answer, and a card that fails twice in a
+  column waits for you. An instruction you have not read, one that came by git or from an agent, is
+  shown to you once (`I` on the card) before it runs. The card says which column's run it is in,
+  whether that is at work, waits for a place or waits for you, and Shift+R, or a click on Run again,
+  runs its column on it once more. Moving a card while its run is at work asks whether to stop it or
+  let it finish. A column can name the agent and model its runs use, so one agent builds and another
+  checks, and the column a card sits in while one works, as a card dropped in Ship can sit in Doing.
+  `O`, or the gear on a column, opens all of that as a form; nothing needs writing in the file. The
+  form also renames, moves and deletes the column, its cards and the settings that name it following
+  a rename, and Shift+N, or the + after the last column, adds one: empty, or from an example for
+  building a card, QA or review, whose text you then change as you like. Main can add, rename, move
+  and set up a column when you ask it to, with `dashboard board column set`. A column can also say
+  that cards come to it when their pull request opens, merges or is closed without merging, and no
+  pull request moves a card before that, so merged cards can wait in a Ready to release until you
+  release them. Agents edit the board only through the `board` command. Enter or a click opens a
+  card's window, with its subtasks and comments, where a click or Enter on a field edits it. / finds
+  a card: the live ones first, each with its column, priority, age and pull request, and its
+  description beside the list. The top row searches, sorts and filters (`needs me`, `running`,
+  `changed today`), its Display button picks the fields every card shows, and Done shows the last 14
+  days. [Board](docs/board/README.md), [Ship](docs/ship/README.md)
 - **Notes.** A page of free text and a page of handwriting per project, kept beside the board.
   [Notes](docs/notes/README.md)
 - **The drawer.** A rail of tools on the left of every page, always there, Explorer on top; a

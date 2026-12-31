@@ -116,13 +116,10 @@ describe('readiness', () => {
       expect(readiness(entry('q1', { after: 'b' }), open, () => merged('b'))).toEqual(ready);
     });
 
-    it('waits again once the card is moved back before the column for merged ones, by its setting or by name', () => {
+    it('waits again once the card is moved back before the column for merged ones', () => {
       const [{ cards }] = merged('b').columns;
-      const boards = [
-        [newColumn('Doing', cards), newColumn('Ready to release', [], { type: 'in progress', pullRequestMerged: true })],
-        [newColumn('Doing', cards), newColumn('Done', [])],
-      ];
-      for (const columns of boards) expect(readiness(entry('q1', { after: 'b' }), open, () => ({ columns }))).toEqual({ state: 'wait', why: 'after "b"' });
+      const back = [newColumn('Doing', cards), newColumn('Ready to release', [], { type: 'in progress', pullRequestMerged: true })];
+      expect(readiness(entry('q1', { after: 'b' }), open, () => ({ columns: back }))).toEqual({ state: 'wait', why: 'after "b"' });
       const past = [newColumn('Ready to release', [], { type: 'in progress', pullRequestMerged: true }), newColumn('Staging', cards)];
       expect(readiness(entry('q1', { after: 'b' }), open, () => ({ columns: past }))).toEqual(ready);
     });

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BOARD_FOLDER_PATH, peekBoard, readBoard, writeBoard } from '../board/board-store';
 import { allCards, CANCELLED_COLUMN, columnNamed, moveCardById, newColumn, reviewColumnIndex, REVIEW_COLUMN, type Card } from '../../shared/board/board';
 import { COLUMN_SETTINGS_FILE } from '../../shared/board/column-type';
-import { formerBoard } from '../../shared/board/test-board';
+import { formerBoard, withPullRequests } from '../../shared/board/test-board';
 import { CARD, boardWithCard, columnOfCard, flight, inDone, ports } from './finished-worktree-fixture';
 import { finishedWorktreeSweep } from './finished-worktree-sweep';
 
@@ -56,10 +56,10 @@ describe('finishedWorktreeSweep', () => {
     expect(log.removed).toEqual([entry.worktreePath]);
   });
 
-  it('leaves a card in Review where it is, its worktree too', async () => {
+  it('leaves a card whose pull request is open where it is, its worktree too', async () => {
     const { entry, projectPath } = flight(null);
     const board = boardWithCard(12);
-    writeBoard(projectPath, moveCardById(board, CARD, reviewColumnIndex(board)) ?? board);
+    writeBoard(projectPath, moveCardById(board, CARD, columnNamed(board, REVIEW_COLUMN)) ?? board);
     const { ports: made, log } = ports(entry);
     await finishedWorktreeSweep(made).run();
     expect(log.removed).toEqual([]);
@@ -203,8 +203,8 @@ describe('finishedWorktreeSweep', () => {
 
   it('leaves a finished card alone while Review\'s own settings hold a mistake', async () => {
     const { entry, projectPath } = flight(12);
-    const board = inDone(12);
-    writeBoard(projectPath, { columns: board.columns.with(reviewColumnIndex(board), newColumn(REVIEW_COLUMN, [], { type: 'in progres' })) });
+    const board = withPullRequests(inDone(12));
+    writeBoard(projectPath, { columns: board.columns.with(reviewColumnIndex(board), newColumn(REVIEW_COLUMN, [], { type: 'in progres', pullRequestOpened: true })) });
     const { ports: made, log } = ports(entry);
     await finishedWorktreeSweep(made).run();
     expect(log.removed).toEqual([]);
@@ -334,8 +334,7 @@ describe('finishedWorktreeSweep', () => {
   });
 });
 
-// A board that goes by the names has its finished cards past Review and the others before it. Here QA stands
-// past it, and Ready to release before it.
+// QA stands past Review, and Ready to release before it: no place says that a card is done.
 describe('finishedWorktreeSweep on a board with pull request settings', () => {
   async function removedFrom(column: string, state: 'opened' | 'merged'): Promise<number> {
     const { entry, projectPath } = flight(null);

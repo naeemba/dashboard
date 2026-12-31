@@ -538,7 +538,7 @@ describe('card.result as card-actions.ts wires it', () => {
 
     it('keeps the finished worktree sweep off a card whose run waits in the queue', async () => {
       const project = qaProject({ columns: [
-        newColumn('Doing', [{ ...card, pullRequest: 12 }]), newColumn('Review', []), newColumn('QA', [], { type: 'in progress', instruction: '/qa' }), newColumn('Done', []),
+        newColumn('Doing', [{ ...card, pullRequest: 12 }]), newColumn('QA', [], { type: 'finished', instruction: '/qa' }),
       ] });
       await project.appMovesToQa();
       await project.agentDies();
