@@ -1,8 +1,8 @@
 ---
 id: 8ca3c296-ffe9-4048-a322-bb911a4e67cc
 title: "v3 look: app frame, side rail, status bar and pane headers"
-column: Ship
-order: 4
+column: Doing
+order: 0
 priority: high
 milestone: v3
 parent: null
@@ -10,7 +10,7 @@ branch: v3-look-app-frame-side-rail-status-bar-and
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-23T20:06:53.811Z
-updatedAt: 2026-12-31T14:47:35.038Z
+updatedAt: 2026-12-31T14:47:46.264Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -56,3 +56,7 @@ Spec check finished. The person answered both open questions (2026-12-31): go on
 1. Pane header: keep the state dot and all of today's buttons (changes, fold, close, grip). Add the state in words ("Working", "Needs you"), without the minutes. In a narrow pane the word is the first thing to go.
 2. Pane borders: keep the coloured borders, red for a pane waiting on you and green for a finished worker. This wins over the mockup's grey border.
 The points settled in the earlier spec check comment still stand. No files changed.
+
+<!-- comment 2026-12-31T14:47:46.221Z -->
+
+Ship passed: The spec is ready to build. The person settled both open questions: the pane header keeps its dot and all buttons and gains the state word (no minutes, dropped first in a narrow pane), and the coloured pane borders stay. Build from the card plus its two spec check comments; where the mockup disagrees, the comments win.
