@@ -818,14 +818,13 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   and clicks on it), `src/shared/board/column-run.ts` (a mark, and its line on the card)
 - A column's form: `src/shared/board/column-draft.ts` (what a save writes and refuses),
   `src/renderer/board/column-form.ts` (its rows, and what a save counts as read),
-  `src/main/board/column-set.ts` (the same as a command),
   `column-form-view.ts` (its keys, clicks and boxes) and its stylesheet; the rows
   are the settings screen's ([settings](../settings/README.md)); `column-setup.ts` (the gear and the
   +), `column-examples.ts` (what a new column can start from, and those texts),
   `src/shared/board/column-work.ts` (what a column's name does, what a
-  change ends or begins, and a delete's words), and
+  change ends or begins, and a delete's words),
   `src/shared/board/column-changes.ts` (a column added, renamed, moved or deleted, and how a rename
-  is told from two boards)
+  is told from two boards), and `src/main/board/column-set.ts` (the form as a command)
 - An instruction read before it runs: `src/main/columns/seen-instructions.ts` (what was read),
   `src/main/actions/column/agree.ts`, `src/renderer/board/instruction-dialog.ts`,
   `shown-instruction.ts` (hidden characters written out), `instruction-enter.ts` (when Enter

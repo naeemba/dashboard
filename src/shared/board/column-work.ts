@@ -3,7 +3,8 @@ import { settingsPointingAt } from './column-changes';
 import { columnEntry } from './column-entry';
 import { PULL_REQUEST_SETTINGS, type ColumnTarget, type PullRequestSetting } from './column-type';
 
-// What a column does that another name, or taking it off, ends (board-decision-34), as its form says it before.
+// What a column's name does, and what a change to the column ends or begins (board-decision-34), as its form and its
+// command say it.
 
 export const TARGET_LABELS: Record<ColumnTarget, string> = { working: 'While it works', pass: 'On pass', fail: 'On fail' };
 
