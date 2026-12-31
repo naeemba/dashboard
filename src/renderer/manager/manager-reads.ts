@@ -73,6 +73,8 @@ export type ManagerReads = {
   // `worktreePaths` are the recorded ones: a new one makes the scan old at once, and one the scan did
   // not find is one git could not answer for.
   refresh(projectPaths: readonly string[], worktreePaths: readonly string[]): void;
+  // Reads this project's board unless it has been: boardChanged keeps it fresh from then on.
+  readBoardOnce(projectPath: string): void;
   // Something wrote this project's board — the app or anything outside it: read it now, however
   // fresh the last read.
   boardChanged(projectPath: string): void;
@@ -196,6 +198,9 @@ export function createManagerReads(ports: ManagerReadsPorts): ManagerReads {
       const sorted = [...worktreePaths].sort();
       const about = [...projectPaths, ...sorted].join('\n');
       if (about !== dirtyAbout || isStale(dirtyAt, now, DIRTY_STALE_MS)) checkDirtiness(projectPaths, sorted, about);
+    },
+    readBoardOnce(projectPath) {
+      if (!ports.isRestoring() && !readAt.has(projectPath) && !reading.has(projectPath)) readBoard(projectPath);
     },
     // Only a project already being read: a change to the board of one that is not open, or of the
     // manager's own, has no row here to draw.

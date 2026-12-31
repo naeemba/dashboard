@@ -129,7 +129,7 @@ export type InkCommand = 'pen' | 'eraser' | 'color' | 'width' | 'undo' | 'clear'
 
 // What the Claude screen's own keys ask of it. One action kind for all of them, answered by the chat
 // view, so the renderer passes them on without a case each.
-export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'summary' | 'image' | 'copy' | 'copy-rich' | 'copy-markdown' | 'link' | 'link-menu' | 'interrupt' | 'model' | 'permission-mode' | 'new' | 'suggestion' | 'task-select' | 'task-stop' | 'task-background' | 'agents' | 'workflow' | 'history' | 'editor' | 'stash' | 'fast' | 'workers' | 'workers-withdraw' | 'context' | 'usage' | 'refresh-usage' | 'attachments';
+export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'summary' | 'image' | 'copy' | 'copy-rich' | 'copy-markdown' | 'link' | 'link-menu' | 'interrupt' | 'model' | 'permission-mode' | 'new' | 'suggestion' | 'needs' | 'task-select' | 'task-stop' | 'task-background' | 'agents' | 'workflow' | 'history' | 'editor' | 'stash' | 'fast' | 'workers' | 'workers-withdraw' | 'context' | 'usage' | 'refresh-usage' | 'attachments';
 
 // Which screens hear the key. `global` is heard everywhere, including while a shell has the keyboard.
 // `terminals`, `board`, `manager`, `command`, `log`, `queues` and `feedback` are each heard only on
@@ -667,6 +667,11 @@ export const ACTIONS: readonly ActionEntry[] = [
   {
     name: 'claude-attachments', description: 'Select the images attached to the prompt, again for the diff comments: the arrows walk them, Delete or Backspace removes one, Enter shows it, Escape goes back',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'attachments' }, mac: 'Alt+D', other: 'Alt+D',
+  },
+  // Alt+Shift+Y, for you: Alt+Y is the box's yank-pop.
+  {
+    name: 'claude-needs', description: 'Pick the next row of Needs you over main, where the arrows walk and Enter goes to it; none after the last',
+    group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'needs' }, mac: 'Alt+Shift+Y', other: 'Alt+Shift+Y',
   },
   // The task panel's keys. Ctrl+B, the terminal's background key, is the board's mode key here (chat-decision-5).
   {

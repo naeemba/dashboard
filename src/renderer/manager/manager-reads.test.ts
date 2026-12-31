@@ -164,6 +164,19 @@ describe('createManagerReads', () => {
     expect(boardReads).toHaveLength(0);
   });
 
+  it('reads a board asked for once, and from then on only when it changes', async () => {
+    const { reads, boardReads, advance } = harness();
+    reads.readBoardOnce('/api');
+    reads.readBoardOnce('/api');
+    boardReads[0].answer.resolve(named('Todo'));
+    await nextTurn();
+    advance(BOARD_STALE_MS);
+    reads.readBoardOnce('/api');
+    expect(boardReads).toHaveLength(1);
+    reads.boardChanged('/api');
+    expect(boardReads).toHaveLength(2);
+  });
+
   it('drops the board of a project that closed', async () => {
     const { reads, boardReads } = harness();
     reads.refresh(['/api'], []);

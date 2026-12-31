@@ -20,6 +20,7 @@ import { runBoxCommand } from './chat-box-commands';
 import { permissionTitle } from './chat-permission';
 import { rowAnswer, rowLines, rowTitle, takesDigit } from './chat-row-answers';
 import type { PaneAnswers } from '../../shared/manager/manager';
+import type { Need, NeedLanding } from '../../shared/manager/needs-you';
 import { runScreenCommand, showFootSetting, type CommandScreen } from './chat-screen-dispatch';
 import { footSetting, MODE_LABELS, MODELS, MODES } from './foot-choices';
 import { contextNote, createFoot, FOOT_CONTEXT, FOOT_WORKERS, footSides, piece, redrawFoot } from './chat-foot-view';
@@ -34,6 +35,7 @@ import {
 } from '../../shared/chat/chat-transcript';
 import { promptParts, withdrawable } from './chat-queue';
 import { createQueueStrip } from './chat-queue-view';
+import { createNeedsStrip } from './chat-needs-strip';
 import { createTaskStrip } from './chat-task-strip';
 import { createAgentsView } from './chat-agents-view';
 import { createWorkflowView } from './chat-workflow-view';
@@ -77,6 +79,8 @@ export type ChatViewOptions = {
   isAway(): boolean;
   // A pane link or a workers popup row: lands on that pane's page and focuses it, or says it is closed.
   goToPane(id: string): void;
+  // Enter on a Needs you row: lands where it points, or says why it could not.
+  goToNeed(need: NeedLanding): void;
   // The workers popup's withdraw key as the settings have it, which the popup matches itself.
   withdrawKey(): string | null;
   // What an action's key is bound to, for a line that names it: null when it is unbound.
@@ -95,6 +99,8 @@ export type ChatView = {
   // The same for an agent's screen, from the runner's side of main.
   pushed?(push: AgentPanePush): void;
   runCommand(command: ChatCommand): void;
+  // What of the page's project needs you, for main's strip of it (chat-needs-strip.ts).
+  showNeeds(needs: readonly Need[]): void;
   // How its turn stands, as its foot says.
   turn(): FootState;
   // The title of the question the session is waiting on, or null. Having one is main's bell.
@@ -161,8 +167,10 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const agents = createAgentsView(() => transcript, { ...options, openPdf, openWorkflow: workflows.open }, () => focus());
   const tasks = createTaskStrip({ open: agents.open, stop, stopKey: () => options.binding('claude-task-stop'), onNotice: options.onNotice }, () => focus());
   const queue = createQueueStrip();
+  const question = (): string | null => (asks.length > 0 ? rowTitle(asks[0]) : null);
+  const needs = createNeedsStrip({ ...options, question, entries: () => transcript.entries, showReply: log.selectEntry }, () => focus());
   const editor = createPromptEditor(bridge, slot, prompt, options);
-  element.append(log.element, queue.element, tasks.element, activity, ask.element, box.menu, attachments.element, chips.element, prompt, foot);
+  element.append(needs.element, log.element, queue.element, tasks.element, activity, ask.element, box.menu, attachments.element, chips.element, prompt, foot);
 
   let transcript: Transcript = EMPTY_TRANSCRIPT;
   let lastEventAt = 0;
@@ -275,6 +283,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     drawWorking();
     const placeholder = transcript.suggestion ?? PLACEHOLDER;
     if (prompt.placeholder !== placeholder) prompt.placeholder = placeholder;
+    needs.draw();
     tasks.render(transcript.tasks, transcript.finished);
     queue.render(transcript.queued);
     log.keepEnd();
@@ -459,7 +468,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     element,
     box: { text: box.ownText, submit: send },
     turn: turnState,
-    question: () => (asks.length > 0 ? rowTitle(asks[0]) : null),
+    question,
     seen,
     questionLines: () => (asks.length > 0 ? rowLines(asks[0]) : []),
     rowKeys: () => (asks.length > 0 && takesDigit(asks[0]) ? 'digit' : 'none'),
@@ -483,6 +492,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
       drawFoot();
     },
     focus,
+    showNeeds: needs.give,
     say: (text) => bridge.chatSend(slot, [{ type: 'text', text }]),
     receive(event) {
       lastEventAt = Date.now();
@@ -507,11 +517,12 @@ export function createChatView(options: ChatViewOptions): ChatView {
     },
     runCommand(command) {
       if (runBoxCommand(command, {
-        log, box, attachments, chips, editor, notices: options, focus, suggestion: transcript.suggestion, isAside: tasks.holdsKeyboard,
+        log, box, attachments, chips, editor, notices: options, focus, suggestion: transcript.suggestion, isAside: () => tasks.holdsKeyboard() || needs.holdsKeyboard(),
         // Always sent: this screen may not know of a turn another one started, and interrupting an idle
         // session does nothing.
         interrupt: () => bridge.chatInterrupt(slot), earlier: earlierPrompts, own: () => sentPrompts(transcript.entries),
       })) return;
+      if (command === 'needs') needs.step();
       if (command === 'workers') openWorkers();
       if (command === 'context') showContext();
       if (command === 'usage') openUsage();

@@ -43,6 +43,17 @@ second through the screen's paint gate, the working line over the box with it, a
 after each read of the job queue, so a job a turn registered shows even once the turn has ended; a
 screen out of view is not repainted by either.
 
+Over main's conversation, whichever agent main is, a strip headed Needs you lists what waits on you
+in this project, a row each with what it wants and for how long: the question main has open, the
+decision its last reply asks for, then the project's items as the manager's Needs you has them,
+oldest first, the snoozed left out. The decision is a line of the reply starting `Decision:`, which
+only an agent told to write one does; it goes once you send a message or main replies again. The
+needs key (Alt+Shift+Y) takes the keyboard into the strip and picks the next row, letting go after
+the last; there the arrows walk, Enter or a click goes to the picked row (the question's box, the
+reply, or where the manager's row leads), and Escape goes back to the box. With nothing waiting
+there is no strip, and a worker's screen never has one. A finished card's worktree with files left
+uncommitted is listed as the manager last saw it, since the strip asks git nothing.
+
 A Claude Code conversation drawn as a page rather than a terminal: tables as tables, code
 highlighted with a copy button in each block's corner (the copy key copies the selected entry's
 first block, then the next on each press; a tool call's or message's blocks only while it is
@@ -417,8 +428,9 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   worked and notices rows' words), `chat-summary-view.ts` (the rows laid over the drawn log, the
   view kept per screen), `chat-live-line.ts` (what the summary view's live line names, and whether
   anything is still going), `chat-live-line-view.ts` (the line drawn at the log's end, its tick and
-  what opening it does), `chat-selection.ts` (the selected entry or worked row, and the copy, paste
-  and link keys' walks)
+  what opening it does), `chat-needs.ts` (what the Needs you strip lists), `chat-needs-strip.ts`
+  (the strip drawn over main's log, and its keys), `chat-selection.ts` (the selected entry or worked
+  row, and the copy, paste and link keys' walks)
 - Around the box: `chat-prompt-view.ts` (the box itself), `chat-box-commands.ts` (its keys),
   `chat-prompt-editor.ts`, `chat-ask-view.ts`, `chat-ask-rows.ts`, `chat-pdf.ts`,
   `chat-menu-view.ts`, `chat-foot-view.ts`, `foot-choices.ts`, `chat-status.ts`, `chat-history.ts`,
@@ -754,3 +766,9 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   when it is drawn, then the foot is whole and the reason scrolls.
 - Given the v3 look is off, when a Claude screen is drawn, then there is no send button and the foot
   is a row of its own under the box.
+- Given a card in Review that no pane is reviewing, when its project's main is on screen, then Needs
+  you over the conversation lists it; Alt+Shift+Y picks it and Enter lands on it on the board.
+- Given main's last reply ends on `Decision: land now, or wait?`, when you pick that row, then the
+  reply is selected and the box has the keyboard; the row goes once you send your answer.
+- Given the keyboard in the Needs you strip, when its last item goes, then the strip goes and the
+  box has the keyboard.

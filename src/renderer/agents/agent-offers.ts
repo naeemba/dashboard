@@ -12,7 +12,7 @@ import type { ChatCommand } from '../../shared/keys/actions';
 // the agent: ACP does not say it, or the records do not keep it.
 const HERE: Record<ChatCommand, boolean> = {
   'select-up': true, 'select-down': true, unfold: true, summary: true, image: true, copy: true, 'copy-rich': true, 'copy-markdown': true, link: true, 'link-menu': true,
-  interrupt: true, model: true, new: true, suggestion: true, history: true, editor: true, stash: true, attachments: true,
+  interrupt: true, model: true, new: true, suggestion: true, needs: true, history: true, editor: true, stash: true, attachments: true,
   'permission-mode': false, fast: false, 'task-select': false, 'task-stop': false, 'task-background': false, agents: false, workflow: false,
   workers: false, 'workers-withdraw': false, context: false, usage: false, 'refresh-usage': false,
 };
