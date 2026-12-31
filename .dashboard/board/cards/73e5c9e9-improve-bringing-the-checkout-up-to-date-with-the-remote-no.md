@@ -11,7 +11,7 @@ pullRequest: 874
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T09:51:39.155Z
-updatedAt: 2026-12-31T10:51:05.154Z
+updatedAt: 2026-12-31T11:01:50.880Z
 ---
 
 - Now: when the board syncs, bringing the checkout up to date with the remote stops the app. `updateCheckout` was in three of the six longest freezes of the main process: 0.35, 0.29 and 0.28 s, and in another of 0.22 s. About half of each is `git restore`, `git clean` and the fast-forward, run through `gitNow` (synchronous). The rest is reading, merging and writing the board.
@@ -50,3 +50,7 @@ Pull request #874 opened: [Improve] Keep the app going while the checkout is bro
 <!-- comment 2026-12-31T10:51:05.112Z -->
 
 Doing passed: Already built in #874; nothing to do here.
+
+<!-- comment 2026-12-31T11:01:50.880Z -->
+
+The person accepted on 2026-12-31 that a busy machine still goes over the 50 ms goal (up to about 0.2 s): #874 merges once its review is clean and CI passes.
