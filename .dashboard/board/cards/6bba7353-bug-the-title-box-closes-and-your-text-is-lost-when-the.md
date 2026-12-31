@@ -6,10 +6,11 @@ order: 0
 priority: medium
 parent: null
 branch: bug-the-title-box-closes-and-your-text-is-l
+pullRequest: 883
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T15:38:47.359Z
-updatedAt: 2026-12-31T14:07:56.165Z
+updatedAt: 2026-12-31T14:20:33.810Z
 ---
 
 - What happens: you press `n` and start typing a card's title. While you type, something else writes the board (an agent runs `board move`). The box closes, and the blank card and what you typed are gone. The box should stay open with your text in it.
