@@ -11,7 +11,7 @@ pullRequest: 873
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T09:56:48.382Z
-updatedAt: 2026-12-31T10:39:29.717Z
+updatedAt: 2026-12-31T10:39:33.450Z
 ---
 
 - Now: each look of the job queue reads `/proc` synchronously, and the app stops meanwhile. In one hour of real use the queue's `drain` calling `readMachine` took 12.0 s of the main process's busy time, 15% of what main did, and once held it for 0.18 s. Nearly all of it is `procProcesses`, which reads the `cmdline` and `comm` of every process one after the other.
@@ -55,3 +55,7 @@ Fixed: the 10 ms test depended on machine load, now it counts event loop turns (
 Dropped by the review, not fixed: job run can answer 'queued 0th' when the job is cancelled or fails to start during its first look (its result still arrives); a second pane registering the same command during that look is not told why the job waits.
 One local pnpm check had a 5 s timeout in letter-keys.test.ts, untouched here, at load about 40; it passes alone and in CI.
 For the person: the PR asks for a human review, since it changes when jobs start. Decide whether 'usually under 10 ms' is enough: median 3.7-4.7 ms, worst look 30.9 ms. Not tried in the installed app, which needs a rebuild and restart.
+
+<!-- comment 2026-12-31T10:39:33.450Z -->
+
+Review passed: PR #873 is ready for a person's review: all 4 review comments are fixed and all 7 CI checks pass. To decide: is a look usually under 10 ms enough (median about 4 ms, worst 30.9 ms)? Not tried in the installed app.
