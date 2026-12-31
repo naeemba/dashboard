@@ -10,7 +10,7 @@ branch: v3-look-app-frame-side-rail-status-bar-and
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-23T20:06:53.811Z
-updatedAt: 2026-12-31T14:06:59.914Z
+updatedAt: 2026-12-31T14:12:19.361Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -26,3 +26,26 @@ Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `
 - The approved mockup and Linear measurements: https://github.com/naeemba/dashboard/tree/screenshots/base-parts-mockup
 - Behaviour and keys stay as they are; this card changes the look only.
 - Before and after screenshots in the PR, dark and light, from `scripts/performance/screenshot.mjs`.
+
+<!-- comment 2026-12-31T14:12:19.361Z -->
+
+Spec check. I read the card, #744's comments, the mockup pictures and linear-comparison.md, the conventions, app and panes docs, and the frame, rail and pane header code. No files changed.
+
+**Only the owner can answer (asked now)**
+
+1. Pane header. The mockup (5-worker-panes-dark.png) shows the state in words at the right ("Working, 2m", "Needs you", "Ready") and none of the changes, fold, close and grip buttons. The app has those buttons, and says the state only as a dot with a tooltip (`pane-header.ts`). The card asks for both the mockup and "the look only", so one builder adds the words and another does not.
+2. Border of a pane that needs you. Today it is red, and green for a finished worker (panes-decision-11). In the mockup "Needs you" is orange text and the border stays grey. Followed to the letter, a worker waiting three panes away loses its red frame.
+
+**The mockup is older than the app; the later decision wins**
+
+3. The mockup has the views as names in the status bar and two round new-pane buttons. `docs/app/main-on-the-left-spec.md`, approved 2026-12-28 (13 to 15), moved the views to icons in the title row and made one + button. Keep both where they are and restyle them. Copying the picture would move the views back to the foot. The manager keeps its three buttons (27).
+4. Main now stands beside every view, so there is no single panel round a project page as in the board picture. Main, each worker and the view beside main are each a rounded panel on `--base-frame`.
+
+**Things the builder should know**
+
+5. `TITLE_BAR_HEIGHT` (36) also places the mac's window buttons, once, when the window is made (`app-window.ts`). A different height under v3 leaves them off centre after the setting is turned on, so keep 36.
+6. A see-through window: `html.v3 .sides` weighs the same as `html.see-through .sides` in `index.css`. A v3 background written later wins and hides the desktop. Exempt see-through.
+7. The look turns over live: `applyAppearance` fits every pane again after the class changes. So the header is one markup for both looks, styled under `html.v3`, with `--frame-row` 36px only there. A header built per look stays old until the pane is reopened.
+8. Not in any v3 look card still open: the terminal panel (`terminal-panel.css`) and the changes panel (`diff-panel.css`). Leave them out here and card them, or they are still in the old look when the rest is done.
+9. The drawer's open panel is f45ec24a, though it shares its background with the rail (`.drawer`). Style `.drawer-tools` alone. The red dot on a plain status bar notice is f1e95c29.
+10. The pull request also updates the "Moved so far" list in `docs/conventions/README.md`. `screenshot.mjs` already has `--look v3` and `--theme dark-and-light`; shoot with a worker open and one folded.
