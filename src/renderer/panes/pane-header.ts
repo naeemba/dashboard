@@ -1,8 +1,8 @@
 import { icon, type IconName } from '../app/icons';
-import { paneState, type PaneReading } from './pane-state';
+import { headerWord, paneState, type PaneReading } from './pane-state';
 
 // The band along the top of a worker's card and of main's (index.css's .pane-name): the state dot, the
-// name, then the worker's buttons. The dot is no span, so the name is the band's one span child.
+// name, the state in words, then the worker's buttons. Only the name is a span, so it is the band's one span child.
 
 // `focus` puts the keyboard in the pane, which a click on the band does as a click on a row does.
 export function paneHeader(label: string, controls: HTMLElement | undefined, focus: () => void): HTMLElement {
@@ -12,7 +12,11 @@ export function paneHeader(label: string, controls: HTMLElement | undefined, foc
   dot.setAttribute('role', 'img');
   const name = document.createElement('span');
   name.textContent = label;
-  header.append(dot, name, ...(controls ? [controls] : []));
+  // Drawn in the v3 look alone (frame-v3.css), and for the eye alone: the dot's label says it already.
+  const state = document.createElement('small');
+  state.className = 'pane-state';
+  state.setAttribute('aria-hidden', 'true');
+  header.append(dot, name, state, ...(controls ? [controls] : []));
   // Held from blurring the pane it is on, which would drop the keyboard until the click.
   header.addEventListener('mousedown', (event) => event.preventDefault());
   header.addEventListener('click', focus);
@@ -26,14 +30,17 @@ export function setHeaderLabel(header: Element | null | undefined, label: string
 
 export function drawHeaderDot(header: Element | null | undefined, reading: PaneReading): void {
   const dot = header?.querySelector<HTMLElement>(':scope > i');
-  if (!dot) return;
-  const { dot: colour, word } = paneState(reading);
+  const state = header?.querySelector<HTMLElement>(':scope > .pane-state');
+  if (!dot || !state) return;
+  const said = paneState(reading);
+  const { dot: colour, word } = said;
   // On the card too, whose border says the pane waiting on you (index.css).
   if (header?.parentElement) header.parentElement.dataset.state = colour;
   if (dot.title === word) return;
   dot.className = `session-dot ${colour}`;
   dot.title = word;
   dot.setAttribute('aria-label', word);
+  state.dataset.word = headerWord(said);
 }
 
 // A button in the band. It takes no keyboard, and its click is not the band's.

@@ -13,6 +13,7 @@ import './keys/which-key.css';
 import './app/index.css';
 import './ship/worktrees.css';
 import './drawer/drawer.css';
+import './app/frame-v3.css';
 import './drawer/doc-viewer.css';
 import './drawer/diff-panel.css';
 import './drawer/comment-chips.css';

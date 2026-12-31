@@ -18,3 +18,5 @@ One line per merged change: date and why.
 - 2026-12-27 — The shared dialogs, the help, the which-key panel and the notices move to the v3
   look. A search list joins by its list and not its name, so one added later is never left in the
   old look
+- 2026-12-31 — The app's frame moves to the v3 look: title row, rail, status bar and the panels with
+  their headers, which say a pane's state in words. A pane's red and green borders stay

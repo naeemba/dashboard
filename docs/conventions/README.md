@@ -67,8 +67,10 @@ names mean the look's colours, so its rules in `dialogs.css` need no copy. The c
 settings screen have rules of their own, in `src/renderer/board/card-window-v3.css` and
 `src/renderer/settings/settings-v3.css`. Moved so far: the card window, the settings screen, the
 filter, the search lists, the question and the box to type in, the help, What's new, updates, the
-worktree list, and the Claude screen with its sheets. Outside a dialog, the which-key panel, and the
-two notices in the title row and the status bar, whose colour is a dot beside plain words.
+worktree list, the Claude screen with its sheets, and the app's frame: the title row, the rail, the
+status bar, and the panels of main, the workers and the view beside main, with the pane headers
+(`src/renderer/app/frame-v3.css`). Outside a dialog, the which-key panel, and the two notices in the
+title row and the status bar, whose colour is a dot beside plain words.
 
 To see every part live, turn on the v3 look on the settings screen and press Enter on the row under
 it (`parts-demo.ts`). It is drawn in the theme that is on.

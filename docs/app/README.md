@@ -203,7 +203,8 @@ its own side. In `main/`, only `main.ts` and `main/electron/` import Electron (a
 - Shared helpers: `overlay.ts`, `carried-edit.ts`, `newest-read.ts`,
   `clamp-index.ts`, `fuzzy.ts`, `is-record.ts`, `base-name.ts`, `slug.ts`, `age.ts`,
   `stale.ts`, `theme.ts`, `icons.ts`
-- Styles: `index.css`, `app.css`, `chrome.css`, `dialogs.css`
+- Styles: `index.css`, `app.css`, `chrome.css`, `dialogs.css`, and `frame-v3.css` for the v3 look's
+  title row, rail, status bar and panels
 
 ## Dialogs
 

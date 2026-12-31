@@ -111,7 +111,9 @@ the usage limit main waits out or a pane does is said at once, and the workers' 
 rest: a stall, a pause, a worker in a terminal. The card with the keyboard has its border in the
 focus colour and its header tinted; the others' contents dim a little, except one waiting on you,
 whose border is red. A finished worker's border is green until you go there. A folded worker is its
-header alone. The editor fills its window unframed, as before.
+header alone. The editor fills its window unframed, as before. In the v3 look the
+header is 36px, has no fill of its own, and says the state in words before the buttons, "Working" or
+"Needs you" (`headerWord`); a narrow header drops the word whole before it cuts the name.
 
 A pane says what is in it as well as its number. A program can name its own pane
 by setting the terminal title — every shell does it on each prompt, and an agent
@@ -226,7 +228,8 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   `panel-keyboard.ts` (who has the keyboard after), `terminal-panel.css`, its keys in
   `src/shared/keys/panel-actions.ts`; its shell is the pane at `PANEL_INDEX`, built by `page.ts`
 - A card's header: `pane-header.ts`, and `pane-state.ts` for which state its dot says; its style is
-  `index.css`'s `.pane-name`; `pane-limits.ts` has the usage limit each pane waits out
+  `index.css`'s `.pane-name`, and `frame-v3.css` in the v3 look; `pane-limits.ts` has the usage
+  limit each pane waits out
 - Pane: `pane.ts`, `pane-actions.ts`, `pane-channels.ts`, `pane-layout.ts`,
   `pane-openers.ts`, `pane-reading.ts`, `pane-screen-copy.ts`, `pane-sends.ts`,
   `pane-output-wiring.ts` (output, start, exit and the working report), `terminals.ts` (with the
@@ -323,6 +326,8 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
 - Given a Claude or agent worker that is folded or scrolled out of the column, when its turn starts,
   ends or stops on a question, then the dot in its header says so at once, though the screen under
   it is not painted until it is back.
+- Given the v3 look and a pane too narrow for its name and its state's word, when the header is
+  drawn, then the word is gone whole and the name keeps the room.
 - Given your main waits out a usage limit, when you connect to a host whose main is ready, then the
   host's main has a green dot and no `usage limit until`; back home, yours says what holds by then.
 - Given an agent started in a pane whose shell was killed for it, when that
