@@ -7,6 +7,8 @@ import { project, queued } from '../columns/column-runs-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { runBoardCommand } from './board-cli';
 import { runBoardProgram } from './board-program';
+import { USAGE } from './board-usage';
+import { COLUMN_FLAGS, columnSetRefusal } from './column-set';
 import { readBoard, writeBoard } from './board-store';
 
 afterEach(() => {
@@ -94,6 +96,21 @@ describe('board column set', () => {
     ['a model with no agent', ['QA', '--model', 'opus'], 'Choose the agent first'],
   ])('refuses %s, as the form does', (_what, words, message) => {
     expect(run(withQa(), ...words)).toEqual({ ok: false, message: expect.stringContaining(message) });
+  });
+
+  // The usage line is held against the board_column_set tool by mcp-tools.test.ts.
+  it('takes exactly the flags its usage line names', () => {
+    const line = USAGE.split('\n').find((each) => each.startsWith('  board column set ')) ?? '';
+    expect([...line.matchAll(/--([a-z-]+)/g)].map((match) => match[1])).toEqual(COLUMN_FLAGS);
+  });
+
+  it.each([
+    ['refuses a worker in the sandbox, which has no pane', undefined, 'worker', true],
+    ['refuses a worker\'s pane', '0:1', 'main', true],
+    ['lets main\'s pane through', '0:0', 'main', false],
+    ['lets a terminal outside the app through', undefined, 'main', false],
+  ])('%s', (_what, pane, role, isRefused) => {
+    expect(columnSetRefusal(pane, role) !== null).toBe(isRefused);
   });
 
   it('sets up a column of the project --project names', async () => {

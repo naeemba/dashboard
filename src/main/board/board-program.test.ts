@@ -6,6 +6,7 @@ import { formerBoard } from '../../shared/board/test-board';
 import { BOARD_FOLDER_PATH, EXPLANATION_FOR_AGENTS, readBoard, seedBoardDirectory, writeBoard } from './board-store';
 import { BOARD_REQUEST } from './board-cli';
 import { runBoardFile, runBoardProgram } from './board-program';
+import { GUIDE_READER_VARIABLE } from '../agents/instructions/guide-reader';
 import { FEATURES_VARIABLE } from '../features/switches';
 import { ALL_ON } from '../../shared/features/feature-switches';
 import { setFeatureSwitches } from '../../shared/features/is-feature-on';
@@ -65,11 +66,15 @@ describe('a board move that edits the files itself', () => {
   });
 });
 
-describe('board column set from a worker\'s pane', () => {
-  it('is refused, and leaves the board as it was', async () => {
+describe('board column set from a worker', () => {
+  it.each([
+    ['in a worker\'s pane', '0:1', undefined],
+    ['in the sandbox, which has no pane to know it by', undefined, 'worker'],
+  ])('is refused %s, and leaves the board as it was', async (_where, pane, reader) => {
     const project = temporaryFolder('board-program-');
     writeBoard(project, formerBoard());
-    vi.stubEnv('DASHBOARD_PANE', '0:1');
+    vi.stubEnv('DASHBOARD_PANE', pane);
+    vi.stubEnv(GUIDE_READER_VARIABLE, reader);
     vi.spyOn(process, 'cwd').mockReturnValue(project);
     const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
     expect(await runBoardProgram(['column', 'set', 'QA', '--instruction', '/qa'])).toBe(1);
