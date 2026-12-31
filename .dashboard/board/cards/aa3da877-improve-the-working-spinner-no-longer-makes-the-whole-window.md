@@ -11,7 +11,7 @@ pullRequest: 887
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T15:08:31.925Z
-updatedAt: 2026-12-31T16:23:18.531Z
+updatedAt: 2026-12-31T16:23:23.067Z
 ---
 
 - **Now:** with agents working, about half of all the frames the window drew had no other cause than a `chat-spinner` turning: about 150 style recalculations a second over all spinners. Measured on 2026-12-31 in an hour of normal work with 3 to 5 workers on 3.0.0-alpha.4.
@@ -67,3 +67,7 @@ One suggestion was posted and is resolved, by editing the description only: it n
 Seen in review: a small page in Electron 45.5.0 showed that CSS steps(16) alone saves nothing (240 recalculations in 4 s, same as linear), and this change gives 40, so the script is needed. The demo measurements were not run again.
 
 Left for the person: look at a spinner in motion once. The mark has six spokes, so 16 steps may look like a jitter. If it does, set STEPS = 32 in src/renderer/chat/spinner-steps.ts and its test; by arithmetic, not measured, that is about 400 spinner-only frames in the 20 s mouse test, against 200 now and 1,150 before. The animationstart line in renderer.ts has no automated test, since the project has no DOM test environment.
+
+<!-- comment 2026-12-31T16:23:23.067Z -->
+
+Review passed: PR #887 is ready to merge once you have looked at a spinner in motion: the review found nothing to fix in the code and all 7 checks pass. If 16 steps look like a jitter, try STEPS = 32 in spinner-steps.ts.
