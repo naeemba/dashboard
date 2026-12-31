@@ -169,3 +169,5 @@ One line per merged change: date and why.
   choose where that one thing opens
 - 2026-12-31 — What needs you in the project stands in a strip over main's conversation: it was on
   the manager's page alone, and a decision main asked for scrolled away with its reply
+- 2026-12-31 — The strip over main puts Review cards and failed jobs under To check, a red Review
+  card once, and counts the workers under them: what to look at stood mixed with what waits on you

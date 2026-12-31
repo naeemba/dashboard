@@ -6,7 +6,7 @@ import { isAlerting, takesAnswer, type ManagerRow, type PaneAnswers, type PaneSu
 import type { WorktreeEntry } from '../app/bridge';
 import { isRunWait, type RunMarks } from '../board/column-run';
 import { isWorkOver } from '../board/pull-request-line';
-import type { PullRequestShown } from '../board/pull-request-status';
+import type { PullRequestShown, PullRequestStatus } from '../board/pull-request-status';
 import { FAILED_JOB_MS, failedEnding } from '../jobs/job-result';
 import { shownCommand, type ListedJob } from '../jobs/listed-job';
 import { paneFromId, paneLabel } from '../panes/terminals';
@@ -42,6 +42,8 @@ export type Need = {
   // The worktree a `leftover` item is about, which the remove key acts on. Enter goes to its card
   // instead: the worktree has usually lost its pane, and the card says why it was kept.
   worktree?: WorktreeEntry;
+  // How a `review` card's pull request stands, which main's strip says and the manager's row does not.
+  pullRequest?: PullRequestStatus;
   // What a key on an `asking` item answers, the same as on the pane's own row.
   answers?: PaneAnswers;
 };
@@ -120,13 +122,14 @@ function worktreeNeeds(
 
 export const cardSubject = (card: Card) => (card.pullRequest === undefined ? card.title : `${pullRequestLabel(card.pullRequest)} ${card.title}`);
 
-function reviewNeeds(row: ManagerRow, base: Base, board: Board | undefined): Need[] {
+function reviewNeeds(base: Base, board: Board | undefined, pulls: Readonly<Record<string, PullRequestShown>>): Need[] {
   return cardsInReview(board).map((card) => ({
     ...base,
     kind: 'review',
     subject: cardSubject(card),
     since: timeOf(card.updatedAt) ?? 0,
     target: { kind: 'card', cardId: card.id },
+    pullRequest: pulls[card.id]?.status ?? undefined,
   }));
 }
 
@@ -223,7 +226,7 @@ export function needsYou(
     const board = boardOf(row.path);
     const base = { slot: row.slot, project: row.name, projectPath: row.path };
     return [
-      ...paneNeeds(row, base), ...worktreeNeeds(row, base, board, dirty), ...reviewNeeds(row, base, board),
+      ...paneNeeds(row, base), ...worktreeNeeds(row, base, board, dirty), ...reviewNeeds(base, board, pullRequestsOf(row.path)),
       ...failedChecksNeeds(row, base, board, pullRequestsOf(row.path)), ...failedJobNeeds(row, base, machine),
       ...memoryNeeds(row, base, machine), ...runNeeds(row, base, board, runsOf(row.path)),
     ];

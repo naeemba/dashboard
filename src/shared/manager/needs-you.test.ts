@@ -159,6 +159,11 @@ describe('needsYou', () => {
       expect(listed([row([], [worktree('a', null)])], onBoard('a'), shown('failed'))[0].target).toEqual({ kind: 'pull-request', cardId: 'a', url, pane: null });
     });
 
+    it('is listed beside its Review card, which says how the pull request stands', () => {
+      expect(listed([row([])], onBoard('a', 'Review'), shown('failed', NOW)).map((need) => [need.kind, need.pullRequest]))
+        .toEqual([['review', 'failed'], ['failed', undefined]]);
+    });
+
     // The sweep stops asking about a finished card, so its red would never clear.
     it('leaves a Done or Cancelled card off', () => {
       expect(listed([row([])], onBoard('a', 'Done'), shown('failed'))).toEqual([]);

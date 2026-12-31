@@ -46,11 +46,17 @@ screen out of view is not repainted by either.
 Over main's conversation, whichever agent main is, a strip headed Needs you lists what waits on you
 in this project, a row each with what it wants and for how long: the question main has open, the
 decision its last reply asks for, then the project's items as the manager's Needs you has them,
-oldest first, the snoozed left out. The decision is a line of the reply starting `Decision:`, which
-only an agent told to write one does; it goes once you send a message or main replies again. The
-needs key (Alt+Shift+Y) takes the keyboard into the strip and picks the next row, letting go after
-the last; there the arrows walk, Enter or a click goes to the picked row (the question's box, the
-reply, or where the manager's row leads), and Escape goes back to the box. With nothing waiting
+oldest first, the snoozed left out. The project's cards in Review and its failed jobs go under a
+second heading, To check, in this strip only: a card says how its pull request stands (`checks
+running`, `ready to merge`), or `in Review` when that is not known, and one whose checks failed is
+one row, whose Enter goes where the manager's red row does. Under either, Running is one row with
+the foot's count of workers and queued starts, whose Enter opens the workers popup; workers alone
+never bring the strip up, tasks are left to their own strip, and a main that is not Claude Code,
+whose foot has no count, has no such row. The decision is a line of the reply starting `Decision:`,
+which only an agent told to write one does; it goes once you send a message or main replies again.
+The needs key (Alt+Shift+Y) takes the keyboard into the strip and picks the next row, letting go
+after the last; there the arrows walk, Enter or a click goes to the picked row (the question's box,
+the reply, or where the manager's row leads), and Escape goes back to the box. With nothing waiting
 there is no strip, and a worker's screen never has one. So the conversation keeps its room, the
 strip is not drawn in a pane up to 520px tall with the task strip shown, nor in one up to 1200px
 while a question is open; in a taller one, an open question holds it and the task strip to 15% of
@@ -770,8 +776,14 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   when it is drawn, then the foot is whole and the reason scrolls.
 - Given the v3 look is off, when a Claude screen is drawn, then there is no send button and the foot
   is a row of its own under the box.
-- Given a card in Review, when its project's main is on screen, then Needs
-  you over the conversation lists it; Alt+Shift+Y picks it and Enter lands on it on the board.
+- Given a card in Review and nothing else waiting, when its project's main is on screen, then the
+  strip over the conversation is headed To check and lists it; Alt+Shift+Y picks it and Enter lands
+  on it on the board.
+- Given a card in Review whose pull request's checks failed, when main is on screen, then To check
+  has one row for it, `checks failed`, and Enter goes to the pane working it, else the pull request.
+- Given a worker open and a card in Review, when you press Enter on the Running row, then the
+  workers popup opens; once the card leaves Review and nothing else waits, the strip goes, worker or
+  not.
 - Given main's last reply ends on `Decision: land now, or wait?`, when you pick that row, then the
   reply is selected and the box has the keyboard; the row goes once you send your answer.
 - Given the keyboard in the Needs you strip, when its last item goes, then the strip goes and the

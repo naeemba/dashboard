@@ -5,8 +5,8 @@ import { piece } from './chat-foot-view';
 import { heldPick, needsRows, type NeedsRow } from './chat-needs';
 import { createPickStrip } from './chat-pick-strip';
 
-// The Needs you strip over main's conversation, its rows needsRows' to decide. Its key and its rows work as
-// the task panel's do, both being a pick strip (chat-pick-strip.ts).
+// The strip over main's conversation of what needs you, what to check and what runs, its rows needsRows' to
+// decide. Its key and its rows work as the task panel's do, both being a pick strip (chat-pick-strip.ts).
 export type NeedsStrip = {
   element: HTMLElement;
   // The project's items, which only main's screen is ever given: a worker's strip stays hidden.
@@ -20,6 +20,8 @@ type StripActions = {
   question(): string | null;
   entries(): readonly ChatEntry[];
   goToNeed(need: NeedLanding): void;
+  // The foot's count of workers and the popup it opens; left out for a screen whose foot has neither.
+  workers?: { count(): string; open(): void };
   // Selects the reply at that place in the conversation.
   showReply(index: number): void;
   onNotice(message: string): void;
@@ -32,7 +34,6 @@ export function createNeedsStrip(actions: StripActions, back: () => void): Needs
   });
   const { element } = strip;
   element.classList.add('chat-needs');
-  strip.head.textContent = 'Needs you';
   let needs: readonly Need[] | null = null;
   let rows: NeedsRow[] = [];
   let built = '';
@@ -51,19 +52,25 @@ export function createNeedsStrip(actions: StripActions, back: () => void): Needs
   function draw(): void {
     if (needs === null) return;
     const before = keys();
-    rows = needsRows(actions.question(), actions.entries(), needs);
+    rows = needsRows(actions.question(), actions.entries(), needs, actions.workers?.count());
     strip.show(keys(), heldPick(before, keys(), strip.picked()));
     // Every paint asks, a streamed token included.
-    const shape = JSON.stringify(rows.map((row) => [row.key, row.said, row.text, paneAge(row.since)]));
+    const shape = JSON.stringify(rows.map((row) => [row.key, row.said, row.text, row.label, paneAge(row.since)]));
     if (shape === built) return;
     built = shape;
-    strip.fill(rows.map(rowElement));
+    // The first heading stays put over the rows; the others scroll with theirs.
+    strip.head.textContent = rows[0]?.heading ?? '';
+    strip.fill(rows.flatMap((row, index) => [
+      ...(index > 0 && row.heading !== rows[index - 1].heading ? [piece('chat-tasks-head', row.heading)] : []),
+      rowElement(row),
+    ]));
   }
 
   function openPicked(): void {
     const target = rows.find((row) => row.key === strip.picked())?.target;
     if (target === undefined) return;
     if (target === 'question') return back();
+    if (target === 'workers') return actions.workers?.open();
     if (!('reply' in target)) return actions.goToNeed(target);
     actions.showReply(target.reply);
     back();

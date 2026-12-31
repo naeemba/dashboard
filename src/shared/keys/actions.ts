@@ -670,7 +670,7 @@ export const ACTIONS: readonly ActionEntry[] = [
   },
   // Alt+Shift+Y, for you: Alt+Y is the box's yank-pop.
   {
-    name: 'claude-needs', description: 'Pick the next row of Needs you over main, where the arrows walk and Enter goes to it; none after the last',
+    name: 'claude-needs', description: 'Pick the next row of the strip over main (Needs you, To check, Running), where the arrows walk and Enter goes to it; none after the last',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'needs' }, mac: 'Alt+Shift+Y', other: 'Alt+Shift+Y',
   },
   // The task panel's keys. Ctrl+B, the terminal's background key, is the board's mode key here (chat-decision-5).
