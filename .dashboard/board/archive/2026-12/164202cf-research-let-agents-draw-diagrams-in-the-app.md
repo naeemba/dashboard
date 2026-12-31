@@ -1,13 +1,14 @@
 ---
 id: 164202cf-ba40-4734-a7ca-66d2b6381d34
 title: "Research: let agents draw diagrams in the app"
-column: Backlog
-order: 103
+column: Done
+order: 858
 priority: medium
 milestone: v3
 parent: null
 createdAt: 2026-12-28T00:06:05.495Z
-updatedAt: 2026-12-31T12:10:32.050Z
+updatedAt: 2026-12-31T12:10:39.579Z
+finishedAt: 2026-12-31T12:10:39.579Z
 ---
 
 The person wants to ask an agent to explain something, such as a project's architecture, and see a diagram in the app that the agent can also change later. Today only the manager's pages draw anything: number charts, through Vega-Lite. Nothing draws boxes and arrows.
