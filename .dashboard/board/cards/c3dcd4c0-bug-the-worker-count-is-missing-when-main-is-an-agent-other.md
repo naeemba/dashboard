@@ -11,7 +11,7 @@ pullRequest: 880
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T11:31:22.428Z
-updatedAt: 2026-12-31T12:26:42.738Z
+updatedAt: 2026-12-31T12:26:46.726Z
 ---
 
 - What happens: the line at the foot of main has no worker count when main is an agent other than Claude Code. The Running row in the strip over main takes its count from there, so it does not show either. Example: with Gemini as main and three workers running, the person sees To check but never "3 running".
@@ -71,3 +71,7 @@ Second leak, different and older cause, not fixed here: a one-second timer (chat
 Left as it was: with the workers feature turned off while workers are open, the foot still shows the count, and a click on it does nothing. The Claude Code screen already did this.
 
 Not checked: memory in the real app (no heap snapshot), a real agent as main with real workers, and pressing the withdraw key.
+
+<!-- comment 2026-12-31T12:26:46.726Z -->
+
+Review passed: #880 is ready to merge: the closed-pane leak had one shared cause in createFootWorkers and is fixed for both screens, and all checks pass. Panes closed while their agent is working still stay in memory through an older timer, card ff364dc5; memory was not measured in the app.
