@@ -34,7 +34,8 @@ export function columnUnclear(board: Board, cardId: string): boolean {
 // A finished or cancelled card is false wherever its column sits; the sweep asks followedPullRequest before this
 // and leaves a cancelled one's worktree alone (board-decision-4). Elsewhere only a merge tells that a card is done,
 // until the card is moved back to work: its worktree is then a new one, and removing it would take what the agent
-// left there.
+// left there. Only its place before the column for merged ones tells that move: on a board without one, a merged
+// card is done in every column.
 export function needsWorktree(board: Board, cardId: string): boolean | null {
   const at = selectionOf(board, cardId);
   return at && !isWorkOver(board, at.column, board.columns[at.column].cards[at.card]);

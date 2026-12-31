@@ -118,8 +118,8 @@ the screen you can, and it then stays until that card has moved too.
 No column starts or moves anything for its name, Ship and Review among them (board-decision-39). A
 card that enters one starts an agent only when the column has
 [an instruction](#a-column-with-an-instruction), and a pull request moves its card only to the
-columns that [say so](#columns-pull-requests-bring-cards-to). Where none does, every agent is told
-so, and main moves the card once it has merged.
+columns that [say so](#columns-pull-requests-bring-cards-to). Where none does, the app leaves the
+card, every agent is told so, and main moves it once it has merged.
 
 #### Set up a board that went by the names
 
@@ -136,7 +136,20 @@ Review, Done or Doing. To have that again, say it once, with `O` on each column 
     "Review": { "type": "in progress", "pullRequestOpened": true },
     "Done": { "type": "finished", "pullRequestMerged": true }
 
-Until then the cards stay where you put them, a merged one too.
+Add the settings before you restart onto this version: a card does not catch up. Each state of a
+pull request moves its card once, as the app writes it on the card. Merge one, add
+`pullRequestMerged` to Done an hour later, and that card stays in Doing. So move by hand any card
+whose pull request opened, merged or closed before its column was set.
+
+Until a column has its setting:
+
+- The app moves no card for a pull request, a merged one too. Main moves the merged ones.
+- With no column for open ones, a card whose pull request is open is not in Needs you for that, nor
+  under the `needs me` filter or in the milestone's count of cards that need you.
+- With no column for merged ones, a merged card counts as done in every column, also after you move
+  it back to Doing. A card queued `--after` it starts at once. Ship the merged card again, and its
+  new worktree can be removed once its agent's pane closes. One with uncommitted files is kept, and
+  the branch always is.
 
 An app from before column types puts Backlog, Ship, Review and Cancelled back, empty, whenever it
 saves. This one leaves them out again once every other column has an entry in
@@ -558,7 +571,7 @@ Picking a card the filter hides clears the filter.
 
 A board too messy to read is filtered instead: f, or the filter button, opens a
 list of quick filters and then every field a card has. The quick filters are
-`needs me` (in Review, worked by a pane asking you
+`needs me` (in the column for open pull requests, worked by a pane asking you
 something, or with a failed check), `running` (a pane holds an agent on it) and
 `changed today` (since midnight). Every filter that is on must hold, the quick
 ones with the fields and with the milestone shown. The fields are words in its
@@ -1102,9 +1115,9 @@ board there does not parse, and when it cannot tell which branch on the remote i
   the result moves the card, that is the only move (`result.test.ts`).
 - Given a run at work, when the card's pull request merges, then its agent is closed and the card
   goes to the column for merged ones (`result.test.ts`, `merge-ends.test.ts`).
-- Given a card queued `--after` another, when that one's pull request merges into a column in
-  progress, then the card starts; when that one was moved back to Doing first, then it waits
-  (`pane-pool.test.ts`).
+- Given a column for merged pull requests that is in progress, and a card queued `--after` another,
+  when that one's pull request merges, then the card starts; when that one was moved back to Doing
+  first, then it waits (`pane-pool.test.ts`).
 - Given a run on a card that merged, when the app stops while the run's pane closes, then the card
   is in the column for merged ones already; moved by you meanwhile, it stays where you put it
   (`follow.test.ts`).

@@ -410,8 +410,8 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
     }
 
     // `reveal` brings the lit row into view. Not for a write landing: it would pull you off the comment
-    // you had scrolled to, back to the row you left. Nor does a write touch the last line: a refused
-    // ship is written back to its column just as the reason is said there.
+    // you had scrolled to, back to the row you left. Nor does a write touch the last line: a
+    // refusal just said there is not answered by it.
     function render(reveal = true): void {
       const board = options.board();
       const card = cardById(board, openedId);

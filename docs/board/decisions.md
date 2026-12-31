@@ -292,6 +292,8 @@ branch's board at all (ship-decision-3).
 
 ## board-decision-7: A card with a pull request open sits in Review, and the app keeps it there
 
+Which columns these are is superseded on 2026-12-31 by board-decision-39: the settings say it, no
+name.
 
 **A card with a pull request open sits in `Review`, not `Done`, and the app
 puts it there** (board-decision-6). A column on `main` says what has been
@@ -543,6 +545,9 @@ notes read a ref's cards with one `git show` per card, 1.2 s for 635 cards in a 
 per release: left as it is.
 
 ## board-decision-12: A card names who works it, kept when it lands; another person's ship is refused
+
+The refusal of a move into Ship is superseded on 2026-12-31 by board-decision-39: such a move is
+made, and only `board ship` refuses.
 
 **A card carries `assignee`, the person whose Dashboard took it (the checkout's
 git `user.name`), and `agent`, the pane working it there, written when the app
@@ -1191,6 +1196,9 @@ help.
 
 ## board-decision-34: A rename is told from the cards, and a column is changed in its form
 
+What it says of names that work and of ships on their way home is superseded on 2026-12-31 by
+board-decision-39: only Backlog still works by name, and a shipped card stays in its column.
+
 2026-12-30. The owner approved adding, renaming, moving and deleting columns in the app
 ([spec](column-workflows-spec.md), requirement 24).
 
@@ -1305,10 +1313,9 @@ in a terminal outside the app is yours.
 
 2026-12-31. **A card that enters a column with no instruction starts nothing, one named Ship or
 Review too, a pull request moves a card only to the columns set up for it, and starting an agent on
-a card leaves it in its column.** It replaces what board-decision-2, board-decision-6 and
-board-decision-28 say of the names Ship, Review, Doing and Done: with them, a column
-named Ship for what has shipped would start an agent on every card put there. The settings do all
-the names did.
+a card leaves it in its column.** It replaces what board-decision-2, 6, 7, 12, 28 and 34 say
+of the names Ship, Review, Doing and Done: with them, a column named Ship for what has shipped would
+start an agent on every card put there. The settings do all the names did.
 
 **Nothing is written into a board of today.** Its columns get a type from their names and no rule,
 so until a person sets them up a merged card stays where it is. The app could have written the old
