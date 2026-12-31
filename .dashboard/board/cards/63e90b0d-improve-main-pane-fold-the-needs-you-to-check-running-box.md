@@ -9,9 +9,9 @@ parent: null
 branch: improve-main-pane-fold-the-needs-you-to-che
 pullRequest: 885
 assignee: Naeem Baghi
-agent: terminal 5
+agent: terminal 2
 createdAt: 2026-12-31T14:25:44.074Z
-updatedAt: 2026-12-31T14:45:20.162Z
+updatedAt: 2026-12-31T14:45:24.797Z
 ---
 
 - Now: with five workers busy, the box above main's chat takes a large part of the pane. In one real case it showed one question and five "job failed" rows of workers' own jobs (`pnpm check`, `pnpm run package`). A worker sees its own job fail and deals with it, so the person has nothing to do there, and the rows stay after the worker has fixed it.
