@@ -1,7 +1,7 @@
 ---
 id: aa3da877-e962-4057-8b6c-246f9d501883
 title: "[Improve] The working spinner no longer makes the whole window redraw"
-column: Ship
+column: Doing
 order: 0
 priority: medium
 milestone: v3
@@ -10,7 +10,7 @@ branch: improve-the-working-spinner-no-longer-makes
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T15:08:31.925Z
-updatedAt: 2026-12-31T15:45:04.093Z
+updatedAt: 2026-12-31T15:45:08.338Z
 ---
 
 - **Now:** with agents working, about half of all the frames the window drew had no other cause than a `chat-spinner` turning: about 150 style recalculations a second over all spinners. Measured on 2026-12-31 in an hour of normal work with 3 to 5 workers on 3.0.0-alpha.4.
@@ -32,3 +32,7 @@ Spec check. Read the card, every use of the spinner, scripts/performance, and th
 6. "Or far fewer" has no number. Suggested: in the quiet recording, spinner-only frames go to about zero, or, if the cause cannot be removed, to the few steps a second the new look needs, with the reason in the pull request.
 
 Related: 9972f449 (chat log layout) is separate work in chat-log-view.ts; leave it out. docs/performance/history.md takes a dated before/after section, as its cursor-blink entry of 2026-11-16 does.
+
+<!-- comment 2026-12-31T15:45:08.295Z -->
+
+Ship passed: Buildable, with no question for the person. The builder must read the comment first: the 150 a second are invalidations, not recalculations; the recordings already hold a failure code (131072) for the spinner; and the demo's stand-in model streams text all the time, so the before and after need a quiet stretch.
