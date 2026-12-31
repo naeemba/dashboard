@@ -9,7 +9,7 @@ branch: bug-a-pane-closed-while-its-agent-is-workin
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T12:12:57.950Z
-updatedAt: 2026-12-31T14:05:59.514Z
+updatedAt: 2026-12-31T14:07:40.027Z
 ---
 
 - What happens: you close a worker pane in the middle of a turn, or while a job or task it waits on still runs. Its whole conversation stays in memory until the window reloads. The same happens when you see a worker working, go to another project, it finishes there, and its pane closes before you look at it again. What should happen: a closed pane's conversation is let go.
@@ -19,3 +19,14 @@ updatedAt: 2026-12-31T14:05:59.514Z
 - Likely fix: each timer's tick clears its own interval when its element is no longer in the page (!element.isConnected).
 - Order: a different cause from the one being fixed in #880 (the workers watcher in chat-workers-view.ts). Both are needed before every closed pane is let go. It was there before #880.
 - Found in: https://github.com/naeemba/dashboard/pull/880
+
+<!-- comment 2026-12-31T14:07:40.027Z -->
+
+Spec checked against the code by reading; nothing run or measured, no files changed. No problem that blocks building.
+Confirmed: both timers (chat-live-line-view.ts:58, chat-task-strip.ts:114) are stopped only by a later draw. The live line's tick goes through the paint gate, which owes the paint once the screen is out of view, so it never stops. The strip's tick redraws itself and stops only when it has no rows. Closing a pane (discardPane in app/page.ts) removes the element and tells the screen nothing. #880 is already in this branch.
+The isConnected fix is safe: hiding, folding, zooming and reordering keep a pane on the page, and a new screen is put on it well before the first one-second tick. It also covers a closed project's main and a main redrawn for another agent.
+For the builder:
+- Check in the interval's callback, clear the interval and set ticking back to 0. Do not stop merely because the screen is out of view: it must still tick when it comes back.
+- Both branches need a test. chat-workers-view.test.ts shows the way with a stubbed element, as there is no DOM in tests.
+- Heap snapshot: the cache clock (chat-cache-clock.ts) can hold a closed Claude screen up to a minute more, and the workers watcher until the next worker change. Wait over a minute after the close and cause a worker change first, or the fix looks as if it failed.
+- The plain demo never calls a model, so it has no turn to close in the middle of. Use the stand-in model or sent chat events (scripts/performance).
