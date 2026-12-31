@@ -260,8 +260,8 @@ function statusPage(page: Page): StatusPage {
 
 // Every open project as the manager lists it. Asked by its redraws and by the key that goes to the
 // next thing waiting, which works from any page.
-function currentManagerRows(of = projectPages()): ManagerRow[] {
-  return managerRows(of.map((entry) => ({
+function currentManagerRows(listedPages = projectPages()): ManagerRow[] {
+  return managerRows(listedPages.map((entry) => ({
     project: entry.project,
     slot: entry.slot,
     panes: [...mainEntry(entry), ...namedPanes(entry).map((pane): ManagerPane => ({
