@@ -6,8 +6,11 @@ order: 2
 priority: high
 milestone: v3
 parent: null
+branch: bug-a-zoomed-worker-shrinks-back-when-you-c
+assignee: Naeem Baghi
+agent: terminal 6
 createdAt: 2026-12-31T10:29:18.919Z
-updatedAt: 2026-12-31T10:29:37.746Z
+updatedAt: 2026-12-31T10:29:59.758Z
 ---
 
 **What happens:** a worker zoomed with Alt+F shrinks back to its place when you click text in its conversation. It should stay fullscreen until Alt+F, or until you choose another view, as today.
