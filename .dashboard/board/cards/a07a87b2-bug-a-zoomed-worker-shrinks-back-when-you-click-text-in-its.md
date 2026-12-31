@@ -10,7 +10,7 @@ branch: bug-a-zoomed-worker-shrinks-back-when-you-c
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-31T10:29:18.919Z
-updatedAt: 2026-12-31T10:31:03.604Z
+updatedAt: 2026-12-31T10:31:07.619Z
 ---
 
 **What happens:** a worker zoomed with Alt+F shrinks back to its place when you click text in its conversation. It should stay fullscreen until Alt+F, or until you choose another view, as today.
@@ -46,3 +46,7 @@ What the spec leaves open, with the answer the code already gives:
 4. Opening the terminal panel or typing in the changes panel also shrinks a zoomed worker today, for the same reason. The same fix keeps it zoomed; diff-panel.css already describes a zoomed worker beside its changes.
 
 Also to change, not in Where: the comments in toggleZoom and above it, the one over the zoom rule in index.css, and docs/panes/README.md ('the pane holding the keyboard is the one you see'). There is no DOM test environment, so clicking, selecting and copying, and the dialog need a check by hand in the app.
+
+<!-- comment 2026-12-31T10:31:07.619Z -->
+
+Ship passed: The spec can be built as written: its cause matches the code and nothing needs the person's answer. The comment lists four points the code already settles, and the comments and docs to update with the fix.
