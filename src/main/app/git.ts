@@ -83,9 +83,9 @@ export function gitFailure(error: unknown, timeout: number): string {
   return (error as { killed?: unknown } | null)?.killed === true ? `stopped after ${timeout / 1000} seconds` : gitMessage(error);
 }
 
-// The same, blocking: for the few local calls whose caller must not be interleaved with another write
-// in this process. Never for anything that touches the network. On the
-// PATH the calls above last read, so one sync runs one git; the app's own before any was read.
+// The same, blocking: for synchronous code that only asks git a local question. Never for a write, or
+// for anything that touches the network: the app stands still meanwhile. On the PATH the calls above
+// last read; the app's own before any was read.
 export function gitNow(gitArguments: string[], cwd: string): string {
   const env = programEnvironment(process.env, pathNow, undefined);
   return execFileSync('git', [...SAFE_GIT, ...gitArguments], { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }).trimEnd();
