@@ -7,10 +7,11 @@ priority: medium
 milestone: v3
 parent: null
 branch: improve-the-chat-no-longer-works-out-the-wh
+pullRequest: 888
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T15:08:39.734Z
-updatedAt: 2026-12-31T16:44:48.332Z
+updatedAt: 2026-12-31T16:44:57.642Z
 ---
 
 - **Now:** about three quarters of the window's own script time is one function, the chat log's delayed paint. It paints, then reads the log's size and scroll place at once, which makes the browser lay the page out again there and then.
@@ -61,3 +62,7 @@ Left as before: the text jumps when a reply finishes while you are scrolled up i
 <!-- comment 2026-12-31T16:44:48.295Z -->
 
 Doing passed: Built and opened as https://github.com/naeemba/dashboard/pull/888: in the demo with several agents writing, a delayed paint went from 1.1 to 0.16 ms and the window's layout time from 16.7% to 7.0%, while style time rose from 10.0% to 12.8%. Checks pass; the scroll and follow logic was checked by hand only, so review that closely.
+
+<!-- comment 2026-12-31T16:44:57.642Z -->
+
+Pull request #888 opened: [Improve] Lay the page out once a frame, not at every chat update https://github.com/naeemba/dashboard/pull/888
