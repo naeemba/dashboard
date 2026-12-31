@@ -12,11 +12,6 @@ export const BUMP_VERSION = 'This project bumps its version for a card, in the s
   + ' the package manager: it rewrites package.json and a package-lock.json, and makes no commit and no tag, since a tag'
   + ' is shared by every worktree and the next card to reach the same number would fail on it. A project with no'
   + ' package.json is bumped wherever it keeps its version. Commit the bump on its own.';
-// settings.review.autoLoop: whether the app starts a review, which waits on CI, once the pull request opens.
-export const REVIEW_LOOP = 'Once the pull request opens, the app starts a review on it, which waits on CI, when your turn'
-  + ' ends: first leave nothing to hold it, `git status --short` printing nothing, or it waits for a commit of those'
-  + ' changes. Then end your turn with your report and the number: main confirms the review started. Do not wait on its'
-  + ' CI yourself: a wait left running here is killed when that review starts, with the report promised after it.';
 export const WAIT_ON_CI = 'Once the pull request is open, wait on its CI: `node "$DASHBOARD_COMMAND" pr wait <n>`, or'
   + ` \`glab ci status --wait\` on GitLab, run in the background (${LONGEST_BACKGROUND_RUN}). Fix what fails.`;
 // A worker that retried `gh pr create` by hand after a 502 opened a second one (command-decision-11).
@@ -29,7 +24,7 @@ export const openMergeRequest = (base: BaseBranch): string => 'This project is o
   + ' --description "<body>" --push=false --yes`, never gh.';
 // Beside the project's preview recipe, when it has one (ship-decision-11).
 export const LOOK_BY_RECIPE = 'When your change alters what the app shows, run the app by the preview recipe below and look at'
-  + ' the change before you open the pull request, and say in its body what you saw. A review may run in this worktree after'
+  + ' the change before you open the pull request, and say in its body what you saw. Another agent may work in this worktree after'
   + ' you: leave what the recipe copied in, and anything it says to keep running, even where you are told to stop your servers.';
 export const CARD_COMMENTS = 'Whatever stops you before a pull request is open also goes in a comment on the card, naming'
   + ' what and why.';
@@ -37,11 +32,11 @@ export const CARD_COMMENTS = 'Whatever stops you before a pull request is open a
 // What a Claude shipping a card is started on: the work as any agent has it, then what only a session
 // in a pane of the app needs. The report line main reads is added after it all (workerPrompt in
 // workers/dispatch.ts).
-export function workPrompt(cardId: string, bumpVersion: boolean, base: BaseBranch, forge: Forge, reviewLoop: boolean, brief = ''): string {
+export function workPrompt(cardId: string, bumpVersion: boolean, base: BaseBranch, forge: Forge, brief = ''): string {
   const worktree = `The app made this worktree and its branch for card ${cardId} and started you in a pane here: none of`
     + ' it is yours to redo.';
   const open = forge === 'github' ? OPEN_PULL_REQUEST : '';
-  return agentWorkPrompt(bumpVersion, base, forge, worktree, LONG_RUNS, open, reviewLoop ? REVIEW_LOOP : WAIT_ON_CI, CARD_COMMENTS, brief);
+  return agentWorkPrompt(bumpVersion, base, forge, worktree, LONG_RUNS, open, WAIT_ON_CI, CARD_COMMENTS, brief);
 }
 
 // The work in plain words, for any agent (skills-decision-7). How one of the runner's works in the sandbox,

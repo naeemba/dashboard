@@ -64,9 +64,9 @@ const WRITING_ON_BOARD = `Writing:
 - A card with a branch is moved by the app, from its pull request, to Doing,
   Review and Done. Move only a card without one, or on a board that lacks the
   column it would go to.
-- Leave the columns Ship and Review to the person: a card moved there starts
-  work in the app, which refuses it from you. A card your workers worked on is
-  reviewed only once the person starts it: say when it is ready.
+- Leave Ship, and any column with an instruction, to the person: a card moved
+  there starts work in the app, which refuses it from you. Say when a card is
+  ready for one.
 - A card that will not be done goes to the cancelled column. None is
   deleted.
 `;

@@ -280,3 +280,4 @@ One line per merged change: date and why.
 - 2026-12-30 — A card's worker closes when the app sees its pull request merge, not only after
   main's own `pr land`, and an `--after` start goes then too: a merged card may wait for a release
   in a column that is not finished (board-decision-28)
+- 2026-12-31 — The queue holds no reviews: the app starts none (ship-decision-12)

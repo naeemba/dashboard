@@ -505,10 +505,10 @@ describe('what a card shows of a run that is on', () => {
     expect(seen.marked).toBe(1);
   });
 
-  it('says nothing of a queued review, or of another project\'s run', () => {
+  it('says nothing of a queued ship, or of another project\'s run', () => {
     const { runs, underWay, waiting } = project();
     const wait = { isForPlace: true, why: '' };
-    waiting.push({ entry: { ...queued, work: { kind: 'review' } }, wait }, { entry: { ...queued, projectPath: '/work/crm' }, wait });
+    waiting.push({ entry: { ...queued, work: { kind: 'ship', title: 'Fix login', choice: NO_CHOICE } }, wait }, { entry: { ...queued, projectPath: '/work/crm' }, wait });
     expect(underWay()).toBeUndefined();
     expect(runs.underWay(PROJECT, 'card', 'QA')).toBeNull();
   });

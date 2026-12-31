@@ -4,7 +4,7 @@ import { clockTime } from '../../shared/chat/chat-status';
 // message it ended a turn with. Without it, a main asking after a released worker was told only that
 // the pane was not its project's, or not open, and went looking for the report elsewhere.
 
-// `inPane` until the pane closes: till then a new worker run in it (a review's start) has its report
+// `inPane` until the pane closes: till then a new worker run in it (a column's run) has its report
 // say what this one ended with, until the new one ends a turn of its own.
 export type ReleasedPane = { at: number; by: string; name: string; lastMessage: string | undefined; inPane: boolean };
 

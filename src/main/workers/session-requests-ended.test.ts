@@ -16,7 +16,7 @@ describe('sessionRequests ended', () => {
     const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
-    expect(answer.ended('2:1', 'out of memory: the kernel killed processes in its scope (agent-api-1-k4f2.scope) at its memory cap')).toBe(true);
+    answer.ended('2:1', 'out of memory: the kernel killed processes in its scope (agent-api-1-k4f2.scope) at its memory cap');
     vi.advanceTimersByTime(REPORT_SETTLE_MS);
     expect(told).toEqual([`2 ${doneReport('api-terminal-2', '2:1', rowOf('2:1'), false, undefined, 'out of memory: the kernel killed processes in its scope (agent-api-1-k4f2.scope) at its memory cap')}`]);
     await answer({ directory: '/anywhere', args: ['notify', '2:1', 'running'] });
@@ -35,7 +35,7 @@ describe('sessionRequests ended', () => {
     await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done'] });
     stayStopped();
     const heard = told.length;
-    expect(answer.ended('2:1', 'out of memory: the kernel killed processes in its scope (agent-api-1-k4f2.scope) at its memory cap')).toBe(false);
+    answer.ended('2:1', 'out of memory: the kernel killed processes in its scope (agent-api-1-k4f2.scope) at its memory cap');
     vi.advanceTimersByTime(REPORT_SETTLE_MS);
     expect(told).toHaveLength(heard);
   });
@@ -53,7 +53,7 @@ describe('sessionRequests ended', () => {
     stayStopped();
     vi.advanceTimersByTime(REPORT_SETTLE_MS);
     const heard = told.length;
-    expect(answer.ended('2:1', 'out of memory')).toBe(true);
+    answer.ended('2:1', 'out of memory');
     vi.advanceTimersByTime(REPORT_SETTLE_MS);
     expect(told.slice(heard)).toEqual([`2 ${doneReport('api-terminal-2', '2:1', rowOf('2:1'), false, undefined, 'out of memory')}`]);
   });

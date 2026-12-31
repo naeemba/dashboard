@@ -12,7 +12,7 @@ export const startSaid = (output: string): string => output.split('\n')[0];
 // says nothing, as it walks the card home.
 export function moveOutcome(answer: CardMoveAnswer, entry: ColumnEntry): { said: string; ran: ColumnEntry } {
   if ('refused' in answer) return { said: answer.refused, ran: entry === 'run' ? 'run' : 'nothing' };
-  return { said: answer.ran === 'review' || answer.ran === 'run' ? startSaid(answer.started) : '', ran: answer.ran };
+  return { said: answer.ran === 'run' ? startSaid(answer.started) : '', ran: answer.ran };
 }
 
 // Answers whether no key was pressed since it was called.

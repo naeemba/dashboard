@@ -203,8 +203,8 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
         + ' every brief belongs there; it is my file, so suggest the line to me.',
       '',
     ),
-    ...(manager ? [] : ['Other projects: work in another project goes to that project\'s main, never to a pane, a ship or a'
-      + ' review you start on its page (the app refuses them). `node "$DASHBOARD_COMMAND" project open <name>` opens it if'
+    ...(manager ? [] : ['Other projects: work in another project goes to that project\'s main, never to a pane or a'
+      + ' ship you start on its page (the app refuses them). `node "$DASHBOARD_COMMAND" project open <name>` opens it if'
       + ' it is closed and prints its main\'s session name; give that session the task with `node "$DASHBOARD_COMMAND" message send <that name> "<the task>"`,'
       + ' never with SendMessage: the app says it is from you, keeps it through a restart, and it reports back to you. A repository that is not a project yet is listed first'
       + ' with `node "$DASHBOARD_COMMAND" project add <path> --name <name>`; never a pane on this page working in'
@@ -235,8 +235,8 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
       ] : [
         '                         --project naming another project is refused: see Other projects.',
       ]),
-      '                         --first queues it at the head, behind any queued',
-      '                         review; --after holds it until that card is finished, cancelled or merged, for',
+      '                         --first queues it at the head;',
+      '                         --after holds it until that card is finished, cancelled or merged, for',
       '                         a card that would conflict with another\'s open pull request.',
       '  queue [<queue id>]     what is queued, in order, each line ending in why that entry waits;',
       '                         a `held:` line is what holds every entry (the total cap, the budget);',
@@ -276,11 +276,8 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
       + ` \`node "$DASHBOARD_COMMAND" pr wait <n>${projectFlag}\` the same way, never a sleep and \`gh run view\` loop.`
       + ' To wait for anything else,'
       + ' run it in the background or schedule a wake-up, never a `sleep` loop to stay awake.'
-      + onWorkers(' When a worker\'s report says its review loop changed what the card asked for, or its design,'
-      + ' ask me before landing it rather than relaying the change.'
-      + ' A review starts only after the worker\'s turn ends, so the worker cannot confirm it: the app tells'
-      + ' you when it starts, and when one is held, what holds it, such as a worker paused on a dev server'
-      + ' it left running. Never poll for a start.'),
+      + onWorkers(' When a worker\'s report says its work changed what the card asked for, or its design,'
+      + ' ask me before landing it rather than relaying the change.'),
     '',
     // The limit holds the workers' queue and nothing else.
     ...guideLines('dispatching', projectPath, ...guideLines('budget', projectPath,

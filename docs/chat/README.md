@@ -442,9 +442,8 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
 
 ## Scenarios
 
-- Given main is idle, when a review starts or is held on a working agent, or a
-  queued start starts, then main takes no turn; the next notice that wakes it,
-  or the next message you type, carries those lines first in one block, drawn
+- Given main is idle, when a queued start starts, then main takes no turn; the next notice that
+  wakes it, or the next message you type, carries those lines first in one block, drawn
   as quiet rows without the heading main reads, the selected block's rows shown
   whole, never put back in the box by Up (chat-decision-19).
 - Given a worker finished its turn with a report, when main is told, then the

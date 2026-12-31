@@ -89,23 +89,6 @@ async function renamedUnheard() {
 }
 
 describe('pane.start', () => {
-  // card.review by hand on a card still in Doing: its follow's move into Review asks for the review
-  // again from inside the start holding its slot, which goes on in place rather than refusing itself.
-  it('lets a review asked for again inside its own start go on in place', async () => {
-    const begun: string[] = [];
-    const made = pool({
-      begin: (entry: QueueEntry) => {
-        begun.push(entry.id);
-        if (begun.length === 1) return made.start({ cardId: 'a', work: { kind: 'review' } });
-        return Promise.resolve({ output: 'review started' });
-      },
-    });
-    made.actions.ready();
-    await expect(made.start({ cardId: 'a', work: { kind: 'review' } })).resolves.toEqual({ output: 'review started' });
-    expect(begun).toEqual(['q1', 'q2']);
-    expect(made.told).toEqual([]);
-  });
-
   // `pane start --after 3a1ee233` was told there was no card to wait on.
   it('makes a short --after whole against the project\'s board, refusing one two cards start', async () => {
     // Titles differ from ids, so a match on titles instead of ids fails this test.
@@ -117,7 +100,7 @@ describe('pane.start', () => {
     await expect(start({ after: 'car' })).resolves.toMatchObject({ refused: expect.stringContaining('more than one') });
   });
 
-  // A ship and a review come here by no command, which would have refused them.
+  // A ship and a column's run come here by no command, which would have refused them.
   it('keeps a queued start waiting while its workers are turned off, and starts it once they are on', async () => {
     const { actions, start, begun, counts } = pool();
     actions.ready();
@@ -189,33 +172,12 @@ describe('pane.start', () => {
     expect('output' in listed && listed.output.split('\n').map((line) => line.split('\t')[0])).toEqual(['q2', 'q1', 'held: 0 running, the total cap is 0']);
   });
 
-  it('starts a review queued behind other work before it, and says it is next', async () => {
-    const { actions, start, finish, begun } = pool({ cap: total(1) });
-    actions.ready();
-    void start();
-    await start();
-    await start();
-    await expect(start({ cardId: 'a', work: { kind: 'review' } })).resolves.toEqual({ output: `queued q4, 1st: 1 running, the total cap is 1\n${QUEUED_NEXT}` });
-    await finish('q1');
-    expect(begun).toEqual(['q1', 'q4']);
-  });
-
-  // A file written while reviews queued behind ships, as 25 ships did on 2026-11-29.
-  it('starts a saved queue\'s reviews ahead of its ships and runs', async () => {
-    const run = { id: 'q1', dispatcherPath: '/work/api', projectPath: '/work/api', cardId: null, after: null, returnTo: null, queuedAt: '2026-11-26T12:00:00.000Z', work: { kind: 'run' as const, project: null, prompt: 'fix it', card: null, worktree: false, folder: null, as: null, choice: NO_CHOICE } };
-    const { actions, begun } = pool({ cap: total(1) }, { next: 3, entries: [run, { ...run, id: 'q2', cardId: 'a', work: { kind: 'review' } }] });
-    expect(['a', 'b'].map((cardId) => actions.reviewQueued(cardId))).toEqual([true, false]);
-    actions.ready();
-    actions.drain();
-    expect(begun).toEqual(['q2']);
-  });
-
   it('tells a queued start\'s main when it did not start, and refuses a card queued twice', async () => {
     const { actions, start, finish, told, friction } = pool({ cap: total(1) });
     actions.ready();
     void start();
     await start({ cardId: 'a', work: { kind: 'ship', title: 'A' } });
-    await expect(start({ cardId: 'a', work: { kind: 'review' } })).resolves.toEqual({ refused: 'card a is already queued as q2' });
+    await expect(start({ cardId: 'a', work: { kind: 'ship', title: 'A' } })).resolves.toEqual({ refused: 'card a is already queued as q2' });
     await finish('q1');
     await finish('q2', { refused: 'commit or stash them first' });
     expect(told).toEqual(['/work/api: q2 did not start: commit or stash them first']);
@@ -229,35 +191,11 @@ describe('pane.start', () => {
     const { actions, start, finish, told, friction } = pool({ cap: total(1) });
     actions.ready();
     void start();
-    await start({ cardId: 'a', work: { kind: 'review' } });
+    await start({ cardId: 'a', work: { kind: 'ship', title: 'A' } });
     await finish('q1');
-    await finish('q2', needless('"A" is already being reviewed'));
-    expect(told).toEqual(['/work/api: q2 did not start: "A" is already being reviewed']);
+    await finish('q2', needless('card a is not in Ship any more'));
+    expect(told).toEqual(['/work/api: q2 did not start: card a is not in Ship any more']);
     expect(friction).toEqual([]);
-  });
-
-  // review-flow.ts tells main of every review start itself, so the queue does not say it twice. A
-  // review that did not start is still the queue's to tell (the test above).
-  it('leaves a queued review\'s start to the review to tell', async () => {
-    const { actions, start, finish, told } = pool({ cap: total(1) });
-    actions.ready();
-    void start();
-    await start({ cardId: 'a', work: { kind: 'review' } });
-    await finish('q1');
-    await finish('q2', { output: 'review started for "A", pull request #12' });
-    expect(told).toEqual([]);
-  });
-
-  // review-flow.ts tells the project's main, so a review another page's main asked for, the
-  // manager's, is still told to the one that asked.
-  it('tells the main that asked for a queued review in another project of its start', async () => {
-    const { actions, start, finish, told } = pool({ cap: total(1) });
-    actions.ready();
-    void start();
-    await start({ dispatcherPath: '/manager', cardId: 'a', work: { kind: 'review' } });
-    await finish('q1');
-    await finish('q2', { output: 'review started for "A", pull request #12' });
-    expect(told).toEqual(['/manager: q2 started: review started for "A", pull request #12 (held)']);
   });
 
   it('drops a card finished while it waited, and tells its main', async () => {
@@ -323,22 +261,20 @@ describe('pane.start', () => {
     actions.ready();
     counts.unreadable = true;
     board.columns[2].cards.push(board.columns[0].cards.splice(0, 1)[0]);
-    await start({ cardId: 'a', returnTo: { from: 'Todo', into: 'Ship' }, work: { kind: 'review' } });
+    await start({ cardId: 'a', returnTo: { from: 'Todo', into: 'Ship' }, work: { kind: 'ship', title: 'A' } });
     await expect(actions.unqueue.call({ queueId: 'q1', dispatcherPath: '/work/api' })).resolves.toEqual({ output: 'withdrew q1; card a stays: board files do not parse, nothing was written' });
     expect(moves).toEqual([]);
   });
 
-  it('holds a ship while a run is on its card, and never a review', async () => {
+  it('holds a ship while a run is on its card, and starts it once the run is over', async () => {
     let held: string | null = 'the run of QA on the card is not over';
-    const { actions, start, begun, finish } = pool({ runHeld: () => held });
+    const { actions, start, begun } = pool({ runHeld: () => held });
     actions.ready();
-    void start({ cardId: 'a', work: { kind: 'review' } });
-    await finish('q1');
     await start({ cardId: 'a', work: { kind: 'ship', title: 'A' } });
-    expect(begun).toEqual(['q1']);
+    expect(begun).toEqual([]);
     held = null;
     actions.drain();
-    expect(begun).toEqual(['q1', 'q2']);
+    expect(begun).toEqual(['q1']);
   });
 
   it('holds a column\'s run while its worktree is not free, and starts it once it is', async () => {
@@ -430,10 +366,8 @@ describe('pane.start', () => {
     expect(told).toEqual([expect.stringContaining('q1 dropped: card a left QA')]);
   });
 
-  it.each([
-    ['ship', 'Ship', { kind: 'ship', title: 'a', choice: NO_CHOICE }],
-    ['review', 'Review', { kind: 'review' }],
-  ])('queues a %s behind the run still starting for the column its card left, rather than refusing it', async (_kind, into, work) => {
+  it('queues a ship behind the run still starting for the column its card left, rather than refusing it', async () => {
+    const into = 'Ship';
     const { cards } = boardWith(BACKLOG_COLUMN, 'a').columns[0];
     const boardIn = (column: string) => ({ columns: ['QA', into].map((name) => newColumn(name, name === column ? cards : [])) });
     let board = boardIn('QA');
@@ -441,7 +375,7 @@ describe('pane.start', () => {
     actions.ready();
     void start({ cardId: 'a', returnTo: { from: 'Doing', into: 'QA' }, work: { kind: 'column', title: 'a', column: 'QA' } });
     board = boardIn(into);
-    await expect(start({ cardId: 'a', returnTo: { from: 'QA', into }, work })).resolves.toMatchObject({ output: expect.stringContaining('q1 is still starting on the card') });
+    await expect(start({ cardId: 'a', returnTo: { from: 'QA', into }, work: { kind: 'ship', title: 'a', choice: NO_CHOICE } })).resolves.toMatchObject({ output: expect.stringContaining('q1 is still starting on the card') });
     await finish('q1', needless('card a is not in QA any more'));
     expect(begun).toEqual(['q1', 'q2']);
   });
@@ -463,7 +397,7 @@ describe('pane.start', () => {
   it('refuses what it cannot read', async () => {
     const { actions } = pool();
     await expect(actions.start.call({ dispatcherPath: '', projectPath: '/work/api' })).resolves.toEqual({ refused: 'no project was given' });
-    await expect(actions.start.call({ dispatcherPath: '/work/api', projectPath: '/work/api', cardId: 3, after: null, first: false, work: { kind: 'review' } }))
+    await expect(actions.start.call({ dispatcherPath: '/work/api', projectPath: '/work/api', cardId: 3, after: null, first: false, work: { kind: 'ship', title: 'A' } }))
       .resolves.toEqual({ refused: 'the start was not one the app could read' });
     await expect(actions.unqueue.call({ queueId: '' })).resolves.toEqual({ refused: 'pane unqueue needs the id pane queue prints' });
     await expect(actions.start.call({ dispatcherPath: '/work/api', projectPath: '/work/api', cardId: null, after: null, first: false, work: { kind: 'sing' } }))
@@ -653,27 +587,10 @@ describe('the pool\'s other doors', () => {
     expect(begun).toEqual(['q1']);
   });
 
-  // nestedReview matched any review start of the card under way, so a second, separate start went on
-  // in place and its review's swap was counted nowhere once the first start settled.
-  it('counts a review that goes on in place against the cap until it settles', async () => {
-    const made = pool({
-      cap: total(2),
-      begin: (entry: QueueEntry) => {
-        made.begun.push(entry.id);
-        if (entry.id === 'q1') return made.start({ cardId: 'a', work: { kind: 'review' } });
-        return new Promise(() => undefined);
-      },
-    });
-    made.actions.ready();
-    void made.start({ cardId: 'a', work: { kind: 'review' } });
-    expect(made.begun).toEqual(['q1', 'q2']);
-    await expect(made.start()).resolves.toEqual({ output: `queued q3, 1st: 2 running, the total cap is 2\n${QUEUED_NEXT}` });
-  });
-
   it('withdraws an entry for the main that queued it only, and lists an empty queue', async () => {
     const queued = { next: 8, entries: [{
       id: 'q7', dispatcherPath: '/work/api', projectPath: '/work/api', cardId: null, after: null, queuedAt: '2026-11-26T11:00:00.000Z',
-      work: { kind: 'review' as const }, returnTo: null,
+      work: { kind: 'ship' as const, title: 'A', choice: NO_CHOICE }, returnTo: null,
     }] };
     const { actions, saves } = pool({}, queued);
     await expect(actions.unqueue.call({ queueId: 'q7', dispatcherPath: '/work/crm' })).resolves.toEqual({ refused: 'q7 was queued by another project\'s main' });
@@ -686,7 +603,7 @@ describe('the pool\'s other doors', () => {
   it('withdraws any entry for you on the manager, and tells the main that queued it', async () => {
     const queued = { next: 8, entries: [{
       id: 'q7', dispatcherPath: '/work/api', projectPath: '/work/api', cardId: null, after: null, queuedAt: '2026-11-26T11:00:00.000Z',
-      work: { kind: 'review' as const }, returnTo: null,
+      work: { kind: 'ship' as const, title: 'A', choice: NO_CHOICE }, returnTo: null,
     }] };
     const { actions, told } = pool({}, queued);
     await expect(actions.unqueue.call({ queueId: 'q7', source: 'user' })).resolves.toEqual({ output: 'withdrew q7' });

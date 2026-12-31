@@ -1,7 +1,7 @@
 import type { Refused, WorktreeEntry } from '../../../shared/app/bridge';
 import type { PaneCommand } from '../../../shared/panes/pane-reading';
 import { nextPaneIndex } from '../../../shared/panes/pane-layout';
-import { EDITOR_INDEX, MAIN_INDEX, cardPaneName, paneFromId, terminalId } from '../../../shared/panes/terminals';
+import { EDITOR_INDEX, MAIN_INDEX, paneFromId, terminalId } from '../../../shared/panes/terminals';
 import { isPlainShell } from '../../../shared/panes/shell';
 import { adoptedPane } from '../../panes/adopted-pane';
 import { paneOfKey, type Survivor } from '../../panes/pane-host-protocol';
@@ -17,7 +17,7 @@ import { isFilledText, isSlot } from '../input';
 // the pane host kept, adopted as it was; a conversation saved for a pane, carried on through
 // pane.dispatch; a plain shell the launch's replace of another build's host ended, started again; a
 // worker screen, back over its pane. A card's agent names its pane on the card's
-// record again, so the status bar prints the branch, a second ship is refused and the review sweep waits
+// record again, so the status bar prints the branch, a second ship is refused and the finished worktree sweep waits
 // for it; a worker main dispatched is main's again.
 //
 // Every pane is set before the first await, as dispatch's are: the page's open goes on to start the
@@ -92,7 +92,7 @@ export const paneRestore = action<PaneRestorePorts, PaneRestoreInput, { output: 
       ports.listenTo(id, shell, survivor.file, survivor.unit);
       if (pane.card !== undefined) {
         ports.givePane(pane.card, index);
-        ports.name(id, cardPaneName(pane.card));
+        ports.name(id, pane.card.title);
       }
       if (pane.worker && saved !== null) ports.mainsWorkers.set(id, workerDispatcher(saved, projectPath));
       back.push({ index, turn: 'unheard' });
@@ -111,7 +111,7 @@ export const paneRestore = action<PaneRestorePorts, PaneRestoreInput, { output: 
         id, projectPath, directory: card?.worktreePath ?? conversation.directory, prompt: null,
         resume: conversation.session, cardId: null, dispatcherPath, as: 'terminal', choice: NO_CHOICE,
         // A card's agent is named for its card again, any other worker of main's by the name it was saved with.
-        name: card === undefined ? conversation.name ?? null : cardPaneName(card),
+        name: card === undefined ? conversation.name ?? null : card.title,
       });
     };
     const started: Promise<{ output: string } | Refused>[] = [];
@@ -153,7 +153,7 @@ export const paneRestore = action<PaneRestorePorts, PaneRestoreInput, { output: 
       // A worker with no card keeps the name it started with, saved with its screen (a prompt's words).
       if (card !== undefined) {
         ports.givePane(card, screen.index);
-        ports.name(id, cardPaneName(card));
+        ports.name(id, card.title);
       } else if (screen.taskName) ports.name(id, screen.taskName);
     }
     ports.cameBack(slot, projectPath, back);

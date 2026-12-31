@@ -91,19 +91,17 @@ export function typeIntoPane(write: (data: string) => void, text: string): void 
 
 // How a worker is prompted in either kind of pane, for pane.send and the browser's question about a
 // worker's tabs: a Claude screen's prompt when `screenPrompt` takes it, else its terminal's. The
-// two are looked up when typed, since main makes the panes after the browser that asks. Nothing is
-// typed into a pane whose session is being replaced (pane-handovers.ts): answered with why, which
-// pane.send refuses with and a notice, with nobody to tell, drops.
+// two are looked up when typed, since main makes the panes after the browser that asks. A refusal is
+// answered with why, which pane.send refuses with and a notice, with nobody to tell, drops.
 export function panePrompt(ports: {
   screenPrompt(id: string, text: string, from: Address | null): boolean;
   terminalPrompt(id: string, text: string, from: Address | null): void;
   // Why the session `from` may not say it to the one in the pane now, or null.
   stopped(from: Address | null, id: string): string | null;
-  handoverRefusal(id: string): string | null;
 }) {
   // `from` is the session whose words they are, null for the app's own.
   return (id: string, text: string, from: Address | null = null): string | null => {
-    const refused = ports.handoverRefusal(id) ?? ports.stopped(from, id);
+    const refused = ports.stopped(from, id);
     if (refused !== null) return refused;
     if (!ports.screenPrompt(id, text, from)) ports.terminalPrompt(id, text, from);
     return null;

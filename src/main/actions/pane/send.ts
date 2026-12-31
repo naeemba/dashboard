@@ -43,8 +43,8 @@ export type PaneSendPorts = {
   // The pane is that main's worker from now on: its stop is told there and main may release it.
   handTo(id: string, dispatcherPath: string, asker?: AskingAgent): void;
   // The text as the screen's next prompt, or typed into the pane's shell when it has none, Enter
-  // pressed a moment after (panePrompt). Answers why nothing was typed, for a pane whose session is
-  // being replaced (pane-handovers.ts) or one that has answered `from` too often, else null.
+  // pressed a moment after (panePrompt). Answers why nothing was typed, for a pane that
+  // has answered `from` too often, else null.
   prompt(id: string, text: string, from: Address | null): string | null;
 };
 

@@ -11,8 +11,8 @@ import type { GitWorktree } from '../../shared/ship/git-worktrees';
 // One is removed only when nothing in it can be lost: no uncommitted change, no commit past the one its
 // branch's pull request merged at (so no commit of it is anywhere the merge did not take), and no
 // process on the machine standing in it. A change or commit of the board's files alone is nothing
-// (workChanges says why) once origin's default branch holds it (boardNotOnOrigin). A worktree the app records is the review sweep's
-// (review-flow.ts), which removes a card's once it is past Review, and keeps a cancelled one's.
+// (workChanges says why) once origin's default branch holds it (boardNotOnOrigin). A worktree the app records is
+// finished-worktree-sweep.ts's, which removes a card's once it is past Review, and keeps a cancelled one's.
 // Only folders under the project's worktree folders (worktreeRoots: `<project>.worktrees/`, and its
 // projects.yaml `worktrees` when it names one), where the app makes them: a worktree made by hand
 // anywhere else is yours.

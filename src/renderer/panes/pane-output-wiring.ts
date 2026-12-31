@@ -23,9 +23,9 @@ export function createPaneOutputWiring({ bridge, renderStatus }: PaneOutputPorts
 
   // Telling main which panes have an agent still working in them. It cannot see this for itself: it holds
   // the pty and so knows a process is there, and the pane runs `exec claude`, which sits at its prompt
-  // when the card is done rather than exiting. The review sweep is what needs the answer — it takes a
+  // when the card is done rather than exiting. The finished worktree sweep is what needs the answer — it takes a
   // card's worktree away, and `git worktree remove` kills every shell in that folder — and without this
-  // it waits on an exit that only arrives when you close the pane by hand, so no review ever starts.
+  // it waits on an exit that only arrives when you close the pane by hand.
   //
   // paneLooksBusy is the reading, and it is the screen's, not main's — the one question about a pane
   // that a foreground process cannot answer, which is why it goes this way round while "is anything

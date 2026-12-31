@@ -16,7 +16,6 @@ import {
   renameCard,
   returnFromShip,
   reviewColumnIndex,
-  reviewsByName,
   selectionOf,
   shipColumnIndex,
   shipHome,
@@ -71,17 +70,15 @@ describe('the Review column', () => {
     expect(reviewColumnIndex({ columns: [newColumn('Todo', [])] })).toBe(-1);
   });
 
-  it('has no cards waiting for the app\'s own review once it has an instruction', () => {
+  it('has no cards waiting on you once it has an instruction', () => {
     const cards = board(['a']).columns[0].cards;
     expect(cardsInReview({ columns: [newColumn('Review', cards)] })).toEqual(cards);
     expect(cardsInReview({ columns: [newColumn('Review', cards, { type: 'in progress', instruction: '/review' })] })).toEqual([]);
   });
 
-  it('is in review by the setting whatever the column\'s name, and gets the app\'s own review only by the name', () => {
+  it('is in review by the setting whatever the column\'s name', () => {
     const cards = board(['a']).columns[0].cards;
-    const opened = (name: string) => ({ columns: [newColumn('Doing', []), newColumn(name, cards, { type: 'in progress', pullRequestOpened: true })] });
-    expect(cardsInReview(opened('Checking'))).toEqual(cards);
-    expect([reviewsByName(opened('Checking')), reviewsByName(opened('Review'))]).toEqual([false, true]);
+    expect(cardsInReview({ columns: [newColumn('Doing', []), newColumn('Checking', cards, { type: 'in progress', pullRequestOpened: true })] })).toEqual(cards);
   });
 
   it('cannot be told while a pull request setting is neither true nor false', () => {

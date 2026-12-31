@@ -23,7 +23,6 @@ describe('sectionsShown', () => {
   it('finds a row by its name, its sentence, its line in the file and the titles over it', () => {
     expect(found('slanted')).toEqual(['explorer.showHidden']);
     expect(found('dot files')).toEqual(['keys.explorer-show-hidden', 'explorer.showHidden']);
-    expect(found('loop CI green')).toEqual(['review.autoMerge']);
     expect(found('jobs.memoryGigabytes')).toEqual(['jobs.memoryGigabytes']);
     expect(found('colours red')).toContain('theme.red');
     expect(found('keys.help')).toContain('keys.help');

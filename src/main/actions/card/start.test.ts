@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cardById, columnNamed, unlistedColumn, type Board } from '../../../shared/board/board';
 import { formerBoard } from '../../../shared/board/test-board';
-import { cardStart, startAgent, startedBoard } from './start';
+import { cardStart, startedBoard } from './start';
 
 function boardOnBranch(column: string, branch?: string): Board {
   const board = formerBoard();
@@ -77,10 +77,5 @@ describe('card.start', () => {
     await cardStart.run(ports, { projectPath: '/work/api', id: 'card', branch: 'fix-login', agent: 'terminal 2' });
     expect(cardById(board, 'card')).toMatchObject({ assignee: 'naeemba', agent: 'terminal 2' });
     expect(cardStart.input({ projectPath: '/work/api', id: 'card', branch: 'b' })).toMatchObject({ agent: null });
-  });
-
-  it('names the pane as the agent, and nobody on a review', () => {
-    expect(startAgent(false, 'terminal 2')).toBe('terminal 2');
-    expect(startAgent(true, 'terminal 2')).toBeNull();
   });
 });

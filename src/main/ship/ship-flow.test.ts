@@ -8,7 +8,7 @@ import { readBoard, writeBoard } from '../board/board-store';
 import { shipFlow, type ShipPorts } from './ship-flow';
 import { LONG_RUNS } from '../skills/background-runs';
 import { worktreeHeldText } from '../workers/worktree-held';
-import { CARD_COMMENTS, LOOK_BY_RECIPE, OPEN_PULL_REQUEST, REVIEW_LOOP, WAIT_ON_CI, workPrompt } from './work-prompt';
+import { CARD_COMMENTS, LOOK_BY_RECIPE, OPEN_PULL_REQUEST, WAIT_ON_CI, workPrompt } from './work-prompt';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 
@@ -29,7 +29,7 @@ function project(remote = 'origin'): string {
   return projectPath;
 }
 
-function ports(projectPath: string, worktrees: WorktreeEntry[], autoLoop = () => true, worktreeHeld: ShipPorts['worktreeHeld'] = () => undefined) {
+function ports(projectPath: string, worktrees: WorktreeEntry[], worktreeHeld: ShipPorts['worktreeHeld'] = () => undefined) {
   const asked: string[] = [];
   const prompts: string[] = [];
   const logged: string[] = [];
@@ -42,9 +42,8 @@ function ports(projectPath: string, worktrees: WorktreeEntry[], autoLoop = () =>
     workerAgent: () => null,
     startAgentOnCard: () => Promise.resolve({ refused: 'not asked for' }),
     dropDeadWorktrees: () => undefined,
-    forgetReview: () => undefined,
+    forgetWorktree: () => undefined,
     bumpsVersion: (path) => { asked.push(path); return true; },
-    autoLoop,
     board: (path) => readBoard(path, false).board,
     queue: (_, run) => run(),
     log: (draft) => { logged.push(draft.message); },
@@ -73,7 +72,7 @@ describe('the prompt a ship starts its agent on', () => {
     const { shipCard, asked, commands } = ports(projectPath, []);
     await shipCard(request(projectPath));
     expect(asked).toEqual([projectPath]);
-    const opening = workPrompt('card', true, { remote: 'origin', branch: 'trunk' }, 'gitlab', true);
+    const opening = workPrompt('card', true, { remote: 'origin', branch: 'trunk' }, 'gitlab');
     expect(commands(opening)).toEqual([opening]);
     expectBranchUntouched(projectPath);
   });
@@ -96,12 +95,12 @@ describe('the prompt a ship starts its agent on', () => {
     git(worktreePath, 'clone', '-q', git(projectPath, 'remote', 'get-url', 'origin'), '.');
     const existing: WorktreeEntry = {
       cardId: 'card', title: 'the card', projectPath, branch: 'work', worktreePath, pane: null,
-      startedAt: new Date().toISOString(), reviewing: false,
+      startedAt: new Date().toISOString(),
     };
     const { shipCard, asked, commands } = ports(projectPath, [existing]);
     await shipCard(request(projectPath));
     expect(asked).toEqual([projectPath]);
-    const opening = workPrompt('card', true, { remote: 'origin', branch: 'trunk' }, 'gitlab', true);
+    const opening = workPrompt('card', true, { remote: 'origin', branch: 'trunk' }, 'gitlab');
     expect(commands(opening)).toEqual([opening]);
     expectBranchUntouched(worktreePath);
   });
@@ -112,14 +111,14 @@ describe('the prompt a ship starts its agent on', () => {
     const projectPath = project();
     const existing: WorktreeEntry = {
       cardId: 'card', title: 'the card', projectPath, branch: 'work', worktreePath: '/work/crm.worktrees/work', pane: 3,
-      startedAt: new Date().toISOString(), reviewing: false,
+      startedAt: new Date().toISOString(),
     };
     const heldBy = (state?: 'done') => (worktree: string) => (worktree === existing.worktreePath ? { holder: '0:2', refused: worktreeHeldText('0:2', worktree, state) } : undefined);
-    const { shipCard, prompts } = ports(projectPath, [existing], () => true, heldBy());
+    const { shipCard, prompts } = ports(projectPath, [existing], heldBy());
     expect(await shipCard(request(projectPath)))
       .toEqual({ ok: false, message: '"the card" is already shipped on work, and 0:2 already has an agent at work in /work/crm.worktrees/work' });
     expect(prompts).toEqual([]);
-    const idle = ports(projectPath, [existing], () => true, heldBy('done'));
+    const idle = ports(projectPath, [existing], heldBy('done'));
     expect(await idle.shipCard(request(projectPath))).toEqual({
       ok: false,
       message: '"the card" is already shipped on work, and 0:2 is idle (done) and holds /work/crm.worktrees/work: pane send 0:2 to continue it, or pane release 0:2',
@@ -131,7 +130,7 @@ describe('the prompt a ship starts its agent on', () => {
     const projectPath = project('gitlab');
     const { shipCard, commands } = ports(projectPath, []);
     await shipCard(request(projectPath));
-    const opening = workPrompt('card', true, { remote: 'gitlab', branch: 'trunk' }, 'gitlab', true);
+    const opening = workPrompt('card', true, { remote: 'gitlab', branch: 'trunk' }, 'gitlab');
     expect(commands(opening)).toEqual([opening]);
   });
 
@@ -140,33 +139,11 @@ describe('the prompt a ship starts its agent on', () => {
     git(projectPath, 'remote', 'set-url', 'origin', 'git@github.com:acme/app.git');
     // A worktree already made, so the ship fetches nothing.
     const existing: WorktreeEntry = {
-      cardId: 'card', title: 'the card', projectPath, branch: 'work', worktreePath: '/w/work', pane: null, startedAt: '', reviewing: false,
+      cardId: 'card', title: 'the card', projectPath, branch: 'work', worktreePath: '/w/work', pane: null, startedAt: '',
     };
     const { shipCard, commands } = ports(projectPath, [existing]);
     await shipCard(request(projectPath));
-    const opening = workPrompt('card', true, { remote: 'origin', branch: 'trunk' }, 'github', true);
-    expect(commands(opening)).toEqual([opening]);
-  });
-
-  // Off, nothing starts a review that waits on CI, so the worker has to: the setting is read at each
-  // ship, not once when the flow is built, so turning the Review row off reaches the next card.
-  it('reads the review setting at each ship', async () => {
-    const projectPath = project();
-    let loop = true;
-    const { shipCard, commands } = ports(projectPath, [], () => loop);
-    loop = false;
-    await shipCard(request(projectPath));
-    const opening = workPrompt('card', true, { remote: 'origin', branch: 'trunk' }, 'gitlab', false);
-    expect(commands(opening)).toEqual([opening]);
-  });
-
-  it('promises no review on a board with no Review column, where none starts', async () => {
-    const projectPath = project();
-    const { shipCard, flowPorts, commands } = ports(projectPath, []);
-    const { columns } = flowPorts.board(projectPath);
-    flowPorts.board = () => ({ columns: columns.filter((column) => column.name !== 'Review') });
-    await shipCard(request(projectPath));
-    const opening = workPrompt('card', true, { remote: 'origin', branch: 'trunk' }, 'gitlab', false);
+    const opening = workPrompt('card', true, { remote: 'origin', branch: 'trunk' }, 'github');
     expect(commands(opening)).toEqual([opening]);
   });
 
@@ -268,7 +245,7 @@ describe('a ship from a checkout with changes in it', () => {
 
 describe('a ship in a project whose workers run on an agent of the runner\'s', () => {
   const entry = (projectPath: string, pane: number | null = 3): WorktreeEntry =>
-    ({ cardId: 'card', title: 'the card', projectPath, branch: 'the-card', worktreePath: '/w/the-card', pane, startedAt: '', reviewing: false, sandboxed: true });
+    ({ cardId: 'card', title: 'the card', projectPath, branch: 'the-card', worktreePath: '/w/the-card', pane, startedAt: '', sandboxed: true });
 
   it('starts that agent on the card, on a text that names nothing it does not have', async () => {
     const projectPath = project();
@@ -281,7 +258,7 @@ describe('a ship in a project whose workers run on an agent of the runner\'s', (
     expect(started).toEqual([[projectPath, 'card', expect.stringContaining('The base branch is trunk, on the remote origin.')]]);
     expect(started[0][2]).toContain('The card, as `board show` printed it');
     // What only a session in a pane has.
-    for (const part of [OPEN_PULL_REQUEST, LONG_RUNS, REVIEW_LOOP, WAIT_ON_CI, CARD_COMMENTS]) expect(started[0][2]).not.toContain(part);
+    for (const part of [OPEN_PULL_REQUEST, LONG_RUNS, WAIT_ON_CI, CARD_COMMENTS]) expect(started[0][2]).not.toContain(part);
     expect(prompts).toEqual([]);
   });
 

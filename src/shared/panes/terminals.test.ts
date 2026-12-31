@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_PANE_SIZE, closeQuestion, EDITOR_INDEX, MAIN_INDEX, PANEL_INDEX, branchOfPane, isPaneId, isCommandPaneId, isWorker, modeOfPane, paneFromId,
-  cardPaneName, paneLabel, paneName, startName, workerAbout, sizeOfPane, paneTaskLabel, startsWhenShown, terminalId, workersOfSlot,
+  paneLabel, paneName, startName, workerAbout, sizeOfPane, paneTaskLabel, startsWhenShown, terminalId, workersOfSlot,
 } from './terminals';
 
 describe('paneLabel', () => {
@@ -242,12 +242,5 @@ describe('startName', () => {
     expect(startName(undefined, 'Fix login', 'go')).toBe('Fix login');
     // What the app adds after the prompt (a worktree's neighbours) is no part of its name.
     expect(startName(undefined, undefined, 'fix the test\n\nOther workers in worktrees')).toBe('fix the test');
-  });
-});
-
-describe('cardPaneName', () => {
-  it('says a review is one, beside the pane that worked the card', () => {
-    expect(cardPaneName({ title: 'Fix login', reviewing: false })).toBe('Fix login');
-    expect(cardPaneName({ title: 'Fix login', reviewing: true })).toBe('review: Fix login');
   });
 });

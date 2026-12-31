@@ -87,11 +87,10 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     flag('brief', 'a few lines a card', 'boolean'), PROJECT]),
   tool('board add', 'Add a card; prints its id, which board_ship and board_move then take: call them after this answers, never in the same batch', [
     word('title', 'title'), flag('column', 'column, Backlog when left out, or the first not started one on a board without it'), PRIORITY, NOTES, MILESTONE, PROJECT]),
-  tool('board move', 'Move a card; into Ship ships it, into Review starts its review, into a column with an instruction starts an agent on it, the cancelled column for one not to be done. Refused while a column\'s run is on the card', [
+  tool('board move', 'Move a card; into Ship ships it, into a column with an instruction starts an agent on it, the cancelled column for one not to be done. Refused while a column\'s run is on the card', [
     CARD, word('column', 'column name'), PROJECT]),
   tool('board ship', 'Ship a card to an agent in its own worktree, answering its branch and pane, or queue it while the worker cap is full, its main told the pane when it starts; a ship answers once packages are installed, minutes', [
-    CARD, flag('first', 'at the head of the queue, behind any queued review', 'boolean'), flag('after', 'held until this card is finished or cancelled'), ...CHOICE, PROJECT]),
-  tool('board review', 'Start a card\'s review loop', [CARD, PROJECT]),
+    CARD, flag('first', 'at the head of the queue', 'boolean'), flag('after', 'held until this card is finished or cancelled'), ...CHOICE, PROJECT]),
   tool('board result', 'Report how your run of a column\'s instruction ended, once, or ask the person a question it cannot go on without; only for the agent that a column started', [
     CARD, word('result', 'pass, fail or question'), word('reason', 'a sentence or two, put on the card for whoever has it next; for a question, the question'), PROJECT]),
   tool('board set', 'Change a card\'s fields; an empty branch, pull-request, assignee, agent or milestone clears it', [
@@ -105,7 +104,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     flag('terminal', 'Claude Code in the pane\'s terminal rather than a screen', 'boolean'),
     flag('agent', 'an agent of the worker profile, in the sandbox', 'boolean'),
     flag('screen', 'a Claude screen, where the terminal is the default', 'boolean'), NAME,
-    flag('first', 'at the head of the queue, behind any queued review', 'boolean'), flag('after', 'held until this card is finished or cancelled'), ...CHOICE]),
+    flag('first', 'at the head of the queue', 'boolean'), flag('after', 'held until this card is finished or cancelled'), ...CHOICE]),
   tool('pane queue', 'What is queued for a worker slot, in order, each with why it waits, and what holds them all; with a queue id, where that one went, the pane it started in included', [
     optionalWord('queue-id', 'queue id, as pane_start or board_ship printed it')]),
   tool('pane unqueue', 'Withdraw a queued start', [word('queue-id', 'queue id, as pane_start or pane_queue prints it')]),
@@ -141,7 +140,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('project focus', 'Bring the app to the front on a project\'s page', [word('name', 'name or aka')], false),
 
   tool('budget', 'The 7-day usage against the weekly cap or today\'s pace; an error at or over it, or when the reading is stale', []),
-  tool('workers', 'What the sessions a main starts run on, and the defaults: model and effort for a start that names none, every-model for every worker, review round, resume and subagent past a typed model; each from the next start, no restart, none clears it', [
+  tool('workers', 'What the sessions a main starts run on, and the defaults: model and effort for a start that names none, every-model for every worker, resume and subagent past a typed model; each from the next start, no restart, none clears it', [
     flag('model', MODEL_OR_NONE), flag('effort', `one of ${EFFORTS.join(', ')}, or none`), flag('every-model', MODEL_OR_NONE)], false),
   { name: 'version', words: ['--version'], description: 'The installed Dashboard build, version+commit', parameters: [], allowed: true },
 

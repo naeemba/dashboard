@@ -351,8 +351,8 @@ On Windows it is always the Claude screen, as there is no runner.
   written to it and it did not have yet is dropped when it becomes a Claude screen
   (messages-decision-8).
 - **Not there yet.** With no rule the Claude screen opens, also on a machine with no Claude: the
-  welcome screen, or the Agent row in the settings, writes the rule. A review still runs on a Claude
-  screen. A notice that only informs waits for the next message from the app, not for yours.
+  welcome screen, or the Agent row in the settings, writes the rule.
+  A notice that only informs waits for the next message from the app, not for yours.
 
 ### On another agent
 

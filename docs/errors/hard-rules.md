@@ -28,8 +28,8 @@ does not refuse itself over the Ship move that started it. Ask it before
 `git worktree remove` and it answers "nothing in the way" about a worktree git is about to refuse:
 the app's own message never prints and a raw `fatal: ... contains modified or untracked files` lands
 on the card instead. `changedFiles` is the same list without the exemption. The worktree list asks
-`workChanges`, and every removal, the review's included, asks `removalChanges`: both leave out only
-the board's files, which git is forced past.
+`workChanges`, and every removal, a finished card's included, asks `removalChanges`: both leave out
+only the board's files, which git is forced past.
 
 The prose counts too. A comment that restates a rule living in another file is a
 second copy no test can catch — the code stays right while the sentence goes

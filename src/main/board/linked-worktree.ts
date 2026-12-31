@@ -10,9 +10,8 @@ import { isRecordedWorktree } from '../sandbox/git-facts';
 // project's own checkout has a `.git` folder, which does not read as a file, and a submodule's `.git`
 // file points into `.git/modules/`, so neither is one. Nor is a bare repository's checkout
 // (`gitdir: <repository>.git/worktrees/<name>`, no `.git` folder before `worktrees`), which can be a
-// project in its own right: it keeps Ship and Review. Asked of the files because the app's worktree
-// records can miss the folder: a worker's move into Review then asked the app to review a card it had
-// no record of, and exited 1 after the move was written. The command asks it before asking the app
+// project in its own right: it keeps Ship. Asked of the files because the app's worktree
+// records can miss the folder. The command asks it before asking the app
 // anything, and isProjectBoard asks it as well. A relative gitdir (`worktree.useRelativePaths`) is
 // resolved against the folder, not the process's directory. Both sides go through realPath.
 export function isLinkedWorktree(folder: string, rootsOf: (checkout: string) => string[] = projectWorktreeRoots): boolean {
@@ -45,7 +44,7 @@ export function recordedCheckoutOf(folder: string): string | undefined {
 }
 
 // Whether a `board` command run in `directory` on `project`'s board is on the project's own board,
-// where a move into Ship or Review asks the app. Not when the project is a worktree's own board, and
+// where a move into Ship asks the app. Not when the project is a worktree's own board, and
 // not when the command ran in a worktree of the project: a worktree with no `.dashboard` works on its
 // checkout's board (projectRoot), and its worker's move there stays a file edit that starts nothing,
 // as it does in a project that commits `.dashboard/`. Both sides go through realPath: projects.yaml

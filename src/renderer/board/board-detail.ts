@@ -43,7 +43,7 @@ export type CardDetailOptions = {
   // else — so the dialog hands each change straight out rather than batching them until it closes.
   // This must apply the change before it returns, or the next read sees the board from before it.
   onChange(change: Change): void;
-  // The card sent to another column from the Column row's list: the move a drag makes, ship and review
+  // The card sent to another column from the Column row's list: the move a drag makes, a ship
   // included, so it goes the way the board's own moves do rather than through onChange.
   onMove(from: Selection, change: Change): void;
   // Opened from the card's comment count: the trail is what was asked for, so it is what shows first.

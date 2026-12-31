@@ -138,9 +138,8 @@ const postedSince = (ports: GitHubPorts, target: string, body: string, before: s
 export const MERGEABILITY_WAITS_MS = [2_000, 4_000, 8_000];
 const stillWorkingOut = (head: ProgramAnswer) => head.ok && readHead(head).draft && readHead(head).mergeable === 'UNKNOWN';
 
-// `pr ready` itself, made safe to run again, without the conflict check markReady makes: a draft mark,
-// and the review start's taking back of its own draft mark (review-mark.ts).
-export const plainReady = (ports: GitHubPorts, target: string, undo: boolean) =>
+// `pr ready` itself, made safe to run again, without the conflict check markReady makes: a draft mark.
+const plainReady = (ports: GitHubPorts, target: string, undo: boolean) =>
   safely(ports, ['pr', 'ready', target, ...(undo ? ['--undo'] : [])], () => readiness(ports, target, undo), `marking ${target}`);
 
 async function markReady(ports: GitHubPorts, target: string): Promise<ConflictAnswer> {

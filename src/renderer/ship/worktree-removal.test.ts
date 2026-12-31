@@ -15,7 +15,7 @@ const { removeWorktreeAsking } = await import('./worktree-removal');
 
 const entry: WorktreeEntry = {
   cardId: 'c', title: 'Fix login', projectPath: '/work/api', branch: 'fix-login',
-  worktreePath: '/work/api.worktrees/fix-login', pane: 1, startedAt: '2026-09-01T00:00:00Z', reviewing: false,
+  worktreePath: '/work/api.worktrees/fix-login', pane: 1, startedAt: '2026-09-01T00:00:00Z',
 };
 
 function bridge(...results: (WorktreeRemoval | Refused)[]) {

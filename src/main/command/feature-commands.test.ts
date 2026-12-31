@@ -99,7 +99,7 @@ describe('a feature turned off', () => {
       expect(bare, part).not.toContain(part);
     }
     expect(bare).toContain('Other projects:');
-    for (const part of ['you dispatch', 'worker\'s report', 'pane queue', 'Never poll for a start']) {
+    for (const part of ['you dispatch', 'worker\'s report', 'pane queue']) {
       expect(whole, part).toContain(part);
       expect(bare, part).not.toContain(part);
     }

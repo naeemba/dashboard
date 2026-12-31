@@ -33,9 +33,6 @@ function toEntry(stored: unknown): WorktreeEntry | null {
     worktreePath: record.worktreePath as string,
     pane: isPane(record.pane) ? record.pane : null,
     startedAt: record.startedAt as string,
-    // Anything but true reads as false, so a file written before this field existed describes what it
-    // actually holds: worktrees a card was worked in, none of them a review.
-    reviewing: record.reviewing === true,
     ...(record.sandboxed === true && { sandboxed: true }),
     ...(isFilledText(record.toSetUp) && { toSetUp: record.toSetUp }),
   };
@@ -144,18 +141,9 @@ export function stillLiving(
   return (path) => removing.has(path) || exists(path);
 }
 
-// One record giving its pane up. `reviewing` goes with the pane, because it is a sentence about the
-// shell that has just died: it says the agent in this pane is reviewing rather than working. Left set
-// on a record with no pane, it is a review nothing is running — the badge reads reviewing forever, the
-// sweep skips the card, and shipping it again starts a work agent where a review belonged. Cleared,
-// the sweep finds the card on its next tick and reviews it again, which is what a review whose shell
-// died means.
-//
-// Its own function because three places hand a pane back — launch, a project closing, and a ship
-// taking the pane off another card's record — and a copy of this that forgot the flag would be that
-// bug again in the one place nobody looked.
+// One record giving its pane up.
 export function withoutPane(entry: WorktreeEntry): WorktreeEntry {
-  return { ...entry, pane: null, reviewing: false };
+  return { ...entry, pane: null };
 }
 
 // Records giving their pane up, because the shell it named is not there any more: every record at
