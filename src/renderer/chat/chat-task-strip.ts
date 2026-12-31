@@ -1,9 +1,8 @@
-import './chat-tasks.css';
 import { piece } from './chat-foot-view';
+import { createPickStrip } from './chat-pick-strip';
 import type { FinishedTask } from '../../shared/chat/chat-agents';
-import { keptRow, movedRow, nextRow, picksBelowFold, taskPanel, type Panel, type PanelRow } from './chat-task-panel';
+import { keptRow, picksBelowFold, taskPanel, type Panel, type PanelRow } from './chat-task-panel';
 import { pickedTask, type ChatTask, type ChatTasks } from '../../shared/chat/chat-tasks';
-import { caselessKey, isModified } from '../keys/shortcuts';
 
 // The panel over the box listing what Claude has running, and what ended in the last minute, as
 // taskPanel in chat-task-panel.ts decides it: one row per agent, workflow or background command, each
@@ -37,30 +36,36 @@ type StripActions = {
 };
 
 export function createTaskStrip(actions: StripActions, back: () => void): TaskStrip {
-  const element = document.createElement('div');
-  element.className = 'chat-tasks';
-  element.tabIndex = -1;
-  element.hidden = true;
-  const head = piece('chat-tasks-head', '');
-  const list = document.createElement('div');
-  list.className = 'chat-tasks-rows';
-  element.append(head, list);
+  const strip = createPickStrip({
+    back, onNotice: actions.onNotice,
+    tooShort: 'This pane is too short to show its tasks. Make it taller to pick one.',
+    picking(id) {
+      if (!picksBelowFold(panel, id)) return;
+      unfolded = true;
+      draw();
+    },
+    open(clicked) {
+      if (!clicked?.closest('.chat-task.running .chat-task-stop')) return openPicked();
+      // A click is not the keyboard coming into the panel: it goes back to the box, the question first.
+      back();
+      actions.stop(pickedTask(running, strip.picked()));
+    },
+    // The rest folds away again once the keyboard leaves the panel.
+    left() {
+      if (!unfolded) return;
+      unfolded = false;
+      draw();
+    },
+  });
+  const { element, head, list } = strip;
   let running: ChatTasks = [];
   let finished: readonly FinishedTask[] = [];
-  let selected: string | null = null;
   let unfolded = false;
   let panel: Panel = taskPanel([], [], 0, false);
   // The row set last built: a tick that only moves the clocks writes their text, so a row's tooltip
   // stays up under the pointer.
   let built = '';
   let ticking = 0;
-
-  // Outlives the focus the browser drops, with or without a focusout, off an element it stops drawing.
-  let hadKeyboard = false;
-
-  const holdsKeyboard = () => element.contains(document.activeElement);
-  // A short pane does not draw the strip (chat-v3.css), and a row nobody sees is not one to act on.
-  const isSquashed = () => !element.hidden && !element.checkVisibility();
 
   function taskOf(id: string | null): ChatTask | undefined {
     return running.find((task) => task.id === id) ?? finished.find((task) => task.id === id);
@@ -69,7 +74,7 @@ export function createTaskStrip(actions: StripActions, back: () => void): TaskSt
   function rowElements(row: PanelRow): HTMLElement[] {
     const line = document.createElement('div');
     line.className = `chat-task ${row.state}`;
-    line.dataset.task = row.id;
+    line.dataset.key = row.id;
     line.title = row.command;
     line.style.paddingLeft = `${8 + row.depth * 16}px`;
     line.append(
@@ -86,17 +91,13 @@ export function createTaskStrip(actions: StripActions, back: () => void): TaskSt
     line.append(stop);
     if (!row.summary) return [line];
     const summary = piece('chat-task-summary', row.summary);
-    summary.dataset.task = row.id;
+    summary.dataset.key = row.id;
     return [line, summary];
   }
 
   function draw(): void {
     panel = taskPanel(running, finished, Date.now(), unfolded);
-    selected = keptRow(panel.ids, selected);
-    // Asked first: the browser lets go of the focus as the strip is hidden.
-    const held = holdsKeyboard();
-    element.hidden = panel.rows.length === 0;
-    if (element.hidden && held) back();
+    strip.show(panel.ids, keptRow(panel.ids, strip.picked()));
     tick(!element.hidden);
     head.textContent = panel.header;
     const shape = JSON.stringify([panel.hidden, panel.rows.map((each) => ({ ...each, elapsed: '' }))]);
@@ -105,8 +106,7 @@ export function createTaskStrip(actions: StripActions, back: () => void): TaskSt
     } else {
       built = shape;
       const more = panel.hidden > 0 ? [piece('chat-task-more', `+${panel.hidden} more`)] : [];
-      list.replaceChildren(...panel.rows.flatMap(rowElements), ...more);
-      mark();
+      strip.fill([...panel.rows.flatMap(rowElements), ...more]);
     }
   }
 
@@ -118,67 +118,16 @@ export function createTaskStrip(actions: StripActions, back: () => void): TaskSt
     }
   }
 
-  function mark(): void {
-    for (const row of list.querySelectorAll<HTMLElement>('.chat-task')) row.classList.toggle('selected', row.dataset.task === selected);
-    list.querySelector('.chat-task.selected')?.scrollIntoView({ block: 'nearest' });
-  }
-
-  function pick(id: string | null): void {
-    if (picksBelowFold(panel, id)) unfolded = true;
-    selected = id;
-    draw();
-    mark();
-  }
-
   function openPicked(): void {
-    const task = taskOf(selected);
+    const task = taskOf(strip.picked());
     if (task) actions.open(task);
   }
 
   element.addEventListener('click', (event) => {
-    const target = event.target as Element;
-    if (target.closest('.chat-task-more')) {
-      unfolded = true;
-      return draw();
-    }
-    const row = target.closest<HTMLElement>('[data-task]');
-    if (!row) return;
-    pick(row.dataset.task ?? null);
-    if (!target.closest('.chat-task.running .chat-task-stop')) return openPicked();
-    // A click is not the keyboard coming into the panel: it goes back to the box, the question first.
-    back();
-    actions.stop(pickedTask(running, selected));
-  });
-
-  element.addEventListener('keydown', (event) => {
-    if (isModified(event)) return;
-    const key = caselessKey(event.key);
-    const by = key === 'ArrowUp' ? -1 : key === 'ArrowDown' ? 1 : 0;
-    if (by !== 0) pick(movedRow(panel.ids, selected, by));
-    else if (key === 'Enter') openPicked();
-    else return;
-    event.preventDefault();
-  });
-
-  // The rest folds away again once the keyboard leaves the panel.
-  element.addEventListener('focusout', (event) => {
-    if (element.checkVisibility()) hadKeyboard = false;
-    if (!unfolded || element.contains(event.relatedTarget as Node | null)) return;
-    unfolded = false;
+    if (!(event.target as Element).closest('.chat-task-more')) return;
+    unfolded = true;
     draw();
   });
-
-  element.addEventListener('focusin', () => { hadKeyboard = true; });
-
-  // A pane that got too short for the strip gives the keyboard back; a screen that is itself out of sight
-  // does not take it. The browser may not have dropped the focus yet when this runs.
-  new ResizeObserver(() => {
-    if (element.checkVisibility()) return;
-    const lost = holdsKeyboard() || (hadKeyboard && document.activeElement === document.body);
-    hadKeyboard = false;
-    unfolded = false;
-    if (lost && element.parentElement?.checkVisibility()) back();
-  }).observe(element);
 
   return {
     element,
@@ -189,14 +138,10 @@ export function createTaskStrip(actions: StripActions, back: () => void): TaskSt
       finished = ended;
       draw();
     },
-    step() {
-      if (isSquashed()) return actions.onNotice('This pane is too short to show its tasks. Make it taller to pick one.');
-      pick(nextRow(panel.ids, selected));
-      if (selected === null) back();
-      else element.focus();
-    },
-    picked: () => isSquashed() ? null : pickedTask(running, selected),
+    step: strip.step,
+    // A row nobody sees is not one to act on.
+    picked: () => strip.isSquashed() ? null : pickedTask(running, strip.picked()),
     tasks: () => running,
-    holdsKeyboard,
+    holdsKeyboard: strip.holdsKeyboard,
   };
 }

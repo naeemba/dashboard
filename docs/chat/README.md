@@ -435,6 +435,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `chat-prompt-editor.ts`, `chat-ask-view.ts`, `chat-ask-rows.ts`, `chat-pdf.ts`,
   `chat-menu-view.ts`, `chat-foot-view.ts`, `foot-choices.ts`, `chat-status.ts`, `chat-history.ts`,
   `chat-box-rows.ts`, `chat-history-view.ts`, `chat-tasks.ts`, `chat-task-strip.ts`,
+  `chat-pick-strip.ts` (a strip's rows, the picked one and its keys),
   `chat-task-panel.ts`, `short-command.ts`, `chat-task-commands.ts`, `chat-agents.ts`,
   `chat-agents-view.ts`, `task-output-tail.ts`, `chat-mentions.ts`, `chat-rewind.ts`,
   `chat-rewind-view.ts`, `chat-screen-commands.ts`, `chat-screen-dispatch.ts`,
