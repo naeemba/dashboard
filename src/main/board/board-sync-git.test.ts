@@ -1,4 +1,4 @@
-import { chmodSync, cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { describe, expect, it, vi } from 'vitest';
@@ -598,6 +598,20 @@ describe('updateCheckout', () => {
       expect(git(checkout, 'rev-parse', 'HEAD'), when).toBe(made.target);
       expect(columns(peekBoard(checkout)), when).toEqual({ a: 'Todo', b: 'Done' });
     }, (checkout) => { if (isLetGo) rmSync(lockFile(checkout)); });
+  });
+
+  // Git's own stash would put conflict markers in a card both sides commented on.
+  it('keeps both comments on a card where the user has merge.autoStash on, and leaves no scratch folder', async () => {
+    const { checkout, target } = behind(false);
+    git(checkout, 'config', 'merge.autoStash', 'true');
+    const published = peekBoard(checkout);
+    writeBoard(checkout, command('comment', 'a', 'mine')(peekBoard(checkout)!));
+
+    expect(await updateCheckout(checkout, 'main', target, [], published)).toBe('fast-forward');
+    const board = peekBoard(checkout, true);
+    expect(board).not.toBeNull();
+    expect(cardById(board!, 'a')?.comments?.map(({ body }) => body).sort()).toEqual(['mine', 'theirs']);
+    expect(readdirSync(join(checkout, '.git')).filter((name) => name.startsWith('board-sync-'))).toEqual([]);
   });
 
   it('stays where it is when another process holds the index lock', async () => {
