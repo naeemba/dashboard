@@ -1,13 +1,13 @@
 ---
 id: f49cbcb2-a87d-4bcd-a728-18a3d32f794b
 title: "Chat: draw a mermaid block as a diagram"
-column: Backlog
-order: 142
+column: Ship
+order: 3
 priority: medium
 milestone: Chat diagrams
 parent: null
 createdAt: 2026-12-31T12:24:34.272Z
-updatedAt: 2026-12-31T12:24:34.272Z
+updatedAt: 2026-12-31T14:06:30.079Z
 ---
 
 **What:** A `mermaid` code block in a finished chat message is drawn as a diagram with Pele (MIT, 1.13.0), its links and images turned off. Only one module of ours knows Pele, so it can be replaced by Mermaid 13. When a diagram cannot be drawn, its code stays with the reason under it.
