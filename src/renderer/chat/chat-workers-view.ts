@@ -92,9 +92,6 @@ export type FootWorkers = {
 
 // The count on a screen's foot and the popup it opens, whichever agent the screen draws: `changed` is
 // told on every change, and `stands` are what the popup opens over when the foot is hidden.
-// The bridge's listeners cannot be taken off, so a screen whose page was rebuilt stays in the set.
-// ponytail: never removed, one stale entry per page rebuild; add a dispose to the chat view when
-// rebuilds get frequent.
 export function createFootWorkers(options: ChatViewOptions, foot: HTMLElement, stands: HTMLElement[], changed: () => void, focus: () => void): FootWorkers {
   const { bridge, slot } = options;
   let count = '';
@@ -110,7 +107,11 @@ export function createFootWorkers(options: ChatViewOptions, foot: HTMLElement, s
   foot.addEventListener('click', (event) => {
     if (event.target instanceof Element && event.target.closest(`.${FOOT_WORKERS}`) && isOn()) open();
   });
-  watch(bridge, () => {
+  // The callback holds the whole screen, its conversation too, so one closed is let go at the next change.
+  // Main answers later than the step that builds a screen and puts it on the page, so a new one is never
+  // taken for a closed one.
+  const stop = watch(bridge, () => {
+    if (!foot.isConnected) return stop();
     count = workerCount(ofSlot(slot), queuedOf(slot).length);
     changed();
   });
