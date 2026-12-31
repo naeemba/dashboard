@@ -1,8 +1,8 @@
 ---
 id: 73e5c9e9-5f98-44b2-8034-8c1483d110a7
 title: "[Improve] Bringing the checkout up to date with the remote no longer holds the app still"
-column: Review
-order: 4
+column: Done
+order: 854
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 874
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T09:51:39.155Z
-updatedAt: 2026-12-31T11:46:16.673Z
+updatedAt: 2026-12-31T11:47:03.282Z
+finishedAt: 2026-12-31T11:47:03.282Z
 ---
 
 - Now: when the board syncs, bringing the checkout up to date with the remote stops the app. `updateCheckout` was in three of the six longest freezes of the main process: 0.35, 0.29 and 0.28 s, and in another of 0.22 s. About half of each is `git restore`, `git clean` and the fast-forward, run through `gitNow` (synchronous). The rest is reading, merging and writing the board.
@@ -70,3 +71,7 @@ For the person: one small gap is left. If a board command and the app update the
 <!-- comment 2026-12-31T11:46:16.673Z -->
 
 Review passed: PR #874 is ready to merge: all 4 must-fixes and 2 suggestions are fixed, all checks pass including Windows, and the longest hold is 32-40 ms on 860 cards. The person decides whether the small gap left when two processes update the checkout at once needs a follow-up card.
+
+<!-- comment 2026-12-31T11:47:03.282Z -->
+
+Pull request #874 merged: [Improve] Keep the app going while the checkout is brought up to date https://github.com/naeemba/dashboard/pull/874
