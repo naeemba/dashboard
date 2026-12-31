@@ -72,6 +72,9 @@ describe('board column set', () => {
     expect(notesOf(withQa(), 'Ship', '--name', 'Build')).toEqual(['The name Ship did this, and it ends: a card moved here starts a worker.']);
     expect(notesOf(withQa(), 'QA', '--agent', 'opencode')).toEqual(['OpenCode starts nothing until a model is chosen.']);
     expect(notesOf(withQa(), 'QA', '--agent', 'opencode', '--model', 'big/one', '--pass', 'Review')).toEqual([]);
+    const working = after(withQa(), 'QA', '--working', 'Doing');
+    expect(notesOf(working, 'Doing', '--type', 'finished')).toEqual([expect.stringContaining('columns.QA.working names "Doing", which is finished')]);
+    expect(notesOf(after(working, 'Doing', '--type', 'finished'), 'Todo', '--instruction', '/plan')).toEqual([]);
   });
 
   it('says when pull requests stop or start going by the names, and which column lost a setting', () => {

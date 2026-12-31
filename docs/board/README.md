@@ -216,7 +216,8 @@ the MCP tool `board_column_set` (board-decision-38):
 - It says whether the column was added, changed or already so: a misspelled name adds one.
 - It answers with what the change ends or begins, in the form's words where it has them: what the
   old name did, an agent that needs a model, pull requests that no longer go by the columns' names,
-  and the column a pull request setting was taken from.
+  the column a pull request setting was taken from, and another column whose settings no longer
+  hold, such as a While it works that names a column now finished.
 - An instruction set this way is shown to you before its first run, unless you had read that text.
 - `--project <name>` sets up another project's board.
 - A worker is refused. You can run it in a terminal of your own.
