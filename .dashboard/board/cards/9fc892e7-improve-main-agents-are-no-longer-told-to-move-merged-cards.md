@@ -10,7 +10,7 @@ branch: improve-main-agents-are-no-longer-told-to-m
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T11:31:13.337Z
-updatedAt: 2026-12-31T11:31:57.806Z
+updatedAt: 2026-12-31T11:32:46.972Z
 ---
 
 - Now: since #875 the app does nothing with a card when its pull request merges, unless a column has a pull request setting. But the instructions given to main still say that on a board without such a column main makes that move itself. So on a board nobody set up, a merged card can still land in Done.
@@ -24,3 +24,14 @@ updatedAt: 2026-12-31T11:31:57.806Z
   - `src/main/board/pull-request-column.ts`: the comment "main moves it as it always has"; check whether it still holds
 - Done when: no instruction given to an agent tells it to move a card because its pull request merged, and the docs agree.
 - Found in: the review of https://github.com/naeemba/dashboard/pull/875
+
+<!-- comment 2026-12-31T11:32:46.971Z -->
+
+Spec check: ready to build, nothing only the person can answer. No files changed. The quoted lines in dispatch.ts, guides.ts and docs/board/README.md are all there as the card says.
+
+For the builder:
+1. Opened and closed pull requests count too. The dispatch.ts sentence covers all three moves ("a column for one of these moves"), while Done when names only the merge. Cutting just "such as into the finished column..." still leaves "main makes that move", so main would go on moving merged cards. "With nothing set up, nothing happens" settles it: drop the whole clause, for all three.
+2. Say the exception in both texts. Neither says today that main may move a card with a branch when the person asks. With the "lacks the column" part gone, the guide's "Move only a card without one" would make main refuse such a request. BOARD_INSTRUCTIONS also goes to workers, so name main in the exception there.
+3. The comment in pull-request-column.ts is about a card with no branch, which the app never asks about. Not moving merged cards does not make it wrong. But "main moves it" is narrower than the rule the card keeps, "whoever works it". docs/board/README.md, The column follows the pull request, says the same ("A card with no branch, a research card, is never asked about; main moves it as before") and is not in the card's list: change both or neither.
+4. No other instruction to move a card for its merge found in the guides, dispatch.ts, board-usage.ts, the MCP tool texts or the column run prompt. board-decision-39 already says a merged card stays.
+5. No test holds this wording: a search of dispatch.test.ts for moves finds nothing.
