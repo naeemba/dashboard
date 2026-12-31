@@ -396,6 +396,35 @@ describe('reloadBoard', () => {
   });
 });
 
+describe('a board read while a new card is still being named', () => {
+  const start = state(board(['a'], []), { column: 1, card: 0 });
+  const added = addBlankCard(start, 'new-id');
+
+  it('keeps the new card selected through every read, so its title lands on it', () => {
+    const read = reloadBoard(reloadBoard(added, board(['a', 'b'], [])), board(['a', 'b', 'c'], []));
+    expect(cardAt(read.board, read.selection)?.id).toBe('new-id');
+    expect(titles(commitTitle(read, 'Fix it'))).toEqual([['a', 'b', 'c'], ['Fix it']]);
+  });
+
+  it('never brings a blank card back on undo, whether it was named or left empty', () => {
+    const read = reloadBoard(added, board(['a', 'b'], []));
+    for (const title of ['Fix it', '']) {
+      const undone = titles(undoChange(commitTitle(read, title)));
+      expect(undone).toEqual([['a', 'b'], []]);
+    }
+  });
+
+  it('keeps the new card on a column still there when its own is gone', () => {
+    const read = reloadBoard(added, board(['a', 'b']));
+    expect(read.board.columns.map((column) => column.name)).toEqual(['Column 0']);
+    expect(cardAt(read.board, read.selection)?.id).toBe('new-id');
+  });
+
+  it('drops the new card on an arrival', () => {
+    expect(titles(loadBoard(added, board(['a', 'b'], [])))).toEqual([['a', 'b'], []]);
+  });
+});
+
 describe('commitComment', () => {
   const first: Selection = { column: 0, card: 0 };
   const start = state(board(['a']), first);

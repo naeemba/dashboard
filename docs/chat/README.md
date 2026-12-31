@@ -440,10 +440,11 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   arrived together), `chat-summary.ts` (the summary view's rows and its worked and notices rows'
   words), `chat-summary-view.ts` (the rows laid over the drawn log, the view kept per screen),
   `chat-live-line.ts` (what the summary view's live line names, and whether anything is still
-  going), `chat-live-line-view.ts` (the line drawn at the log's end, its tick and what opening it
-  does), `chat-needs.ts` (what the Needs you strip lists), `chat-needs-strip.ts` (the strip drawn
-  over main's log, and its keys), `chat-selection.ts` (the selected entry or worked row, and the
-  copy, paste and link keys' walks)
+  going), `chat-live-line-view.ts` (the line drawn at the log's end and what opening it does),
+  `chat-second-clock.ts` (the one-second tick of that line and the task strip, which ends when its
+  screen closes), `chat-needs.ts` (what the Needs you strip lists), `chat-needs-strip.ts` (the strip
+  drawn over main's log, and its keys), `chat-selection.ts` (the selected entry or worked row, and
+  the copy, paste and link keys' walks)
 - Around the box: `chat-prompt-view.ts` (the box itself), `chat-box-commands.ts` (its keys),
   `chat-prompt-editor.ts`, `chat-ask-view.ts`, `chat-ask-rows.ts`, `chat-pdf.ts`,
   `chat-menu-view.ts`, `chat-foot-view.ts`, `foot-choices.ts`, `chat-status.ts`, `chat-history.ts`,

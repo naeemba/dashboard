@@ -2,6 +2,7 @@ import type { ChatTask } from '../../shared/chat/chat-tasks';
 import { piece } from './chat-foot-view';
 import { whenJobsRead } from './chat-job-view';
 import { liveLine, type LiveState, type LiveTarget } from './chat-live-line';
+import { createSecondClock } from './chat-second-clock';
 
 // The summary view's live line (chat-live-line.ts) at the log's end: a turning mark, what is going and
 // for how long, and how many more besides. The full view hides it (chat.css), its job card or the strip
@@ -18,7 +19,6 @@ export type LiveLineView = {
 
 type Openers = { job(id: string, log: string): void; task(task: ChatTask): void; turn(): void };
 
-const TICK_MS = 1000;
 const JOBS_READ = 'jobs-read';
 
 // After each read of the queue every screen's live line asks for a paint. Found in the page rather
@@ -35,7 +35,7 @@ export function createLiveLineView(tick: () => void, openers: Openers): LiveLine
   const more = piece('chat-live-line-more', '');
   element.append(piece('chat-spinner', '✻'), text, more);
   let target: LiveTarget | null = null;
-  let ticking = 0;
+  const clock = createSecondClock(element, tick);
 
   function open(): void {
     if (target?.kind === 'job') openers.job(target.id, target.log);
@@ -54,12 +54,7 @@ export function createLiveLineView(tick: () => void, openers: Openers): LiveLine
       if (line && text.textContent !== line.text) text.textContent = line.text;
       const extra = line && line.more > 0 ? `+${line.more} more` : '';
       if (more.textContent !== extra) more.textContent = extra;
-      const on = line !== null;
-      if (on && !ticking) ticking = window.setInterval(tick, TICK_MS);
-      if (!on && ticking) {
-        window.clearInterval(ticking);
-        ticking = 0;
-      }
+      clock(line !== null);
     },
     open,
   };

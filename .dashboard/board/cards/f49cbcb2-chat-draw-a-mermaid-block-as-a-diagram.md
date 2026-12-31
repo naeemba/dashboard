@@ -1,13 +1,17 @@
 ---
 id: f49cbcb2-a87d-4bcd-a728-18a3d32f794b
 title: "Chat: draw a mermaid block as a diagram"
-column: Ship
-order: 3
+column: Review
+order: 2
 priority: medium
 milestone: Chat diagrams
 parent: null
+branch: chat-draw-a-mermaid-block-as-a-diagram
+pullRequest: 884
+assignee: Naeem Baghi
+agent: terminal 4
 createdAt: 2026-12-31T12:24:34.272Z
-updatedAt: 2026-12-31T14:06:30.079Z
+updatedAt: 2026-12-31T14:43:01.479Z
 ---
 
 **What:** A `mermaid` code block in a finished chat message is drawn as a diagram with Pele (MIT, 1.13.0), its links and images turned off. Only one module of ours knows Pele, so it can be replaced by Mermaid 13. When a diagram cannot be drawn, its code stays with the reason under it.
@@ -34,3 +38,67 @@ Also from the spec: a tall diagram is not shortened to fit the screen; colours a
 **Spec:** docs/chat/diagrams-spec.md (pull request #881). The numbers are its requirements. Research: the comments of card 164202cf-ba40-4734-a7ca-66d2b6381d34.
 
 **After:** the spec's pull request, #881.
+
+<!-- comment 2026-12-31T14:08:50.433Z -->
+
+Spec check: nothing here needs an answer from the person, and no two requirements conflict. No files changed.
+
+Checked: the card and docs/chat/diagrams-spec.md against the chat code, and pele 1.13.0 run in Node (not in the app's window). Its errors carry a line, with 0 meaning none. Links and images can be switched off. It drew random flowcharts of up to 4,500 arrows in about 0.2 s, so I saw no freeze.
+
+For the builder, where the obvious way breaks a requirement:
+
+1. Copy (12). `markdownInto` in chat-entries.ts runs `linkPanes` before `withCopy`, and `withCopy` copies the text on screen. A diagram naming `dashboard://pane/<id>` would be drawn and copied as `pane <id>`. Take the Mermaid text before `linkPanes` runs.
+2. Where to draw (3, paste box, Not included). `renderMarkdown` also serves the Files view, board cards, /btw, the streaming block and the rich-text paste copy. Drawing there would put diagrams in all of them. `markdownInto` is the chat's own door for finished Markdown; skip blocks inside `.chat-paste`.
+3. Staying at the end (6). The library loads later than the fill, so the `keepEnd` after a fill runs too early. The main log needs it again once the diagram is in. The subagent sheet (chat-agents-view.ts) scrolls by its own code, only inside `draw()`, so it needs the same.
+4. Several diagrams (4). Pele repeats SVG ids between diagrams: `pele-title` and `pele-desc` for any with accTitle/accDescr, and sankey uses `url(#id)`. Give each diagram its own `idPrefix`.
+5. Reason under the code (8). Pele's message can quote the diagram and run over several lines, and often already says "line N". Use textContent, keep the line breaks, do not print the line twice.
+6. Tests (17, 18). There is no DOM in the tests, but Pele's `render` gives the SVG as a string without one, so the hostile cases can be checked on that string. index.html.test.ts already covers the policy. Scrolling, theme change and the Persian try are checks by hand.
+
+page-chart.ts with its import in pages-view.ts is the existing pattern for loading a drawing library on first use.
+
+<!-- comment 2026-12-31T14:08:54.324Z -->
+
+Ship passed: The spec can be built as written: nothing needs an answer from the person and no requirements conflict. The card's comment lists six places where the obvious way would break a requirement, such as copy changing pane links and the scroll to the end running before the diagram is in.
+
+<!-- comment 2026-12-31T14:31:33.331Z -->
+
+Built in commit 7718caf2e, pull request #884. `pnpm check` passes.
+
+How: `markdownInto` (chat-entries.ts) calls `showDiagram` (chat-diagram-view.ts) for each code block; only chat-diagram.ts knows Pele 1.13.0. The code stays in the page, hidden, as what copy copies. Reason: chat-decision-26.
+
+The six spec-check points, checked against the commit: copy keeps the text as written (linkPanes skips mermaid code); only the chat's finished Markdown draws, paste boxes skipped; after drawing, the main log or the subagent sheet goes back to its end if it was there; each diagram has its own idPrefix, and node names go in data-id only; the reason is plain text and names the line once; nine hostile diagrams are tested on the SVG string.
+
+Seen in a demo app, on main's screen: streaming then diagram, several diagrams in one message, shrink to fit, staying at the end, theme change, Alt+C, reopened conversation, library blocked. Persian labels are readable, joined and in order: no card needed.
+
+Not seen on screen, only read in the code: worker and manager screens, other agents, plans, unfolded reports, the subagent sheet. Worth a look in review.
+
+Also: "Task and workers keys open panels." left the chat's help blurb for its word limit. Older bug, not fixed: copying an ordinary code block with dashboard://pane/2:1 gives "pane 2:1".
+The installed app needs a rebuild and restart to show this.
+
+<!-- comment 2026-12-31T14:31:37.237Z -->
+
+Doing passed: Mermaid blocks in finished chat messages are drawn as diagrams with Pele 1.13.0; pull request #884 is open and pnpm check passes. Seen working on main's screen in a demo app; worker and manager screens, other agents, plans, reports and the subagent sheet share the code but were not seen on screen.
+
+<!-- comment 2026-12-31T14:33:39.522Z -->
+
+Pull request #884 opened: [Feature] Draw a mermaid block in the chat as a diagram https://github.com/naeemba/dashboard/pull/884
+
+<!-- comment 2026-12-31T14:43:01.479Z -->
+
+Review of #884 at 7718caf2e, not finished: the review is done, nothing is fixed and nothing is posted on GitHub. Auto mode denied making #884 a draft and commenting "Review loop started" (External System Writes). No conflicts with main. The change as a whole is right.
+
+Must fix
+1. chat-markdown.ts:53. While an agent in the runner is still writing, a plan update in the middle of its message makes the text so far a finished entry (settleMessage, agent-conversation.ts). The rest grows that entry, and each step is drawn: "No diagram type detected", then "Parse error on line 2", until the diagram is complete. Breaks requirement 2. Reproduced with the real functions, not seen on screen. Fix: mark the block only when its fence is closed, from `raw` in code(): /\n *(`{3,}|~{3,})\s*$/.test(raw). Test: an unclosed mermaid fence.
+
+Suggestions
+2. help.ts:57. "A link's button picks where." stops short. "Mermaid blocks are drawn as diagrams." leaves room for "it opens" at 60 words.
+3. chat-pane-links.ts:16. The skip fixes copy for mermaid only; other code blocks still copy dashboard://pane/2:1 as "pane 2:1". In withCopy read the text when the button is made; in markdownInto run the pre loop before linkPanes; then drop the skip and its import. Read in the code, not run.
+4. chat-diagram.ts:18. No test notices if error.line is lost. "agentflow-beta\n  A@{shape: nosuch}" should give "Line 2: No such shape: nosuch." from drawDiagram.
+5. chat-diagram-view.ts:22. The comment holds only for the first diagram. Write: "Added after the fill's own scroll to the end has run, so the end is kept again here."
+6. chat-markdown.ts:35. The comment describes another file; remove it.
+
+Card to make: "Copying code or tool output changes a pane address in it" (chat-entries.ts, preformatted() runs linkPanes before withCopy). Older than this change.
+
+Turned down: removing withLine (item 4 shows a case that needs it); the chart feature's empty gap when its library fails to load (older, reason already on the status bar).
+
+Still not seen on screen: worker and manager screens, other agents, plans, unfolded reports, the subagent sheet.
