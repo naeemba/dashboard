@@ -105,6 +105,11 @@
   color: var(--muted);
 }
 
+/* What the row wants is said nowhere else in the strip, so a long title is cut instead. */
+.chat-needs .chat-task-detail {
+  flex: 1 0 auto;
+}
+
 .chat-task-ending,
 .chat-task-time {
   flex: none;
