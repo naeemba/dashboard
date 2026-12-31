@@ -9,7 +9,7 @@ branch: bug-a-pane-closed-while-its-agent-is-workin
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:12:57.950Z
-updatedAt: 2026-12-31T14:07:56.225Z
+updatedAt: 2026-12-31T14:12:59.991Z
 ---
 
 - What happens: you close a worker pane in the middle of a turn, or while a job or task it waits on still runs. Its whole conversation stays in memory until the window reloads. The same happens when you see a worker working, go to another project, it finishes there, and its pane closes before you look at it again. What should happen: a closed pane's conversation is let go.
@@ -34,3 +34,12 @@ For the builder:
 <!-- comment 2026-12-31T14:07:44.453Z -->
 
 Ship passed: The card's cause, places and likely fix all hold in the code, and nothing needs the person's answer. Notes on testing it and on taking the heap snapshot are in the comment.
+
+<!-- comment 2026-12-31T14:12:59.991Z -->
+
+Fixed in c1735efe4, pull request https://github.com/naeemba/dashboard/pull/882.
+- Cause as on the card: two one-second timers that only a later draw could stop.
+- Change: the live line and the task strip now share src/renderer/chat/chat-second-clock.ts, which stops itself at the first tick after its element has left the page. It keeps ticking for an open pane that is out of view.
+- Tests: chat-closed-screen.test.ts, one per view, both failing before the fix. No separate test for a pane that finished out of view and was then closed; it goes through the same check.
+- pnpm check passes in full (9595 tests).
+- Not done: no heap snapshot, so the memory itself is not measured. chat-cache-clock.ts can still hold a closed pane briefly, but ends by itself, so it was left alone.
