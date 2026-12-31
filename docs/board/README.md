@@ -213,6 +213,9 @@ the MCP tool `board_column_set` (board-decision-38):
   `--after` says where.
 - It refuses what the form refuses, and a value the form's lists do not offer: a pass to a column
   the board does not have, say. A model is not checked, as in the form.
+- It answers with what the change ends or begins, in the form's words where it has them: what the
+  old name did, an agent that needs a model, pull requests that no longer go by the columns' names,
+  and the column a pull request setting was taken from.
 - An instruction set this way is shown to you before its first run, unless you had read that text.
 - `--project <name>` sets up another project's board.
 - A worker is refused. You can run it in a terminal of your own.
@@ -817,7 +820,8 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   `column-form-view.ts` (its keys, clicks and boxes) and its stylesheet; the rows
   are the settings screen's ([settings](../settings/README.md)); `column-setup.ts` (the gear and the
   +), `column-examples.ts` (what a new column can start from, and those texts),
-  `src/shared/board/column-work.ts` (what a column's name does, and a delete's words), and
+  `src/shared/board/column-work.ts` (what a column's name does, what a
+  change ends or begins, and a delete's words), and
   `src/shared/board/column-changes.ts` (a column added, renamed, moved or deleted, and how a rename
   is told from two boards)
 - An instruction read before it runs: `src/main/columns/seen-instructions.ts` (what was read),

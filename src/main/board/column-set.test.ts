@@ -51,6 +51,27 @@ describe('board column set', () => {
     expect(column.pass).toBeUndefined();
   });
 
+  // The lines under the column's own.
+  const notesOf = (board: Board, ...words: string[]): string[] => {
+    const result = run(board, ...words);
+    return result.ok ? result.output.split('\n').slice(1) : [];
+  };
+
+  it('says what a change ends or begins, as the form does', () => {
+    expect(notesOf(withQa(), 'Ship', '--name', 'Build')).toEqual(['The name Ship did this, and it ends: a card moved here starts a worker.']);
+    expect(notesOf(withQa(), 'QA', '--agent', 'opencode')).toEqual(['OpenCode starts nothing until a model is chosen.']);
+    expect(notesOf(withQa(), 'QA', '--agent', 'opencode', '--model', 'big/one', '--pass', 'Review')).toEqual([]);
+  });
+
+  it('says when pull requests stop or start going by the names, and which column lost a setting', () => {
+    const board = after(withQa(), 'QA', '--pull-request-opened', 'on');
+    expect(notesOf(withQa(), 'QA', '--pull-request-opened', 'on')).toEqual([expect.stringContaining('no longer go by the names Review, Done and Doing')]);
+    expect(notesOf(board, 'QA', '--pull-request-merged', 'on')).toEqual([]);
+    expect(notesOf(board, 'Review', '--pull-request-opened', 'on')).toEqual(['QA no longer has pullRequestOpened: only one column can.']);
+    expect(notesOf(board, 'QA', '--pull-request-opened', 'off')).toEqual([expect.stringContaining('so pull requests go by the names Review, Done and Doing')]);
+    expect(notesOf(board, 'QA', '--name', 'Testing')).toEqual([]);
+  });
+
   it.each([
     ['a name another column has', ['QA', '--name', 'doing'], 'There is a column named Doing already'],
     ['a type there is not', ['QA', '--type', 'paused'], '--type cannot be "paused"'],

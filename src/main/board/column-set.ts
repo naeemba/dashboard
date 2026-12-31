@@ -2,6 +2,7 @@ import type { Refused } from '../../shared/app/bridge';
 import { isColumnNamed, listedColumn, ownProblem, writtenSettings, type Board } from '../../shared/board/board';
 import { draftOf, modelRefusal, newColumnDraft, placeColumns, targetColumns, withDraft, withField, type ColumnDraft, type FormField } from '../../shared/board/column-draft';
 import { COLUMN_TARGETS, COLUMN_TYPES } from '../../shared/board/column-type';
+import { modelNote, nameNote, pullRequestChanges } from '../../shared/board/column-work';
 import { isWorker, paneFromId } from '../../shared/panes/terminals';
 import { RECIPES } from '../agents/recipes/recipes';
 import { readFlagMap } from '../command/flags';
@@ -63,8 +64,13 @@ export function setColumn(board: Board, words: readonly string[]): CommandResult
   const next = withDraft(board, name, opened, draft);
   if ('refused' in next) return { ok: false, message: next.refused };
   const index = listedColumn(next, draft.name);
-  // What the form shows in red once it is saved.
-  const problem = ownProblem(next, index);
-  const output = [`${draft.name}  ·  ${JSON.stringify(writtenSettings(next.columns[index]))}`, ...(problem === null ? [] : [problem])].join('\n');
+  // What the form shows of it before and after a save.
+  const notes = [
+    ownProblem(next, index),
+    draft.name === name ? undefined : nameNote(board, name, next, draft.name),
+    modelNote(RECIPES.find(({ id }) => id === draft.agent), draft.model),
+    ...pullRequestChanges(board, name, next, draft.name),
+  ].filter((note) => typeof note === 'string');
+  const output = [`${draft.name}  ·  ${JSON.stringify(writtenSettings(next.columns[index]))}`, ...notes].join('\n');
   return { ok: true, output, board: next === board ? null : next };
 }

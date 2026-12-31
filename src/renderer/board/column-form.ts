@@ -1,11 +1,11 @@
-import { hasPullRequestSettings, listedColumn, listedColumns, type Board } from '../../shared/board/board';
+import { listedColumn, listedColumns, type Board } from '../../shared/board/board';
 import { columnSpelled, formRefusal, placeColumns, targetColumns, withDraft, type ColumnDraft, type FormField } from '../../shared/board/column-draft';
 import { PULL_REQUEST_SETTINGS, textToAgree, type ColumnTarget, type PullRequestSetting } from '../../shared/board/column-type';
 import type { WelcomeAgent } from '../../shared/welcome/welcome';
 import { markedRows, type SearchRow } from '../../shared/app/fuzzy';
 import { agentNote } from '../agents/agent-menu';
 import type { RowDrawing } from '../settings/settings-look';
-import { nameNote, TARGET_LABELS } from '../../shared/board/column-work';
+import { modelNote, nameNote, pullRequestsNote, TARGET_LABELS } from '../../shared/board/column-work';
 import { shownInstruction } from './shown-instruction';
 
 // What a column's form says and saves (board-decision-33); column-draft.ts is what a save
@@ -59,9 +59,8 @@ const agentCalled = (agents: readonly WelcomeAgent[], id: string | undefined): W
 export function formGroups(board: Board, name: string | null, opened: ColumnDraft, draft: ColumnDraft, agents: readonly WelcomeAgent[]): FormGroup[] {
   const next = withDraft(board, name, opened, draft);
   const agent = agentCalled(agents, draft.agent);
-  const modelDrawing = agent?.needsModel && draft.model === undefined
-    ? { about: `${agent.name} starts nothing until a model is chosen.`, ...chosen(undefined, 'none') }
-    : chosen(draft.model, NO_MODEL);
+  const needsOne = modelNote(agent, draft.model);
+  const modelDrawing = needsOne === undefined ? chosen(draft.model, NO_MODEL) : { about: needsOne, ...chosen(undefined, 'none') };
   const targetRow = (field: ColumnTarget): FormRow =>
     ({ field, drawing: { label: TARGET_LABELS[field], about: TARGET_ABOUT[field], control: 'list', ...chosen(draft[field], NO_TARGET) } });
   const pullRequestRow = (field: PullRequestSetting): FormRow => {
@@ -89,8 +88,7 @@ export function formGroups(board: Board, name: string | null, opened: ColumnDraf
     { title: 'Where the card goes', rows: [targetRow('working'), targetRow('pass'), targetRow('fail')] },
     {
       title: 'Cards come here from their pull request',
-      // Said while it is so: the first of these turned on ends what the names do, for the whole board.
-      ...(!hasPullRequestSettings(board) && { note: 'No column has one of these yet, so pull requests go by the names Review, Done and Doing. Turn one on and they go by these alone.' }),
+      note: pullRequestsNote(board),
       rows: PULL_REQUEST_SETTINGS.map(pullRequestRow),
     },
     ...(name === null ? [] : [{

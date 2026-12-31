@@ -54,6 +54,29 @@ export function nameNote(board: Board, name: string | null, next: Board | null, 
   return notes.length === 0 ? undefined : notes.join(' ');
 }
 
+// Why a column's agent runs nothing yet, or undefined.
+export const modelNote = (agent: { name: string; needsModel: boolean } | undefined, model: string | undefined): string | undefined => (
+  agent?.needsModel === true && model === undefined ? `${agent.name} starts nothing until a model is chosen.` : undefined);
+
+const BY_NAME = 'pull requests go by the names Review, Done and Doing';
+
+// The first setting turned on ends what the names do, for the whole board.
+export const pullRequestsNote = (board: Board): string | undefined => (hasPullRequestSettings(board) ? undefined
+  : `No column has one of these yet, so ${BY_NAME}. Turn one on and they go by these alone.`);
+
+// What a save of the column changed for pull requests in the rest of the board. `name` is null for a new column.
+export function pullRequestChanges(before: Board, name: string | null, after: Board, nextName: string): string[] {
+  const [had, has] = [hasPullRequestSettings(before), hasPullRequestSettings(after)];
+  const saved = after.columns[listedColumn(after, nextName)];
+  const taken = PULL_REQUEST_SETTINGS.filter((setting) => saved[setting])
+    .flatMap((setting) => before.columns.filter((column) => column.name !== name && column[setting]).map((column) => `${column.name} no longer has ${setting}: only one column can.`));
+  return [
+    ...(!had && has ? ['Pull requests no longer go by the names Review, Done and Doing: they go by the columns\' pull request settings alone.'] : []),
+    ...(had && !has ? [`No column has a pull request setting now, so ${BY_NAME}.`] : []),
+    ...taken,
+  ];
+}
+
 // The settings a deletion clears, as in "On pass of Doing, While it works of Ship".
 function clearedBy(board: Board, name: string): string {
   return settingsPointingAt(board, name).map(({ column, setting }) => `${TARGET_LABELS[setting]} of ${column}`).join(', ');
