@@ -1,0 +1,33 @@
+---
+id: a07a87b2-995e-4927-b213-50d7ee411416
+title: "[Bug] A zoomed worker shrinks back when you click text in its conversation"
+column: Backlog
+order: 139
+priority: high
+milestone: v3
+parent: null
+createdAt: 2026-12-31T10:29:18.919Z
+updatedAt: 2026-12-31T10:29:18.925Z
+---
+
+**What happens:** a worker zoomed with Alt+F shrinks back to its place when you click text in its conversation. It should stay fullscreen until Alt+F, or until you choose another view, as today.
+
+**How to see it:** press Alt+F on a worker pane so it fills the page, then click text in its conversation. The person hit this in normal use.
+
+**Cause (from reading the code, not from a run):** which worker is zoomed is not remembered. The CSS grows whichever worker pane holds the keyboard, and a click on text in a Claude screen leaves the keyboard on the body, so no pane matches. The comment in `toggleZoom` says this was left so on purpose; that dates from when workers were terminals. Main does not have the problem: it has a class of its own, `main-zoomed`.
+
+**Where:**
+- `src/renderer/app/index.css`: `.sides.zoom .workers > .pane:focus-within`
+- `src/renderer/app/page-keyboard.ts`: `toggleZoom` and `endZoom`
+
+**Done when:**
+- A click on text in a zoomed worker, or a selection of it, keeps the worker zoomed, and the text can still be selected and copied.
+- Alt+F puts it back.
+- Moving the keyboard to another pane still takes the zoom along.
+- A dialog opened over a zoomed worker does not shrink it.
+- Main's zoom works as before.
+- Closing the zoomed worker leaves no empty zoomed page.
+
+**Not included:** e6e296e5 (workers covered by a zoomed pane still repaint). A remembered zoomed pane would make it easier.
+
+**Related:** f0c1d251 (Done, #31) added the zoom and chose to follow the keyboard.
