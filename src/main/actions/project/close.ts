@@ -19,7 +19,7 @@ export type ProjectClosePorts = {
   isOpen(slot: number): boolean;
   // The project's terminals as main reads them, editor left out: it runs nvim the whole time it is open.
   panesOf(slot: number): PaneUse[];
-  // The systemd scope of each of its panes' shells, the editor's included: those started unscoped have none.
+  // The systemd scopes of its panes' shells and screens, the editor's included: none for those started unscoped.
   scopesOf(slot: number): string[];
   // Shells, editor, main's session and page gone, and every record naming one of its panes let go.
   close(slot: number): void;
