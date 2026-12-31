@@ -10,7 +10,7 @@ branch: improve-main-agents-are-no-longer-told-to-m
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T11:31:13.337Z
-updatedAt: 2026-12-31T11:32:51.050Z
+updatedAt: 2026-12-31T11:37:50.705Z
 ---
 
 - Now: since #875 the app does nothing with a card when its pull request merges, unless a column has a pull request setting. But the instructions given to main still say that on a board without such a column main makes that move itself. So on a board nobody set up, a merged card can still land in Done.
@@ -39,3 +39,13 @@ For the builder:
 <!-- comment 2026-12-31T11:32:51.007Z -->
 
 Ship passed: The spec can be built as written and needs no answer from the person. Drop main's move for opened and closed pull requests as well as merged ones, and keep the exception for when the person asks in both texts; details are in the comment.
+
+<!-- comment 2026-12-31T11:37:50.705Z -->
+
+Built in 0ef480638, https://github.com/naeemba/dashboard/pull/879.
+- BOARD_INSTRUCTIONS (dispatch.ts) and the board guide (guides.ts): on a board without a column set up for it, a card stays where it is when its pull request opens, merges or closes, and no agent moves it for that. Main may move a card when the person asks; a card with no branch is moved by whoever works it.
+- docs/board/README.md (three places, the branchless one included), docs/board/history.md and the comment in pull-request-column.ts agree. The root README.md, not on the card, also said a shipped card's column follows its pull request; corrected.
+- Tried: an agent with the new text, as main on a scratch board with no pull request columns, left the card on opened, merged and closed, moved a finished research card, and moved the merged card once asked.
+- pnpm check passes: 9578 passed, 3 skipped. No test added: wording only. /simplify not run, for the same reason.
+- Left out: nothing tells main to mention that a merged card still sits in Doing.
+- The installed app needs a rebuild and restart to give out the new text.
