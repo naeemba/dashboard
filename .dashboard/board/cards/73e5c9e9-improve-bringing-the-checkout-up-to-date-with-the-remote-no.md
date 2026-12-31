@@ -10,7 +10,7 @@ branch: improve-bringing-the-checkout-up-to-date-wi
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T09:51:39.155Z
-updatedAt: 2026-12-31T09:52:04.260Z
+updatedAt: 2026-12-31T10:48:21.504Z
 ---
 
 - Now: when the board syncs, bringing the checkout up to date with the remote stops the app. `updateCheckout` was in three of the six longest freezes of the main process: 0.35, 0.29 and 0.28 s, and in another of 0.22 s. About half of each is `git restore`, `git clean` and the fast-forward, run through `gitNow` (synchronous). The rest is reading, merging and writing the board.
@@ -25,3 +25,15 @@ updatedAt: 2026-12-31T09:52:04.260Z
 - If we leave it: the app stops for 0.2 to 0.35 s when a sync brings the checkout up to date.
 - Where: `src/main/board/board-sync-git.ts` (`updateCheckout`)
 - Found in: a one-hour recording of real use at v3 alpha 3, on 2026-12-31. Related, both done: 01357c34 (#866) and b5c421be (#867), which left this fast-forward in main.
+
+<!-- comment 2026-12-31T10:48:21.503Z -->
+
+PR #874 is open: https://github.com/naeemba/dashboard/pull/874 (human review needed: it changes how board files are replaced).
+
+Done: updateCheckout works the new board out in a scratch folder in short steps, renames the changed files into the checkout, then fast-forwards without blocking. If a file it would replace changed meanwhile, it works the board out again. Reasoning: board-decision-39.
+
+Longest hold, node scripts/performance/checkout-sync.mjs, 860 cards: before 84-130 ms in the quietest run and 419-679 ms in the busiest (load 50-70). After: 29-39 ms and 91-203 ms. After a last clean-up, 18 updates at load 11-31: 13 at 27-39 ms, 5 at 61-98 ms. So the 0.05 s goal is met on a typical update, not always on a loaded machine. Not measured again after merging main in.
+
+Tests save at every waiting point, from the screen and straight to the card file, for a fast-forward that lands and one that fails. Main is merged in (conflicts in board-store.ts and decisions.md resolved); test, typecheck, lint and readme pass on the result.
+
+Limits: another process can still lose a save written between the last look at a file and its rename. During a failed fast-forward the screen can briefly show the remote's newer cards, and a save then may leave the remote's newer comments on them. merge.autoStash is off for the board sync only, not for a ship or pr land. The installed app needs a rebuild and restart.
