@@ -11,7 +11,7 @@ pullRequest: 873
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T09:56:48.382Z
-updatedAt: 2026-12-31T10:18:11.148Z
+updatedAt: 2026-12-31T10:39:29.717Z
 ---
 
 - Now: each look of the job queue reads `/proc` synchronously, and the app stops meanwhile. In one hour of real use the queue's `drain` calling `readMachine` took 12.0 s of the main process's busy time, 15% of what main did, and once held it for 0.18 s. Nearly all of it is `procProcesses`, which reads the `cmdline` and `comm` of every process one after the other.
@@ -47,3 +47,11 @@ Ship passed: PR #873 is open: a look now holds main for about 4-5 ms (median) wi
 <!-- comment 2026-12-31T10:14:04.416Z -->
 
 Pull request #873 opened: [Improve] Keep the app going while the job queue looks at the machine https://github.com/naeemba/dashboard/pull/873
+
+<!-- comment 2026-12-31T10:39:29.717Z -->
+
+Review loop on #873, now at db31ec139: all 7 CI checks pass, no conflicts, no open threads, not merged.
+Fixed: the 10 ms test depended on machine load, now it counts event loop turns (c084d651b); a new test that /proc is not read while the only queued job's worktree is busy (c084d651b); the missing line in docs/jobs/history.md (db31ec139); drain uses the shared oneAtATime() instead of its own chain (59cb3a938). The PR description's Tested section is updated.
+Dropped by the review, not fixed: job run can answer 'queued 0th' when the job is cancelled or fails to start during its first look (its result still arrives); a second pane registering the same command during that look is not told why the job waits.
+One local pnpm check had a 5 s timeout in letter-keys.test.ts, untouched here, at load about 40; it passes alone and in CI.
+For the person: the PR asks for a human review, since it changes when jobs start. Decide whether 'usually under 10 ms' is enough: median 3.7-4.7 ms, worst look 30.9 ms. Not tried in the installed app, which needs a rebuild and restart.
