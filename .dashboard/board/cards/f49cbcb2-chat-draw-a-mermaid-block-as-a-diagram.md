@@ -10,7 +10,7 @@ branch: chat-draw-a-mermaid-block-as-a-diagram
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-31T12:24:34.272Z
-updatedAt: 2026-12-31T14:06:44.889Z
+updatedAt: 2026-12-31T14:08:50.433Z
 ---
 
 **What:** A `mermaid` code block in a finished chat message is drawn as a diagram with Pele (MIT, 1.13.0), its links and images turned off. Only one module of ours knows Pele, so it can be replaced by Mermaid 13. When a diagram cannot be drawn, its code stays with the reason under it.
@@ -37,3 +37,20 @@ Also from the spec: a tall diagram is not shortened to fit the screen; colours a
 **Spec:** docs/chat/diagrams-spec.md (pull request #881). The numbers are its requirements. Research: the comments of card 164202cf-ba40-4734-a7ca-66d2b6381d34.
 
 **After:** the spec's pull request, #881.
+
+<!-- comment 2026-12-31T14:08:50.433Z -->
+
+Spec check: nothing here needs an answer from the person, and no two requirements conflict. No files changed.
+
+Checked: the card and docs/chat/diagrams-spec.md against the chat code, and pele 1.13.0 run in Node (not in the app's window). Its errors carry a line, with 0 meaning none. Links and images can be switched off. It drew random flowcharts of up to 4,500 arrows in about 0.2 s, so I saw no freeze.
+
+For the builder, where the obvious way breaks a requirement:
+
+1. Copy (12). `markdownInto` in chat-entries.ts runs `linkPanes` before `withCopy`, and `withCopy` copies the text on screen. A diagram naming `dashboard://pane/<id>` would be drawn and copied as `pane <id>`. Take the Mermaid text before `linkPanes` runs.
+2. Where to draw (3, paste box, Not included). `renderMarkdown` also serves the Files view, board cards, /btw, the streaming block and the rich-text paste copy. Drawing there would put diagrams in all of them. `markdownInto` is the chat's own door for finished Markdown; skip blocks inside `.chat-paste`.
+3. Staying at the end (6). The library loads later than the fill, so the `keepEnd` after a fill runs too early. The main log needs it again once the diagram is in. The subagent sheet (chat-agents-view.ts) scrolls by its own code, only inside `draw()`, so it needs the same.
+4. Several diagrams (4). Pele repeats SVG ids between diagrams: `pele-title` and `pele-desc` for any with accTitle/accDescr, and sankey uses `url(#id)`. Give each diagram its own `idPrefix`.
+5. Reason under the code (8). Pele's message can quote the diagram and run over several lines, and often already says "line N". Use textContent, keep the line breaks, do not print the line twice.
+6. Tests (17, 18). There is no DOM in the tests, but Pele's `render` gives the SVG as a string without one, so the hostile cases can be checked on that string. index.html.test.ts already covers the policy. Scrolling, theme change and the Persian try are checks by hand.
+
+page-chart.ts with its import in pages-view.ts is the existing pattern for loading a drawing library on first use.
