@@ -32,7 +32,6 @@ export function highlightCode(code: string, language: string | undefined): strin
   return known ? hljs.highlight(code, { language: known }).value : escapeHtml(code);
 }
 
-// On the code of a mermaid block, which a finished message shows as its diagram (chat-diagram-view.ts).
 export const MERMAID_CODE = 'language-mermaid';
 
 const marked = new Marked({

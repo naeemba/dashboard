@@ -19,7 +19,7 @@ export function showDiagram(pre: HTMLElement): void {
   const code = pre.querySelector(`.${MERMAID_CODE}`);
   if (!code || pre.closest('.chat-paste')) return;
   void drawing(code.textContent ?? '', getComputedStyle(document.body).fontFamily, () => import('./chat-diagram')).then((result) => {
-    // Drawn after the paint that put the message in, so whoever keeps the end in view has already looked.
+    // Added after the fill's own scroll to the end has run, so the end is kept again here.
     const scroller = pre.closest('.chat-log, .chat-agent-dialog > .dialog-body');
     const atEnd = scroller instanceof HTMLElement && nearBottom(scroller);
     const shown = document.createElement('div');
