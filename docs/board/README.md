@@ -79,15 +79,16 @@ column. The columns show only the shown milestone's cards: each open milestone, 
 children under it, then `unplanned` and `all`. M shows the next and Shift+M opens them as a list the
 arrows walk, with each one's open cards counted; a click on the switcher opens it too. The status
 line says how many of the milestone's cards are Done of all but Cancelled, how many need you (the
-cards `needs me` keeps, below), and the next card, the top of the last not started column, To do on
-a new board; a parent sums its children. Narrow windows cut the status line, never the switcher. `n`
-under a milestone plans the new card for it, and a card that leaves the shown milestone says so, as
-does a card key in a column with none of its cards. The list also closes the shown milestone, which
-leaves the switcher, its children with a parent, and lists the closed ones to reopen; a closed
-milestone's cards stay under `all`, `/` and `f`, whose text matches a milestone's name. A card
-picked with `/` outside the shown milestone switches to its own, or to `all` for a closed one. The
-view and the closed milestones are this machine's, remembered per project in the window's storage,
-so nothing is added to the project; a remembered milestone no longer on the board shows `all`.
+cards `needs me` keeps, below), and the next card, the first without a branch in the last not
+started column, To do on a new board; a parent sums its children. Narrow windows cut the status
+line, never the switcher. `n` under a milestone plans the new card for it, and a card that leaves
+the shown milestone says so, as does a card key in a column with none of its cards. The list also
+closes the shown milestone, which leaves the switcher, its children with a parent, and lists the
+closed ones to reopen; a closed milestone's cards stay under `all`, `/` and `f`, whose text matches
+a milestone's name. A card picked with `/` outside the shown milestone switches to its own, or to
+`all` for a closed one. The view and the closed milestones are this machine's, remembered per
+project in the window's storage, so nothing is added to the project; a remembered milestone no
+longer on the board shows `all`.
 
 The board command puts a card in Backlog when it is not told a column, and on a board without one,
 as a new one is, in the first not started column. On a board with Backlog and Todo, a card waits in
@@ -150,7 +151,7 @@ cancelled; a column's name says nothing about that (board-decision-21):
 
 | Type | A card in it |
 |---|---|
-| `not started` | Waits: the subtask bar draws it as not begun, and the manager counts it so. A milestone's next card is the first in the last of these |
+| `not started` | Waits: the subtask bar draws it as not begun, and the manager counts it so. A milestone's next card is the first without a branch in the last of these |
 | `in progress` | Is under way, and counted so by the manager |
 | `finished` | Counts as finished in its parent's progress, its milestone and the manager, moves only by dragging, and is filed in the archive |
 | `cancelled` | Will not be done, and counts in no milestone total |

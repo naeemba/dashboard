@@ -52,9 +52,9 @@ say on the card what stops it; and to wait on CI itself.
 
 After a blank line the prompt carries the card's brief, read at the ship
 (`card-brief.ts`): the card and each subtask as the `board show` command prints them, then every
-other card in progress with a branch and the files that branch changes off
-`<remote>/<base branch>` (the local branch, else the remote's; the first 15 named,
-the rest counted; a branch not fetched here points at its pull request). The agent reads them
+other card with a branch whose work is not over, in any column still on the board, and the files
+that branch changes off `<remote>/<base branch>` (the local branch, else the remote's; the first 15
+named, the rest counted; a branch not fetched here points at its pull request). The agent reads them
 there rather than asking the board and git. A brief past 12,000 characters ends at the last whole
 line that fits and names the commands that print the rest, each subtask's `board show`
 included: on Windows the prompt rides PowerShell's command line, which stops at 32,767.
