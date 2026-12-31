@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatEntry } from '../../shared/chat/chat-transcript';
 import type { Need } from '../../shared/manager/needs-you';
-import { needsRows } from './chat-needs';
+import { heldPick, needsRows } from './chat-needs';
 
 const asked = (text: string): ChatEntry => ({ kind: 'user', text, images: [] });
 const said = (text: string): ChatEntry => ({ kind: 'text', text, at: 500 });
@@ -61,5 +61,21 @@ describe('needsRows', () => {
   it('drops the decision once you answer or main says something else', () => {
     expect(texts([DECIDE, asked('now')])).toEqual([]);
     expect(texts([DECIDE, said('Merged.')])).toEqual([]);
+  });
+});
+
+describe('heldPick', () => {
+  it('keeps the picked row while it is listed', () => {
+    expect(heldPick(['a', 'b'], ['new', 'a', 'b'], 'b')).toBe('b');
+  });
+
+  it('moves to the row that took the place of one that went, or to the last', () => {
+    expect(heldPick(['a', 'b', 'c'], ['a', 'c'], 'b')).toBe('c');
+    expect(heldPick(['a', 'b', 'c'], ['a', 'b'], 'c')).toBe('b');
+  });
+
+  it('picks nothing when nothing was picked or nothing is left', () => {
+    expect(heldPick(['a'], ['a'], null)).toBeNull();
+    expect(heldPick(['a'], [], 'a')).toBeNull();
   });
 });

@@ -45,3 +45,9 @@ export function needsRows(question: string | null, entries: readonly ChatEntry[]
     key: needKey(need), text: need.subject, label: NEED_LABELS[need.kind], since: need.since, said: need.said ?? need.subject, target: need,
   }))];
 }
+
+// The pick once the rows change: a picked row that went hands it to the next one that stayed, or the last.
+export function heldPick(before: readonly string[], after: readonly string[], picked: string | null): string | null {
+  if (picked === null) return null;
+  return before.slice(before.indexOf(picked)).find((key) => after.includes(key)) ?? after.at(-1) ?? null;
+}

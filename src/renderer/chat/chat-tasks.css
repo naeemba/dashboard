@@ -40,6 +40,11 @@
   background: var(--tint);
 }
 
+/* This pick acts only with the keyboard in the strip; a task's is what the stop key takes from anywhere. */
+.chat-needs:not(:focus-within) .chat-task.selected {
+  background: none;
+}
+
 .chat-task-state {
   flex: none;
   width: 1em;

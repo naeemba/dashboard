@@ -773,3 +773,9 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   reply is selected and the box has the keyboard; the row goes once you send your answer.
 - Given the keyboard in the Needs you strip, when its last item goes, then the strip goes and the
   box has the keyboard.
+- Given the v3 look and a row of the Needs you strip picked, when the pane gets too short for the
+  strip, then the box has the keyboard.
+- Given a Needs you row whose Enter opened the web browser or a job's log, when you come back, then
+  the row is still picked and the needs key goes on to the next.
+- Given a picked Needs you row, when its item goes while others stay, then the row that took its
+  place is picked.

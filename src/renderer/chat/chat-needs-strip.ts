@@ -1,14 +1,12 @@
-import './chat-tasks.css';
 import type { ChatEntry } from '../../shared/chat/chat-transcript';
 import { paneAge } from '../../shared/manager/manager';
 import type { Need, NeedLanding } from '../../shared/manager/needs-you';
-import { caselessKey, isModified } from '../keys/shortcuts';
 import { piece } from './chat-foot-view';
-import { needsRows, type NeedsRow } from './chat-needs';
-import { movedRow, nextRow } from './chat-task-panel';
+import { heldPick, needsRows, type NeedsRow } from './chat-needs';
+import { createPickStrip } from './chat-pick-strip';
 
 // The Needs you strip over main's conversation, its rows needsRows' to decide. Its key and its rows work as
-// the task panel's do (chat-task-strip.ts), and it is drawn in the same styles.
+// the task panel's do, both being a pick strip (chat-pick-strip.ts).
 export type NeedsStrip = {
   element: HTMLElement;
   // The project's items, which only main's screen is ever given: a worker's strip stays hidden.
@@ -28,19 +26,17 @@ type StripActions = {
 };
 
 export function createNeedsStrip(actions: StripActions, back: () => void): NeedsStrip {
-  const element = document.createElement('div');
-  element.className = 'chat-tasks';
-  element.tabIndex = -1;
-  element.hidden = true;
-  const list = document.createElement('div');
-  list.className = 'chat-tasks-rows';
-  element.append(piece('chat-tasks-head', 'Needs you'), list);
+  const strip = createPickStrip({
+    back, open: openPicked, onNotice: actions.onNotice,
+    tooShort: 'This pane is too short to show what needs you. Make it taller to pick one.',
+  });
+  const { element } = strip;
+  element.classList.add('chat-needs');
+  strip.head.textContent = 'Needs you';
   let needs: readonly Need[] | null = null;
   let rows: NeedsRow[] = [];
-  let selected: string | null = null;
   let built = '';
 
-  const holdsKeyboard = () => element.contains(document.activeElement);
   const keys = () => rows.map((row) => row.key);
 
   function rowElement(row: NeedsRow): HTMLElement {
@@ -54,56 +50,24 @@ export function createNeedsStrip(actions: StripActions, back: () => void): Needs
 
   function draw(): void {
     if (needs === null) return;
+    const before = keys();
     rows = needsRows(actions.question(), actions.entries(), needs);
-    // Asked first: the browser lets go of the focus as the strip is hidden.
-    const held = holdsKeyboard();
-    element.hidden = rows.length === 0;
-    if (element.hidden && held) back();
+    strip.show(keys(), heldPick(before, keys(), strip.picked()));
     // Every paint asks, a streamed token included.
     const shape = JSON.stringify(rows.map((row) => [row.key, row.said, row.text, paneAge(row.since)]));
     if (shape === built) return;
     built = shape;
-    list.replaceChildren(...rows.map(rowElement));
-    mark();
-  }
-
-  function mark(): void {
-    for (const line of list.querySelectorAll<HTMLElement>('.chat-task')) line.classList.toggle('selected', line.dataset.key === selected);
-    list.querySelector('.selected')?.scrollIntoView({ block: 'nearest' });
-  }
-
-  function pick(key: string | null): void {
-    selected = key;
-    mark();
+    strip.fill(rows.map(rowElement));
   }
 
   function openPicked(): void {
-    const target = rows.find((row) => row.key === selected)?.target;
+    const target = rows.find((row) => row.key === strip.picked())?.target;
     if (target === undefined) return;
     if (target === 'question') return back();
     if (!('reply' in target)) return actions.goToNeed(target);
     actions.showReply(target.reply);
     back();
   }
-
-  element.addEventListener('click', (event) => {
-    const line = (event.target as Element).closest<HTMLElement>('[data-key]');
-    if (!line) return;
-    pick(line.dataset.key ?? null);
-    openPicked();
-  });
-
-  element.addEventListener('keydown', (event) => {
-    if (isModified(event)) return;
-    const key = caselessKey(event.key);
-    if (key === 'ArrowUp') pick(movedRow(keys(), selected, -1));
-    else if (key === 'ArrowDown') pick(movedRow(keys(), selected, 1));
-    else if (key === 'Enter') openPicked();
-    else return;
-    event.preventDefault();
-  });
-
-  element.addEventListener('focusout', () => pick(null));
 
   return {
     element,
@@ -114,11 +78,10 @@ export function createNeedsStrip(actions: StripActions, back: () => void): Needs
     draw,
     step() {
       if (element.hidden) return actions.onNotice('Nothing here needs you.');
-      if (!element.checkVisibility()) return actions.onNotice('This pane is too short to show what needs you. Make it taller to pick one.');
-      pick(nextRow(keys(), selected));
-      if (selected === null) back();
-      else element.focus();
+      // The pick is kept while a sheet or another window has the keyboard; a walk from the box starts over.
+      if (!strip.holdsKeyboard()) strip.show(keys(), null);
+      strip.step();
     },
-    holdsKeyboard,
+    holdsKeyboard: strip.holdsKeyboard,
   };
 }
