@@ -1,4 +1,5 @@
 import { PRIORITIES } from '../../shared/board/board';
+import { COLUMN_TYPES } from '../../shared/board/column-type';
 import { LONGEST_BASH_MS } from '../jobs/job-cli';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
 
@@ -15,6 +16,7 @@ export const USAGE = `board — the Dashboard board of the project you are in
   board result <id> <pass|fail|question> "<reason>"
   board set <id> [--title "<text>"] [--branch <name>] [--pull-request <number>] [--assignee <person>] [--agent <name>] [--priority <level>] [--notes "<text>"] [--milestone <name>]
   board comment <id> "<text>"
+  board column set "<column>" [--name <name>] [--after <column>] [--type <type>] [--instruction "<text>"] [--agent <id>] [--model <id>] [--working <column>] [--pass <column>] [--fail <column>] [--pull-request-opened <on|off>] [--pull-request-merged <on|off>] [--pull-request-closed <on|off>]
   board guard            a PreToolUse hook: reads its input on stdin, refuses a hand edit of the board
 
 list leaves out the finished and cancelled columns, Done and Cancelled on a new board, unless --all or
@@ -55,6 +57,11 @@ Ship or Review it runs in place of the ship or the review. That agent ends its r
 reason goes on the card, and the card to the column named for pass or for fail, or nowhere when none is.
 A question is shown to the person, whose answer goes to the same agent, and ends nothing. A card's second
 fail in a column keeps it there for the person, and so does a seventh run, until they move it.
+
+column set changes what the column's form on the board does, only the fields named, and adds a column
+the board does not have, last unless --after says. Types: ${COLUMN_TYPES.join(', ')}. --name renames it;
+--after "" puts it first; an empty value clears any other field but the type. Only main runs it, not a worker.
+
 Everything else edits the board's files alone. add prints the new card's id: ship or move it once
 add has answered, with that id, never in the same batch of calls.
 

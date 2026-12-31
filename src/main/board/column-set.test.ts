@@ -1,0 +1,90 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { columnNamed, newColumn, type Board, type Column } from '../../shared/board/board';
+import { formerBoard } from '../../shared/board/test-board';
+import { project, queued } from '../columns/column-runs-fixture';
+import { temporaryFolder } from '../testing/temporary-folder';
+import { runBoardCommand } from './board-cli';
+import { runBoardProgram } from './board-program';
+import { readBoard, writeBoard } from './board-store';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
+
+const withQa = (): Board => ({ columns: [...formerBoard().columns, newColumn('QA', [], { type: 'in progress', instruction: '/qa', pass: 'Done' })] });
+const run = (board: Board, ...words: string[]) => runBoardCommand(board, ['column', 'set', ...words], () => 'id');
+
+function after(board: Board, ...words: string[]): Board {
+  const result = run(board, ...words);
+  if (!result.ok) throw new Error(result.message);
+  return result.board ?? board;
+}
+
+const columnOf = (board: Board, name: string): Column => board.columns[columnNamed(board, name)];
+const names = (board: Board): string[] => board.columns.map((column) => column.name);
+
+describe('board column set', () => {
+  it('adds a column the board does not have, last, with its instruction and where its cards go', () => {
+    const board = after(withQa(), 'code-review', '--instruction', '/review-pull-request', '--pass', 'QA', '--fail', 'Doing');
+    expect(names(board)).toEqual([...names(withQa()), 'code-review']);
+    expect(columnOf(board, 'code-review')).toMatchObject({ instruction: '/review-pull-request', pass: 'QA', fail: 'Doing' });
+  });
+
+  it('sets every field the form has', () => {
+    const board = after(withQa(), 'QA', '--name', 'Testing', '--after', 'Todo', '--type', 'not started', '--instruction', '/test',
+      '--agent', 'claude', '--model', 'opus', '--working', 'Doing', '--pass', 'Review', '--fail', 'Backlog',
+      '--pull-request-opened', 'on', '--pull-request-merged', 'on', '--pull-request-closed', 'on');
+    expect(names(board).slice(0, 3)).toEqual(['Backlog', 'Todo', 'Testing']);
+    expect(names(board)).not.toContain('QA');
+    expect(columnOf(board, 'Testing')).toMatchObject({
+      type: 'not started', instruction: '/test', agent: 'claude', model: 'opus', working: 'Doing', pass: 'Review', fail: 'Backlog',
+      pullRequestOpened: true, pullRequestMerged: true, pullRequestClosed: true,
+    });
+  });
+
+  it('leaves the fields not named as they were, and clears one given empty', () => {
+    const column = columnOf(after(withQa(), 'QA', '--fail', 'Doing', '--pass', ''), 'QA');
+    expect(column).toMatchObject({ type: 'in progress', instruction: '/qa', fail: 'Doing' });
+    expect(column.pass).toBeUndefined();
+  });
+
+  it.each([
+    ['a name another column has', ['QA', '--name', 'doing'], 'There is a column named Doing already'],
+    ['a type there is not', ['QA', '--type', 'paused'], '--type cannot be "paused"'],
+    ['a column the board does not have', ['QA', '--pass', 'Nowhere'], '--pass cannot be "Nowhere"'],
+    ['a place beside a column the board does not have', ['QA', '--after', 'Nowhere'], 'Nowhere is not on the board'],
+    ['a finished column to work in', ['QA', '--working', 'Done'], '--working cannot be "Done"'],
+    ['an agent there is not', ['QA', '--agent', 'nobody'], '--agent cannot be "nobody"'],
+    ['a model with no agent', ['QA', '--model', 'opus'], 'Choose the agent first'],
+  ])('refuses %s, as the form does', (_what, words, message) => {
+    expect(run(withQa(), ...words)).toEqual({ ok: false, message: expect.stringContaining(message) });
+  });
+
+  it('sets up a column of the project --project names', async () => {
+    const home = temporaryFolder('column-set-home-');
+    const [here, other] = [temporaryFolder('column-set-here-'), temporaryFolder('column-set-other-')];
+    for (const name of ['HOME', 'USERPROFILE']) vi.stubEnv(name, home);
+    vi.stubEnv('DASHBOARD_PANE', '0:0');
+    vi.stubEnv('DASHBOARD_GUIDE_READER', undefined);
+    mkdirSync(join(home, '.dashboard'));
+    writeFileSync(join(home, '.dashboard', 'projects.yaml'), `- name: other\n  path: ${other}\n`);
+    for (const folder of [here, other]) writeBoard(folder, withQa());
+    vi.spyOn(process, 'cwd').mockReturnValue(here);
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    expect(await runBoardProgram(['column', 'set', 'QA', '--instruction', '/test', '--project', 'other'])).toBe(0);
+    expect(columnOf(readBoard(other, false).board, 'QA').instruction).toBe('/test');
+    expect(columnOf(readBoard(here, false).board, 'QA').instruction).toBe('/qa');
+  });
+
+  it('sets an instruction that still waits for the person to read it before its first run', () => {
+    const { runs, state, marks } = project();
+    expect(runs.held(queued)).toBeNull();
+    state.board = after(state.board, 'QA', '--instruction', '/test');
+    expect(runs.held(queued)).toContain('nobody at this computer has read the instruction of QA');
+    expect(marks()).toMatchObject({ card: { column: 'QA', ended: 'instruction to read' } });
+  });
+});

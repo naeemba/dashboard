@@ -1,4 +1,5 @@
 import { PRIORITIES } from '../../shared/board/board';
+import { COLUMN_TYPES } from '../../shared/board/column-type';
 import { actionByName, defaultBinding } from '../../shared/keys/actions';
 import { FRICTION_KINDS, FRICTION_LEVELS } from '../../shared/friction/friction-entry';
 import { ID_KINDS } from './docs-cli';
@@ -71,11 +72,12 @@ const CHOICE = [
   flag('mode', 'the worker\'s permission mode, auto when left out; with default or plan each call that would ask is refused instead', 'string', PERMISSION_MODES),
 ];
 
+const ON_OR_OFF = ['on', 'off'];
 const MODEL_OR_NONE = 'a model\'s name or alias, such as fable, or none';
 
 const tool = (
   words: string, description: string, parameters: ToolParameter[], allowed = true, image = false,
-): DashboardTool => ({ name: words.replace(' ', '_'), words: words.split(' '), description, parameters, allowed, image });
+): DashboardTool => ({ name: words.replaceAll(' ', '_'), words: words.split(' '), description, parameters, allowed, image });
 
 export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('board list', 'Cards on the board, the finished and cancelled columns left out unless all or column names them', [
@@ -97,6 +99,13 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('board set', 'Change a card\'s fields; an empty branch, pull-request, assignee, agent or milestone clears it', [
     CARD, flag('title', 'renames the card'), flag('branch', 'branch'), flag('pull-request', 'pull request number'),
     flag('assignee', 'the person working it'), flag('agent', 'the agent working it: main or a pane\'s name'), PRIORITY, NOTES, MILESTONE, PROJECT]),
+  tool('board column set', 'Set up a column, only the fields given, or add one the board does not have; only for main. An empty value clears a field. The person is shown a new instruction before its first run', [
+    word('column', 'column name'), flag('name', 'renames the column'), flag('after', 'the column it stands right of, empty for the first place'),
+    flag('type', 'what a card in it is', 'string', COLUMN_TYPES), flag('instruction', 'what an agent is told to do with each card that enters: a skill to run, or the work in plain words'),
+    flag('agent', 'the agent that runs it, such as claude; the project\'s own for workers when empty'), flag('model', 'a model of that agent'),
+    flag('working', 'the column a card sits in while the agent works'), flag('pass', 'the column a card goes to on a pass'), flag('fail', 'the column a card goes to on a fail'),
+    flag('pull-request-opened', 'cards come here when their pull request opens; taken from the column that has it', 'string', ON_OR_OFF),
+    flag('pull-request-merged', 'the same when it merges', 'string', ON_OR_OFF), flag('pull-request-closed', 'the same when it is closed unmerged', 'string', ON_OR_OFF), PROJECT]),
   tool('board comment', 'Append to a card\'s trail; the way to record what you found', [CARD, word('text', 'the comment'), PROJECT]),
 
   tool('pane start', 'Start Claude on the task in a worker pane it claims, now, or queued while the worker cap is full; card and worktree answer once packages are installed', [

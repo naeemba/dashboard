@@ -1276,3 +1276,19 @@ another. A card wrongly taken as known would be pushed for everyone.
 
 **The first sync after a launch still makes every page**, as main has parsed the cards by then but
 written none. A `board` command, a new process, parses each card once instead of once per folder.
+
+## board-decision-38: Main sets up a column by command, and that is not reading it
+
+2026-12-31. The person asked to tell main "add /review-pull-request to the code-review column" and
+have it done.
+
+**The command lays its fields on the form's own draft** (`column-draft.ts`), so both write and
+refuse the same. What the form keeps you from by its lists, the command refuses by the same lists.
+
+**An instruction set this way is still shown once before its first run** (board-decision-24). Saving
+the form counts as reading because you wrote the text there. Here main wrote it, and an agent would
+otherwise run words you never saw.
+
+**A worker is refused.** The person decided it. A worker on a card could otherwise change what runs
+on every card after its own. It is told by its pane, or in the sandbox by its role. A command typed
+in a terminal outside the app is yours.

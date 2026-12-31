@@ -65,6 +65,19 @@ describe('a board move that edits the files itself', () => {
   });
 });
 
+describe('board column set from a worker\'s pane', () => {
+  it('is refused, and leaves the board as it was', async () => {
+    const project = temporaryFolder('board-program-');
+    writeBoard(project, formerBoard());
+    vi.stubEnv('DASHBOARD_PANE', '0:1');
+    vi.spyOn(process, 'cwd').mockReturnValue(project);
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    expect(await runBoardProgram(['column', 'set', 'QA', '--instruction', '/qa'])).toBe(1);
+    expect(String(stderr.mock.calls.at(-1)?.[0])).toContain('Only main sets up the board\'s columns');
+    expect(readBoard(project, false).board.columns.map(({ name }) => name)).not.toContain('QA');
+  });
+});
+
 describe('the board command on a board git tracks', () => {
   useGitTestEnvironment();
 

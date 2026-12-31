@@ -134,6 +134,7 @@ right](docs/screenshots/terminals.png)
   renames, moves and deletes the column, its cards and the settings that name it following a rename,
   and Shift+N, or the + after the last column, adds one: empty, or from an example for building a
   card, QA or review, whose text you then change as you like.
+  Main can do the same when you ask it to, with `dashboard board column set`.
   A column can also say that cards come to it when their pull request opens, merges or is closed
   without merging, so merged cards can wait in a Ready to release until you release them.
   Agents edit the board only through the `board` command. Enter or a click opens a card's window,
@@ -478,6 +479,7 @@ the project you are in through the same code the app does. `node "$DASHBOARD_COM
     node "$DASHBOARD_BOARD" set 0f6a2c5e --title "Fix the resize race on reattach"
     node "$DASHBOARD_BOARD" set 0f6a2c5e --milestone v3/beta
     node "$DASHBOARD_BOARD" list --column Todo --milestone v3
+    node "$DASHBOARD_BOARD" column set "code-review" --instruction "/review-pull-request" --pass QA
 
 Run it with no arguments for the whole usage, or `<command> --help` for one command's. It is the
 only way an agent changes the board: a hook refuses a hand edit of the files. A shipped card's

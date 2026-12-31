@@ -201,6 +201,22 @@ empty. A new column has the same form, its name first.
 - A column only a card names has no form, nor has the manager's own board, nor any column while one
   of the two files cannot be read.
 
+#### Main sets up a column
+
+Ask main for it: "add /review-pull-request to the code-review column". Main has one command, also
+the MCP tool `board_column_set` (board-decision-38):
+
+    board column set "code-review" --instruction "/review-pull-request" --pass QA --fail Doing
+
+- It takes every field of the form: `board column --help` lists them. A field not named stays as it
+  is, and an empty value clears one. A column the board does not have is added, last unless
+  `--after` says where.
+- It refuses what the form refuses, and a value the form's lists do not offer: a pass to a column
+  the board does not have, say. A model is not checked, as in the form.
+- An instruction set this way is shown to you before its first run, unless you had read that text.
+- `--project <name>` sets up another project's board.
+- A worker is refused. You can run it in a terminal of your own.
+
 #### A new column from an example
 
 Shift+N, or the + after the last column, first lists what the column can start from
@@ -797,6 +813,7 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   and clicks on it), `src/shared/board/column-run.ts` (a mark, and its line on the card)
 - A column's form: `src/shared/board/column-draft.ts` (what a save writes and refuses),
   `src/renderer/board/column-form.ts` (its rows, and what a save counts as read),
+  `src/main/board/column-set.ts` (the same as a command),
   `column-form-view.ts` (its keys, clicks and boxes) and its stylesheet; the rows
   are the settings screen's ([settings](../settings/README.md)); `column-setup.ts` (the gear and the
   +), `column-examples.ts` (what a new column can start from, and those texts),
@@ -1061,6 +1078,9 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given a column's form, when you save it, then every field is in `column-settings.json`, what was
   written there meanwhile stays, and a pull request setting is on in no other column
   (`column-form.test.ts`).
+- Given a column, there or not, when main runs `board column set`, then the fields it names are set,
+  what the form refuses is refused, and a new instruction still waits to be read
+  (`column-set.test.ts`); from a worker's pane it is refused (`board-program.test.ts`).
 - Given no board yet, when it is read, then it has To do, Doing, Done and Cancelled, each with a
   type and nothing else, also after an older app saved it (`board.test.ts`, `board-store.test.ts`,
   `column-files.test.ts`).

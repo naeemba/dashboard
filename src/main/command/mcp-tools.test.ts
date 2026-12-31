@@ -13,7 +13,7 @@ import { DOCS_USAGE } from './docs-cli';
 import { APP_USAGE } from './app-cli';
 import { PAGE_USAGE } from '../pages/page-cli';
 import { PROFILE_USAGE } from '../agents/profiles/profile-cli';
-import { allowedToolRules, COMMAND_ONLY, DASHBOARD_TOOLS, inputSchema, toolArguments, toolNamed } from './mcp-tools';
+import { allowedToolRules, COMMAND_ONLY, DASHBOARD_TOOLS, inputSchema, toolArguments, toolNamed, type DashboardTool } from './mcp-tools';
 
 const named = (name: string) => {
   const found = toolNamed(name);
@@ -54,8 +54,11 @@ describe('the tools against the usages', () => {
   const usageVerbs = Object.entries(usages).flatMap(([noun, usage]) => [...usage.matchAll(new RegExp(`^  ${noun} ([a-z][a-z|-]*)`, 'gm'))]
     .flatMap((match) => match[1].split('|').map((verb) => `${noun} ${verb}`)));
 
+  // `board column set` is of the verb `column`.
+  const verbOf = ({ words }: DashboardTool) => words.slice(0, 2).join(' ');
+
   it('has a tool for every verb a usage lists, or says why the command keeps it', () => {
-    const tools = new Set(DASHBOARD_TOOLS.map((each) => each.words.join(' ')));
+    const tools = new Set(DASHBOARD_TOOLS.map(verbOf));
     expect(usageVerbs.filter((verb) => !tools.has(verb) && !(verb in COMMAND_ONLY))).toEqual([]);
     expect(Object.keys(COMMAND_ONLY).filter((verb) => !usageVerbs.includes(verb))).toEqual([]);
   });
@@ -77,7 +80,7 @@ describe('the tools against the usages', () => {
   it('names only verbs and flags the usages have, and every flag a verb\'s usage line lists', () => {
     // budget, workers and feedback are a noun with no verb, read whole.
     for (const each of DASHBOARD_TOOLS.filter((one) => !['version', 'budget', 'workers', 'feedback'].includes(one.name))) {
-      expect(usageVerbs, each.name).toContain(each.words.join(' '));
+      expect(usageVerbs, each.name).toContain(verbOf(each));
       const [noun, verb] = each.words;
       for (const parameter of each.parameters.filter((one) => one.flag)) {
         if (statedInProse.has(`${noun} --${parameter.name}`) || statedInProse.has(`${noun} ${verb} --${parameter.name}`)) continue;

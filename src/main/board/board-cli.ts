@@ -33,6 +33,7 @@ import { columnEntry } from '../../shared/board/column-entry';
 import { inMilestone, milestoneFrom } from '../../shared/board/milestones';
 import { readFlagList, readFlagMap } from '../command/flags';
 import { USAGE } from './board-usage';
+import { setColumn } from './column-set';
 import { commentRefusal } from '../../shared/board/pull-request-line';
 import { AND_LIST } from '../app/and-list';
 
@@ -392,6 +393,8 @@ export function runBoardCommand(
       board: fields.board,
     };
   }
+
+  if (command === 'column') return setColumn(board, rest);
 
   if (command === 'show') {
     const read = readFlagMap(rest, [], ['brief']);
