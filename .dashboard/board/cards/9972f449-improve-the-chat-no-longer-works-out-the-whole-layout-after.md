@@ -1,7 +1,7 @@
 ---
 id: 9972f449-2ac9-43a2-9c0f-a7dca6f9d214
 title: "[Improve] The chat no longer works out the whole layout after every update"
-column: Ship
+column: Doing
 order: 1
 priority: medium
 milestone: v3
@@ -10,7 +10,7 @@ branch: improve-the-chat-no-longer-works-out-the-wh
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T15:08:39.734Z
-updatedAt: 2026-12-31T15:45:27.690Z
+updatedAt: 2026-12-31T15:45:32.573Z
 ---
 
 - **Now:** about three quarters of the window's own script time is one function, the chat log's delayed paint. It paints, then reads the log's size and scroll place at once, which makes the browser lay the page out again there and then.
@@ -41,3 +41,7 @@ Spec check, by reading the card against the code. Nothing was run or changed. No
 7. If the read is put off, the screen can be hidden, cleared or closed, or the reader can scroll up, before it runs. Check again then that the log is still pinned, or the reader is pulled back to the end.
 
 8. Card aa3da877 (the spinner) is in work at the same time and also changes style and layout numbers. Take before and after from the same base, with only this change between them. e6e296e5 (covered panes) is related only: leave it out.
+
+<!-- comment 2026-12-31T15:45:32.541Z -->
+
+Ship passed: The spec can be built and nothing needs the person. The comment before this lists eight points to follow, mainly: measure whole-window layout time and not only the paint function, cover the per-frame reveal too, the strip rows live in other files than the card names, and the demo measurement has to be extended to show it.
