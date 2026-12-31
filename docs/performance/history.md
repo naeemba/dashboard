@@ -5,6 +5,33 @@ number, where in the code, what you notice, and a fix sized small, medium or
 large. Findings are ranked by what you notice. Commands are in
 [README.md](README.md).
 
+## 2026-12-31: a chat's update no longer lays the window out by itself
+
+In an hour's recording of the installed app, three quarters of the window's script time was a chat's
+delayed paint, which wrote and then read the log's size. `measure.mjs updates`: four agents writing
+beside a main that gets a long reply and task progress, 30 s, the two builds in turns, three runs of
+each, on 16 threads at a load of 1 to 8. Median, with the range:
+
+| | Before | After |
+|---|---|---|
+| A delayed paint, mean | 1.1 ms (1.0-1.2) | 0.16 ms (0.16-0.16) |
+| The slowest 1 in 10 | 3.5 ms (2.2-3.6) | 0.4 ms (0.4-0.4) |
+| Layouts, whole window | 6,317 (6,313-6,329) | 1,965 (1,960-1,975) |
+| Time in layout, whole window | 16.7% (14.5-17.1) | 7.0% (6.5-7.1) |
+| Time in style, whole window | 10.0% (8.8-10.2) | 12.8% (11.6-13.0) |
+| The window's thread, all work | 52.4% (46.0-53.4) | 43.0% (40.4-43.8) |
+| Strip rows put on the page | 300 | 0 |
+
+- **Read once a frame.** A log's size is read after the frame's layout, or in a scroll event, and
+  whatever grows it writes in an animation frame (`chat-log-view.ts`). This took two thirds of the
+  layouts away, but only about an eighth of the layout time: what is left is laid out once a frame.
+- **The log's size does not follow its entries** (`contain: size` in `chat.css`). The browser
+  measured every entry of a conversation again at each streamed line. This halved the layout time
+  that was left, and style time rose with it.
+- **The browser's page was placed again at each paint**: the chats write `hidden` on what is hidden
+  already, and each such write had the window lay itself out (`hasShownOrHidden`).
+- **A strip's row is written to, not replaced** (`chat-strip-rows.ts`).
+
 ## 2026-12-31: bringing the checkout up holds nothing for long
 
 `updateCheckout` was one blocking step (board-decision-40). `checkout-sync.mjs`, 860 cards, 40 of

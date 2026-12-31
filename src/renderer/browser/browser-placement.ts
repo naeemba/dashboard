@@ -19,6 +19,12 @@ export function floatsOverApp(layers: readonly BodyLayer[]): boolean {
   return layers.some((layer) => layer.drawn && !APP_REGIONS.has(layer.id));
 }
 
+// Whether any of these writes of `hidden` showed or hid something. Writing it on an element that is hidden
+// already is reported too, and the chats do so at each paint.
+export function hasShownOrHidden(writes: readonly Pick<MutationRecord, 'target' | 'oldValue'>[]): boolean {
+  return writes.some(({ target, oldValue }) => (target as Element).hasAttribute('hidden') !== (oldValue !== null));
+}
+
 // One project's browser screen: whether it is on screen (its page in front, browser its mode) and the
 // box its web page fills.
 export type BrowserSpot = { projectPath: string; onScreen: boolean; bounds: BrowserBounds };

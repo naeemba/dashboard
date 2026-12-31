@@ -57,14 +57,11 @@ export function createTaskStrip(actions: StripActions, back: () => void): TaskSt
       draw();
     },
   });
-  const { element, head, list } = strip;
+  const { element, head } = strip;
   let running: ChatTasks = [];
   let finished: readonly FinishedTask[] = [];
   let unfolded = false;
   let panel: Panel = taskPanel([], [], 0, false);
-  // The row set last built: a tick that only moves the clocks writes their text, so a row's tooltip
-  // stays up under the pointer.
-  let built = '';
   const clock = createSecondClock(element, draw);
 
   function taskOf(id: string | null): ChatTask | undefined {
@@ -100,14 +97,8 @@ export function createTaskStrip(actions: StripActions, back: () => void): TaskSt
     strip.show(panel.ids, keptRow(panel.ids, strip.picked()));
     clock(!element.hidden);
     head.textContent = panel.header;
-    const shape = JSON.stringify([panel.hidden, panel.rows.map((each) => ({ ...each, elapsed: '' }))]);
-    if (shape === built) {
-      list.querySelectorAll('.chat-task-time').forEach((time, index) => { time.textContent = panel.rows[index].elapsed; });
-    } else {
-      built = shape;
-      const more = panel.hidden > 0 ? [piece('chat-task-more', `+${panel.hidden} more`)] : [];
-      strip.fill([...panel.rows.flatMap(rowElements), ...more]);
-    }
+    const more = panel.hidden > 0 ? [piece('chat-task-more', `+${panel.hidden} more`)] : [];
+    strip.fill([...panel.rows.flatMap(rowElements), ...more]);
   }
 
   function openPicked(): void {

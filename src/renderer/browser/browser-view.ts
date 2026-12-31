@@ -7,7 +7,7 @@ import { failureText } from '../../shared/errors/failure';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { isModified } from '../keys/shortcuts';
 import { iconOnlyButton, type IconName } from '../app/icons';
-import { browserPlacement, type BrowserSpot } from './browser-placement';
+import { browserPlacement, hasShownOrHidden, type BrowserSpot } from './browser-placement';
 
 // A project's browser screen: a row of tabs, back, forward and reload beside an address bar under
 // it, and the box the tab's web page is drawn in. The page itself is main's, a native view laid
@@ -276,7 +276,9 @@ let queued = false;
 let placementBridge: DashboardBridge | null = null;
 const resized = new ResizeObserver(queue);
 new MutationObserver(queue).observe(document.body, { childList: true });
-new MutationObserver(queue).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+// Placing it reads the layout, so not for a write that changed nothing.
+new MutationObserver((writes) => { if (hasShownOrHidden(writes)) queue(); })
+  .observe(document.body, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['hidden'] });
 // The which-key strip's wait ending (which-key.css), when it turns visible.
 document.body.addEventListener('animationend', queue);
 

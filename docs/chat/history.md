@@ -178,3 +178,6 @@ One line per merged change: date and why.
 - 2026-12-31 — An agent's screen closed while it works is let go: the one-second clock of its live
   line, and on a Claude screen of its task strip, ran on and held its conversation until the window
   reloaded
+- 2026-12-31 — A chat reads its log's size once a frame, after the browser's own layout, and a strip
+  writes only what changed in a row: each streamed line had the whole window laid out again, and
+  each progress message of an agent rebuilt every row, which closed the tooltip under the pointer

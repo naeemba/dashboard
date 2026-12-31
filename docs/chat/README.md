@@ -456,19 +456,20 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `chat-prompt-editor.ts`, `chat-ask-view.ts`, `chat-ask-rows.ts`, `chat-pdf.ts`,
   `chat-menu-view.ts`, `chat-foot-view.ts`, `foot-choices.ts`, `chat-status.ts`, `chat-history.ts`,
   `chat-box-rows.ts`, `chat-history-view.ts`, `chat-tasks.ts`, `chat-task-strip.ts`,
-  `chat-pick-strip.ts` (a strip's rows, the picked one and its keys),
-  `chat-task-panel.ts`, `short-command.ts`, `chat-task-commands.ts`, `chat-agents.ts`,
-  `chat-agents-view.ts`, `task-output-tail.ts`, `chat-mentions.ts`, `chat-rewind.ts`,
-  `chat-rewind-view.ts`, `chat-screen-commands.ts`, `chat-screen-dispatch.ts`,
-  `chat-attachments.ts`, `chat-attachment-keys.ts`, `chat-line-editing.ts`, `chat-mcp.ts`,
-  `chat-mcp-view.ts`, `chat-queue.ts`, `chat-queue-view.ts`, `chat-btw-view.ts`, `chat-hooks.ts`,
-  `chat-export.ts`, `chat-export-view.ts`, `chat-workers-view.ts`, `chat-pane-links.ts`,
-  `chat-file-links.ts`, `chat-context.ts`, `chat-context-levels.ts`, `chat-context-view.ts`,
-  `chat-usage.ts` (the usage popup's rows, with `chat-usage.test.ts`), `chat-usage-view.ts`,
-  `src/shared/settings/budget-cap.ts` (the cap the budget command holds to, shared with the popup),
-  `chat-measure-refresh.ts` (with `src/renderer/app/single-flight.ts`), `chat-first-show.ts`,
-  `chat-cache-clock.ts` (the rule is `src/shared/usage/cache-warmth.ts`); the popup it opens is
-  `src/renderer/app/anchored-popup.ts` with `popup-placement.ts`
+  `chat-pick-strip.ts` (a strip's rows, the picked one and its keys), `chat-strip-rows.ts` (only
+  what changed in a row is written), `chat-task-panel.ts`, `short-command.ts`,
+  `chat-task-commands.ts`, `chat-agents.ts`, `chat-agents-view.ts`, `task-output-tail.ts`,
+  `chat-mentions.ts`, `chat-rewind.ts`, `chat-rewind-view.ts`, `chat-screen-commands.ts`,
+  `chat-screen-dispatch.ts`, `chat-attachments.ts`, `chat-attachment-keys.ts`,
+  `chat-line-editing.ts`, `chat-mcp.ts`, `chat-mcp-view.ts`, `chat-queue.ts`, `chat-queue-view.ts`,
+  `chat-btw-view.ts`, `chat-hooks.ts`, `chat-export.ts`, `chat-export-view.ts`,
+  `chat-workers-view.ts`, `chat-pane-links.ts`, `chat-file-links.ts`, `chat-context.ts`,
+  `chat-context-levels.ts`, `chat-context-view.ts`, `chat-usage.ts` (the usage popup's rows, with
+  `chat-usage.test.ts`), `chat-usage-view.ts`, `src/shared/settings/budget-cap.ts` (the cap the
+  budget command holds to, shared with the popup), `chat-measure-refresh.ts` (with
+  `src/renderer/app/single-flight.ts`), `chat-first-show.ts`, `chat-cache-clock.ts` (the rule is
+  `src/shared/usage/cache-warmth.ts`); the popup it opens is `src/renderer/app/anchored-popup.ts`
+  with `popup-placement.ts`
 - Styles: `chat.css`; a diagram's colours in `chat-diagram.css`; the foot row and its context and
   usage popups in `chat-foot.css`; the question box in `chat-ask.css`; a link's menu button in
   `chat-link-menu.css`; the task strip in `chat-tasks.css`. The v3 look over them all is

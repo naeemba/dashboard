@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { browserPlacement, floatsOverApp, type BodyLayer, type BrowserSpot } from './browser-placement';
+import { browserPlacement, floatsOverApp, hasShownOrHidden, type BodyLayer, type BrowserSpot } from './browser-placement';
 
 const app: BodyLayer[] = [{ id: 'title', drawn: true }, { id: 'pages', drawn: true }, { id: 'status', drawn: true }, { id: '', drawn: false }];
 const bounds = { x: 0, y: 64, width: 1200, height: 700 };
@@ -16,6 +16,23 @@ describe('floatsOverApp', () => {
 
   it('is anything else drawn on the body, whoever put it there', () => {
     expect(floatsOverApp([...app, { id: '', drawn: true }])).toBe(true);
+  });
+});
+
+describe('hasShownOrHidden', () => {
+  // A write of `hidden`, as the observer reports it: the attribute before, and the element as it is now.
+  const write = (before: boolean, now: boolean) => ({
+    target: { hasAttribute: (name: string) => name === 'hidden' && now } as unknown as Node,
+    oldValue: before ? '' : null,
+  });
+
+  it('is not a write that leaves the element as it was', () => {
+    expect(hasShownOrHidden([write(true, true), write(false, false)])).toBe(false);
+  });
+
+  it('is an element shown or hidden, also among writes that changed nothing', () => {
+    expect(hasShownOrHidden([write(true, true), write(true, false)])).toBe(true);
+    expect(hasShownOrHidden([write(true, true), write(false, true)])).toBe(true);
   });
 });
 

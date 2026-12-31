@@ -8,7 +8,7 @@ import { createLiveBlock } from './chat-live-view';
 import { createLiveLineView } from './chat-live-line-view';
 import { createPaintGate } from './chat-paint-gate';
 import { revealed } from './chat-reveal';
-import { fillReachesEnd, nearBottom, nearTop } from './chat-scroll';
+import { fillReachesEnd, followsEnd, nearBottom, nearTop } from './chat-scroll';
 import { createSelection, isPressCommand } from './chat-selection';
 import { createSummaryView } from './chat-summary-view';
 
@@ -23,7 +23,7 @@ export type LogViewOptions = {
   // any of it is, not only the log.
   screen: HTMLElement;
   // Everything a change puts on the screen, called at most once every PAINT_MS and only while it is in view.
-  // It calls `draw`, and `keepEnd` last.
+  // It calls `draw`.
   paint(): void;
   openJobLog(id: string, log: string): void;
   openTask(task: ChatTask): void;
@@ -42,12 +42,11 @@ export type LogView = {
   onShownPage(): boolean;
   // Whether any of the screen is on the window.
   inView(): boolean;
-  // Asks for a paint, and `paint` does one now.
+  // Asks for a paint, and `paint` does one now, the log at its end with it if it was there.
   render(): void;
   paint(): void;
   // `turnStarted` is when the turn the live line counts began, null for none or one that waits on you.
   draw(transcript: Transcript, turnStarted: number | null): void;
-  keepEnd(): void;
   toEnd(): void;
   forgetSelection(): void;
   selectEntry(index: number): void;
@@ -82,39 +81,48 @@ export function createLogView(options: LogViewOptions): LogView {
   // enough to need it turns up.
   const unfilled = new Map<Element, () => void>();
   const nearScreen = new IntersectionObserver((seen) => {
-    for (const each of seen) {
-      if (!each.isIntersecting) continue;
-      nearScreen.unobserve(each.target);
-      unfilled.get(each.target)?.();
-      unfilled.delete(each.target);
-    }
-    // A fill lands after the paint that scrolled, so the entry it grew would hang below the end.
-    if (fillReachesEnd(seen, log.getBoundingClientRect().top)) keepEnd();
+    const reachesEnd = fillReachesEnd(seen, log.getBoundingClientRect().top);
+    requestAnimationFrame(() => {
+      for (const each of seen) {
+        if (!each.isIntersecting) continue;
+        nearScreen.unobserve(each.target);
+        unfilled.get(each.target)?.();
+        unfilled.delete(each.target);
+      }
+      // A fill lands after the paint that scrolled, so the entry it grew would hang below the end.
+      if (reachesEnd) keepEnd();
+    });
   }, { root: log, rootMargin: '800px 0px' });
 
   let inView = true;
-  // A token arrives far more often than PAINT_MS, and each paint reads the layout and redraws the streaming
-  // block's unsettled tail.
-  const paints = createPaintGate({ onScreen: () => inView, schedule: () => { if (!painting) painting = window.setTimeout(paint, PAINT_MS); } });
+  // A token arrives far more often than PAINT_MS, and each paint redraws the streaming block's unsettled tail.
+  const paints = createPaintGate({ onScreen: () => inView, schedule: () => { if (!painting) painting = window.setTimeout(() => requestAnimationFrame(paint), PAINT_MS); } });
   function render(): void {
     paints.request();
   }
   function paint(): void {
     painting = 0;
     options.paint();
-    // A page too short to scroll sends no scroll event.
-    reachTop('paint');
+    keepEnd();
+  }
+  function paintNow(): void {
+    paint();
+    settle();
   }
 
   // The streaming block catches up with what has arrived a few characters a frame (chat-reveal.ts),
   // so a burst flows in rather than landing at once.
-  // Whether the log sits at its end is kept from its scroll events rather than read each frame, which
-  // would force a layout right after the last frame's write.
   let revealing = 0;
+
+  // The log's size and place are read, and its end kept in view, only where the browser has the page laid out
+  // already: in a scroll event, and in `settle` after a frame's layout. Read right after a write, each update
+  // of each screen would lay the whole window out there and then. So whatever grows the log writes in an
+  // animation frame, which comes after the scroll events: written before them, the new lines would put the
+  // log far from its end and read as the reader having scrolled up.
   let pinned = true;
   let scrolledTo = 0;
   log.addEventListener('scroll', () => {
-    pinned = nearBottom(log);
+    pinned = followsEnd(pinned, log, scrolledTo);
     // Keeping the end in view scrolls too, only down.
     reachTop(log.scrollTop < scrolledTo ? 'reader' : 'paint');
     scrolledTo = log.scrollTop;
@@ -125,7 +133,8 @@ export function createLogView(options: LogViewOptions): LogView {
   // A log under a hidden page or view has no layout, so a paint's scroll to the end does nothing there:
   // a reply that lands while the screen is out of sight would sit below the prompt once it is back. Its
   // box going from nothing to a size is the screen coming back, and a pinned log goes to its end then.
-  new ResizeObserver(keepEnd).observe(log);
+  const laidOut = new ResizeObserver(settle);
+  laidOut.observe(log);
   // One signal for three ways out of sight: a hidden page is moved out of the window (index.css), a folded
   // worker has no box, and one scrolled out is clipped by its column. A pane covered by a zoomed one still
   // counts as in view. The last entry is the newest.
@@ -134,8 +143,15 @@ export function createLogView(options: LogViewOptions): LogView {
     paints.back();
     if (inView) options.onView?.();
   }).observe(options.screen);
-  function keepEnd(): void {
+  function settle(): void {
     if (pinned) log.scrollTop = log.scrollHeight;
+    // A page too short to scroll sends no scroll event.
+    reachTop('paint');
+  }
+  // Settles after the next layout: an element just given to an observer is reported whether it changed or not.
+  function keepEnd(): void {
+    laidOut.unobserve(log);
+    laidOut.observe(log);
   }
   function reveal(): void {
     revealing = 0;
@@ -149,7 +165,7 @@ export function createLogView(options: LogViewOptions): LogView {
 
   // A key acts on the rows drawn, the task panel's too, and a screen out of view has not drawn the newest.
   function paintOwed(): void {
-    if (!inView) options.paint();
+    if (!inView) paintNow();
   }
 
   function fillLater(fresh: DrawnEntry & { fill: () => void }): void {
@@ -188,12 +204,12 @@ export function createLogView(options: LogViewOptions): LogView {
     onShownPage: () => log.closest('[hidden]') === null,
     inView: () => inView,
     render,
-    paint,
+    paint: paintNow,
     draw(transcript, turnStarted) {
       if (transcript.entries !== drawnEntries) {
         drawnEntries = transcript.entries;
         // Read only when a page may be coming in on top: it lays the log out.
-        const below = drawn[0]?.entry === transcript.entries[0] ? 0 : log.scrollHeight - log.scrollTop;
+        const below = drawn.length === 0 || drawn[0].entry === transcript.entries[0] ? 0 : log.scrollHeight - log.scrollTop;
         const { added, taken } = drawEarlier(drawn, transcript.entries, fillLater);
         selection.shift(added, taken);
         redrawEntries(drawn, transcript.entries, selection.index(), (element) => log.insertBefore(element, live), fillLater);
@@ -207,7 +223,6 @@ export function createLogView(options: LogViewOptions): LogView {
       summary.working(transcript.started);
       liveLine.draw({ entries: transcript.entries, jobs: listedJobs(), tasks: transcript.tasks, turnStarted, now: Date.now() });
     },
-    keepEnd,
     // Also for what is drawn next, on a screen out of sight too.
     toEnd() {
       pinned = true;
@@ -225,6 +240,7 @@ export function createLogView(options: LogViewOptions): LogView {
       unfilled.clear();
       drawn = [];
       drawnEntries = [];
+      pinned = true;
       selection.forget();
     },
     runCommand(command, attachments) {
@@ -234,7 +250,9 @@ export function createLogView(options: LogViewOptions): LogView {
       else if (command === 'summary') {
         const stand = summary.toggle(selection.row(), !pinned);
         if (stand) selection.pick(stand);
-        keepEnd();
+        // The other view can be short enough to show its end.
+        pinned ||= nearBottom(log);
+        settle();
       } else if (command === 'unfold') {
         const chosen = selection.row();
         const fold = chosen ? foldOf(chosen) : null;
