@@ -611,7 +611,7 @@ export function agentPanes(ports: AgentPanePorts) {
       const kept = live.get(terminalId(slot, MAIN_INDEX));
       return kept !== undefined && store.isBegun(kept.session);
     },
-    // The folder is gone, and its agents go with it: a review makes the worktree again, and one left behind
+    // The folder is gone, and its agents go with it: another worktree can be made there, and one left behind
     // would work beside it.
     closeIn(folder: string): void {
       const inside = [...live].filter(([, kept]) => isInside(kept.directory, folder)).map(([id]) => id);

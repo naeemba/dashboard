@@ -51,7 +51,7 @@ describe('finishedColumnOf', () => {
 describe('finishedCardIn', () => {
   const entry: WorktreeEntry = {
     cardId: 'card-1', title: 'Fix it', projectPath: '/work/api', branch: 'fix-it', worktreePath: '/work/api.worktrees/fix-it',
-    pane: 2, startedAt: '2026-11-09T10:00:00Z', reviewing: false,
+    pane: 2, startedAt: '2026-11-09T10:00:00Z',
   };
   const boards = (projectPath: string) => (projectPath === '/work/api' ? board('Done') : null);
 

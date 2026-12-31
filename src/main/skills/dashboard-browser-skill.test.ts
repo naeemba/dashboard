@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { DASHBOARD_TOOLS, serverInstructions, toolNamed } from '../command/mcp-tools';
-import { reviewPrompt } from '../ship/review';
 import { mainPrompt } from '../workers/dispatch';
 import { DASHBOARD_BROWSER_SKILL } from './dashboard-browser-skill';
 
@@ -32,9 +31,8 @@ describe('the dashboard-browser skill', () => {
   });
 
   // The other texts that name the server's tools by hand: a renamed tool fails here, not in a worker.
-  it('names only tools the server has, in the review prompt and main\'s prompt', () => {
-    const texts = [reviewPrompt('card', 1, '/work/api', true, 'github', '/w/pr-loop.js', 'was ready'), reviewPrompt('card', 1, '/work/api', false, 'github', '/w/pr-loop.js', 'was ready'), mainPrompt('/work/api')];
-    const named = texts.flatMap(toolNames);
+  it('names only tools the server has, in main\'s prompt', () => {
+    const named = toolNames(mainPrompt('/work/api'));
     expect(named).toContain('browser_eval');
     for (const name of named) expect(known).toContain(name);
   });

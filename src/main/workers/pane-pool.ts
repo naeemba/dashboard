@@ -23,14 +23,12 @@ import { readAskingAgent } from './asking-agent';
 // itself, its file and its doors are pane.start, pane.queue and pane.unqueue (actions/pane/queue.ts).
 
 // What a queued entry starts, chosen then and not before: a run claims its pane at the start, a ship
-// makes its worktree at the start, a review swaps its worktree at the start.
+// makes its worktree at the start.
 export type QueuedWork =
   // `pane start`'s words: --project, then run's. `folder` is --in's, already resolved.
   | { kind: 'run'; project: string | null } & RunWords
   // `choice` is board ship's --model, --effort and --mode, kept until the agent starts.
   | { kind: 'ship'; title: string; choice: WorkerChoice }
-  // `byHand` when a person or a session with their rights asked for it, not the app itself.
-  | { kind: 'review'; byHand?: true }
   // A column's instruction on a card in it (columns/column-runs.ts).
   // `byHand` when a person, or a session with their rights, moved it there or ran it again, on a branch an agent
   // in the sandbox had worked on.
@@ -51,7 +49,7 @@ export type QueueEntry = {
   cardId: string | null;
   // A card that must be finished, cancelled or merged first (`--after`).
   after: string | null;
-  // The move into Ship, Review or a column with an instruction that queued it, for a withdrawal to
+  // The move into Ship or a column with an instruction that queued it, for a withdrawal to
   // undo, or null: a start no move made (`board ship`, `pane start`), or one made on the board screen,
   // which has saved its move already when the app hears of it.
   returnTo: ReturnTo | null;
@@ -69,7 +67,6 @@ export function columnsBack(stored: unknown): ReturnTo | null | undefined {
 // What an entry starts, as the queue's file and pane.start's door both read it, or undefined.
 export function queuedWork(stored: unknown): QueuedWork | undefined {
   if (!isRecord(stored)) return undefined;
-  if (stored.kind === 'review') return { kind: 'review', ...(stored.byHand === true && { byHand: true }) };
   if (stored.kind === 'column') return isFilledText(stored.title) && isFilledText(stored.column) ? { kind: 'column', title: stored.title, column: stored.column, ...(stored.byHand === true && { byHand: true }) } : undefined;
   const choice = workerChoiceOf(stored.choice);
   if (choice === undefined) return undefined;
@@ -83,7 +80,7 @@ export function queuedWork(stored: unknown): QueuedWork | undefined {
 }
 
 export type SlotLook = {
-  // A main's worker with its agent in the pane: one a main ran, a card's agent, a review's.
+  // A main's worker with its agent in the pane: one a main ran or a card's agent.
   mainsWorker: boolean;
   // What its hooks last said, undefined until they say anything.
   state: WorkerState | undefined;
@@ -144,7 +141,7 @@ export type Readiness = { state: 'ready' | 'wait' | 'drop'; why: string };
 // cancelled is dropped, unless the start is that column's own run, so one cancelled while queued never
 // starts an hour later, and so is a card deleted, or moved out of the column whose move queued it:
 // dragged back out of Ship, it is not shipped twenty minutes later. A board that cannot be read drops
-// nothing, and holds a ship or a review, which only starts for a card it can find: a card file caught
+// nothing, and holds a ship, which only starts for a card it can find: a card file caught
 // mid-write comes back once it parses. A closed project waits, unless the start opens it (--project,
 // as `pane claim --project` does), and so does a closed page of the main that queued it, which is the
 // one told how the start went. An --after card holds the entry until it is finished or its pull request
@@ -280,7 +277,7 @@ export function startWait(waits: QueueWaits, id: string): StartWait {
 
 export type NextStart = { start: QueueEntry } | { drop: QueueEntry; why: string } | { held: QueueWaits };
 
-// The entry to start next, the first in the queue's order (inStartOrder), or one to drop, or why
+// The entry to start next, the first in the queue's order, or one to drop, or why
 // each waits. The total cap holds every entry; a project at its own cap waits as a closed one does,
 // letting later entries for other projects go ahead. The budget is read last, and only when
 // something would start.
@@ -312,8 +309,7 @@ export function nextResume<T>(resumers: readonly T[], look: (resumer: T) => Resu
 }
 
 // The column a withdrawn entry's card goes back to, or why it stays. Only a card still where the move
-// put it goes back, never into a column whose entry starts something: back into Review would start the
-// review being withdrawn from Ship. Nor into one off the board, which `board move` refuses.
+// put it goes back, never into a column whose entry starts something. Nor into one off the board, which `board move` refuses.
 export function withdrawnColumn(entry: QueueEntry, board: Board | null): { back: string } | { stays: string } | null {
   if (entry.cardId === null || entry.returnTo === null || board === null) return null;
   const at = selectionOf(board, entry.cardId);
@@ -321,7 +317,7 @@ export function withdrawnColumn(entry: QueueEntry, board: Board | null): { back:
   const { from, into } = entry.returnTo;
   const back = listedColumn(board, from);
   if (back === -1) return { stays: `card ${entry.cardId} stays in ${into}: ${from} is not on the board any more` };
-  if (columnEntry({ column: board.columns[back], source: 'command', autoLoop: false, projectBoard: true }) !== 'nothing') {
+  if (columnEntry({ column: board.columns[back], projectBoard: true }) !== 'nothing') {
     return { stays: `card ${entry.cardId} stays in ${into}: back in ${from} would start it again` };
   }
   return { back: from };
@@ -336,20 +332,6 @@ export function queueRefusal(queued: readonly QueueEntry[], entry: QueueEntry, b
   return null;
 }
 
-// Reviews ahead of ships and runs, each kind in the order it came (workers-decision-11): a review
-// carries an open pull request to its merge, which is what an --after chain waits on. Stable, so the
-// queue's order stays the order it starts in, the one every place it prints reads.
-export function inStartOrder(entries: readonly QueueEntry[]): QueueEntry[] {
-  return entries.toSorted((one, other) => startRank(one) - startRank(other));
-}
-
-const startRank = (entry: QueueEntry): number => (entry.work.kind === 'review' ? 0 : 1);
-
-// At the head of its kind with --first, else at the back of it.
-export function placed(entries: readonly QueueEntry[], entry: QueueEntry, first: boolean): QueueEntry[] {
-  return inStartOrder(first ? [entry, ...entries] : [...entries, entry]);
-}
-
 export function ordinal(position: number): string {
   const tens = position % 100;
   if (tens >= 11 && tens <= 13) return `${position}th`;
@@ -357,18 +339,16 @@ export function ordinal(position: number): string {
 }
 
 // What an entry starts in a few words, for the manager's queues screen: a card's title, or the head
-// of the prompt. A review's card is named by id: the queue keeps no title for it.
+// of the prompt.
 export function entryTitle(entry: QueueEntry): string {
   if (entry.work.kind === 'ship') return entry.work.title;
   if (entry.work.kind === 'column') return `${entry.work.column}: ${entry.work.title}`;
-  if (entry.work.kind === 'review') return `review of card ${entry.cardId}`;
   return paneTaskLabel(entry.work.name) ?? workerAbout(entry.work.prompt);
 }
 
 // What the entry is, as `pane queue` and the workers popup list it.
 export function entryAbout(entry: QueueEntry): string {
   if (entry.work.kind === 'ship') return `ship ${entry.cardId} "${entry.work.title}"`;
-  if (entry.work.kind === 'review') return `review ${entry.cardId}`;
   if (entry.work.kind === 'column') return `${entry.work.column} ${entry.cardId} "${entry.work.title}"`;
   return `run ${entryTitle(entry)}`;
 }

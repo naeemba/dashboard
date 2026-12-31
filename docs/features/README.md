@@ -31,7 +31,7 @@ Folders: `src/shared/features/`, `src/main/features/`.
 | keys | no | The help dialog and every binding in the file |
 | errors | no | `feedback`, and the notification of an error |
 | board | yes | The board view, `board`, `/create-task`, following pull requests |
-| workers | yes | `pane` and `workers`, dispatching, reviews, the worktree list |
+| workers | yes | `pane` and `workers`, dispatching, the worktree list |
 | browser | yes | The browser view, `browser`, the `dashboard-browser` skill |
 | files | yes | The files view, quick open, Explorer, the changes panel |
 | notes | yes | The notes view, its text and its handwriting |
@@ -82,8 +82,8 @@ What an off feature does beyond its rows, and what stays:
 
 | Off | What happens |
 |---|---|
-| board | `$DASHBOARD_BOARD` is refused as `dashboard board` is, its `guard` hook aside. No review starts, since it reads its card by that command. The cards stay on disk |
-| workers | `pane.start` and a held start are refused, a shipped card's and a review's included. A start already queued waits, open panes go on, and a finished card's worktree is removed once workers is on again; off for one project alone, it is still removed |
+| board | `$DASHBOARD_BOARD` is refused as `dashboard board` is, its `guard` hook aside. The cards stay on disk |
+| workers | `pane.start` and a held start are refused, a shipped card's included. A start already queued waits, open panes go on, and a finished card's worktree is removed once workers is on again; off for one project alone, it is still removed |
 | browser | Its tabs close ([browser](../browser/README.md#turned-off)) |
 | files | Explorer leaves the drawer's rail; a file link opens over the page, or in VS Code when Settings says so |
 | notes | The notes stay on disk |

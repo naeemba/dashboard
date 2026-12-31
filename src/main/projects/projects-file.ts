@@ -27,7 +27,6 @@ import { AGENT_CAP_FIELDS, AGENT_CAP_TAKES, agentCap, RETIRED_AGENT_CAP_FIELD, t
 //         role: test
 //         address: https://test.example.com
 //     bumpVersion: true
-//     autoMerge: false
 //     worktreeSetup: pnpm install --frozen-lockfile --prefer-offline
 //     worktrees: .worktrees
 //     agents:
@@ -40,8 +39,7 @@ import { AGENT_CAP_FIELDS, AGENT_CAP_TAKES, agentCap, RETIRED_AGENT_CAP_FIELD, t
 //       main: careful
 //
 // name and path are required, the rest optional. bumpVersion, false when left out, says whether a
-// shipped card bumps the project's version (projects-decision-1). autoMerge, null when left out, says
-// whether a review lands its pull request, over settings review.autoMerge (landsPullRequest).
+// shipped card bumps the project's version (projects-decision-1).
 // worktreeSetup, one shell line, runs in every worktree the app makes in place of its frozen install
 // (worktreeSetupFor). worktrees, a folder relative to the project or absolute, is where the app makes
 // the project's worktrees, in place of `<project>.worktrees` beside it (worktreesFor,
@@ -63,8 +61,6 @@ export type Project = {
   about: string;
   deploy: Deploy[];
   bumpVersion: boolean;
-  // null: the entry says nothing, and settings review.autoMerge decides.
-  autoMerge: boolean | null;
   // '' when left out: the app's frozen install runs instead.
   worktreeSetup: string;
   // '' when left out: worktrees go beside the project, in `<project>.worktrees`.
@@ -80,7 +76,9 @@ export type Project = {
 
 export type ProjectsRead = { ok: true; projects: Project[] } | { ok: false; problems: string[] };
 
-const PROJECT_KEYS = ['name', 'aka', 'path', 'site', 'about', 'deploy', 'bumpVersion', 'autoMerge', 'worktreeSetup', 'worktrees', 'agents', 'features', 'profiles', 'rules'];
+const PROJECT_KEYS = ['name', 'aka', 'path', 'site', 'about', 'deploy', 'bumpVersion', 'worktreeSetup', 'worktrees', 'agents', 'features', 'profiles', 'rules'];
+// Taken and dropped, so a file that still has it reads.
+const RETIRED_PROJECT_KEY = 'autoMerge';
 const DEPLOY_KEYS = ['name', 'role', 'address'];
 
 type Fields = Map<string, { value: unknown; line: number }>;
@@ -215,7 +213,7 @@ export function readProjects(text: string, fileName = 'projects.yaml', home = ho
   const owner = new Map<string, { project: string; line: number }>();
   for (const entry of root.items) {
     const entryLine = lineOf(entry);
-    const found = fields(entry, PROJECT_KEYS, 'project');
+    const found = fields(entry, PROJECT_KEYS, 'project', [RETIRED_PROJECT_KEY]);
     if (found === null) continue;
     const name = required(found, 'name', entryLine, 'project');
     const path = required(found, 'path', entryLine, `project ${name || 'with no name'}`);
@@ -244,7 +242,7 @@ export function readProjects(text: string, fileName = 'projects.yaml', home = ho
 
     projects.push({
       name, aka, path, deploy, site: optional(found, 'site') ?? '', about: optional(found, 'about') ?? '',
-      bumpVersion: flag(found, 'bumpVersion') ?? false, autoMerge: flag(found, 'autoMerge'), worktreeSetup: optional(found, 'worktreeSetup') ?? '',
+      bumpVersion: flag(found, 'bumpVersion') ?? false, worktreeSetup: optional(found, 'worktreeSetup') ?? '',
       worktrees, agents: caps(found), features: choices(found), profiles: written(found, 'profiles'), rules: written(found, 'rules'),
     });
   }
@@ -267,16 +265,6 @@ export function listedFolder<Listed extends { path: string }>(projects: readonly
 export function bumpsVersion(text: string | null, folder: string, home: string, realPath: (folder: string) => string): boolean {
   const listed = projectsListed(text, 'projects.yaml');
   return listed.ok && listedFolder(listed.projects, folder, home, realPath)?.bumpVersion === true;
-}
-
-// Whether a review of a card in the folder may land its pull request: the entry's `autoMerge` when it
-// says one, settings review.autoMerge when it does not, when no entry lists the folder, or when there is
-// no file at all — no file has no entry that could be saying false. A file that does not read, or cannot
-// be read, is false whatever the setting says: the entry it cannot read may be the one saying false, and
-// a merge nobody asked for cannot be taken back (#290 landed that way).
-export function landsPullRequest(read: () => string | null, folder: string, home: string, realPath: (folder: string) => string, autoMerge: boolean): boolean {
-  const entry = entryOf(read, folder, home, realPath);
-  return entry === 'unreadable' ? false : entry?.autoMerge ?? autoMerge;
 }
 
 // The entry listing the folder, undefined for none or no file, 'unreadable' for a file that does not

@@ -82,7 +82,7 @@ Now:
 - **Only a project with a check the queue knows is told the queue**
   (`known-checks.ts`): a `package.json`, `Cargo.toml`, `go.mod`, Maven or
   Gradle file, pytest setting or requirement or compose file at the top or one folder down.
-  Elsewhere main, workers, the review and subagents are told their checks run
+  Elsewhere main, workers and subagents are told their checks run
   in their own call (jobs-decision-14).
 - **A lone whole run is registered by the guard itself**: when the refused
   line is the run and the checks beside it, and nothing else (`pnpm check`,
@@ -115,7 +115,9 @@ Now:
   1-minute load is under `jobs.loadPerCore` (1) per core and
   `jobs.memoryGigabytes` (6) of memory is available (jobs-decision-2). One job
   runs in a worktree at a time. It looks again on every change and every five
-  seconds, and never gives up on a job.
+  seconds, and never gives up on a job. A look reads `/proc` 50 processes at a
+  time, so the app goes on meanwhile; `job list` and the queues screen show why
+  a job waits as the last look found it.
 - **A job runs as a headless pane** of the pane host, in a `job` scope under
   `jobs.slice`, so it outlives the agent's turn, its pane and an app restart
   (jobs-decision-3). Its output goes to `<userData>/jobs/<id>.log`.

@@ -6,7 +6,7 @@ import {
   anyShellStandsIn, answerDespiteFailure, familiesOf, lsofDirectories, oneQuestionAtATime, type ShellDirectories,
 } from './shell-directory';
 
-// Where every pane's shell, and everything it started, is standing right now — what the review sweep
+// Where every pane's shell, and everything it started, is standing right now — what the finished worktree sweep
 // asks before it removes a finished card's worktree. What those answers mean is shell-directory.ts's,
 // and it is tested there, including how one question is shared between the cards asking it.
 //
@@ -31,7 +31,7 @@ export function shellDirectories(
   return oneQuestionAtATime((shellPids: readonly number[]) => familyDirectories(processTree, shellPids));
 }
 
-// Whether any pane's shell stands in this folder, which is what the review sweep waits on before it
+// Whether any pane's shell stands in this folder, which is what the finished worktree sweep waits on before it
 // removes a finished card's worktree. shell-directory.ts says which folders count and what an
 // unanswered question means; this asks each live shell, and what it started, where it is now, since a
 // `cd` typed into a pane never reaches the folder the pane was opened in.

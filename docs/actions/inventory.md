@@ -21,12 +21,12 @@ now.
 
 | Verb | Where | Doors | Bypass |
 |---|---|---|---|
-| dispatch | pane.dispatch, `actions/pane/dispatch.ts`, bound in `pane-actions.ts` | ship and review (`attachPane`), `pane run` (`startWorker`), pane.open, pane.restore | no |
+| dispatch | pane.dispatch, `actions/pane/dispatch.ts`, bound in `pane-actions.ts` | ship and a column's run (`attachPane`), `pane run` (`startWorker`), pane.open, pane.restore | no |
 | resume as a shell | pane.restore, then pane.dispatch | restart | no: Claude Code is the pane's process (actions-decision-5) |
 | resume from the drawer | pane.open with `resume`, then pane.dispatch | IPC `sessions:resume`, `drawer/drawer-ipc.ts` | no |
 | come back as a screen | pane.restore, `actions/pane/restore.ts` | restart | no |
 | adopt a kept shell | pane.restore | restart | no |
-| start, queue, unqueue | pane.start, pane.queue, pane.unqueue, `actions/pane/queue.ts`, bound in `session-requests.ts` | CLI `pane start`, `queue`, `unqueue`; card.ship and card.review (`card-actions.ts`); a queued start through pane.claim and `pane run`'s run, or the ship and the review | no |
+| start, queue, unqueue | pane.start, pane.queue, pane.unqueue, `actions/pane/queue.ts`, bound in `session-requests.ts` | CLI `pane start`, `queue`, `unqueue`; card.ship (`card-actions.ts`); a queued start through pane.claim and `pane run`'s run, or the ship | no |
 | give back and reclaim a slot on CI | pane.ci-wait, pane.ci-resume, `actions/pane/ci-wait.ts`, bound in `queue.ts` | CLI `pane ci`, asked by `pr wait` and `pr land` (`command/pull-request-program.ts`) | no |
 | claim | pane.claim, `actions/pane/claim.ts`, bound in `session-requests.ts`; opens through pane.open | CLI `pane claim` | no; `--project` opens through project.open |
 | open (add) | pane.open, `actions/pane/open.ts` | IPC `pane:add` (`workers/worker-channels.ts`), the drawer, pane.claim | no |
@@ -52,14 +52,13 @@ door is now. Every door's call is a port in `actions/worktree/worktree-actions.t
 | Verb | Where | Doors | Bypass |
 |---|---|---|---|
 | make, a card's | worktree.make `card`, `actions/worktree/make.ts`, the ship's `makeWorktree` port | IPC, CLI (card.ship) | no |
-| make again, a reviewed card's | worktree.make `again`, the review's `addWorktree` port | sweep, card.review | no |
 | make, a throwaway | worktree.make `throwaway`, `makeWorktree` in `session-requests.ts`, then marked (`throwaway-marker.ts`) | CLI `pane run --worktree` | no |
 | make, /create-task | `create-task-program.ts:71` | the `/create-task` skill's program | outside the app; stays |
 | remove | worktree.remove `dialog`, `actions/worktree/remove.ts`, from `worktree:remove` (`ship/worktree-channels.ts`) | IPC (worktree dialog's `d`, the manager's list) | no |
 | remove, a throwaway | worktree.remove `throwaway`, the `removeWorktree` port of `throwaway.ts`'s `letGoOf` | CLI `pane release`, a pane closed or dropped with its project (`dropped` in `session-requests.ts`), worktree.sweep | no |
 | sweep the throwaways | worktree.sweep, `actions/worktree/sweep.ts`, bound in `worktree-actions.ts` | launch, after pane.reap | no |
-| remove, a reviewed card's | worktree.remove `review`, the review's `removeWorktree` port, in `review-flow.ts` | sweep, card.review | no |
-| a card's pane on its record | `givePane`, `ship/worktree-keeper.ts` | a ship, a review, a card's `pane run`, pane.restore | a record write under pane.dispatch's callers, not a door |
+| remove, a finished card's | worktree.remove `finished`, the `removeWorktree` port of `finished-worktree-sweep.ts` | sweep | no |
+| a card's pane on its record | `givePane`, `ship/worktree-keeper.ts` | a ship, a card's `pane run`, pane.restore | a record write under pane.dispatch's callers, not a door |
 | drop dead records | `worktrees.dropDead`, `core.ts` and `worktree:list` | sweep, IPC | a read that tidies; stays |
 
 ### project
@@ -112,11 +111,11 @@ conversation itself, not changes to app state.
 | agree to a column's instruction | column.agree, `actions/column/agree.ts` | IPC `column:agree` | no; no CLI door, on purpose (board-decision-24) |
 | move, any other column, or any move on a worktree's board | `board-cli.ts:53` (`asksApp` false) writes the file | CLI `board move` | by design: works with the app closed (actions README, Known limits); an open app is asked card.held first |
 | move, the board's own write | `board:write`, `app/project-files-ipc.ts:42` | IPC (every board edit, then `card:move` for a column change) | the write is the board's; the entry is card.move's |
-| move into Review | `editProjectBoard`, `ship/review-flow.ts:97` | sweep | then card.move with `automatic`; the write itself bypasses |
-| start, into Doing with its branch | card.start, `actions/card/start.ts` | `giveCardPane` in core.ts: a ship, the review, `pane run --card`, a restore | no |
+| start, into Doing with its branch | card.start, `actions/card/start.ts` | `giveCardPane` in core.ts: a ship, `pane run --card`, a restore | no |
 | follow its pull request | card.follow, `actions/card/follow.ts` | the pull-request sweep (report, board shown, timer) | no; the move is card.move with `automatic` |
 | comment, by a worker in the sandbox | card.comment, `actions/card/comment.ts` | CLI `board comment` over its line, through `line/agent-rights.ts` | no |
 | add, set, comment, edit, delete | `board-cli.ts`, `board:write` | CLI, IPC | file edits through `board-store.ts` (board-rule-1); no action needed until one starts something |
+| set up a column | `column-set.ts`, `board:write` | CLI `board column set`, IPC (the column's form) | a file edit like the row above; its instruction runs only once agreed to (column.agree) |
 
 ### settings and notes
 

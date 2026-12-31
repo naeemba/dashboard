@@ -21,6 +21,11 @@ function boardWithCard(): Board {
   return addCard(formerBoard(), { column: 1, card: 0 }, 'card', 'Fix login').board;
 }
 
+// The board with an instruction on this column.
+function withInstruction(board: Board, name: string): Board {
+  return { columns: board.columns.map((column) => (column.name === name ? { ...column, instruction: '/review' } : column)) };
+}
+
 type Seen = { writes: { board: Board; source: MoveSource }[]; ran: string[] };
 
 function fakePorts(over: Partial<CardMovePorts> = {}, start = boardWithCard()): { ports: CardMovePorts; seen: Seen } {
@@ -34,10 +39,8 @@ function fakePorts(over: Partial<CardMovePorts> = {}, start = boardWithCard()): 
       write: (_projectPath, next, source) => { board = next; seen.writes.push({ board: next, source }); },
       published: async () => { seen.ran.push('published'); },
       projectBoard: () => true,
-      autoLoop: () => true,
       person: async () => 'Benyamin',
       ship: async () => { seen.ran.push('ship'); return { output: 'shipped on fix-login' }; },
-      review: async () => { seen.ran.push('review'); return { output: 'review started' }; },
       run: async () => { seen.ran.push('run'); return { output: 'QA runs' }; },
       holdsFromCommand: () => null,
       asking: new Set(),
@@ -58,12 +61,12 @@ async function move(ports: CardMovePorts, column: string, source: MoveSource = '
 
 describe('card.move', () => {
   // So that withdrawing the start from the pane pool's queue can put the card back.
-  it('hands the ship and the review the move that started them', async () => {
+  it('hands the ship and the run the move that started them', async () => {
     const asked: unknown[] = [];
     const { ports } = fakePorts({
       ship: async (input) => { asked.push(input.returnTo); return { output: '' }; },
-      review: async (input) => { asked.push(input.returnTo); return { output: '' }; },
-    });
+      run: async (input) => { asked.push(input.returnTo); return { output: '' }; },
+    }, withInstruction(boardWithCard(), 'Review'));
     await move(ports, 'Ship');
     await move(ports, 'Review');
     // The screen has saved its own move before it asks: the card is already there, and only the
@@ -73,7 +76,7 @@ describe('card.move', () => {
     await move(ports, 'Review', 'user', 'Review');
     // An unlisted column its last card has left.
     await move(ports, 'Review', 'user', 'Old');
-    expect(asked).toEqual([{ from: 'Todo', into: 'Ship' }, { from: 'Ship', into: 'Review' }, null, { from: 'Doing', into: 'Review' }, null, { from: 'Old', into: 'Review' }]);
+    expect(asked).toEqual([{ from: 'Todo', into: 'Ship' }, { from: 'Ship', into: 'Review' }, { from: 'Doing', into: 'Review' }, { from: 'Old', into: 'Review' }]);
   });
 
   it('refuses a command\'s move while the card\'s run is on, and makes the person\'s and the app\'s own', async () => {
@@ -94,24 +97,10 @@ describe('card.move', () => {
     expect(seen.ran).toEqual(['published', 'ship']);
   });
 
-  it('starts the review loop for a card a person moves into Review', async () => {
-    const { ports, seen } = fakePorts({ autoLoop: () => false });
-    await expect(move(ports, 'review', 'command')).resolves.toMatchObject({ ran: 'review' });
-    await expect(move(ports, 'Review', 'user')).resolves.toMatchObject({ ran: 'review' });
-    expect(seen.ran).toEqual(['published', 'review', 'published', 'review']);
-  });
-
-  it('says to the review whose move started it', async () => {
+  it('asks the ship it starts about the whole id a short one named', async () => {
     const asked: string[] = [];
-    const { ports } = fakePorts({ review: async (input) => { asked.push(input.source); return { output: '' }; } });
-    for (const source of ['command', 'user', 'automatic'] as const) await move(ports, 'Review', source);
-    expect(asked).toEqual(['command', 'user', 'automatic']);
-  });
-
-  it('asks the review it starts about the whole id a short one named', async () => {
-    const asked: string[] = [];
-    const { ports } = fakePorts({ review: async (input) => { asked.push(input.id); return { output: '' }; } });
-    await expect(bind(cardMove, ports).call({ projectPath: PROJECT, id: 'ca', column: 'Review', source: 'command' })).resolves.toMatchObject({ ran: 'review' });
+    const { ports } = fakePorts({ ship: async (input) => { asked.push(input.id); return { output: '' }; } });
+    await expect(bind(cardMove, ports).call({ projectPath: PROJECT, id: 'ca', column: 'Ship', source: 'command' })).resolves.toMatchObject({ ran: 'ship' });
     expect(asked).toEqual(['card']);
   });
 
@@ -124,11 +113,19 @@ describe('card.move', () => {
     expect(seen.ran).toEqual([]);
   });
 
-  it('leaves a card the sweep moves into Review waiting when the loop is off', async () => {
-    const { ports, seen } = fakePorts({ autoLoop: () => false });
-    await expect(move(ports, 'Review', 'automatic')).resolves.toEqual({ output: 'Fix login  →  Review', ran: 'nothing', started: '' });
+  it.each(['command', 'user', 'automatic'] as const)('only moves a card into Review with no instruction, from %s', async (source) => {
+    const { ports, seen } = fakePorts();
+    // The screen has saved its own move before it asks.
+    if (source === 'user') await move(ports, 'Review');
+    await expect(move(ports, 'Review', source)).resolves.toMatchObject({ ran: 'nothing', started: '' });
     expect(seen.ran).toEqual([]);
-    expect(seen.writes.map(({ source }) => source)).toEqual(['automatic']);
+    expect(seen.writes.map(({ board }) => columnOf(board))).toEqual(['Review']);
+  });
+
+  it.each(['command', 'automatic'] as const)('runs the instruction of a Review column that has one, from %s', async (source) => {
+    const { ports, seen } = fakePorts({}, withInstruction(boardWithCard(), 'Review'));
+    await expect(move(ports, 'Review', source)).resolves.toMatchObject({ ran: 'run', started: 'QA runs' });
+    expect(seen.ran).toEqual(['published', 'run']);
   });
 
   it('starts nothing on a board that is not a project\'s own', async () => {
@@ -237,7 +234,7 @@ describe('card.move as card-actions.ts writes it', () => {
     writeBoard(projectPath, board);
     const logged: (string | undefined)[] = [];
     const { actions } = cardActions({
-      table: channels(), columns: { kept: keptInMemory(), keptSeen: keptInMemory(), keptCounts: keptInMemory(), keptMoves: keptInMemory() }, worktrees: () => [], autoLoop: () => false, boardSync: { sync: async () => undefined },
+      table: channels(), columns: { kept: keptInMemory(), keptSeen: keptInMemory(), keptCounts: keptInMemory(), keptMoves: keptInMemory() }, worktrees: () => [], boardSync: { sync: async () => undefined },
       boardLog: { wrote: (_projectPath: string, next: Board, write: () => void) => { write(); logged.push(columnOf(next)); } },
     } as unknown as CardActionsMain);
     const { call } = actions.find((each) => each.name === 'card.move')!;
@@ -257,7 +254,7 @@ describe('card.move as card-actions.ts writes it', () => {
     if (hasRead) seenInstructions(keptSeen).add(projectPath, '/qa');
     const table = channels();
     const { actions, runsShown, pool } = cardActions({
-      table, columns: { kept: keptInMemory(), keptSeen, keptCounts: keptInMemory(), keptMoves: keptInMemory(), marked: () => undefined, workers: () => ({ pool: { drain: () => undefined, waiting: () => [] } }) }, worktrees: () => [], autoLoop: () => false,
+      table, columns: { kept: keptInMemory(), keptSeen, keptCounts: keptInMemory(), keptMoves: keptInMemory(), marked: () => undefined, workers: () => ({ pool: { drain: () => undefined, waiting: () => [] } }) }, worktrees: () => [],
       boardSync: { sync: async () => undefined }, tellMain: () => undefined, ...over,
     } as unknown as CardActionsMain);
     const { call } = actions.find((each) => each.name === 'card.move')!;
@@ -350,7 +347,7 @@ describe('card.move as card-actions.ts writes it', () => {
   });
 
   it('asks for a run on a sandboxed agent\'s branch as by hand for the person alone', async () => {
-    const entry = { cardId: 'card', title: 'Fix login', projectPath: '', branch: 'fix-login', worktreePath: '/work/api.worktrees/fix-login', pane: null, startedAt: '', reviewing: false };
+    const entry = { cardId: 'card', title: 'Fix login', projectPath: '', branch: 'fix-login', worktreePath: '/work/api.worktrees/fix-login', pane: null, startedAt: '' };
     const byHand = async (source: MoveSource, sandboxed?: true) => {
       const asked: unknown[] = [];
       const made = qaProject(true, {

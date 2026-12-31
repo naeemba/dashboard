@@ -94,15 +94,8 @@ export function workerAbout(prompt: string): string {
   return words.length > ABOUT_WORDS ? `${words.slice(0, ABOUT_WORDS).join(' ')}…` : words.join(' ');
 }
 
-// What main calls the pane it starts work in on a card (paneTaskLabel makes it a label): the card's
-// title, a review's saying it is one so it reads apart from the pane that worked the card.
-export function cardPaneName(card: { title: string; reviewing: boolean }): string {
-  return card.reviewing ? `review: ${card.title}` : card.title;
-}
-
-// A `pane start` or `pane run`: its --name, else its card's title (a start works the card, never reviews
-// it), else what its prompt's first line is about. The first line only: what the app adds to a prompt
-// (a worktree's neighbours) follows it.
+// A `pane start` or `pane run`: its --name, else its card's title, else what its prompt's first line is
+// about. The first line only: what the app adds to a prompt (a worktree's neighbours) follows it.
 export function startName(typed: string | undefined, cardTitle: string | undefined, prompt: string): string {
   return typed ?? cardTitle ?? workerAbout(prompt.trim().split('\n')[0]);
 }

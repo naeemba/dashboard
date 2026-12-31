@@ -39,8 +39,8 @@ function isPowerShell(shellCommand: string): boolean {
 }
 
 // One word in single quotes the way every POSIX shell reads them. Inside single quotes the only way
-// to write an apostrophe is to shut the quotes, escape it, and open them again. Exported because the
-// review prompt builds shell lines for an agent to run and needs the same escape — two copies of this
+// to write an apostrophe is to shut the quotes, escape it, and open them again. Exported because
+// what builds shell lines for an agent to run needs the same escape — two copies of this
 // formula is one of them getting an edge case fixed and the other not.
 //
 // Always quotes, unlike quoteForShell below, which lets a plain path through bare so a dropped path

@@ -103,7 +103,7 @@ Done card, a duplicate say, and every action must be reachable by key
 unasked. Drag a Done card to Cancelled to keep it as cancelled.
 
 **A cancelled card does not wait for review, wherever Cancelled sits.**
-`awaitsReview` answers false for it by its type, so a board that already had a
+`needsWorktree` answers false for it by its type, so a board that already had a
 Cancelled column in front of Review does not pull the card back into Review. The
 sweep leaves a cancelled card's worktree alone, unlike a Done card's: the card
 may be taken back up, and the worktree dialog removes it when it will not.
@@ -414,7 +414,7 @@ agent should know about a project goes in the project's own `CLAUDE.md`.
 found.** The sweep that hands a finished card to a reviewer used to learn the
 agent was done only from the number it wrote on its worktree's board. It now
 also takes the number card.follow wrote on the project's board, while the card
-sits in Review or past it (`followedPullRequest` in `review.ts`); in Done the
+sits in Review or past it (`followedPullRequest` in `finished-worktree.ts`); in Done the
 number is the one that merged, and the sweep needs it to clear that card's
 worktree. Not before Review, nor in Cancelled: a card sent back to Doing when
 its pull request closed unmerged keeps that number, and a fresh ship of it has
@@ -730,7 +730,7 @@ bytes, and a finished card's file stays in the archive while its column's type i
 **While a type is unknown the app leaves the card be.** `canceled` for `cancelled` reads as in
 progress, and a card right of Review that is not cancelled has been reviewed: the review sweep would
 remove the worktree a cancelled card keeps (board-decision-4). It waits for the mend instead
-(`columnUnclear` in `review.ts`).
+(`columnUnclear` in `finished-worktree.ts`).
 
 **A field the app does not know is a mistake.** A misspelt one would otherwise do nothing in
 silence. One from a newer app asks for something this one cannot do, and a column that starts
@@ -1274,6 +1274,22 @@ another. A card wrongly taken as known would be pushed for everyone.
 
 **The first sync after a launch still makes every page**, as main has parsed the cards by then but
 written none. A `board` command, a new process, parses each card once instead of once per folder.
+
+## board-decision-38: Main sets up a column by command, and that is not reading it
+
+2026-12-31. The person asked to tell main "add /review-pull-request to the code-review column" and
+have it done.
+
+**The command lays its fields on the form's own draft** (`column-draft.ts`), so both write and
+refuse the same. What the form keeps you from by its lists, the command refuses by the same lists.
+
+**An instruction set this way is still shown once before its first run** (board-decision-24). Saving
+the form counts as reading because you wrote the text there. Here main wrote it, and an agent would
+otherwise run words you never saw.
+
+**A worker is refused.** The person decided it. A worker on a card could otherwise change what runs
+on every card after its own. It is told by its pane, or in the sandbox by its role. A command typed
+in a terminal outside the app is yours.
 
 ## board-decision-39: The checkout is brought up a step at a time, its board first
 

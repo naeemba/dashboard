@@ -13,14 +13,11 @@ function actions(removal: WorktreeRemoval = { ok: true, message: '', dirty: [] }
 
 describe('worktreeActions', () => {
   it('throws a refused make rather than answering a worktree that was never made', async () => {
-    await expect(actions().makeAgain({
-      cardId: 'c', title: 'Fix', projectPath: '/code/api', branch: '', worktreePath: '/w/fix',
-      pane: null, startedAt: '2026-09-01T00:00:00Z', reviewing: false,
-    })).rejects.toThrow('the worktree to make was not one the app could read');
+    await expect(actions().makeThrowaway('/code/api', '')).rejects.toThrow('the worktree to make was not one the app could read');
   });
 
-  it('answers a refused review removal as a plain failure with no files', async () => {
-    expect(await actions().removeForReview('')).toEqual({
+  it('answers a refused removal of a finished worktree as a plain failure with no files', async () => {
+    expect(await actions().removeFinished('')).toEqual({
       ok: false, message: 'the worktree to remove was not one the app could read', dirty: [],
     });
   });

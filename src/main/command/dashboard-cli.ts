@@ -79,7 +79,7 @@ dispatches into, an editor and a kanban board kept in the project's .dashboard/b
   dashboard <noun> --help       what a noun takes
   dashboard --<app flag>        start the app with that flag (--remote), or hand it to the running one
 
-pane, board ship and review, a board move into Ship or Review, and project open, close and focus
+pane, board ship, a board move into Ship, and project open, close and focus
 need the running app and start it when none answers; every other board verb and move, and project
 find, init, add, set and remove, work on files alone; project list asks the app what is open and
 never starts it; pr needs only gh, docs git and gh or glab, budget, workers, profile, guide and page nothing. Outside a pane the command does not know which project you

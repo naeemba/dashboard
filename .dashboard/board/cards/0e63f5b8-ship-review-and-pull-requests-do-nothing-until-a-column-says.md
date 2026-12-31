@@ -1,16 +1,16 @@
 ---
 id: 0e63f5b8-3b1f-4579-a7ce-8403e8d95770
 title: Ship, Review and pull requests do nothing until a column says so
-column: Backlog
-order: 135
+column: Ship
+order: 1
 priority: high
 milestone: v3/column workflows
 parent: null
-branch: the-app-has-no-process-of-its-own-for-a-col
+branch: ship-review-and-pull-requests-do-nothing-un
 assignee: Naeem Baghi
-agent: terminal 5
+agent: terminal 4
 createdAt: 2026-12-29T11:54:24.450Z
-updatedAt: 2026-12-30T14:25:27.948Z
+updatedAt: 2026-12-31T10:19:04.387Z
 ---
 
 Part 3 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: if a column has no instruction, a card that enters it starts nothing, whatever the column is called.

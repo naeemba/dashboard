@@ -47,7 +47,7 @@ export function anyShellStandsIn(
 }
 
 // One question out at a time: every call made while one is out gets that one's answer, and the next
-// call after it settles asks again. The review sweep walks its cards all at once, so twenty shells
+// call after it settles asks again. The finished worktree sweep walks its cards all at once, so twenty shells
 // and three cards waiting cost one `ps` and one `lsof` a tick, not three of each.
 //
 // A call made while a question is out gets that answer even if it asked about something else: its

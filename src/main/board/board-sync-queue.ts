@@ -4,7 +4,7 @@ import { notSyncedWarning } from './board-sync';
 import type { BoardSync } from './board-sync-git';
 
 // The app's door into the board's git sync. Every board write in the app (a save from the screen,
-// card.move, the review sweep's) asks for one after it has written the file, and the screen never waits
+// card.move, the finished worktree sweep's) asks for one after it has written the file, and the screen never waits
 // on the network: the write is on disk at once and goes to origin behind it.
 //
 // One sync per project at a time, since two would race each other's push and fast-forward. Asks that

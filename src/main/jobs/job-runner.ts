@@ -28,7 +28,7 @@ export type JobRunnerMain = {
   userData: string;
   settings(): JobSettings;
   // The machine now (job-gate.ts's readMachine).
-  machine(jobPids: ReadonlySet<number>): MachineReading;
+  machine(jobPids: ReadonlySet<number>): Promise<MachineReading>;
   host: { spawn(request: SpawnRequest): PaneShell; adopt(projectPath: string): { survivor: Survivor; shell: PaneShell }[]; killKept(key: string): void };
   scoped(request: ScopeRequest): Promise<ScopedCommand>;
   // What a job of an agent in the sandbox runs as instead, its words in `file` until it starts (job-sandbox.ts).

@@ -36,7 +36,7 @@ export const projectBrief = (projectPath: string) => projectFile(projectPath, WO
 // How a project's app runs in one of its worktrees: what to copy into it, the start command on the
 // pane's $PORT, how to get a signed-in tab. ledger-cli-ui's worktrees have no .env, database or
 // session, and three sessions built a stack by hand in about 200 tool calls (ship-decision-11). Handed
-// to a card's worker and its review in their prompts, not to every worker: most never run the app.
+// to a card's worker in its prompt, not to every worker: most never run the app.
 const PREVIEW_RECIPE_FILE = 'preview.md';
 
 // How long a recipe may run in a prompt. It rides the command line beside the card brief, already cut at

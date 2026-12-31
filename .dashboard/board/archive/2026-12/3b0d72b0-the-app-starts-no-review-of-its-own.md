@@ -1,8 +1,8 @@
 ---
 id: 3b0d72b0-7e40-4470-9a03-937774fa8fd8
 title: The app starts no review of its own
-column: Review
-order: 0
+column: Done
+order: 848
 priority: high
 milestone: v3/column workflows
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 868
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-30T14:25:00.269Z
-updatedAt: 2026-12-31T09:07:37.905Z
+updatedAt: 2026-12-31T10:01:04.857Z
+finishedAt: 2026-12-31T10:01:04.857Z
 ---
 
 Part 2 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: a review is a column's instruction, and the app has none of its own.
@@ -54,3 +55,11 @@ Ship passed: Pull request #868 removes the app's own review, its settings, board
 <!-- comment 2026-12-31T09:07:37.864Z -->
 
 Pull request #868 opened: [Feature] Start no review of the app's own https://github.com/naeemba/dashboard/pull/868
+
+<!-- comment 2026-12-31T10:00:11.944Z -->
+
+Converged, ready to merge. One review round: 5 low or nit findings, all fixed, none open. After it: three worktree tests fixed for Windows (af0d33869), and main merged in with one conflict in src/main/core.ts, both sides kept (59a0da258). CI passes on 59a0da258. One small behaviour change from the round: worktree cleanup now reads the pull request number only from the project's board, so a finished card with no number there keeps its worktree until it is removed from the worktree list.
+
+<!-- comment 2026-12-31T10:01:04.857Z -->
+
+Pull request #868 merged: [Feature] Start no review of the app's own https://github.com/naeemba/dashboard/pull/868

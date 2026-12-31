@@ -84,8 +84,8 @@ function written(card: Card): string {
     .join('\n').toLowerCase();
 }
 
-// What a quick filter reads that the file does not hold: which cards wait on you — in Review with no
-// pane reviewing them, worked by a pane asking you something, or with a failed check — and which have
+// What a quick filter reads that the file does not hold: which cards wait on you — in Review,
+// worked by a pane asking you something, or with a failed check — and which have
 // an agent in a pane at work on them. Asked of the renderer's records on every draw.
 export type CardFacts = { needsMe: ReadonlySet<string>; running: ReadonlySet<string> };
 export const NO_FACTS: CardFacts = { needsMe: new Set(), running: new Set() };

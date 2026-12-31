@@ -4,6 +4,8 @@ Settled questions. Read the entry before re-litigating it.
 
 ## ship-decision-1: The review merges only when told to, and only on green CI
 
+Superseded on 2026-12-31 by ship-decision-12: the app starts no review.
+
 **The review worker lands its pull request only when merging is on: the
 project's `autoMerge` in `projects.yaml` when its entry says one, settings
 `review.autoMerge` otherwise, off by default. A missing `projects.yaml` follows
@@ -28,6 +30,8 @@ tries a network error once more and reads a failed merge call back from the
 pull request (#304), and every review with merging on now gets that.
 
 ## ship-decision-2: The review waits on CI with one background watch
+
+Superseded on 2026-12-31 by ship-decision-12: the app starts no review.
 
 **`reviewPrompt` asks for `gh pr checks <n> --watch` run in the background, or
 `pr land <n>` when merging is on, whose wait is that watch,
@@ -59,6 +63,8 @@ tests in `ship-flow.test.ts` hold that the branch is left at origin's tip.
 
 ## ship-decision-4: The app checks /pr-loop and does not bundle it
 
+Superseded on 2026-12-31 by ship-decision-12: the app starts no review.
+
 **`/pr-loop` stays in naeemba/claude-pr-loop, installed by its own `install.sh`;
 the app only checks it. A review start with no `pr-loop.md` in
 `~/.claude/commands` is refused with the install line, and a checkout that is
@@ -78,6 +84,8 @@ checkout's `FETCH_HEAD`, so relaunching does not reach GitHub each time. `review
 
 ## ship-decision-5: A project is on GitLab when its remote's host does not name github
 
+Its review is superseded on 2026-12-31 by ship-decision-12: the app starts none on either forge.
+
 **The forge is read from the URL of the remote the work goes to (chosenRemote): GitHub when its
 host names github, GitLab otherwise. On GitLab the board follows `glab mr list`, read into gh's
 shape so a merge request is recorded the way a pull request is; the review runs `/mr-loop`, notes
@@ -92,6 +100,8 @@ Enterprise host without "github" in its name would read as GitLab. `pr wait` and
 gh's. `forge.ts`, `merge-request.ts`. (2026-11-24)
 
 ## ship-decision-6: A GitHub review runs pr-loop.js, not /pr-loop
+
+Superseded on 2026-12-31 by ship-decision-12: the app starts no review.
 
 **On GitHub the review prompt calls `~/.claude/workflows/pr-loop.js` with the Workflow tool and does
 `/pr-loop`'s closing steps itself: `Review loop finished: <status>`, the ready flag and the wait
@@ -108,6 +118,9 @@ follow a change to them there; `review-finished.ts` already reads the finish hea
 (2026-11-26)
 
 ## ship-decision-7: A worktree's board files are nothing to keep
+
+Its review swap is superseded on 2026-12-31 by ship-decision-12: only a finished card's worktree
+is removed by the app.
 
 **A change or a commit that touches only `.dashboard/board/` does not keep a worktree once
 origin's default branch holds it: not from the throwaway sweep (`unfinishedWork`) or the leftover
@@ -142,6 +155,8 @@ process stands in, is still kept. `ship.ts`, `board-on-origin.ts`, `finished-wor
 `leftover-worktrees.ts`, `remove.ts`. (2026-11-26)
 
 ## ship-decision-8: The review's swap carries untracked files across, and main hears of a long wait
+
+Superseded on 2026-12-31 by ship-decision-12: the app starts no review.
 
 **A review swap whose worktree holds only untracked files moves them into a folder beside it, takes
 the worktree away, checks the branch out again and moves them back (`untracked-carry.ts`); a changed
@@ -230,3 +245,14 @@ of 12 workers shipped a UI change nobody saw in a browser.
   running and its pane paused.
 - **A recipe has its own limit, 6,000 characters** (`RECIPE_LIMIT`): it is joined after the brief's
   12,000 cut, and on Windows both ride PowerShell's 32,767-character command line.
+
+## ship-decision-12: The app starts no review of its own
+
+**No move, sweep, key or command starts a review: `/pr-loop` and `/mr-loop`, the check of their
+install, `board review`, `review.autoLoop`, `review.autoMerge` and the `autoMerge` of
+`projects.yaml` are gone. A Review column reviews when it has an instruction, which runs as any
+column's does. An older settings file or `projects.yaml` that still has them opens, and they do
+nothing. What stays is the sweep that removes a finished card's worktree.** A review was a process
+of the app's that every project got whether it wanted it or not, in one person's tools, and a
+column's instruction does the same in the project's own words. `finished-worktree-sweep.ts`,
+`finished-worktree.ts`, `settings-schema.ts`, `projects-file.ts`. (2026-12-31)

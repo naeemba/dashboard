@@ -103,7 +103,7 @@ describe('withClaude', () => {
 describe('agentToResume', () => {
   const card: WorktreeEntry = {
     cardId: 'c1', title: 'Fix login', projectPath: '/work/api', branch: 'fix-login',
-    worktreePath: '/work/api.worktrees/fix-login', pane: null, startedAt: '2026-10-22', reviewing: false,
+    worktreePath: '/work/api.worktrees/fix-login', pane: null, startedAt: '2026-10-22',
   };
   const asGiven = (path: string): string => path;
   const inWorktree = conversation(ID, '/work/api.worktrees/fix-login');

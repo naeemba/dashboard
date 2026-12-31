@@ -74,13 +74,13 @@ describe('previewOf', () => {
   it("lists a project's panes, then its worktrees, with the line behind each", () => {
     const found = { projectPath: '/shop', worktreePath: '/w', branch: 'try-it', dirty: true, unreadable: false, bytes: null };
     const quiet = pane({ name: 'main', lastPrintedAt: 1000, tokens: 1500, memory: { bytes: 2048, cap: null } });
-    const reviewed = {
-      cardId: 'c1', title: 'fix cart', projectPath: '/shop', branch: 'fix-cart', worktreePath: '/r', pane: 2, startedAt: '', reviewing: true,
+    const shipped = {
+      cardId: 'c1', title: 'fix cart', projectPath: '/shop', branch: 'fix-cart', worktreePath: '/r', pane: 2, startedAt: '',
     };
-    const project = { ...row([quiet, asking]), worktrees: [reviewed] };
+    const project = { ...row([quiet, asking]), worktrees: [shipped] };
     const shown = previewOf({ kind: 'project', row: project }, { ...reads(), worktreesOf: () => [found] });
     expect(shown?.items).toEqual([
-      `main · ${paneAge(1000)} · 1.5K · 2.0 KB`, 'terminal 3 · waiting', 'reviewing · fix cart · clean', 'w · dirty',
+      `main · ${paneAge(1000)} · 1.5K · 2.0 KB`, 'terminal 3 · waiting', 'fix cart · clean', 'w · dirty',
     ]);
     expect(shown?.members.map((line) => line.kind)).toEqual(['pane', 'pane', 'worktree', 'worktree']);
   });
@@ -88,7 +88,7 @@ describe('previewOf', () => {
   it('shows a worktree with a card by the card, and by its branch once the board no longer holds the card', () => {
     const worktree = (cardId: string) => ({
       title: 'fix cart', branch: 'fix-cart', worktreePath: '/w', projectPath: '/shop', bytes: null,
-      entry: { cardId, title: 'fix cart', projectPath: '/shop', branch: 'fix-cart', worktreePath: '/w', pane: null, startedAt: '', reviewing: false },
+      entry: { cardId, title: 'fix cart', projectPath: '/shop', branch: 'fix-cart', worktreePath: '/w', pane: null, startedAt: '' },
     });
     const running = reads({ c1: { status: 'running', url: 'u' } });
     expect(previewOf({ kind: 'worktree', slot: 1, worktree: worktree('c1') }, running)?.lines).toEqual(['Review · fix-cart · #12 · ◌']);

@@ -103,7 +103,7 @@ describe('paneActions', () => {
   // A card's screen comes back without a dispatch, so the restore names it for its card itself.
   it('names a card\'s screen that comes back after a restart, and skips a title that cleans to nothing', async () => {
     const card = (cardId: string, title: string, index: number): WorktreeEntry => ({
-      cardId, title, projectPath: '/work/api', branch: cardId, worktreePath: `/work/api.worktrees/${cardId}`, pane: index, startedAt: '', reviewing: false,
+      cardId, title, projectPath: '/work/api', branch: cardId, worktreePath: `/work/api.worktrees/${cardId}`, pane: index, startedAt: '',
     });
     const back = (index: number, cardId: string) => ({ index, directory: `/work/api.worktrees/${cardId}`, session: 's', dispatcherPath: null });
     const { restore, names } = wired({

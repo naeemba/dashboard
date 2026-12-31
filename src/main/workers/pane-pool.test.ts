@@ -3,7 +3,7 @@ import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import { BACKLOG_COLUMN, moveCardById, newColumn, unlistedColumn, type Board } from '../../shared/board/board';
 import { boardWith } from '../../shared/board/test-board';
 import type { Settings } from '../../shared/settings/settings';
-import { budgetHold, capReached, entryTitle, holdsSlot, STOP_SETTLE_MS, liveWaits, nextResume, withdrawnColumn, nextToStart, startWait, NO_WAITS, ordinal, placed, queueRefusal, queueText, queueWaits, queuedWork, readiness, type QueueEntry, type Readiness, type Resumer } from './pane-pool';
+import { budgetHold, capReached, entryTitle, holdsSlot, STOP_SETTLE_MS, liveWaits, nextResume, withdrawnColumn, nextToStart, startWait, NO_WAITS, ordinal, queueRefusal, queueText, queueWaits, queuedWork, readiness, type QueueEntry, type Readiness, type Resumer } from './pane-pool';
 
 const entry = (id: string, over: Partial<QueueEntry> = {}): QueueEntry => ({
   id, dispatcherPath: '/work/api', projectPath: '/work/api', cardId: null, after: null, returnTo: null, queuedAt: '2026-11-26T12:00:00.000Z',
@@ -224,19 +224,6 @@ describe('queueing', () => {
     expect(queueRefusal([entry('q1', { cardId: 'a' })], entry('q2', { cardId: 'b', after: 'a' }), board())).toBeNull();
   });
 
-  it('puts an entry at the back, or the head with --first', () => {
-    expect(placed([entry('q1')], entry('q2'), false).map((each) => each.id)).toEqual(['q1', 'q2']);
-    expect(placed([entry('q1')], entry('q2'), true).map((each) => each.id)).toEqual(['q2', 'q1']);
-  });
-
-  it('puts a review behind the reviews and ahead of every ship and run, --first or not', () => {
-    const review = (id: string) => entry(id, { cardId: id, work: { kind: 'review' } });
-    const queued = [review('q1'), entry('q2', { cardId: 'a', work: { kind: 'ship', title: 'A', choice: NO_CHOICE } }), entry('q3')];
-    expect(placed(queued, review('q4'), false).map((each) => each.id)).toEqual(['q1', 'q4', 'q2', 'q3']);
-    expect(placed(queued, review('q4'), true).map((each) => each.id)).toEqual(['q4', 'q1', 'q2', 'q3']);
-    expect(placed(queued, entry('q5'), true).map((each) => each.id)).toEqual(['q1', 'q5', 'q2', 'q3']);
-  });
-
   it('names positions', () => {
     expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 111].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '111th']);
   });
@@ -299,11 +286,13 @@ describe('withdrawnColumn', () => {
     }
   });
 
-  // A reviewed card shipped again, withdrawn: back in Review would start the review over.
   it('keeps a card out of a column whose entry starts something, saying so', () => {
     const fromReview = { ...shipped, returnTo: { from: 'Review', into: 'Ship' } };
-    expect(withdrawnColumn(fromReview, board({ a: SHIP }))).toEqual({ stays: 'card a stays in Ship: back in Review would start it again' });
+    const { columns } = board({ a: SHIP });
+    const reviewRuns = { columns: columns.map((column) => (column.name === 'Review' ? { ...column, instruction: '/review' } : column)) };
+    expect(withdrawnColumn(fromReview, reviewRuns)).toEqual({ stays: 'card a stays in Ship: back in Review would start it again' });
     expect(withdrawnColumn({ ...shipped, returnTo: { from: 'Doing', into: 'Review' } }, board({ a: REVIEW }))).toEqual({ back: 'Doing' });
+    expect(withdrawnColumn(fromReview, board({ a: SHIP }))).toEqual({ back: 'Review' });
   });
 });
 
@@ -315,9 +304,8 @@ describe('a CI wait lasting only while its process runs', () => {
 });
 
 describe('entryTitle', () => {
-  it('names a ship by its card\'s title, a review by its card\'s id, and a run by its prompt', () => {
+  it('names a ship by its card\'s title, and a run by its prompt', () => {
     expect(entryTitle(entry('q1', { cardId: 'a', work: { kind: 'ship', title: 'Bake the bread', choice: NO_CHOICE } }))).toBe('Bake the bread');
-    expect(entryTitle(entry('q1', { cardId: 'a', work: { kind: 'review' } }))).toBe('review of card a');
     expect(entryTitle(entry('q1'))).toBe('fix the tests');
     const named = (name: string) => entry('q1', { work: { kind: 'run', project: null, prompt: 'fix the tests', card: null, worktree: true, folder: null, as: null, choice: NO_CHOICE, name } });
     expect(entryTitle(named('cache study'))).toBe('cache study');

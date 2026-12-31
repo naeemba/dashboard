@@ -9,13 +9,17 @@
     },
     "Ship": {
       "type": "in progress",
-      "instruction": "/build-task"
+      "instruction": "/check-spec",
+      "pass": "Doing"
     },
     "Doing": {
-      "type": "in progress"
+      "type": "in progress",
+      "instruction": "/build-task",
+      "pass": "Review"
     },
     "Review": {
-      "type": "in progress"
+      "type": "in progress",
+      "instruction": "/review-loop"
     },
     "Done": {
       "type": "finished"

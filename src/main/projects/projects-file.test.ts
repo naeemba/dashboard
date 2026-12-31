@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { agentCapsFor, bumpsVersion, findProjects, landsPullRequest, projectFeatures, projectsListed, worktreesFor, worktreeSetupFor, readProjects, type Project } from './projects-file';
+import { agentCapsFor, bumpsVersion, findProjects, projectFeatures, projectsListed, worktreesFor, worktreeSetupFor, readProjects, type Project } from './projects-file';
 
 const FILE = `- name: new-crm
   aka: [crm]
@@ -36,7 +36,7 @@ describe('readProjects', () => {
         { name: 'new-raxel', role: 'test', address: 'https://test.example.com' },
         { name: 'armytech', role: 'production', address: 'https://armytech.example.com' },
       ],
-      bumpVersion: false, autoMerge: null, worktreeSetup: '', worktrees: '', agents: {}, features: {}, profiles: {}, rules: {},
+      bumpVersion: false, worktreeSetup: '', worktrees: '', agents: {}, features: {}, profiles: {}, rules: {},
     });
     expect(screensaver).toMatchObject({ site: '', deploy: [] });
   });
@@ -46,6 +46,10 @@ describe('readProjects', () => {
     expect(projects('- name: a\n  path: /a\n  bumpVersion:\n')[0]?.bumpVersion).toBe(false);
     expect(readProjects('- name: a\n  path: /a\n  bumpVersion: yes\n'))
       .toEqual({ ok: false, problems: ['projects.yaml:3: bumpVersion must be true or false'] });
+  });
+
+  it('reads a file that still has autoMerge, whatever it says', () => {
+    for (const value of ['true', 'false', 'maybe']) expect(projects(`- name: a\n  path: /a\n  autoMerge: ${value}\n`)).toEqual(projects('- name: a\n  path: /a\n'));
   });
 
   it('reads an empty file as no projects', () => {
@@ -75,7 +79,7 @@ describe('readProjects', () => {
   aka: [A]
 `);
     expect(read).toEqual({ ok: false, problems: [
-      'projects.yaml:3: project has no field "alias" (it takes name, aka, path, site, about, deploy, bumpVersion, autoMerge, worktreeSetup, worktrees, agents, features, profiles, rules)',
+      'projects.yaml:3: project has no field "alias" (it takes name, aka, path, site, about, deploy, bumpVersion, worktreeSetup, worktrees, agents, features, profiles, rules)',
       'projects.yaml:4: project has no name',
       'projects.yaml:5: aka must be a list of names, like aka: [mandala]',
       'projects.yaml:9: deploy has no role',
@@ -203,34 +207,6 @@ describe('worktreesFor', () => {
       if (!read.ok) expect(read.problems[0]).toMatch(said);
     }
     expect(readProjects('- name: a\n  path: ~/a\n  worktrees: ~/\n', 'projects.yaml', '/home/me').ok).toBe(false);
-  });
-});
-
-describe('landsPullRequest', () => {
-  const same = (folder: string) => folder;
-  const entry = (autoMerge: string) => `- name: a\n  path: /a\n${autoMerge}`;
-
-  for (const global of [false, true]) {
-    it(`with settings review.autoMerge ${global ? 'on' : 'off'}, the entry's value wins when it has one`, () => {
-      expect(landsPullRequest(() => entry(''), '/a', '/home/me', same, global)).toBe(global);
-      expect(landsPullRequest(() => entry('  autoMerge: false\n'), '/a', '/home/me', same, global)).toBe(false);
-      expect(landsPullRequest(() => entry('  autoMerge: true\n'), '/a', '/home/me', same, global)).toBe(true);
-    });
-  }
-
-  it('is the setting for a folder the file does not list', () => {
-    expect(landsPullRequest(() => entry('  autoMerge: false\n'), '/elsewhere', '/home/me', same, true)).toBe(true);
-  });
-
-  it('is the setting with no file, since no entry can be saying false', () => {
-    expect(landsPullRequest(() => null, '/a', '/home/me', same, true)).toBe(true);
-    expect(landsPullRequest(() => null, '/a', '/home/me', same, false)).toBe(false);
-  });
-
-  it('is false with a file that does not read or cannot be read, whatever the setting', () => {
-    expect(landsPullRequest(() => entry('  autoMerge: maybe\n'), '/a', '/home/me', same, true)).toBe(false);
-    const denied = () => { throw Object.assign(new Error('EACCES'), { code: 'EACCES' }); };
-    expect(landsPullRequest(denied, '/a', '/home/me', same, true)).toBe(false);
   });
 });
 

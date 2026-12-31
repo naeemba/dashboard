@@ -44,14 +44,7 @@ worker does.
   running, and after 3 minutes when it does not say, as with a Claude that does not. The
   app's own words to the worker (`continue` after a failure) leave it with that agent, and so does
   another project's main taking the worker over.
-- **Only the person starts a review of its card** (workers-decision-26), or a session outside the
-  sandbox, which has their rights: a main or a worker on a Claude screen. The card follows its pull
-  request into Review and Done as any other. Where `review.autoLoop` would start the review, the app
-  tells the project's main, once the worker has stopped, that it is held and how to start it: move
-  the card out of Review and back, or run `dashboard board review <id>`. The card gets that line
-  once, main again after a restart of the app. Nothing an agent of the runner can run starts it.
-- **It is let go with its worktree**: a review that takes the worktree, or the removal of a finished
-  one, closes the worker first.
+- **It is let go with its worktree**: the removal of a finished one closes the worker first.
 
 ## Files
 
@@ -138,7 +131,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `../actions/pane/ci-wait.ts` (asked by `pr wait` and `pr land` around their
   wait on the checks, `../command/pull-request-cli.ts`), built and drained by
   `session-requests.ts`
-  (`pane start`, tested in `session-requests-pool.test.ts`); a ship and a review
+  (`pane start`, tested in `session-requests-pool.test.ts`); a ship and a column's run
   start through it from `../actions/card/card-actions.ts`
   (workers-decision-11)
 - A worker gone silent, shown stalled and told to main once: `stall.ts`, its
@@ -203,21 +196,16 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   two-minute default, which would report a failure for a worker that then starts anyway.
 - Given 4 of main's workers in a project running, blocked on a question or
   paused on their own background work, when main runs `pane start "<task>"` or
-  `board ship <id>`, or the review sweep starts a review, then it answers
+  `board ship <id>`, then it answers
   `queued q7, 1st: waits for a slot: 4 running in api, the cap per project
   is 4` at once, claims no pane and makes no worktree; when one of the 4 is done
   (5 seconds after its turn ends, with no new turn begun), released or gone, q7
   starts, its pane and worktree picked then, and the main
-  that queued it is told `q7 started: …`, except a review the project's own
-  main queued, told by the review's start notice instead (workers-decision-11). An entry for
+  that queued it is told `q7 started: …` (workers-decision-11). An entry for
   another project behind q7 starts meanwhile, unless 8 run in all: then the
   answer is `8 running, the total cap is 8` and nothing starts.
-- Given ships and runs queued, when a review is queued (`board review`, a move
-  into Review, the review sweep), then it goes behind
-  the reviews already queued and ahead of every ship and run, answering
-  `queued q9, 1st: …` when it is the only review, and starts at the next free
-  slot under the same caps; a `--first` ship goes ahead of the other ships only
-  (workers-decision-11).
+- Given ships and runs queued, when a ship is queued with `--first`, then it goes ahead of the other
+  ships only (workers-decision-11).
 - Given a worker whose only background work is `pr wait` or `pr land` waiting on
   CI, when its turn ends, then its slot is free and a queued start may take it;
   when CI is done, the command asks for the slot back before it prints its
@@ -234,12 +222,11 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   naming `pane start`, which queues it. Under the cap, `pane run <id>`
   holds its slot from the moment it is asked, so a queued start does not take
   it while a `--worktree` run installs packages.
-- Given a ship, a review or a `pane start` that does not start, now or from the
+- Given a ship or a `pane start` that does not start, now or from the
   queue, then `actions/pane/queue.ts` records it in the friction log as
-  `start-failed` (docs/friction), but a review no longer needed (`needless`),
-  a second start while the first swaps the card's worktree included.
+  `start-failed` (docs/friction), but one no longer needed (`needless`).
 - Given a worker done in a card's worktree, when `pane run --card` or `--in`,
-  `board ship` or `board review` asks for that worktree, then the refusal says
+  or `board ship` asks for that worktree, then the refusal says
   it is idle (done) and names `pane send` to go on with it or `pane release` to
   free it (`worktree-held.ts`).
 - Given a worker whose background task finishes just as its turn ends, when the
@@ -251,16 +238,13 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `q7 dropped: card … is Done` (`is not on the board`, `left Ship`). Given
   `board ship B --after A`, then B waits, letting later entries go ahead, until A is
   finished or cancelled. Given a card file that does not parse (caught mid-write
-  in a board sync), then the queued ship or review waits,
+  in a board sync), then the queued ship waits,
   `the board of api cannot be read`, never dropped; a withdrawal and the refusal of a start still
   read the board.
 - Given the manager runs `board ship <id> --project crm` and the ship is queued,
   when it starts, then the manager is told `q7 started: …`, and the manager's
   `pane unqueue q7` withdraws it. Given api's main queued `pane start --project
   crm` and api is closed, then the entry waits until api is open again.
-- Given `board review <id>` on a card still in Doing just after its pull request
-  opened, with review.autoLoop on, then the review starts and answers so, rather
-  than refusing itself as already queued.
 - Given main ran `board move <id> Ship` from Todo and the ship is queued as q7, when main runs
   `pane unqueue q7`, then it answers `withdrew q7; card … back in Todo` and the card is in Todo.
   D on q7 in main's workers popup does the same. D on its row in the manager's queues section
@@ -281,8 +265,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   project with one held is told once, with the budget's verdict line (the usage,
   the cap and what lets it go) and what is held, and the status bar keeps that line; a main whose
   start is queued later while it holds is told then. When it lets go, each main told hears so and
-  the bar says it in passing. A worker whose card's review waits behind it ends its done notice's
-  row in `review queued behind the usage cap` (`budget-hold.ts`).
+  the bar says it in passing.
 - Given a worker whose turn ends on `You've hit your 5-hour limit · resets
   4:40pm (Asia/Tehran)`, when its StopFailure hook runs `session failed`, then
   `pane list`, `pane status`, Alt+W and the pane's frame, main's included,
@@ -306,12 +289,11 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   as well, and nothing more: that pane keeps its state, its main is told
   nothing, and it gets no `continue`.
 - Given a worker stopped on the usage limit, when the reset is a minute past,
-  then the app sends it `continue`, saying a workflow the limit stopped, a
-  review loop among them, is resumed from its run id, not started again; the
-  bar's words go and the queue starts again. A turn it began meanwhile, the
-  CLI's own wait or a prompt you typed, is never typed `continue`; it ends well
-  and is forgotten, or on the limit again. One woken too early, a clock ahead,
-  is woken again 2, then 4, then 8 minutes later, telling main nothing new
+  then the app sends it `continue`, saying a workflow the limit stopped
+  is resumed from its run id, not started again; the bar's words go and the
+  queue starts again. A turn it began meanwhile, the CLI's own wait or a prompt you typed, is never
+  typed `continue`; it ends well and is forgotten, or on the limit again. One woken too early, a
+  clock ahead, is woken again 2, then 4, then 8 minutes later, telling main nothing new
   (workers-decision-25).
 - Given a turn that ends on `rate_limit` with no limit line, a server limiting
   requests, then it is logged and not resumed, as before (workers-decision-14).
@@ -390,7 +372,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   its own ends `Its last message: ` and 600 on one line, cut the same way.
   `pane report <id>` prints the pane's line from `pane list` and the whole
   message, uncut, kept while the worker works again. When the pane is run
-  again, a review's start included, it prints the earlier worker's message
+  again, it prints the earlier worker's message
   after `It has not ended a turn since it was started.` until the new one ends
   a turn; a release drops it (workers-decision-1, workers-decision-18,
   workers-decision-21). Once the pane is
@@ -398,10 +380,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `<id> was released at <time> by <session>; <worker>'s last message:` and
   that message (`released-panes.ts`, workers-decision-19).
 - Given a worker finished with nothing left running and its notice is still in
-  the 10-second settle or held for main's turn, when its pane is released, run
-  again or given to a review, then the notice is told at once rather than
-  dropped, even when the review's worktree swap killed the worker and its
-  pane's death let go of it first (workers-decision-18).
+  the 10-second settle or held for main's turn, when its pane is released or
+  run again, then the notice is told at once rather than dropped
+  (workers-decision-18).
 - Given main's worker in a pane, when main is told it stopped, paused or
   stalled, then the notice carries the worker's `pane status` line without its
   report: its id, label, state and folder, and for a card's pane the card,
@@ -468,7 +449,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   in that project as `<project>-terminal-<n>` and reports to the asker's main;
   any other project but the pane's own is refused it.
 - Given a project's main, when it runs `pane start` or `pane claim --project`
-  naming another project, or a `board ship`, `review` or move into either on
+  naming another project, or a `board ship` or a move into Ship on
   another project's board, then it is refused and told to give that
   project's main the task with `message send`, after `project open <name>`
   prints that main's session name; its prompt says so, and that a message from
@@ -485,13 +466,6 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Given a worker in pane 2:3, when `pane send 2:3 "run the tests"` runs, then
   the text is typed into the pane and Enter pressed a moment after, and it
   prints `typed into 2:3`; main's pane and a closed one are refused.
-- Given a card's review is starting in pane 2:3 (the worktree swapped, the new
-  agent not yet started), when `pane send 2:3` runs, then nothing is typed and
-  it is refused with `nothing typed into 2:3: the review of "<title>" is
-  replacing its session; send it again in a moment: ...`, which holds whether
-  the start goes ahead or stops (a dirty worktree, a refusal), when the pane
-  takes text again; a job's result or the browser's question for that pane is
-  dropped the same way, never typed into its hidden shell.
 - Given an agent in a pane that no main dispatched (a Claude screen you opened,
   a card's agent), when a main runs `pane send` into it, then the text ends with
   the line telling it to end its turn with its report to that main, the pane is that main's worker
@@ -509,21 +483,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   (or `/effort`, `/fast`), then it is typed as it is, with no report asked and
   the worker not counted at work; sent to a screen, it is refused and names
   `pane model` (workers-decision-23).
-- Given a card is shipped or its review loop starts, when its agent starts, then
+- Given a card is shipped, when its agent starts, then
   it is told to end its turn with its report to its project's main, and its stop
   is told to that main as a worker's is, carrying that report.
-- Given merging is off for the project, when a review worker finishes, then its
-  report to main names the loop's rounds, what each fixed, what is still open
-  and the CI state, and whether any round changed what the card asked for or
-  its design, and the merge is the user's (ship-decision-1).
-- Given a worker's report says its review loop changed what the card asked
-  for, or its design (the review prompt asks it to say so), when main is asked
-  to land it, then main asks the user first instead of relaying the change.
-- Given a worker reports a pull request a review will start on, when its turn
-  ends, then the app tells main when the review starts, or once what holds it
-  when a start is coming (none is with review.autoLoop off, nor by itself
-  on a branch an agent in the sandbox worked on), and main's system prompt tells it never to poll
-  for a start (ship README).
 - Given a worker main handed work in a worktree on branch `fix-it`, when
   main's `pr land 12` merges that branch, then the app releases the pane through
   pane.release, the status bar says `Closed pane 2:3: fix-it merged`, and a
@@ -532,7 +494,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   or cancelled column with the board command or its MCP tool, then the pane is
   released the same way, the status bar says `Closed pane 2:3: card finished`,
   and the move's output ends `released 2:3`.
-- Given a review pane's own `pr land`, or a worker moving its own card into
+- Given a worker's own `pr land`, or a worker moving its own card into
   Done, when the app is asked `pane landed`, then the pane the command ran in
   (`--from`, its `DASHBOARD_PANE`) is never released: it is waiting on that
   answer, and main releases it with `pane finish` after its report.
@@ -689,8 +651,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   when the worker starts, then a terminal worker's `claude` gets `--model opus --effort high`, a
   Claude screen starts on them and its foot shows them, and `pane list` and `pane status` say
   `running on opus`. Left out, they are settings `workers.model` and `workers.effort`, else Claude
-  Code's own; a review's agent is started on those defaults too, and the review loop's own agents
-  keep what their workflow gives them. `--mode` is auto when left out; `default` or `plan` is taken,
+  Code's own; `--mode` is auto when left out; `default` or `plan` is taken,
   and each call that would ask a person is refused instead (workers-decision-12).
   `bypassPermissions` is refused: no start hands a worker a mode looser than auto. An effort or mode
   outside the set is refused, naming the ones there are; a model's name is passed on as typed. A
@@ -699,16 +660,15 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   by screen). A conversation resumed from the drawer does too; one opened by hand keeps its own
   mode. A pane closed for good forgets its model, so a shell later opened there names none.
 - Given `dashboard workers --every-model fable` (settings `workers.everyModel`), when main starts a
-  worker, ships a card, a review round starts or a worker is resumed, then it runs on fable, a
+  worker, ships a card or a worker is resumed, then it runs on fable, a
   typed `--model` too, and `pane list` says `running on fable`; each subagent it starts runs on
   fable as well, built-in Explore and Plan, an Agent call's `model` and an agent's own `model:`
   included. The next start takes the change with no restart; one already running keeps its model.
-  `--every-model none` clears it, and each stage starts on its own default again: a review loop's
-  agents on what its workflow pins. A worker started under it resumes on it; `pane model` switches
-  one. A Claude you open by hand keeps Claude Code's own model. A
-  typed skill or command whose frontmatter names a model still runs that turn on it. The override
-  costs more by design: Fable is about twice Opus on input, output and cache writes, so a week of
-  review-loop agents all on Fable costs about twice as much (workers-decision-22).
+  `--every-model none` clears it, and each starts on its own default again. A worker started under
+  it resumes on it; `pane model` switches one. A Claude you open by hand keeps Claude Code's own
+  model. A typed skill or command whose frontmatter names a model still runs that turn on it. The
+  override costs more by design: Fable is about twice Opus on input, output and cache writes, so a
+  week of agents all on Fable costs about twice as much (workers-decision-22).
 - Given Dashboard on Windows, which has no screen host, when main runs a plain
   `pane run`, then the worker is Claude Code in the terminal, so an app quit
   does not end its turn; `--screen` asks for a screen there, and main's dispatch
@@ -716,7 +676,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Given a worker on a Claude screen, when its turn ends, then its own Stop hook,
   called in the app rather than through `session notify`, reports done with what
   it still waits on, and main is told exactly as for a terminal worker; a turn
-  you interrupt, or a session that ends, counts as over for the review sweep
+  you interrupt, or a session that ends, counts as over
   without telling main, unless it ended with an error while at work (a refused
   or failed start among them, and a worker blocked on a question or paused on
   background work), when main is told within the report settle that
@@ -729,7 +689,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   fits the notice (`dead-agent.ts`); a question it asks (only on a Claude Code before
   2.1.319, workers-decision-12) marks the pane blocked until answered, and
   arriving in the screen clears the pane's bell.
-- Given a worker on a Claude screen, when a ship, the review sweep, the command
+- Given a worker on a Claude screen, when a ship, the finished worktree sweep, the command
   screen or a project close picks or checks a pane, then that pane reads as
   running an agent, and the drawer and main's /resume refuse its conversation as
   running in that pane.
@@ -790,7 +750,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   touching main's; a /resume of the conversation main is on is refused as still
   running in main, and a /rewind of the conversation goes on in a copy cut at
   the prompt.
-- Given Dashboard off Windows, when a card is shipped or its review loop starts,
+- Given Dashboard off Windows, when a card is shipped,
   then its agent is a Claude screen in the pane, as a plain `pane run`'s is; on
   Windows it is Claude Code in the terminal (`dispatch.test.ts`).
 - Given a card's agent or main's worker in a terminal, when the app restarts,
@@ -866,13 +826,10 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `pane start --card <id> "<task>"`, then a worktree is made, nothing is installed in it, the card
   is in Doing, and the agent works in the sandbox.
 - Given that worker, when it writes in the project's own folder, then it is refused by the system.
-- Given that card's pull request open and `review.autoLoop` on, then the card goes to Review, no
-  review starts, and main and the card are told once why and how to start it
-  (`review-flow-sandboxed.test.ts`).
-- Given that card, when the person moves it into Review or runs `dashboard board review <id>`, then
-  its review starts as any other's; when an agent of the runner runs that, or its main `board move
-  <id> Review`, then it is refused (`ship.test.ts`, `agent-rights.test.ts`). A worker's own `board
-  move` writes only its worktree's board, and starts nothing.
+- Given that card's pull request open, then the card goes to Review as any other.
+- Given that card, when an agent of the runner moves it into a column with an instruction, then it
+  is refused (`agent-rights.test.ts`). A worker's own `board move` writes only its worktree's board,
+  and starts nothing.
 
 ## Open questions
 

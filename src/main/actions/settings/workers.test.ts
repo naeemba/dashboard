@@ -8,7 +8,7 @@ describe('settings.workers', () => {
     const fields: Partial<Settings['workers']>[] = [];
     const workers = bind(settingsWorkers, { writeFile: (next) => { fields.push(next); } });
     expect(await workers.call({ everyModel: ' fable ' })).toEqual({ output: expect.stringContaining('runs on fable from the next start, no restart needed') });
-    expect(await workers.call({ everyModel: 'none' })).toEqual({ output: expect.stringContaining('each worker, review round and subagent runs on its own default') });
+    expect(await workers.call({ everyModel: 'none' })).toEqual({ output: expect.stringContaining('each worker and subagent runs on its own default') });
     expect(await workers.call({ everyModel: ' None ' })).toEqual({ output: expect.stringContaining('resumes on it') });
     expect(await workers.call({ everyModel: ' ' })).toEqual({ refused: '--every-model needs a model\'s name or alias, such as fable, or none' });
     expect(fields).toEqual([{ everyModel: 'fable' }, { everyModel: null }, { everyModel: null }]);

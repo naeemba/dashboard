@@ -40,8 +40,7 @@ in its window, and after the branch in `board list` and `board show`. The board
 is shared through the repository, so this is how one person sees which cards the
 other's agents have. Handing a card to an agent (a ship, `pane run --card`, a
 restore) writes the checkout's git `user.name` as the person, cleared when git
-has none, and the pane's name as the agent; a review's pane does not, since a
-reviewer is not who the card belongs to. a edits the person on the board;
+has none, and the pane's name as the agent. a edits the person on the board;
 `board set <id> --assignee <person> --agent <name>` sets either, an empty one
 clears it, and an agent of main's own work writes `--agent main`. The name stays
 when the card lands, so Done says who did it. A ship of a card another person's
@@ -118,11 +117,10 @@ name beside it until its cards are moved over. The `board` command puts no card 
 the screen you can, and it then stays until that card has moved too.
 
 What the app does by a column's name works on a board with that column, and not on one without:
-moving a card into Ship starts an agent, a card in Review is reviewed, and a pull request moves its
+moving a card into Ship starts an agent, and a pull request moves its
 card to Review, Done or Doing. On a board with Ideas, Building and Shipped a pull request moves
 nothing, unless a column says that it does ([below](#columns-pull-requests-bring-cards-to)): every
 agent is told so, and main moves the card into Shipped once it has merged.
-`board review` refuses there, naming the missing column.
 
 An app from before column types puts Backlog, Ship, Review and Cancelled back, empty, whenever it
 saves. This one leaves them out again once every other column has an entry in
@@ -164,8 +162,8 @@ as you type it.
 
 A mistake in one column, such as `"type": "finishd"`, is written in red over that column with the
 file and the field, and the column keeps the type its name says. A card moved into it stays there
-and starts nothing, a move into Ship or Review saying why, until the entry is mended. Until then the
-app does not follow its cards' pull requests, start their reviews or remove their worktrees. When
+and starts nothing, a move into Ship saying why, until the entry is mended. Until then the
+app does not follow its cards' pull requests or remove their worktrees. When
 this file or `columns.json` cannot be read at all, one line above the columns says so, and no column
 starts anything. Neither is ever written over in that state, and the `board` command refuses to
 change the board.
@@ -201,6 +199,27 @@ empty. A new column has the same form, its name first.
 - A column only a card names has no form, nor has the manager's own board, nor any column while one
   of the two files cannot be read.
 
+#### Main sets up a column
+
+Ask main for it: "add /review-pull-request to the code-review column". Main has one command, also
+the MCP tool `board_column_set` (board-decision-38):
+
+    board column set "code-review" --instruction "/review-pull-request" --pass QA --fail Doing
+
+- It takes every field of the form: `board column --help` lists them. A field not named stays as it
+  is. An empty value clears an instruction, agent, model or target column; a pull request switch
+  takes `on` or `off`. A column the board does not have is added, last unless `--after` says where.
+- It refuses what the form refuses, and a value the form's lists do not offer: a pass to a column
+  the board does not have, say. A model is not checked, as in the form.
+- It says whether the column was added, changed or already so: a misspelled name adds one.
+- It answers with what the change ends or begins, in the form's words where it has them: what the
+  old name did, an agent that needs a model, pull requests that no longer go by the columns' names,
+  the column a pull request setting was taken from, and another column whose settings no longer
+  hold, such as a While it works that names a column now finished.
+- An instruction set this way is shown to you before its first run, unless you had read that text.
+- `--project <name>` sets up another project's board.
+- A worker is refused. You can run it in a terminal of your own.
+
 #### A new column from an example
 
 Shift+N, or the + after the last column, first lists what the column can start from
@@ -222,7 +241,7 @@ takes one. Escape adds nothing.
 - An example sets nothing else. Say in the form where a pass and a fail send the card. Without that
   it stays, and is in what needs you, unless its pull request opened during the run and the board
   has [a column for those](#columns-pull-requests-bring-cards-to), such as Review: the card then
-  goes there once the run ends, and a review can start. A card from Building does. One whose pull
+  goes there once the run ends. A card from Building does. One whose pull
   request was open before the run stays, as a card in QA usually does: name a pass column there.
 
 #### Rename, move and delete a column
@@ -284,9 +303,9 @@ run of its own. What the agent writes in a message moves nothing.
   git, so on a shared board only the app the move was made in starts one.
 - A run counts towards the worker limits and waits in the queue like any start
   ([workers](../workers/README.md)).
-- Ship and Review run their instruction when they have one, in place of what their names start.
+- Ship runs its instruction when it has one, in place of the ship its name starts.
   A pull request that opens still moves its card to Review, once no run is on the card.
-- A start from Ship, from the review or by `pane start --card` moves the card to Doing without
+- A start from Ship or by `pane start --card` moves the card to Doing without
   running Doing's instruction: an agent is on the card already.
 
 Three more fields say how the column's runs work, each optional too (board-decision-32):
@@ -409,8 +428,6 @@ same for both.
   it leaves for the five minutes, and for good when somebody else is on it. Moved after them, while
   its run still works, the card stays there: the result moves nothing, so a pass skips the column it
   goes to, and main is told.
-- The app's own review starts only when the column for open pull requests is named Review and has no
-  instruction. `board review` runs one where the card is, without moving it.
 - The same setting on two columns, or a value that is not `true` or `false`, is written in red over
   the column, and no pull request moves a card of the board until it is mended. It then does.
 
@@ -434,16 +451,15 @@ name. Moving a card into it — Shift with either arrow, a drop from either side
 `--mode` for the agent as `pane start` does ([workers](../workers/README.md)). The command answers
 only once the project's packages are installed in the card's worktree, minutes for a cold `npm ci`,
 so main gives it the Bash tool's longest timeout (`LONGEST_BASH_MS`) as it does
-`pane run --worktree` ([workers](../workers/README.md)). `board review <id>` and a move into Review
-wait for the same install, since a review makes the worktree again, and the board's usage says so. A
+`pane run --worktree` ([workers](../workers/README.md)). A
 card in Done moves only by dragging it: Shift with an arrow on it is refused with an error naming
 the card, since the highlight may be on the wrong one (board-decision-3). The app refuses, naming
 the files, if the project has a tracked file changed outside .dashboard/ (an untracked one is no
 matter, ship-decision-10), fetches and branches off the project's base branch, makes a worktree in a
 folder beside the project, and starts an agent in a worker that is sitting at a prompt with nothing
 running in it, or in a new worker when none is. The agent is a Claude screen in that pane, as a
-worker main dispatches is, except on Windows, where it is Claude Code in the terminal; the review
-pane below is the same (workers-decision-8). Main is never taken. A pane still standing in an
+worker main dispatches is, except on Windows, where it is Claude Code in the terminal
+(workers-decision-8). Main is never taken. A pane still standing in an
 earlier card's worktree is taken last, since its transcript is still on screen.
 
 Only what is in the foreground counts as running, and the pane it takes is
@@ -471,47 +487,28 @@ A column named Review takes the cards whose pull request is open, wherever it
 stands, unless the board has
 [pull request settings](#columns-pull-requests-bring-cards-to). A new board has no Review column,
 and gets one when you add it; without one the card stays where it is when its pull request opens.
-Review is the one place a column here is not about what has merged. Once an agent has written a pull
-request number onto its card and gone quiet — the number alone is not enough, since it keeps working
-after it pushes that, and taking its folder away mid-run would take the work with it — the card
-lands in Review, the worktree the work was written in is thrown away, and a fresh one is cut from
-the same branch in the same folder with a pane that reviews the pull request and merges it. The
-badge reads reviewing while that runs, and the card reaches Done when the pull request is merged.
+A card lands in Review when its pull request opens, and the app starts nothing on it: a Review
+column with an instruction runs that, as any column's does (ship-decision-12). The card reaches Done
+when the pull request is merged.
 
 Once it is in Done and no pane has a shell left in it — opened there, moved
 there with cd, or running a program it started there — the worktree is removed
 and the branch kept. An editor opened on a file in it from another folder does
 not count, so save it before the last pane leaves. When the app cannot tell
 where a shell is, because a network drive has stopped answering, the worktree
-waits until it can. The review pane stays open until you close it, so you can
+waits until it can. A worker's pane that stays open keeps it, so you can
 ask the agent about what it did; the worktree goes a few seconds after you do.
 If git refuses, because something in it is uncommitted, the card says so and the
-worktree waits for you on the worktree list. A card already past Review is never
-reviewed again.
+worktree waits for you on the worktree list.
 
-With the settings screen's Review loop row off (`review.autoLoop` in settings.json), a card whose
-pull request opens is moved into Review and waits there. Moving a card into Review yourself, with
-Shift and an arrow, a drop or `dashboard board move <id> Review`, starts its review loop whatever
-the setting, and so does `dashboard board review <id>`. On a branch that an agent in the sandbox
-worked on, only these start one: the app holds its own back and says so on the card
-(workers-decision-26). A start that finds no pull request on the
-card asks gh for it first, as the pull request sweep would on its next check, so the review of a
-pull request opened a moment ago is not refused. A card with no worktree, no pull request on its
-branch (it moves the card into Review once one opens, and the refusal says so), an agent still
-working, a card gone from the board, or a card already past Review is refused, and the status bar or
-the command says why. What entering a column starts is one table for the board, the command and the
-app (docs/actions). The card lands in Review either way, and carries a comment when the worktree
-could not be swapped, since nothing was waiting on screen to be told. Something left uncommitted in
-it is the one of those that mends itself: git will not give up a worktree with a change in it, so
-the app asks again every few seconds and the review starts on its own the moment that change is
-committed. Every other reason is asked once and the comment is the end of it.
+What entering a column starts is one table for the board, the command and the app (docs/actions).
 
 ### The column follows the pull request
 
 Nobody has to move a shipped card: the app does it (board-decision-6). This says it by the names: on
 a board whose columns have the settings above, those columns stand for Review, Done and Doing.
 Handing a
-card to an agent, by a ship, the review, `pane run --card` or a restore at
+card to an agent, by a ship, `pane run --card` or a restore at
 launch, writes its branch on it and moves it into Doing, unless it is in Doing
 or past it already. From then on the
 app asks `gh pr list --head <branch>` about it, on the login shell's PATH, one call per card, when
@@ -523,8 +520,7 @@ which says running and mergeable but not a failed pipeline. Which of the two it 
 and kept for ten minutes, or until the one asked cannot answer, so a remote moved to another forge
 can take that long to be followed there. What the answer does:
 
-- open: the card goes into Review, as the app's own move, so the review loop
-  starts the way it does when the sweep moves it (autoLoop decides). A card in
+- open: the card goes into Review, as the app's own move. A card in
   Done goes back to Review every time while its pull request is open: Done says
   merged.
 - merged: into Done.
@@ -571,7 +567,7 @@ Picking a card the filter hides clears the filter.
 
 A board too messy to read is filtered instead: f, or the filter button, opens a
 list of quick filters and then every field a card has. The quick filters are
-`needs me` (in Review with no pane reviewing it, worked by a pane asking you
+`needs me` (in Review, worked by a pane asking you
 something, or with a failed check), `running` (a pane holds an agent on it) and
 `changed today` (since midnight). Every filter that is on must hold, the quick
 ones with the fields and with the milestone shown. The fields are words in its
@@ -656,8 +652,8 @@ DASHBOARD_BOARD, the older path to the same program, with no word in front. It i
 working a card moves its own. `board list` leaves out the finished and cancelled columns, most of an
 old board, and says in a last line how many cards that hid; `--all` lists them, `--column <name>`
 one column. Wherever a verb takes an id, any start of one that a single card's id begins with stands
-for it, such as its first eight characters; a start two cards share is refused, naming both. A ship,
-a review or a move the app answers goes as typed, and the app makes it whole against the project's
+for it, such as its first eight characters; a start two cards share is refused, naming both. A ship
+or a move the app answers goes as typed, and the app makes it whole against the project's
 board, as it does every card id that reaches one of its actions from any door: the screen, the
 command, an MCP tool, a sweep, and `pane start`, `pane run` and `pane landed` with `--card` or
 `--after` (`wholeCardIds` in `actions/action.ts`, which runs `wholeId` from `board-cli.ts`). The
@@ -680,7 +676,7 @@ A board git tracks is the default branch's, wherever it is written from
 (board-decision-5). The remote is the project's own, the one its work is cut
 from: the one `project set --base` named, else origin when there is one, else
 the only remote, else the one the local main tracks (`chosenRemote`, ship README).
-Every write, from the screen, card.move, the review sweep
+Every write, from the screen, card.move, the finished worktree sweep
 or the `board` command, goes through `syncBoard` in `board-sync-git.ts`, whose fetch, commit and
 push are `publishBoard`'s in `board-publish-git.ts`, which `/create-task` shares:
 
@@ -796,21 +792,23 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   `src/main/actions/card/sit.ts` (a card put where it sits while its run works, and back),
   `src/renderer/board/run-line.ts` (what a card says of its run), `card-runs.ts` (the keys
   and clicks on it), `src/shared/board/column-run.ts` (a mark, and its line on the card)
-- A column's form: `src/renderer/board/column-form.ts` (its rows, what a save writes and what counts
-  as read by it), `column-form-view.ts` (its keys, clicks and boxes) and its stylesheet; the rows
+- A column's form: `src/shared/board/column-draft.ts` (what a save writes and refuses),
+  `src/renderer/board/column-form.ts` (its rows, and what a save counts as read),
+  `column-form-view.ts` (its keys, clicks and boxes) and its stylesheet; the rows
   are the settings screen's ([settings](../settings/README.md)); `column-setup.ts` (the gear and the
   +), `column-examples.ts` (what a new column can start from, and those texts),
-  `column-work.ts` (what a column's name does, and a delete's words), and
+  `src/shared/board/column-work.ts` (what a column's name does, what a
+  change ends or begins, and a delete's words),
   `src/shared/board/column-changes.ts` (a column added, renamed, moved or deleted, and how a rename
-  is told from two boards)
+  is told from two boards), and `src/main/board/column-set.ts` (the form as a command)
 - An instruction read before it runs: `src/main/columns/seen-instructions.ts` (what was read),
   `src/main/actions/column/agree.ts`, `src/renderer/board/instruction-dialog.ts`,
   `shown-instruction.ts` (hidden characters written out), `instruction-enter.ts` (when Enter
   agrees), `after-move.ts` (when the text opens by itself)
 - Milestones: `src/shared/board/milestones.ts` (the name, the switcher, the status line),
   `milestone-lists.ts` (the two lists' rows), `milestone-row.ts` (the top row and its storage),
-  `card-item.ts` (one card as the board draws it), `waiting-cards.ts` (which cards are reviewed
-  here, asking, failing or ended), `src/renderer/app/asking-panes.ts` (which panes ask, and when the
+  `card-item.ts` (one card as the board draws it), `waiting-cards.ts` (which cards are
+  asking, failing or ended), `src/renderer/app/asking-panes.ts` (which panes ask, and when the
   board in front is drawn again for one), the keys in `src/shared/keys/board-actions.ts`
 - The column from the pull request: `pull-request-column.ts` (its decisions),
   `src/shared/board/pull-request-line.ts` (the lines it says on a card, and what they mean),
@@ -1027,7 +1025,7 @@ board there does not parse, and when it cannot tell which branch on the remote i
   closes as it does after any other (`run-steps.test.ts`).
 - Given a run that passed its card to Ship, when its agent is still in the turn it reported in, then
   the ship waits for the run to be over (`column-runs.test.ts`).
-- Given a run still starting, when its card is moved on to Ship or Review, then the ship or review
+- Given a run still starting, when its card is moved on to Ship, then the ship
   is queued behind that start, not refused (`queue.test.ts`).
 - Given a card whose run is starting, at work, or waits for a place or for its files, when the board
   is read, then the card says which, and of which column (`column-runs.test.ts`,
@@ -1061,6 +1059,9 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given a column's form, when you save it, then every field is in `column-settings.json`, what was
   written there meanwhile stays, and a pull request setting is on in no other column
   (`column-form.test.ts`).
+- Given a column, there or not, when main runs `board column set`, then the fields it names are set,
+  what the form refuses is refused, and a new instruction still waits to be read
+  (`column-set.test.ts`); from a worker's pane it is refused (`board-program.test.ts`).
 - Given no board yet, when it is read, then it has To do, Doing, Done and Cancelled, each with a
   type and nothing else, also after an older app saved it (`board.test.ts`, `board-store.test.ts`,
   `column-files.test.ts`).
@@ -1084,8 +1085,8 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given a branch an agent in the sandbox worked on, when a run starts on it, then it is in the
   sandbox; when the sandbox can't hold it, it waits until a person moves the card in again
   (`column-runs.test.ts`, `move.test.ts`, `start-choice.test.ts`).
-- Given Ship or Review with an instruction, when a card enters it, then that runs in place of a ship
-  or a review (`column-entry.test.ts`).
+- Given Ship with an instruction, when a card enters it, then that runs in place of a ship
+  (`column-entry.test.ts`).
 - Given a board without a Review column, when a card's pull request opens, then the card stays where
   it is and carries the number and the line (`pull-request-column.test.ts`).
 - Given the board's first read failed, when you press a key, then the board refuses it instead of
@@ -1172,8 +1173,8 @@ board there does not parse, and when it cannot tell which branch on the remote i
   the file (card.move answers `{ refused }` instead), and the same happens on every run after until
   the file is fixed (`board-files.test.ts` holds the read that leaves the file and names it;
   `src/main/actions/card/move.test.ts` holds card.move refusing and writing nothing). Given a card
-  file the app set aside, the review sweep does not mark that card as deleted
-  (`review-flow.test.ts`).
+  file the app set aside, when it is put back with the card in Done, then the finished worktree
+  sweep still removes its worktree (`finished-worktree-sweep.test.ts`).
 - Given two branches that each add a card, each move a different card, or each archive a different
   card, when both merge, then git merges them with no conflict; given a branch still holding the old
   JSON cards unchanged, when main's conversion merges into it, or it into main, then there is no
@@ -1204,10 +1205,3 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given a `~/.claude/settings.json` whose link chain ends at a file not there yet in a folder that
   is, when the installed app launches, then that file is made with the entry and every link stays a
   link (`board-guard-install.test.ts`).
-- Given an agent that opened its pull request and recorded nothing, when card.follow has moved its
-  card into Review and the agent goes quiet, then the review starts on that pull request, and on
-  that one rather than an earlier pull request's number left on its worktree's board
-  (`review-flow.test.ts`).
-- Given a card re-shipped after its pull request closed unmerged, when its agent goes quiet before
-  card.follow sees the new pull request, then no review starts on the old number its worktree's
-  board came in with (`review-flow.test.ts`).

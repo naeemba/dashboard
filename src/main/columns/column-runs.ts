@@ -74,8 +74,8 @@ export type ColumnRunPorts = {
   // was not, or null when it was or the card is in `from` no more.
   sit(projectPath: string, cardId: string, from: string, to: string): Promise<string | null>;
   queue<T>(projectPath: string, run: () => Promise<T>): Promise<T>;
-  // What the review sweep holds of the card's last review is over.
-  forgetReview(cardId: string): void;
+  // The card is worked on again, so its worktree is to be cleared once more when it is finished.
+  forgetWorktree(cardId: string): void;
   // The pane pool looked at again: what a run waited for may have changed.
   drain(): void;
   // What waits in that pool, and why.
@@ -302,7 +302,7 @@ export function columnRuns(ports: ColumnRunPorts) {
     return branch !== undefined && isSandboxedBranch(projectPath, branch);
   }
 
-  // A run on such a branch that no sandbox would hold, left for the person to start as a review of one is
+  // A run on such a branch that no sandbox would hold, left for the person to start
   // (workers-decision-26).
   function leftForPerson(run: ColumnRun, why: string): Refused {
     return waitsForPerson(run, 'start by hand', `an agent in the sandbox worked on the card's branch, and this run would be outside it, with your rights: ${why.replace(/\.$/, '')}. `
@@ -319,7 +319,7 @@ export function columnRuns(ports: ColumnRunPorts) {
     const made = await ports.makeWorktree(projectPath, title, branch, inSandbox);
     return ports.recordWorktree({
       cardId, title, projectPath, branch: made.branch, worktreePath: made.worktreePath, pane: null,
-      startedAt: new Date(ports.now()).toISOString(), reviewing: false,
+      startedAt: new Date(ports.now()).toISOString(),
       ...((inSandbox || isSandboxed) && { sandboxed: true as const }), ...(made.toSetUp !== undefined && { toSetUp: made.toSetUp }),
     });
   }
@@ -361,7 +361,7 @@ export function columnRuns(ports: ColumnRunPorts) {
     if (isRefused(column)) return column;
     // Held for this in the queue already, so only a text written since then gets here.
     if (!hasAgreed(projectPath, column)) return { refused: `the instruction of ${run.column} changed as the run was starting, and you have not read the new one: run ${run.column} again on the board, or move the card out of it and back` };
-    ports.forgetReview(cardId);
+    ports.forgetWorktree(cardId);
     const prompt = runPrompt({
       ...column, column: column.name, cardId, inSandbox, branch: entry.branch, base,
       recipe: ports.recipe(projectPath), card: cardAlone(ports.board(projectPath), cardId),
@@ -379,7 +379,7 @@ export function columnRuns(ports: ColumnRunPorts) {
         const now = entryOf(cardId) ?? entry;
         // What the person said yes to was the branch as it was when they asked.
         const refused = !byHand && isSandboxedBranch(projectPath, now.branch) ? leftForPerson(run, 'that agent came to it while the run was starting') : ports.worktreeHeld(now.worktreePath);
-        return refused ?? ports.attachPane({ ...now, reviewing: false }, slot, prompt, { ...NO_CHOICE, model });
+        return refused ?? ports.attachPane(now, slot, prompt, { ...NO_CHOICE, model });
       });
       if ('refused' in started) return started;
       if (!started.ok) return { refused: started.message };
@@ -481,12 +481,10 @@ export function columnRuns(ports: ColumnRunPorts) {
     ports.marked(run.projectPath);
   }
 
-  // The pane the run's own agent is in, or undefined. A review takes the card's own pane once its agent is
-  // idle, and what is in it then is the review's.
+  // The pane the run's own agent is in, or undefined.
   function agentPane(run: ColumnRun): string | undefined {
-    const entry = entryOf(run.cardId);
-    const recorded = paneOf(entry);
-    return recorded !== undefined && entry?.reviewing === false && ports.agentIn(recorded) ? recorded : undefined;
+    const recorded = paneOf(entryOf(run.cardId));
+    return recorded !== undefined && ports.agentIn(recorded) ? recorded : undefined;
   }
 
   function look(): void {
@@ -610,7 +608,7 @@ export function columnRuns(ports: ColumnRunPorts) {
       if (run.startedAt !== null && !closing.has(run)) await endMerged(run);
       return true;
     },
-    // Whether a run is on the card, or waits in the queue: what its pull request does, and its review, wait for it.
+    // Whether a run is on the card, or waits in the queue: what its pull request does waits for it.
     hasRun: (cardId: string): boolean => runs.has(cardId) || queuedRuns().some((each) => each.cardId === cardId),
     // Whether the card has a run started or starting: nothing else moves it on for having an agent.
     isOn: (cardId: string): boolean => runs.has(cardId),

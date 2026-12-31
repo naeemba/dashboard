@@ -10,7 +10,7 @@ import type { HookTold, ToolCall } from './session-cli';
 const MINUTE_MS = 60_000;
 // How often main's workers are looked at for a stall: a stall is told within a minute of it.
 export const STALL_SWEEP_MS = MINUTE_MS;
-// A worker silent inside a tool call waits on its own work, a long check or a review loop's wait,
+// A worker silent inside a tool call waits on its own work, a long check or a workflow's wait,
 // which looks the same as a test that never ends: it is stalled only past the pause ceiling, as a
 // pause is told, and its notice names the call.
 const TOOL_CEILING_MINUTES = PAUSE_CEILING_MS / MINUTE_MS;
