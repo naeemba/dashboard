@@ -63,8 +63,10 @@ const WRITING_ON_BOARD = `Writing:
 
 - \`--notes\` is the card's whole description: \`board set --notes\` replaces it.
 - A card with a branch is moved by the app, from its pull request, to the columns
-  set up for that. Move only a card without one, or on a board that lacks the
-  column it would go to.
+  set up for that. On a board without such a column it stays where it is: do not
+  move it because its pull request opened, merged or closed. Main may move a card
+  when the person asks.
+- A card with no branch is moved by whoever works it.
 - Leave a column with an instruction to the person: a card moved
   there starts work in the app, which refuses it from you. Say when a card is
   ready for one.

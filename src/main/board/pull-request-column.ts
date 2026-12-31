@@ -79,7 +79,7 @@ function lastSaid(card: Card, pullRequest: number): PullRequestState | undefined
 }
 
 // Whether the app asks `gh` about this card at all. Not without a branch: a research card has none and
-// main moves it as it always has. Not in a cancelled column: it will not be done (board-decision-4).
+// whoever works it moves it. Not in a cancelled column: it will not be done (board-decision-4).
 // Not in one whose settings have a mistake: it may be a cancelled one. Not once its merge is on it:
 // that is the last thing a pull request does. And a finished card only for a day after it last changed
 // (DONE_FOLLOWED_MS), as one in a column the board does not have, which can be a Done taken off it.
