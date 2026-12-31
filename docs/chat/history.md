@@ -167,3 +167,5 @@ One line per merged change: date and why.
   (chat-decision-25)
 - 2026-12-30 — A button beside each web link and file link on a Claude screen, and Alt+Shift+G,
   choose where that one thing opens
+- 2026-12-31 — What needs you in the project stands in a strip over main's conversation: it was on
+  the manager's page alone, and a decision main asked for scrolled away with its reply

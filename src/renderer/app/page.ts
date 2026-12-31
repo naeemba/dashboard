@@ -20,6 +20,7 @@ import type { ManagerView } from '../manager/manager-view';
 import type { MoreView } from '../manager/more-view';
 import { shownView } from '../../shared/features/features';
 import { isProjectPage } from '../../shared/manager/manager';
+import type { NeedLanding } from '../../shared/manager/needs-you';
 import type { Mode, ProjectMode } from '../../shared/keys/modes';
 import { createInkView, type InkView } from '../notes/ink-view';
 import { createNotesView, type NotesView } from '../notes/notes-view';
@@ -103,6 +104,8 @@ export type PageOptions = {
   panelElement: HTMLElement;
   // Lands on a pane by its id, on whichever page it is: a pane link on the Claude screen.
   goToPane(id: string): void;
+  // Enter on a row of main's Needs you strip: '' when it landed, else why not.
+  goToNeed(need: NeedLanding): string;
   // The keyboard back to what the page is on, with nothing started or read again.
   returnKeyboard(page: Page): void;
 };
@@ -646,6 +649,7 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
       isAway: options.isAway,
       withdrawKey: () => options.settings().keys['claude-workers-withdraw'] ?? null,
       binding: (name) => options.settings().keys[name] ?? null,
+      goToNeed: (need) => options.onNotice(`chat:${key}`, options.goToNeed(need)),
       goToPane(id) {
         if (panesById.has(id)) options.goToPane(id);
         else options.onNotice(`chat:${key}`, `Pane ${id} is not open.`);

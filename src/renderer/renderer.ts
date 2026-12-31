@@ -260,8 +260,8 @@ function statusPage(page: Page): StatusPage {
 
 // Every open project as the manager lists it. Asked by its redraws and by the key that goes to the
 // next thing waiting, which works from any page.
-function currentManagerRows(): ManagerRow[] {
-  return managerRows(projectPages().map((entry) => ({
+function currentManagerRows(listedPages = projectPages()): ManagerRow[] {
+  return managerRows(listedPages.map((entry) => ({
     project: entry.project,
     slot: entry.slot,
     panes: [...mainEntry(entry), ...namedPanes(entry).map((pane): ManagerPane => ({
@@ -289,6 +289,7 @@ function renderStatus(rowsOnly = false): void {
     if (rowsOnly) page.manager?.refreshRows(rows);
     else page.manager?.render(rows);
   }
+  page.chat?.showNeeds(pages[0].manager?.needsOf(currentManagerRows([page].filter(isProjectPage))) ?? []);
   // A page's live blocks are filled on every draw; one with nothing new on it changes nothing on screen.
   if (page.mode === 'pages') page.pages?.draw();
   // The open project is marked the way a tab strip marks one, and a project with a pane ringing its
@@ -435,7 +436,7 @@ const builder = createPageBuilder({
   showBrowser: (page) => { if (pages[activeIndex] === page) setMode('browser'); },
   viewFile, openFileInCode, hasEditor: codeDoor.hasEditor, isAway: () => isRemoteHost(host()), toggleChanges: (page, index) => diffPanel.toggleBeside(page, index),
   closePane: (page, index) => closePane(page, index, panePorts), sendComments: drawer.sendComments,
-  goToPane: (id) => goToPaneId(id), returnKeyboard: (page) => focusMode(page, false),
+  goToPane: (id) => goToPaneId(id), goToNeed: (need) => jumpToNeed(need), returnKeyboard: (page) => focusMode(page, false),
   panelElement: panel.element,
 });
 
@@ -781,7 +782,7 @@ async function start(): Promise<void> {
   // First, and before anything draws: the tab strip is `pages` in order, so this is what puts the
   // manager at the front of it, and renderStatus below has a page to draw.
   const manager = createManagerPage({
-    bridge, rows: currentManagerRows,
+    bridge, rows: () => currentManagerRows(),
     projects: projectPages,
     worktrees: () => worktrees,
     askingPanes: (projectPath) => askingPanes(projectPages().find((page) => page.project.path === projectPath)),
