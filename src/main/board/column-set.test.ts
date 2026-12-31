@@ -51,6 +51,15 @@ describe('board column set', () => {
     expect(column.pass).toBeUndefined();
   });
 
+  it.each([
+    ['added', ['code-reveiw', '--instruction', '/qa']],
+    ['changed', ['QA', '--instruction', '/test']],
+    ['already so', ['QA', '--instruction', '/qa']],
+    ['already so', ['QA']],
+  ])('says that the column was %s', (outcome, words) => {
+    expect(run(withQa(), ...words)).toMatchObject({ ok: true, output: expect.stringContaining(`${words[0]}  ·  ${outcome}  ·  {`) });
+  });
+
   // The lines under the column's own.
   const notesOf = (board: Board, ...words: string[]): string[] => {
     const result = run(board, ...words);

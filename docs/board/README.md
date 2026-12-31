@@ -213,6 +213,7 @@ the MCP tool `board_column_set` (board-decision-38):
   `--after` says where.
 - It refuses what the form refuses, and a value the form's lists do not offer: a pass to a column
   the board does not have, say. A model is not checked, as in the form.
+- It says whether the column was added, changed or already so: a misspelled name adds one.
 - It answers with what the change ends or begins, in the form's words where it has them: what the
   old name did, an agent that needs a model, pull requests that no longer go by the columns' names,
   and the column a pull request setting was taken from.

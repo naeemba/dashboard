@@ -71,6 +71,7 @@ export function setColumn(board: Board, words: readonly string[]): CommandResult
     modelNote(RECIPES.find(({ id }) => id === draft.agent), draft.model),
     ...pullRequestChanges(board, name, next, draft.name),
   ].filter((note) => typeof note === 'string');
-  const output = [`${draft.name}  ·  ${JSON.stringify(writtenSettings(next.columns[index]))}`, ...notes].join('\n');
+  const outcome = name === null ? 'added' : next === board ? 'already so' : 'changed';
+  const output = [`${draft.name}  ·  ${outcome}  ·  ${JSON.stringify(writtenSettings(next.columns[index]))}`, ...notes].join('\n');
   return { ok: true, output, board: next === board ? null : next };
 }
