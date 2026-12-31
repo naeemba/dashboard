@@ -11,7 +11,7 @@ pullRequest: 871
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-30T13:48:36.239Z
-updatedAt: 2026-12-31T09:21:38.642Z
+updatedAt: 2026-12-31T10:04:51.857Z
 ---
 
 - Who wants it, and why: the person wants to tell main "add /review-pull-request to the code-review column" and have it done. Today a column's instruction, its type and where pass and fail go can be set only in the form on the board (`O`).
@@ -49,3 +49,7 @@ Ship passed: Main can set up a board's columns with `board column set` or the MC
 <!-- comment 2026-12-31T09:21:38.555Z -->
 
 Pull request #871 opened: [Feature] Main can set up a board's columns by command and MCP tool https://github.com/naeemba/dashboard/pull/871
+
+<!-- comment 2026-12-31T10:04:51.857Z -->
+
+Review loop converged on #871 (floor-addressed, 2 rounds): 11 findings addressed, 0 rejected, no thread left open, no conflict with main. Head is 984ce3b9c. One behaviour change: board column set now also says when a change breaks another column (4d2ef4f19). Still open: the pull request is a draft, so CI was not waited on; mark it ready and let CI pass before merging.
