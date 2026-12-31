@@ -1,8 +1,8 @@
 ---
 id: 63e90b0d-5fa1-4f49-980e-25bed7efef56
 title: "[Improve] Main pane: fold the \"Needs you / To check / Running\" box, and leave workers' failed jobs out of it"
-column: Ship
-order: 5
+column: Doing
+order: 3
 priority: high
 milestone: v3
 parent: null
@@ -10,7 +10,7 @@ branch: improve-main-pane-fold-the-needs-you-to-che
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-31T14:25:44.074Z
-updatedAt: 2026-12-31T14:27:20.769Z
+updatedAt: 2026-12-31T14:27:25.673Z
 ---
 
 - Now: with five workers busy, the box above main's chat takes a large part of the pane. In one real case it showed one question and five "job failed" rows of workers' own jobs (`pnpm check`, `pnpm run package`). A worker sees its own job fail and deals with it, so the person has nothing to do there, and the rows stay after the worker has fixed it.
@@ -44,3 +44,7 @@ For the builder (what the card says about the code is incomplete):
 10. The workers part is workers.listed() as it is. It names every state, so the example's "4 workers: 3 working" would also name the fourth, and it can add "N queued".
 
 True as written: the rows do outlive the fix (a failed job is listed for an hour), and with only workers' failed jobs left the box goes away, as the card wants.
+
+<!-- comment 2026-12-31T14:27:25.587Z -->
+
+Ship passed: The card can be built; nothing in it blocks. It leaves four behaviours open (when the light goes off, the needs key while folded, folding by mouse, per project or for all) and misses that needs-you.ts must say whose job failed: the card's comment has a default for each.
