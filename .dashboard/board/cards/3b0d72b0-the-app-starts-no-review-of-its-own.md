@@ -7,10 +7,11 @@ priority: high
 milestone: v3/column workflows
 parent: null
 branch: the-app-starts-no-review-of-its-own
+pullRequest: 868
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-30T14:25:00.269Z
-updatedAt: 2026-12-31T08:39:18.393Z
+updatedAt: 2026-12-31T09:06:38.209Z
 ---
 
 Part 2 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: a review is a column's instruction, and the app has none of its own.
@@ -35,3 +36,13 @@ docs/board/column-workflows-spec.md, approved 2026-12-29.
 ## After
 
 The app names no skill in what it tells an agent (part 1).
+
+<!-- comment 2026-12-31T09:06:38.209Z -->
+
+Built in commit ce4f8d7c2, pull request https://github.com/naeemba/dashboard/pull/868 into main, marked as needing a human review because it is large (209 files, +1302/-6229, mostly deletion).
+
+Gone: every review the app started itself and the installed check, review.autoLoop, review.autoMerge, the Review settings section, autoMerge in projects.yaml, board review, the board_review tool and the card.review action. Old files with those keys still open, and the values do nothing. A review waiting in a saved queue is dropped, the rest of the queue stays. A shipped card's agent now waits on CI itself. Worktree cleanup is kept, in src/main/ship/finished-worktree-sweep.ts. A Review column with an instruction still runs it; one without starts nothing. Reasoning: ship-decision-12.
+
+Checked: pnpm check passed locally (9579 tests). Breaking the Review column, both old-file cases and the worktree removal on purpose failed the matching tests. CI on the pull request was not waited for.
+
+Before merging: a project that relied on the automatic review gets none until its Review column has an instruction. The installed app needs a rebuild and restart.
