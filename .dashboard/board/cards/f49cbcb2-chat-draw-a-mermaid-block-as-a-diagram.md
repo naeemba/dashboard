@@ -1,8 +1,8 @@
 ---
 id: f49cbcb2-a87d-4bcd-a728-18a3d32f794b
 title: "Chat: draw a mermaid block as a diagram"
-column: Ship
-order: 3
+column: Doing
+order: 2
 priority: medium
 milestone: Chat diagrams
 parent: null
@@ -10,7 +10,7 @@ branch: chat-draw-a-mermaid-block-as-a-diagram
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-31T12:24:34.272Z
-updatedAt: 2026-12-31T14:08:50.433Z
+updatedAt: 2026-12-31T14:08:54.371Z
 ---
 
 **What:** A `mermaid` code block in a finished chat message is drawn as a diagram with Pele (MIT, 1.13.0), its links and images turned off. Only one module of ours knows Pele, so it can be replaced by Mermaid 13. When a diagram cannot be drawn, its code stays with the reason under it.
@@ -54,3 +54,7 @@ For the builder, where the obvious way breaks a requirement:
 6. Tests (17, 18). There is no DOM in the tests, but Pele's `render` gives the SVG as a string without one, so the hostile cases can be checked on that string. index.html.test.ts already covers the policy. Scrolling, theme change and the Persian try are checks by hand.
 
 page-chart.ts with its import in pages-view.ts is the existing pattern for loading a drawing library on first use.
+
+<!-- comment 2026-12-31T14:08:54.324Z -->
+
+Ship passed: The spec can be built as written: nothing needs an answer from the person and no requirements conflict. The card's comment lists six places where the obvious way would break a requirement, such as copy changing pane links and the scroll to the end running before the diagram is in.

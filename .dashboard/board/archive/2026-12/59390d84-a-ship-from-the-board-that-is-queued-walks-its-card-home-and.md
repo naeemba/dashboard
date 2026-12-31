@@ -1,15 +1,16 @@
 ---
 id: 59390d84-c4db-4a39-9e49-755bcdf61171
 title: A ship from the board that is queued walks its card home and is dropped
-column: Ship
-order: 1
+column: Done
+order: 860
 priority: high
 parent: null
 branch: a-ship-from-the-board-that-is-queued-walks
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-29T22:01:17.256Z
-updatedAt: 2026-12-31T14:07:33.236Z
+updatedAt: 2026-12-31T14:08:58.926Z
+finishedAt: 2026-12-31T14:08:58.926Z
 ---
 
 A ship from the board that is queued walks its card home at once, and is then dropped, so it never happens.
