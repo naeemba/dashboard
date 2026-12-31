@@ -5,6 +5,7 @@ import type { ManagerRow, PaneSummary } from './manager';
 import { FAILED_JOB_MS } from '../jobs/job-result';
 import { needKey, needsInTurn, needsYou, nextLanding, type MachineReads } from './needs-you';
 import type { ListedJob } from '../jobs/listed-job';
+import { PANEL_INDEX } from '../panes/terminals';
 import { NO_TOTALS } from '../usage/usage';
 import type { WorktreeEntry } from '../app/bridge';
 import type { PullRequestShown } from '../board/pull-request-status';
@@ -198,6 +199,16 @@ describe('needsYou', () => {
     it('opens its log once the pane that ran it has gone, or is another project\'s since a restart', () => {
       expect(listed([], [job('j1', 'exit 2', ago(10))])[0].target).toEqual({ kind: 'job', id: 'j1', log: '/logs/j1.log', pane: null });
       expect(listed([pane(2, 'quiet', NOW)], [job('j1', 'exit 2', ago(10), { panes: ['4:2'] })])[0].target).toMatchObject({ pane: null });
+    });
+
+    it.each([
+      ['a worker\'s', ['0:2'], true],
+      ['main\'s', ['0:0'], false],
+      ['main\'s, its page\'s slot changed by a restart', ['4:0'], false],
+      ['the terminal panel\'s', [`0:${PANEL_INDEX}`], false],
+      ['a worker\'s and main\'s both', ['0:2', '0:0'], false],
+    ])('is listed whoever ran it, saying whether only workers did: %s', (_whose, panes, isWorkers) => {
+      expect(listed([], [job('j1', 'exit 2', ago(10), { panes })]).map((need) => need.isWorkers)).toEqual([isWorkers]);
     });
 
     it('counts a job the app could not start or stopped as failed', () => {

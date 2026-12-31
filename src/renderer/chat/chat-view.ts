@@ -506,6 +506,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
         interrupt: () => bridge.chatInterrupt(slot), earlier: earlierPrompts, own: () => sentPrompts(transcript.entries),
       })) return;
       if (command === 'needs') needs.step();
+      if (command === 'needs-fold') needs.fold();
       if (command === 'workers') workers.open();
       if (command === 'context') showContext();
       if (command === 'usage') openUsage();

@@ -5,7 +5,8 @@ import { MAIN_INDEX } from '../../shared/panes/terminals';
 
 // What the strip over main's conversation lists: main's open question, the last decision its last
 // reply asks for, then the project's Needs you items as the manager has them, oldest first. Its Review
-// cards and failed jobs go under a heading of their own, and what runs is one row at the end.
+// cards and failed jobs, but a worker's, go under a heading of their own, and what runs is one row at
+// the end.
 
 export type NeedsRow = {
   key: string;
@@ -49,7 +50,9 @@ const cardOf = ({ target }: Need) => ('cardId' in target ? target.cardId : null)
 
 // `workers` is the foot's count, empty with none. It is no reason of its own to take room from the
 // conversation, so it has a row only under others.
-export function needsRows(question: string | null, entries: readonly ChatEntry[], needs: readonly Need[], workers = ''): NeedsRow[] {
+export function needsRows(question: string | null, entries: readonly ChatEntry[], items: readonly Need[], workers = ''): NeedsRow[] {
+  // A worker sees its own job fail and deals with it, or asks. The manager's list still has it.
+  const needs = items.filter((need) => !need.isWorkers);
   const since = needs.find(isMainAsking)?.since ?? 0;
   const asked: NeedsRow[] = question === null ? [] : [{ key: 'question', heading: 'Needs you', text: question, label: 'main asks', since, said: question, target: 'question' }];
   const reviewed = new Set(needs.filter((need) => need.kind === 'review').map(cardOf));
@@ -65,6 +68,26 @@ export function needsRows(question: string | null, entries: readonly ChatEntry[]
   const rows = [...asked, ...decisionRow(entries), ...waiting.map((need) => itemRow(need, 'Needs you')), ...toCheck];
   if (rows.length === 0 || workers === '') return rows;
   return [...rows, { key: 'workers', heading: 'Running', text: workers, label: '', since: 0, said: workers, target: 'workers' }];
+}
+
+// The text too: main's question always has the same key, whatever it asks.
+const markOf = (row: NeedsRow) => `${row.key} ${row.text}`;
+
+// The Needs you rows you have seen, by their marks: all of them while the strip is open, and none that
+// came since it was folded. One that went is forgotten, so it is new when it comes back.
+export function seenRows(rows: readonly NeedsRow[], seen: ReadonlySet<string>, isFolded: boolean): ReadonlySet<string> {
+  return new Set(rows.filter((row) => row.heading === 'Needs you').map(markOf).filter((mark) => !isFolded || seen.has(mark)));
+}
+
+// The folded strip's one line, in parts; lit is the one with something you have not seen.
+export function foldedParts(rows: readonly NeedsRow[], seen: ReadonlySet<string>): { text: string; isLit: boolean }[] {
+  const waiting = rows.filter((row) => row.heading === 'Needs you');
+  const toCheck = rows.filter((row) => row.heading === 'To check').length;
+  return [
+    { text: waiting.length === 0 ? '' : `${waiting.length} ${waiting.length === 1 ? 'needs' : 'need'} you`, isLit: waiting.some((row) => !seen.has(markOf(row))) },
+    { text: toCheck === 0 ? '' : `${toCheck} to check`, isLit: false },
+    { text: rows.find((row) => row.heading === 'Running')?.text ?? '', isLit: false },
+  ].filter((part) => part.text !== '');
 }
 
 // The pick once the rows change: a picked row that went hands it to the next one that stayed, or the last.

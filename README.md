@@ -42,9 +42,10 @@ right](docs/screenshots/terminals.png)
   mark, what it is and how long it has run ("job j3379: pnpm check · running 2m14s"); a click opens
   its log or task.
   Over main's conversation, Needs you lists what waits on you in the project (main's open question
-  or decision, failed checks), To check its cards with an open pull request and its failed jobs, and
-  Running counts the workers under them. Alt+Shift+Y walks the rows and Enter goes to one. A
-  file path in a message is a link: a click, or Alt+O's letters, opens it in a tab of the project's
+  or decision, failed checks), To check its cards with an open pull request and failed jobs, but a
+  worker's, and Running counts the workers under them. Alt+Shift+Y walks the rows and Enter goes to
+  one; Alt+Shift+Z folds it all to one line, which lights up when something new needs you. A file
+  path in a message is a link: a click, or Alt+O's letters, opens it in a tab of the project's
   Files view, or in VS Code when Settings says so, on the line it names (`main.ts:42`). The button
   beside a web link or a file link, or Alt+Shift+G, chooses where to open that one: the editor, the
   project's browser, or copy it. Alt+Up and Alt+Down walk the conversation; Alt+H/J/K/L still move

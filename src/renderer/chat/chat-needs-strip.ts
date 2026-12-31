@@ -2,7 +2,7 @@ import type { ChatEntry } from '../../shared/chat/chat-transcript';
 import { paneAge } from '../../shared/manager/manager';
 import type { Need, NeedLanding } from '../../shared/manager/needs-you';
 import { piece } from './chat-foot-view';
-import { heldPick, needsRows, type NeedsRow } from './chat-needs';
+import { foldedParts, heldPick, needsRows, seenRows, type NeedsRow } from './chat-needs';
 import { createPickStrip } from './chat-pick-strip';
 import type { FootWorkers } from './chat-workers-view';
 
@@ -14,10 +14,13 @@ export type NeedsStrip = {
   give(needs: readonly Need[]): void;
   draw(): void;
   step(): void;
+  // Folds the strip to one line, or opens it again.
+  fold(): void;
   holdsKeyboard(): boolean;
 };
 
 type StripActions = {
+  projectPath: string;
   question(): string | null;
   entries(): readonly ChatEntry[];
   goToNeed(need: NeedLanding): void;
@@ -28,15 +31,18 @@ type StripActions = {
   onNotice(message: string): void;
 };
 
+const TOO_SHORT = 'This pane is too short to show what needs you. Make it taller first.';
+
 export function createNeedsStrip(actions: StripActions, back: () => void): NeedsStrip {
   const strip = createPickStrip({
-    back, open: openPicked, onNotice: actions.onNotice,
-    tooShort: 'This pane is too short to show what needs you. Make it taller to pick one.',
+    back, open: openPicked, onNotice: actions.onNotice, tooShort: TOO_SHORT,
   });
   const { element } = strip;
   element.classList.add('chat-needs');
-  // Every heading is in the list, where each takes the last one's place at the top as its rows scroll under it.
-  strip.head.hidden = true;
+  // Kept per project, so it stays when main becomes another agent.
+  const storageKey = `needs-folded:${actions.projectPath}`;
+  let isFolded = localStorage.getItem(storageKey) !== null;
+  let seen: ReadonlySet<string> = new Set();
   let needs: readonly Need[] | null = null;
   let rows: NeedsRow[] = [];
   let built = '';
@@ -58,9 +64,20 @@ export function createNeedsStrip(actions: StripActions, back: () => void): Needs
     rows = needsRows(actions.question(), actions.entries(), needs, actions.workers.listed());
     strip.show(keys(), heldPick(before, keys(), strip.picked()));
     // Every paint asks, a streamed token included.
-    const shape = JSON.stringify(rows.map((row) => [row.key, row.said, row.text, row.label, paneAge(row.since)]));
+    seen = seenRows(rows, seen, isFolded);
+    const parts = isFolded ? foldedParts(rows, seen) : null;
+    const shape = JSON.stringify(parts ?? rows.map((row) => [row.key, row.said, row.text, row.label, paneAge(row.since)]));
     if (shape === built) return;
     built = shape;
+    element.classList.toggle('folded', isFolded);
+    // The line folded; every heading of the open strip is in the list, where each takes the last one's
+    // place at the top as its rows scroll under it.
+    strip.head.hidden = !isFolded;
+    strip.list.hidden = isFolded;
+    if (parts !== null) {
+      strip.head.replaceChildren(...parts.flatMap((part, index) => [...(index > 0 ? [' · '] : []), piece(part.isLit ? 'lit' : '', part.text)]));
+      return;
+    }
     strip.fill(rows.flatMap((row, index) => [
       ...(row.heading !== rows[index - 1]?.heading ? [piece('chat-tasks-head', row.heading)] : []),
       rowElement(row),
@@ -77,6 +94,29 @@ export function createNeedsStrip(actions: StripActions, back: () => void): Needs
     back();
   }
 
+  function toggleFold(): void {
+    isFolded = !isFolded;
+    if (isFolded) localStorage.setItem(storageKey, 'folded');
+    else localStorage.removeItem(storageKey);
+    strip.show(keys(), null);
+    draw();
+    // A click on it took the keyboard from the box, and folded, its rows are out of sight, where the
+    // arrows would still walk them.
+    if (strip.holdsKeyboard()) back();
+  }
+
+  element.addEventListener('click', (event) => {
+    if ((event.target as Element).closest('.chat-tasks-head')) toggleFold();
+  });
+
+  // Why a key of the strip's has nothing on screen to act on, or null.
+  function notShown(): string | null {
+    if (element.hidden) return 'Nothing here needs you.';
+    if (!strip.isSquashed()) return null;
+    if (actions.question() === null) return TOO_SHORT;
+    return 'This pane is too short to show what needs you over an open question. Answer it first, or make the pane taller.';
+  }
+
   return {
     element,
     give(next) {
@@ -85,13 +125,17 @@ export function createNeedsStrip(actions: StripActions, back: () => void): Needs
     },
     draw,
     step() {
-      if (element.hidden) return actions.onNotice('Nothing here needs you.');
-      if (strip.isSquashed() && actions.question() !== null) {
-        return actions.onNotice('This pane is too short to show what needs you over an open question. Answer it first, or make the pane taller.');
-      }
+      const why = notShown();
+      if (why !== null) return actions.onNotice(why);
+      if (isFolded) toggleFold();
       // The pick is kept while a sheet or another window has the keyboard; a walk from the box starts over.
       if (!strip.holdsKeyboard()) strip.show(keys(), null);
       strip.step();
+    },
+    fold() {
+      const why = notShown();
+      if (why !== null) actions.onNotice(why);
+      else toggleFold();
     },
     holdsKeyboard: strip.holdsKeyboard,
   };

@@ -286,6 +286,10 @@ html.v3 .chat > .chat-tasks {
   min-height: 67px;
 }
 
+html.v3 .chat > .chat-needs.folded {
+  min-height: 0;
+}
+
 @container (max-height: 250px) {
   html.v3 .chat > .chat-tasks { display: none; }
 }
@@ -367,6 +371,10 @@ html.v3 .chat-tasks {
     padding: var(--space-8) var(--space-12) var(--space-4);
     border-bottom: none;
     font-size: var(--type-small);
+  }
+
+  &.folded > .chat-tasks-head {
+    padding-block: var(--space-8);
   }
 
   .chat-tasks-rows {
