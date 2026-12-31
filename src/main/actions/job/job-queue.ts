@@ -7,7 +7,7 @@ import type { SavedJobs } from '../../jobs/job-store';
 import { LONGEST_BASH_MS, NO_COMMAND } from '../../jobs/job-cli';
 import { isRecord, textValues } from '../../../shared/app/is-record';
 import type { ListedJob } from '../../../shared/jobs/listed-job';
-import { listedJobs, listText, nextJob, registeredText, sameJob, trimmed, type Job, type JobAsker, type MachineReading } from '../../jobs/jobs';
+import { listedJobs, listText, needsMachine, nextJob, registeredText, sameJob, trimmed, type Job, type JobAsker, type MachineReading } from '../../jobs/jobs';
 import { appFailed, CANCELLED_BY_YOU, endedText, ran, resultText } from '../../../shared/jobs/job-result';
 import type { FrictionDraft } from '../../../shared/friction/friction-entry';
 import { whileOn } from '../../../shared/features/features';
@@ -29,7 +29,7 @@ export type JobQueuePorts = {
   // settings.jobs, read at each look.
   settings(): JobSettings;
   // The machine now (job-gate.ts's readMachine), `jobPids` being the running jobs' own shells.
-  machine(jobPids: ReadonlySet<number>): MachineReading;
+  machine(jobPids: ReadonlySet<number>): Promise<MachineReading>;
   // The repository top of the folder, which one job at a time holds; the folder itself outside one.
   worktreeOf(folder: string): string;
   // Every folder the project's worktrees may be in (projectWorktreeRoots), for listed.
@@ -66,10 +66,10 @@ export type JobQueuePorts = {
 };
 
 // `ready` is false until the pane host has said which running jobs it kept: nothing starts before.
-// `waits` is why each queued job waited at the last drain, as a key. `waiters` holds, by job id, each
+// `waits` is why each queued job waited at the last drain, by job id. `waiters` holds, by job id, each
 // `job run --wait` still waiting on it: the asker it waits as, and its reply.
 type Waiter = { asker: JobAsker; reply: (text: string) => void };
-type JobQueueState = { next: number; jobs: Job[]; ready: boolean; waits: string; waiters: Map<string, Waiter[]> };
+type JobQueueState = { next: number; jobs: Job[]; ready: boolean; waits: ReadonlyMap<string, string>; draining: Promise<void>; waiters: Map<string, Waiter[]> };
 type Ports = JobQueuePorts & { state: JobQueueState };
 
 const save = (ports: Ports) => {
@@ -78,22 +78,26 @@ const save = (ports: Ports) => {
 };
 const isoNow = (ports: Ports) => new Date(ports.now()).toISOString();
 
-// The gate's look at the queue as it stands.
-function look(ports: Ports) {
+// Every job the gate allows started, one step each, so the second sees the first running. Then the
+// screen is told when why a job waits changed, as the pane queue's drain does (reasonsKey).
+async function drainOnce(ports: Ports): Promise<void> {
+  if (!ports.state.ready) return;
   const pids = ports.state.jobs.filter((job) => job.state === 'running').map((job) => ports.pidOf(job.id)).filter((pid) => pid !== null);
-  return nextJob(ports.state.jobs, () => ports.machine(new Set(pids)), ports.settings());
+  const machine = needsMachine(ports.state.jobs) ? await ports.machine(new Set(pids)) : null;
+  const step = () => nextJob(ports.state.jobs, machine, ports.settings());
+  let next = step();
+  for (; next.start !== null; next = step()) begin(ports, next.start);
+  const before = ports.state.waits;
+  ports.state.waits = next.waits;
+  if (JSON.stringify([...next.waits]) !== JSON.stringify([...before])) ports.changed();
 }
 
-// Every job the gate allows started, one look each, so the second sees the first running. Then the
-// screen is told when why a job waits changed, as the pane queue's drain does (reasonsKey).
-function drain(ports: Ports): void {
-  if (!ports.state.ready) return;
-  let step = look(ports);
-  for (; step.start !== null; step = look(ports)) begin(ports, step.start);
-  const waits = JSON.stringify([...step.waits]);
-  if (waits === ports.state.waits) return;
-  ports.state.waits = waits;
-  ports.changed();
+// One look at a time: looks side by side would each read their share of /proc in the same turn and hold
+// the app again, and one could count a job another just started as a run outside the queue.
+function drain(ports: Ports): Promise<void> {
+  const next = () => drainOnce(ports);
+  ports.state.draining = ports.state.draining.then(next, next);
+  return ports.state.draining;
 }
 
 function begin(ports: Ports, job: Job): void {
@@ -186,7 +190,7 @@ function finish(ports: Ports, job: Job, how: Pick<Job, 'exitCode' | 'failure'>):
   // other way round nobody ever would.
   deliver(ports, job);
   save(ports);
-  drain(ports);
+  void drain(ports);
 }
 
 // A registration the queue refused, in the friction log under the pane that asked.
@@ -259,6 +263,7 @@ const jobRun = action<Ports, RunInput, { output: string }>('job.run', {
       return { output: resultText(missed.job, lines, null, failed) };
     }
     const joined = job !== undefined;
+    let drained = Promise.resolve();
     const known = job?.askers.find((each) => each.pane === asker.pane && each.paneProject === asker.paneProject);
     if (job === undefined) {
       const id = `j${ports.state.next}`;
@@ -266,7 +271,7 @@ const jobRun = action<Ports, RunInput, { output: string }>('job.run', {
       job = { id, command, folder: start, worktree, environment, askers: [asker], ...(session !== undefined && { session }), queuedAt: isoNow(ports), log: jobLog(ports.logFolder, id), state: 'queued' };
       ports.state.jobs.push(job);
       save(ports);
-      drain(ports);
+      drained = drain(ports);
     } else if (known === undefined) {
       job.askers.push(asker);
       save(ports);
@@ -275,15 +280,16 @@ const jobRun = action<Ports, RunInput, { output: string }>('job.run', {
       delete known.waits;
     }
     if (wait) return waitFor(ports, job, known ?? asker);
+    await drained;
     const queued = ports.state.jobs.filter((each) => each.state === 'queued');
-    return { output: registeredText(job, queued.indexOf(job) + 1, look(ports).waits.get(job.id), joined) };
+    return { output: registeredText(job, queued.indexOf(job) + 1, ports.state.waits.get(job.id), joined) };
   },
 });
 
 const jobList = action<Ports, Record<string, never>, { output: string }>('job.list', {
   words: [],
   input: () => ({}),
-  run: async (ports) => ({ output: listText(ports.state.jobs, look(ports).waits, ports.now()) }),
+  run: async (ports) => ({ output: listText(ports.state.jobs, ports.state.waits, ports.now()) }),
 });
 
 // A pane's cancel names it and its project; the manager's queues screen (source 'user', which only the
@@ -342,7 +348,7 @@ export type JobQueue = {
 };
 
 export function jobQueue(saved: SavedJobs, main: JobQueuePorts): JobQueue {
-  const ports: Ports = { ...main, state: { next: saved.next, jobs: [...saved.jobs], ready: false, waits: '[]', waiters: new Map() } };
+  const ports: Ports = { ...main, state: { next: saved.next, jobs: [...saved.jobs], ready: false, waits: new Map(), draining: Promise.resolve(), waiters: new Map() } };
   const waiting = (pane: string) => ports.state.jobs.filter((job) => job.state !== 'done'
     && job.askers.some((asker) => !asker.gone && asker.waits !== true && ports.askerPane(asker) === pane));
   const run = bind(jobRun, ports);
@@ -357,7 +363,7 @@ export function jobQueue(saved: SavedJobs, main: JobQueuePorts): JobQueue {
     },
     list: bind(jobList, ports),
     cancel: bind(jobCancel, ports),
-    listed: () => listedJobs(ports.state.jobs, look(ports).waits, ports.worktreeRoots),
+    listed: () => listedJobs(ports.state.jobs, ports.state.waits, ports.worktreeRoots),
     logOf: (id) => ports.state.jobs.find((job) => job.id === id)?.log ?? null,
     ended: (id, exitCode) => end(ports, id, exitCode),
     forget(pane) {
@@ -376,8 +382,8 @@ export function jobQueue(saved: SavedJobs, main: JobQueuePorts): JobQueue {
         if (kept.has(job.id)) watchCeiling(ports, job);
         else end(ports, job.id, writtenExit(job));
       }
-      drain(ports);
-      setInterval(whileOn('job-queue', () => { if (ports.state.jobs.some((job) => job.state === 'queued')) drain(ports); }), LOOK_EVERY_MS).unref();
+      void drain(ports);
+      setInterval(whileOn('job-queue', () => { if (ports.state.jobs.some((job) => job.state === 'queued')) void drain(ports); }), LOOK_EVERY_MS).unref();
     },
   };
 }

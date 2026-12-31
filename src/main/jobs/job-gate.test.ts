@@ -1,6 +1,36 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { runningProcess } from '../workflow/running-app-guard';
-import { outsideRuns, type ProcessReading } from './job-gate';
+import { outsideRuns, readMachine, type ProcessReading } from './job-gate';
+
+// A machine of 500 processes: this one's own, repeated or cut, each still read from the real /proc.
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs')>();
+  return {
+    ...actual,
+    readdirSync: (folder: string) => {
+      const pids = actual.readdirSync(folder).filter((name) => /^\d+$/.test(name));
+      return Array.from({ length: 500 }, (_, at) => pids[at % pids.length]);
+    },
+  };
+});
+
+// The longest the event loop waited for a turn while `work` ran, in milliseconds.
+async function longestHold(work: () => Promise<unknown>): Promise<number> {
+  let longest = 0;
+  let last = performance.now();
+  let working = true;
+  const turn = () => {
+    const now = performance.now();
+    longest = Math.max(longest, now - last);
+    last = now;
+    if (working) setImmediate(turn);
+  };
+  setImmediate(turn);
+  await work();
+  await new Promise((resolve) => { setImmediate(resolve); });
+  working = false;
+  return longest;
+}
 
 // A process table: pid, parent, argv, and the terminal it reads from, if any.
 function table(rows: [number, number, string[], string?][]): ProcessReading {
@@ -35,5 +65,14 @@ describe('outsideRuns', () => {
 
   it('counts nothing where there is no process table', () => {
     expect(outsideRuns({ listProcesses: () => null, parent: () => null, terminal: () => null }, new Set())).toEqual([]);
+  });
+});
+
+describe.skipIf(process.platform !== 'linux')('readMachine', () => {
+  it('holds the event loop for under 10 ms with 500 processes', async () => {
+    const holds: number[] = [];
+    // The best of 10: a busy machine lengthens one look, never shortens it.
+    for (let look = 0; look < 10; look += 1) holds.push(await longestHold(() => readMachine(new Set())));
+    expect(Math.min(...holds)).toBeLessThan(10);
   });
 });

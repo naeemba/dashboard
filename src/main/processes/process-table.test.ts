@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parentOf, procProcesses, terminalOf } from './process-table';
+import { parentOf, procProcesses, procProcessesInTurns, terminalOf } from './process-table';
 
 // /proc is Linux's: elsewhere every reading answers that it has nothing to say.
 describe.skipIf(process.platform !== 'linux')('the process table', () => {
@@ -8,5 +8,14 @@ describe.skipIf(process.platform !== 'linux')('the process table', () => {
     expect(parentOf(process.pid)).toBe(process.ppid);
     expect(parentOf(2 ** 30)).toBeNull();
     expect(terminalOf(2 ** 30)).toBeNull();
+  });
+
+  it('leaves out no process when it is read in turns', async () => {
+    const pids = () => procProcesses()?.map((each) => each.pid) ?? [];
+    const before = pids();
+    const inTurns = new Set((await procProcessesInTurns())?.map((each) => each.pid));
+    // Only a process there both before and after was surely there during the read.
+    const after = new Set(pids());
+    expect(before.filter((pid) => after.has(pid) && !inTurns.has(pid))).toEqual([]);
   });
 });
