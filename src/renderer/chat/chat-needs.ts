@@ -53,15 +53,15 @@ export function needsRows(question: string | null, entries: readonly ChatEntry[]
   const since = needs.find(isMainAsking)?.since ?? 0;
   const asked: NeedsRow[] = question === null ? [] : [{ key: 'question', heading: 'Needs you', text: question, label: 'main asks', since, said: question, target: 'question' }];
   const reviewed = new Set(needs.filter((need) => need.kind === 'review').map(cardOf));
-  // A Review card with failed checks is two of the manager's items and one row here, which goes where the
-  // failed one does.
+  // A Review card with failed checks is two of the manager's items and one row here, which has the failed
+  // one's age and goes where it does.
   const red = needs.filter((need) => need.kind === 'failed' && reviewed.has(cardOf(need)));
   const isToCheck = ({ kind }: Need) => kind === 'review' || kind === 'job';
   const waiting = needs.filter((need) => !isMainAsking(need) && !isToCheck(need) && !red.includes(need));
-  const toCheck = needs.filter(isToCheck).map((need): NeedsRow => ({
-    ...itemRow(need, 'To check', need.pullRequest && PULL_REQUEST_WORDS[need.pullRequest]),
-    target: red.find((failed) => cardOf(failed) === cardOf(need)) ?? need,
-  }));
+  const toCheck = needs.filter(isToCheck).map((need): NeedsRow => {
+    const from = red.find((failed) => cardOf(failed) === cardOf(need)) ?? need;
+    return { ...itemRow(need, 'To check', need.pullRequest && PULL_REQUEST_WORDS[need.pullRequest]), since: from.since, target: from };
+  }).sort((first, second) => first.since - second.since);
   const rows = [...asked, ...decisionRow(entries), ...waiting.map((need) => itemRow(need, 'Needs you')), ...toCheck];
   if (rows.length === 0 || workers === '') return rows;
   return [...rows, { key: 'workers', heading: 'Running', text: workers, label: '', since: 0, said: workers, target: 'workers' }];

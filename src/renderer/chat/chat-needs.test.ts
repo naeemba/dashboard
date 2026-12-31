@@ -67,19 +67,19 @@ describe('needsRows', () => {
     expect(texts([DECIDE, said('Merged.')])).toEqual([]);
   });
 
-  it('lists Review cards and failed jobs under To check, a red Review card once and going to its failed checks', () => {
+  it('lists Review cards and failed jobs under To check, a red Review card once, with the age of its failed checks and going to them', () => {
     const red = onCard('review', 'red', 'failed');
-    const redChecks = onCard('failed', 'red');
+    const redChecks = { ...onCard('failed', 'red'), since: 400 };
     const ready = onCard('review', 'ready', 'mergeable');
     const unknown = onCard('review', 'unknown');
     const job: Need = { ...need(2, 'pnpm test'), kind: 'job', target: { kind: 'job', id: 'j1', log: '/logs/j1.log', pane: null } };
     const doing = onCard('failed', 'doing');
-    expect(needsRows(null, [], [redChecks, red, ready, unknown, job, doing]).map((row) => [row.heading, row.text, row.label, row.target])).toEqual([
-      ['Needs you', 'doing', 'checks failed', doing],
-      ['To check', 'red', 'checks failed', redChecks],
-      ['To check', 'ready', 'ready to merge', ready],
-      ['To check', 'unknown', 'in Review', unknown],
-      ['To check', 'pnpm test', 'job failed', job],
+    expect(needsRows(null, [], [redChecks, red, ready, unknown, job, doing]).map((row) => [row.heading, row.text, row.label, row.since, row.target])).toEqual([
+      ['Needs you', 'doing', 'checks failed', 100, doing],
+      ['To check', 'ready', 'ready to merge', 100, ready],
+      ['To check', 'unknown', 'in Review', 100, unknown],
+      ['To check', 'pnpm test', 'job failed', 100, job],
+      ['To check', 'red', 'checks failed', 400, redChecks],
     ]);
   });
 
