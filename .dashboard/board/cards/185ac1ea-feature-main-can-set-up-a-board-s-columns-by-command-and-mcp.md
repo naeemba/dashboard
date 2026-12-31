@@ -7,10 +7,11 @@ priority: medium
 milestone: v3/column workflows
 parent: null
 branch: feature-main-can-set-up-a-board-s-columns-b
+pullRequest: 871
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-30T13:48:36.239Z
-updatedAt: 2026-12-31T09:20:38.250Z
+updatedAt: 2026-12-31T09:20:43.100Z
 ---
 
 - Who wants it, and why: the person wants to tell main "add /review-pull-request to the code-review column" and have it done. Today a column's instruction, its type and where pass and fail go can be set only in the form on the board (`O`).
@@ -40,3 +41,7 @@ Built and opened as https://github.com/naeemba/dashboard/pull/871, which needs a
 - An instruction set this way still waits for the person to read it before its first run (board-decision-38).
 - A model name is not checked, as in the form.
 - `pnpm check` passes: 9836 tests, 3 skipped, no type or lint errors. Not tried in the running app: it needs a rebuild and restart first.
+
+<!-- comment 2026-12-31T09:20:43.099Z -->
+
+Ship passed: Main can set up a board's columns with `board column set` or the MCP tool board_column_set. PR #871 is open with all local checks passing, and needs a human review.
