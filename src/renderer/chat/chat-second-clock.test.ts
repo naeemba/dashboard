@@ -35,10 +35,12 @@ function expectClockToEndWith(element: HTMLElement): void {
   expect(vi.getTimerCount()).toBe(0);
 }
 
-it('stops the live line\'s clock once its pane is closed mid-turn', () => {
-  const line = createLiveLineView(ignored, { job: ignored, task: ignored, turn: ignored });
+it('ticks the live line each second, until its pane is closed mid-turn', () => {
+  const tick = vi.fn();
+  const line = createLiveLineView(tick, { job: ignored, task: ignored, turn: ignored });
   line.draw({ entries: [], jobs: [], tasks: [], turnStarted: Date.now(), now: Date.now() });
   expectClockToEndWith(line.element);
+  expect(tick).toHaveBeenCalledTimes(3);
 });
 
 it('stops the task strip\'s clock once its pane is closed with a task running', () => {
