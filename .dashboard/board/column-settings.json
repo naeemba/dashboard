@@ -9,7 +9,7 @@
     },
     "Ship": {
       "type": "in progress",
-      "instruction": "/build-task"
+      "instruction": "/check-spec"
     },
     "Doing": {
       "type": "in progress"
