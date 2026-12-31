@@ -706,13 +706,12 @@ body *:not(.xterm, .xterm *) {
   opacity: 0.9;
 }
 
-/* Zoom: the frame is marked, and the pane holding the keyboard covers the whole of it, the worker list
-   included. Written against :focus-within rather than a class on one pane, so the zoom follows the
-   keyboard and you can never be typing into a pane hidden under another one. Main is marked by a class of
-   its own (toggleZoom): the view beside it is put out of sight, so main must not shrink back while a dialog
-   has the keyboard. Main and the list keep their columns underneath, so zooming main resizes no shell;
-   zooming a worker lets the others in the list share its share. */
-.sides.zoom .workers > .pane:focus-within,
+/* Zoom: the frame is marked, and the worker the page's keyboard is on, or was last, covers the whole of it,
+   the worker list included. Never by :focus-within: a click on text in the pane, or a dialog over it, takes
+   the focus, and the pane must not shrink back. Main is marked by a class of its own (toggleZoom), since the
+   view beside it is put out of sight. Main and the list keep their columns underneath, so zooming main
+   resizes no shell; zooming a worker lets the others in the list share its share. */
+.sides.zoom .workers > .current-worker,
 .sides.main-zoomed > .main-chat {
   position: absolute;
   /* Main's column would make the changes panel's share one of a box the padding narrows. */

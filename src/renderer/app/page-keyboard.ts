@@ -76,6 +76,7 @@ export function enterPane(page: Page, index: number): boolean {
   page.focused = index;
   page.side = side;
   if (isWorker(index)) page.lastWorker = index;
+  markCurrentWorker(page);
   if (keyboardSide(page) !== before) endZoom(page);
   return moved;
 }
@@ -180,20 +181,22 @@ export function openIndices(page: Page): number[] {
   return [...(page.chat ? [MAIN_INDEX] : []), ...page.panes.map((pane) => pane.index)];
 }
 
+// The worker a zoom grows: the one the page names, not the one focused (index.css says why).
+function markCurrentWorker(page: Page): void {
+  for (const pane of page.panes) pane.element.classList.toggle('current-worker', pane.index === page.focused);
+}
+
 // Zooming is one class on the frame of the page's sides, and one more when it is main that grew; which
-// worker is the CSS's to answer from what has the keyboard. Nothing is remembered across a restart — the panes come back as the grid they are.
+// worker is markCurrentWorker's. Nothing is remembered across a restart — the panes come back as the grid they are.
 // The fit is unconditional here, unlike the one in `buildPane`'s focus handler: on the way out of
 // zoom the class is already gone, and the pane that shrank still has to be told.
 export function toggleZoom(page: Page): void {
-  // The CSS grows whichever pane holds the keyboard, so the key has to make sure one does. A click on
-  // the status bar or on a pane's border leaves the keyboard on the body, and the class would then have
-  // nothing to grow and the key would look broken. The class moves first so that the fit the focus
-  // handler runs is already measuring the size the pane is going to keep. The other half is left alone
-  // on purpose: such a click still drops the zoom off the screen until you press something, because the
-  // zoomed pane is read from focus rather than remembered.
+  // The classes move first so that the fit the focus handler runs is already measuring the size the pane
+  // is going to keep.
   const frame = page.sides?.frame;
   const isZoomed = frame?.classList.toggle('zoom') === true;
   frame?.classList.toggle('main-zoomed', isZoomed && mainHasKeyboard(page));
+  markCurrentWorker(page);
   showSides(page);
   focusTerminals(page);
   fitPanes(page.panes);
