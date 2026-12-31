@@ -10,7 +10,7 @@ branch: chat-draw-a-mermaid-block-as-a-diagram
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-31T12:24:34.272Z
-updatedAt: 2026-12-31T14:09:04.503Z
+updatedAt: 2026-12-31T14:31:33.331Z
 ---
 
 **What:** A `mermaid` code block in a finished chat message is drawn as a diagram with Pele (MIT, 1.13.0), its links and images turned off. Only one module of ours knows Pele, so it can be replaced by Mermaid 13. When a diagram cannot be drawn, its code stays with the reason under it.
@@ -58,3 +58,18 @@ page-chart.ts with its import in pages-view.ts is the existing pattern for loadi
 <!-- comment 2026-12-31T14:08:54.324Z -->
 
 Ship passed: The spec can be built as written: nothing needs an answer from the person and no requirements conflict. The card's comment lists six places where the obvious way would break a requirement, such as copy changing pane links and the scroll to the end running before the diagram is in.
+
+<!-- comment 2026-12-31T14:31:33.331Z -->
+
+Built in commit 7718caf2e, pull request #884. `pnpm check` passes.
+
+How: `markdownInto` (chat-entries.ts) calls `showDiagram` (chat-diagram-view.ts) for each code block; only chat-diagram.ts knows Pele 1.13.0. The code stays in the page, hidden, as what copy copies. Reason: chat-decision-26.
+
+The six spec-check points, checked against the commit: copy keeps the text as written (linkPanes skips mermaid code); only the chat's finished Markdown draws, paste boxes skipped; after drawing, the main log or the subagent sheet goes back to its end if it was there; each diagram has its own idPrefix, and node names go in data-id only; the reason is plain text and names the line once; nine hostile diagrams are tested on the SVG string.
+
+Seen in a demo app, on main's screen: streaming then diagram, several diagrams in one message, shrink to fit, staying at the end, theme change, Alt+C, reopened conversation, library blocked. Persian labels are readable, joined and in order: no card needed.
+
+Not seen on screen, only read in the code: worker and manager screens, other agents, plans, unfolded reports, the subagent sheet. Worth a look in review.
+
+Also: "Task and workers keys open panels." left the chat's help blurb for its word limit. Older bug, not fixed: copying an ordinary code block with dashboard://pane/2:1 gives "pane 2:1".
+The installed app needs a rebuild and restart to show this.
