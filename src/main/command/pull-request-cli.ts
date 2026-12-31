@@ -1,7 +1,6 @@
 // The `pr` noun: a pull request landed as a command instead of steps a session copies out of a prompt.
-// Note the head
-// commit, wait for every check on it, merge that commit and no other. `pr wait`
-// is the same wait without the merge, so nobody hand-rolls a sleep and gh loop around CI.
+// Note the head commit, wait for every check on it, merge that commit and no other. `pr wait` is the
+// same wait without the merge, so nobody hand-rolls a sleep and gh loop around CI.
 
 import { NO_HOOKS } from '../app/git';
 import { readUntilAnswered } from '../app/read-once';

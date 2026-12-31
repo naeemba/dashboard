@@ -234,7 +234,7 @@ describe('card.move as card-actions.ts writes it', () => {
     writeBoard(projectPath, board);
     const logged: (string | undefined)[] = [];
     const { actions } = cardActions({
-      table: channels(), columns: { kept: keptInMemory(), keptSeen: keptInMemory(), keptCounts: keptInMemory(), keptMoves: keptInMemory() }, worktrees: () => [],  boardSync: { sync: async () => undefined },
+      table: channels(), columns: { kept: keptInMemory(), keptSeen: keptInMemory(), keptCounts: keptInMemory(), keptMoves: keptInMemory() }, worktrees: () => [], boardSync: { sync: async () => undefined },
       boardLog: { wrote: (_projectPath: string, next: Board, write: () => void) => { write(); logged.push(columnOf(next)); } },
     } as unknown as CardActionsMain);
     const { call } = actions.find((each) => each.name === 'card.move')!;
@@ -254,7 +254,7 @@ describe('card.move as card-actions.ts writes it', () => {
     if (hasRead) seenInstructions(keptSeen).add(projectPath, '/qa');
     const table = channels();
     const { actions, runsShown, pool } = cardActions({
-      table, columns: { kept: keptInMemory(), keptSeen, keptCounts: keptInMemory(), keptMoves: keptInMemory(), marked: () => undefined, workers: () => ({ pool: { drain: () => undefined, waiting: () => [] } }) }, worktrees: () => [], 
+      table, columns: { kept: keptInMemory(), keptSeen, keptCounts: keptInMemory(), keptMoves: keptInMemory(), marked: () => undefined, workers: () => ({ pool: { drain: () => undefined, waiting: () => [] } }) }, worktrees: () => [],
       boardSync: { sync: async () => undefined }, tellMain: () => undefined, ...over,
     } as unknown as CardActionsMain);
     const { call } = actions.find((each) => each.name === 'card.move')!;

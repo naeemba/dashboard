@@ -59,7 +59,7 @@ there rather than asking the board and git. A brief past 12,000 characters ends 
 line that fits and names the commands that print the rest, each subtask's `board show`
 included: on Windows the prompt rides PowerShell's command line, which stops at 32,767.
 After the brief comes the project's preview recipe, `.dashboard/preview.md` read from its checkout
-when it has one (`LONG_RUNS` is the background-run rule beside it)
+when it has one
 (`previewRecipe` in `../workers/project-brief.ts`, ship-decision-11). Just before it the agent is
 told to look at a change to what the app shows by it before opening the pull request, and to leave
 what it copied in for the review (`LOOK_BY_RECIPE`). A recipe past 6,000

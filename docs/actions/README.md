@@ -17,7 +17,7 @@ Neither door holds any of the logic; each only asks.
 
   A move into the column the card is already in writes nothing and still runs
   the entry, but for an instruction's: the board has written its own move already when it asks, and
-  it is how a ship that stopped part way is picked up The board's
+  it is how a ship that stopped part way is picked up. The board's
   ask never moves the card: one a later keystroke has moved on starts nothing. A refused ship
   leaves the move written and answers why.
 - **card.result** (`dashboard board result <id> <pass|fail|question> "<reason>"`): the

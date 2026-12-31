@@ -2,8 +2,9 @@ import { columnProblem, isColumnNamed, SHIP_COLUMN, type Board, type Column } fr
 import { isManagerPath } from '../manager/manager';
 
 // What moved a card. `user` is a gesture on the board, `command` is `dashboard board move`, and
-// `automatic` is the app itself: a card following its pull request, or the result of its run. A card file edited by anything else — an agent writing its worktree's board — is
-// not a move request at all and never reaches this table.
+// `automatic` is the app itself: a card following its pull request, or the result of its run. A card file
+// edited by anything else — an agent writing its worktree's board — is not a move request at all and never
+// reaches this table.
 export const MOVE_SOURCES = ['user', 'command', 'automatic'] as const;
 export type MoveSource = (typeof MOVE_SOURCES)[number];
 
