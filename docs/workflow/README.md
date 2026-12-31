@@ -117,6 +117,7 @@ caches are not counted. Before the guard, a test run left about 200 folders in `
 A test never sleeps to wait: it waits with `until(condition)` from `src/shared/testing/until.ts`
 (`neverWithin` there watches for what must not happen, and lint refuses a sleep in a test file),
 and a test that runs real git calls `useGitTestEnvironment()`, which gives it 60 s, not vitest's 5.
+On Windows every test and hook gets 60 s.
 Under vitest `electron` is a stub that does nothing, so no test starts the Electron download
 (workflow-decision-15).
 

@@ -466,6 +466,10 @@ test reaches it:
 - **A one-off load happens while the file is collected**, which no timeout counts:
   `eslint.config.test.ts` loads its config at the top, where the first test used to pay for it, and
   `core.test.ts` loads core there, some 550 files that were most of its one test's time.
+- **On Windows every test and hook gets 60 s** (`vitest.config.mts`), since 2026-12-31. The Windows
+  runner took 13.1 s over a test that had not hung, and a hook there passed 10 s, so CI failed at
+  random and blocked merges. Linux and macOS keep vitest's defaults, 5 s and 10 s. A limit a test
+  sets for itself still wins.
 
 A test timeout left anywhere says a test hung, not that the machine was busy.
 

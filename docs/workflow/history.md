@@ -245,3 +245,6 @@ One line per merged change: date and why.
   passed the 5 s limit and turned full checks red (workflow-decision-15)
 - 2026-12-26 — CI installs the `.deb` on a clean machine with no Claude and uses it there on the
   stand-in agent, over both versions of ACP
+- 2026-12-31 — Tests and hooks get 60 s on Windows, and the late-answering host in
+  `pane-host-older.test.ts` takes the EPIPE of a client that hung up: the Windows check failed at
+  random and blocked merges (workflow-decision-15)
