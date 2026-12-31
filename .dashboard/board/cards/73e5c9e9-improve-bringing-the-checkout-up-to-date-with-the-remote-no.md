@@ -1,8 +1,8 @@
 ---
 id: 73e5c9e9-5f98-44b2-8034-8c1483d110a7
 title: "[Improve] Bringing the checkout up to date with the remote no longer holds the app still"
-column: Ship
-order: 0
+column: Doing
+order: 1
 priority: high
 milestone: v3
 parent: null
@@ -10,7 +10,7 @@ branch: improve-bringing-the-checkout-up-to-date-wi
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T09:51:39.155Z
-updatedAt: 2026-12-31T10:48:21.504Z
+updatedAt: 2026-12-31T10:48:26.058Z
 ---
 
 - Now: when the board syncs, bringing the checkout up to date with the remote stops the app. `updateCheckout` was in three of the six longest freezes of the main process: 0.35, 0.29 and 0.28 s, and in another of 0.22 s. About half of each is `git restore`, `git clean` and the fast-forward, run through `gitNow` (synchronous). The rest is reading, merging and writing the board.
@@ -37,3 +37,7 @@ Longest hold, node scripts/performance/checkout-sync.mjs, 860 cards: before 84-1
 Tests save at every waiting point, from the screen and straight to the card file, for a fast-forward that lands and one that fails. Main is merged in (conflicts in board-store.ts and decisions.md resolved); test, typecheck, lint and readme pass on the result.
 
 Limits: another process can still lose a save written between the last look at a file and its rename. During a failed fast-forward the screen can briefly show the remote's newer cards, and a save then may leave the remote's newer comments on them. merge.autoStash is off for the board sync only, not for a ship or pr land. The installed app needs a rebuild and restart.
+
+<!-- comment 2026-12-31T10:48:25.914Z -->
+
+Ship passed: PR #874 is open and all checks pass: a typical checkout update now holds the app about 30 ms, and saves made during it are kept. On a loaded machine some updates still go over the 50 ms goal (5 of 18, 61-98 ms), so the person should decide whether that is enough.
