@@ -10,7 +10,7 @@ branch: improve-main-pane-fold-the-needs-you-to-che
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-31T14:25:44.074Z
-updatedAt: 2026-12-31T14:27:25.673Z
+updatedAt: 2026-12-31T14:45:05.472Z
 ---
 
 - Now: with five workers busy, the box above main's chat takes a large part of the pane. In one real case it showed one question and five "job failed" rows of workers' own jobs (`pnpm check`, `pnpm run package`). A worker sees its own job fail and deals with it, so the person has nothing to do there, and the rows stay after the worker has fixed it.
@@ -48,3 +48,15 @@ True as written: the rows do outlive the fix (a failed job is listed for an hour
 <!-- comment 2026-12-31T14:27:25.587Z -->
 
 Ship passed: The card can be built; nothing in it blocks. It leaves four behaviours open (when the light goes off, the needs key while folded, folding by mouse, per project or for all) and misses that needs-you.ts must say whose job failed: the card's comment has a default for each.
+
+<!-- comment 2026-12-31T14:45:05.472Z -->
+
+Built in commit a144f650b and opened as https://github.com/naeemba/dashboard/pull/885.
+
+Done: Alt+Shift+Z or a click on a heading folds the box to one line that counts what is in it; the key or a click on the line opens it. The fold is kept per project in localStorage. A worker's failed job has no row and no count there (needs-you.ts passes on isMains, chat-needs.ts filters); the manager's list is unchanged.
+
+All of the spec check's defaults were built. The pull request lists for the person to confirm: when the light goes on and off, Alt+Shift+Y opening a folded box, folding by a click on any heading, the fold being per project, and the key.
+
+Seen: pnpm check passes (9599 tests, 3 skipped). New unit tests cover the rows, the folded line and the light, and failed when the behaviour was broken on purpose. In the demo app: clicking, both keys, where the keyboard goes, and the fold surviving a window reload.
+
+Not checked in the app: a full restart, the notice in a too-short pane, a folded line with several parts, a real failed job from a worker, and main as another agent (wired the same way, not run). The strip itself has no automated test, as the project has no DOM tests.
