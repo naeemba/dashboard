@@ -1,4 +1,4 @@
-import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { describe, expect, it, vi } from 'vitest';
@@ -533,9 +533,12 @@ describe('updateCheckout', () => {
     { outcome: 'lands', isBlocked: false },
     { outcome: 'fails', isBlocked: true },
   ])('keeps a save from the screen and one by another process, at any wait, when the fast-forward $outcome', async ({ isBlocked }) => {
+    // Built once and copied for each wait: building it is most of the time this takes.
+    const { checkout: original, target } = behind(isBlocked);
     let wait = 0;
     for (; ; wait += 1) {
-      const { checkout, target } = behind(isBlocked);
+      const checkout = temporaryFolder('board-sync-copy-');
+      cpSync(original, checkout, { recursive: true });
       const published = peekBoard(checkout);
       const isSaved = await savingAt(wait, () => saveBothWays(checkout), () => updateCheckout(checkout, 'main', target, [], published));
       if (!isSaved) break;
