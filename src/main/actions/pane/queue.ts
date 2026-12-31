@@ -3,7 +3,7 @@ import type { Board } from '../../../shared/board/board';
 import type { ColumnRename } from '../../../shared/board/column-changes';
 import { failureText } from '../../../shared/errors/failure';
 import type { WorkerCaps } from '../../../shared/settings/settings';
-import { capReached, cardGone, columnsBack, gateOf, inStartOrder, liveWaits, nextResume, nextToStart, NO_WAITS, ordinal, placed, queuedWork, queueRefusal, queueText, queueWaits, readiness, renameColumnOf, startWait, waitOf, withdrawnColumn, type NextStart, type QueueEntry, type QueueWaits, type Running, type StartWait } from '../../workers/pane-pool';
+import { capReached, cardGone, columnsBack, gateOf, liveWaits, nextResume, nextToStart, NO_WAITS, ordinal, queuedWork, queueRefusal, queueText, queueWaits, readiness, renameColumnOf, startWait, waitOf, withdrawnColumn, type NextStart, type QueueEntry, type QueueWaits, type Running, type StartWait } from '../../workers/pane-pool';
 import type { AskingAgent } from '../../workers/asking-agent';
 import type { SavedQueue } from '../../workers/pane-queue-store';
 import { action, bind, isNeedless, isRefused, needless, type BoundAction } from '../action';
@@ -16,7 +16,7 @@ import { commandRefusal, whileOn } from '../../../shared/features/features';
 import { informationOnly, noticeText, type MainNotice } from '../../messages/notice';
 
 // The app-held pane pool (workers-decision-11): every start of new work, from `pane start`, a ship
-// and a review, goes through pane.start, which starts it now when a slot is free and nothing is queued
+// and a column's run, goes through pane.start, which starts it now when a slot is free and nothing is queued
 // ahead of it, or queues it. pane.queue lists the queue and pane.unqueue withdraws an entry. drainQueue
 // starts what the slots freed allow; the state changes that free one call it (session-requests.ts),
 // and so does a timer, for what frees no slot: an --after card finishing, a project opening, the budget
@@ -48,8 +48,6 @@ type PanePool = SavedQueue & {
   // The mains told the usage cap holds the queue (budget-hold.ts), and the budget's last answer in the
   // drain under way, undefined until it asks.
   budgetHeld: BudgetHeld;
-  // The entries it held at that drain, by id: one waiting on a reason of its own is not among them.
-  budgetHolds: ReadonlySet<string>;
   budgetRead: string | null | undefined;
 };
 
@@ -74,7 +72,7 @@ export type PaneQueuePorts = {
   // The board the drain reads, null also while a card file does not parse (mid-write in a board
   // sync), so the card it skips is not taken as deleted and its entry dropped.
   drainBoard(projectPath: string): Board | null;
-  // The start itself: the run's claim and run, the ship, the review. A refusal is the start's.
+  // The start itself: the run's claim and run, the ship, the column's run. A refusal is the start's.
   begin(entry: QueueEntry): Promise<{ output: string } | Refused>;
   // card.move, for a withdrawn card going back to the column it came from.
   move(projectPath: string, cardId: string, column: string): Promise<{ output: string } | Refused>;
@@ -194,21 +192,17 @@ function begin(ports: PaneQueuePorts, entry: QueueEntry, quiet: boolean): Promis
   const started = ports.begin(entry).catch((error: unknown): Refused => ({ refused: failureText(error) }));
   void started.then((result) => {
     ports.pool.starting.delete(entry.id);
-    // A review that started says so to its project's main itself, whichever door started it
-    // (review-flow.ts), so it is not said twice here when that main is the one that asked. Another
-    // page's main, the manager's included, still hears it here.
-    const toldElsewhere = entry.work.kind === 'review' && !isRefused(result) && entry.dispatcherPath === entry.projectPath;
     // A start that started asks main for nothing: it rides with the next notice that wakes main.
     const line = isRefused(result) ? `${entry.id} did not start: ${result.refused}` : informationOnly(`${entry.id} started: ${result.output}`);
     if (isRefused(result) && !isNeedless(result)) recordFailedStart(ports, entry, result.refused);
-    settle(ports, entry, line, !quiet && !toldElsewhere);
+    settle(ports, entry, line, !quiet);
     // Saved as starting until now.
     drainQueue(ports, null, entry.work.kind === 'column');
   });
   return started;
 }
 
-// Every start that fails comes through begin: a ship, a review, a `pane start`, now or from the queue.
+// Every start that fails comes through begin: a ship, a column's run, a `pane start`, now or from the queue.
 function recordFailedStart(ports: PaneQueuePorts, entry: QueueEntry, refused: string): void {
   ports.friction({
     kind: 'start-failed', text: refused, command: `${entry.work.kind} ${entry.id}`, project: entry.projectPath,
@@ -266,7 +260,6 @@ export function drainQueue(ports: PaneQueuePorts, answering: string | null = nul
 function tellBudget(ports: PaneQueuePorts, waits: QueueWaits): void {
   const said = budgetNotices(ports.pool.budgetHeld, ports.pool.budgetRead, ports.pool.entries, waits);
   ports.pool.budgetHeld = said.held;
-  ports.pool.budgetHolds = said.holds;
   // A closed project's main would be given it when it opens, about a queue that has moved on since.
   for (const { path, text } of said.tell) if (ports.open(path)) ports.tell(path, text);
   if (said.status !== null) ports.status(said.status.text, said.status.stays);
@@ -297,15 +290,11 @@ const paneStart = action<PaneQueuePorts, PaneStartInput, { output: string }>('pa
   cardIds: ['cardId', 'after'],
   input: startInput,
   async run(ports, { first, ...input }) {
-    // A ship and a review come here by no command, which would have refused them.
+    // A ship and a column's run come here by no command, which would have refused them.
     const off = commandRefusal('pane', input.projectPath);
     if (off !== null) return { refused: off };
     const board = ports.board(input.projectPath);
     const entry: QueueEntry = { id: `q${ports.pool.next}`, ...input, queuedAt: new Date(ports.now()).toISOString() };
-    if (nestedReview(ports, entry)) {
-      ports.pool.next += 1;
-      return begin(ports, entry, true);
-    }
     // A start queued for a column the card has left is no twin: a drain drops it, and none does while a
     // restart is not done. Nor is a column's run still starting there, which ends without its agent. A
     // ship under way stays one: its own start moves the card out of Ship.
@@ -319,7 +308,7 @@ const paneStart = action<PaneQueuePorts, PaneStartInput, { output: string }>('pa
       return isQueuedRun ? needless(refusal) : { refused: refusal };
     }
     ports.pool.next += 1;
-    ports.pool.entries = placed(ports.pool.entries, entry, first);
+    ports.pool.entries = first ? [entry, ...ports.pool.entries] : [...ports.pool.entries, entry];
     const { own, waits } = drainQueue(ports, entry.id, true);
     if (own !== undefined) return own;
     const at = ports.pool.entries.indexOf(entry);
@@ -327,18 +316,6 @@ const paneStart = action<PaneQueuePorts, PaneStartInput, { output: string }>('pa
     return { output: `queued ${entry.id}, ${place(at, why)}\n${QUEUED_NEXT}` };
   },
 });
-
-// A review's own start asking for it again: a review by hand on a card still in Doing runs card.follow,
-// whose move into Review starts the review through card.review, inside the start already holding the
-// slot. That start goes on in place rather than queueing behind itself, holding a slot of its own as
-// every start does: one taken for a nested start that was a second, separate one would leave its
-// review's swap counted nowhere once the first start settled. A nested one counts its review twice
-// while it runs, which only holds the queue back. A real second start of the review is
-// reviews.review's to refuse (review-flow.ts).
-function nestedReview(ports: PaneQueuePorts, entry: QueueEntry): boolean {
-  if (entry.work.kind !== 'review') return false;
-  return [...ports.pool.starting.values()].some((each) => each.cardId === entry.cardId && each.work.kind === 'review');
-}
 
 // Said under every queued answer, so nothing polls for the start.
 export const QUEUED_NEXT = 'its main is told when it starts, and in which pane; pane queue <queue id> says where it went';
@@ -417,10 +394,6 @@ export type PanePoolActions = {
   // A start that never queues (`pane run` into a pane main holds, on that project's page): why the
   // queue's gates refuse it (startHeld), or the start run with its slot held until it settles.
   hold<T>(projectPath: string, start: () => Promise<T>): Promise<T> | string;
-  // Whether this card's review is queued while the usage cap holds the queue, for its worker's done notice.
-  reviewHeld(cardId: string): boolean;
-  // Whether this card's review waits for a slot.
-  reviewQueued(cardId: string): boolean;
   // A worker's CI wait begun and over (ci-wait.ts), and how many it has now, for holdsSlot.
   ciWait: BoundAction;
   ciResume: BoundAction;
@@ -435,10 +408,9 @@ export type PanePoolActions = {
   ready(): void;
 };
 
-// Main's wiring for the pool: the saved queue read once, in the order it starts (a file written
-// before reviews went first starts its reviews first all the same), its actions bound on it.
+// Main's wiring for the pool: the saved queue read once, its actions bound on it.
 export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>): PanePoolActions {
-  const ports: PaneQueuePorts = { ...main, pool: { ...saved, entries: inStartOrder(saved.entries), starting: new Map(), held: [], ready: false, ciWaits: new Map(), resuming: [], waits: NO_WAITS, settled: new Map(), budgetHeld: null, budgetHolds: new Set(), budgetRead: undefined } };
+  const ports: PaneQueuePorts = { ...main, pool: { ...saved, starting: new Map(), held: [], ready: false, ciWaits: new Map(), resuming: [], waits: NO_WAITS, settled: new Map(), budgetHeld: null, budgetRead: undefined } };
   const drain = () => {
     // Not before the panes a restart brings back are back, or every run would read as one whose agent is gone.
     if (ports.pool.ready) ports.look();
@@ -461,8 +433,6 @@ export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>):
       for (const entry of theirs) renameColumnOf(entry, rename);
       if (theirs.length > 0) save(ports);
     },
-    reviewQueued: (cardId) => ports.pool.entries.some((entry) => entry.work.kind === 'review' && entry.cardId === cardId),
-    reviewHeld: (cardId) => ports.pool.entries.some((entry) => entry.work.kind === 'review' && entry.cardId === cardId && ports.pool.budgetHolds.has(entry.id)),
     ciWait: bind(paneCiWait, ports),
     ciResume: bind(paneCiResume, ports),
     ciWaits: (id) => liveWaits(ports.pool.ciWaits.get(id) ?? [], ports.alive).length,

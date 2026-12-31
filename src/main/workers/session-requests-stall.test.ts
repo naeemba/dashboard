@@ -85,7 +85,7 @@ describe('a worker gone silent', () => {
   it('has a worker paused on its own background work at work, and one done or unknown not', async () => {
     const { answer } = await silentWorker();
     answer.notify('2:1', 'done', { background: 1, scheduled: 0, tasks: ['pnpm dev'] });
-    // What it waits on is named, for a review it holds (review-notices.ts).
+    // What it waits on is named, for a column's run it holds (column-runs.ts).
     expect(answer.pausedOn('2:1', Date.now())).toBe('waiting on 1 background task (pnpm dev)');
     answer.notify('2:1', 'done');
     expect(answer.pausedOn('2:1', Date.now())).toBeNull();

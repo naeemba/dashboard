@@ -20,7 +20,7 @@ describe('an agent of the runner\'s that starts a worker', () => {
     expect(reply.ok).toBe(true);
     expect(world.started).toMatchObject([{ as: 'agent', asker, directory: '/work/api.worktrees/new' }]);
     expect(world.started[0].prompt).toContain('Before you run anything of the project: `pnpm install --frozen-lockfile`');
-    expect(answer.ended(world.started[0].id, 'it broke')).toBe(true);
+    answer.ended(world.started[0].id, 'it broke');
     vi.advanceTimersByTime(REPORT_SETTLE_MS);
     expect(world.told.map((line) => Number.parseInt(line))).toEqual([AGENT_KEY]);
   });

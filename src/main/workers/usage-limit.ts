@@ -130,10 +130,10 @@ export const limitHoldText = (until: string): string => `${LIMIT_HOLD} until ${u
 // Whether the budget gate's reason is the limit's rather than the usage cap's (budget-hold.ts).
 export const isLimitHold = (reason: string): boolean => reason.startsWith(LIMIT_HOLD);
 
-// What the app sends the pane at the reset. A review loop or any workflow the limit stopped is
+// What the app sends the pane at the reset. A workflow the limit stopped is
 // resumed from its run id, which replays the agents that finished, rather than started over.
 export const LIMIT_RESUME_TEXT = 'continue: the usage limit has reset. Carry on where you stopped; a workflow the limit'
-  + ' stopped, a review loop among them, is resumed from its run id (resumeFromRunId), not started again.';
+  + ' stopped is resumed from its run id (resumeFromRunId), not started again.';
 
 // What the pane's main is told, once per stop on the limit: no report, and nothing for main to do.
 export function limitText(name: string, id: string, until: string, line: string): string {

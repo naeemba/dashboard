@@ -54,10 +54,10 @@ right](docs/screenshots/terminals.png)
   words, with its exit code once it ends and its command line over its output. The ✕ at a running
   row's end, or Alt+X on the picked row, stops it; an agent or a workflow asks first. It runs with
   the project's own CLAUDE.md, settings, skills, hooks and MCP servers. A notice that only says
-  something began or waits (a review started or held, a queued start started) wakes no turn of its
-  own: main reads it with the next report, result or message you type. Text written for pasting
-  elsewhere, a ticket's Summary or a QA guide, is a box of its own with Copy (rich text, pastes
-  formatted into Jira) and MD (markdown, for Notion and Slack) on top, which Alt+Shift+C and
+  something began or waits (a queued start started) wakes no turn of its own: main reads it with the
+  next report, result or message you type. Text written for pasting elsewhere, a ticket's Summary or
+  a QA guide, is a box of its own with Copy (rich text, pastes formatted into Jira) and MD
+  (markdown, for Notion and Slack) on top, which Alt+Shift+C and
   Alt+Shift+M press on the selected message. A Persian, Arabic or Hebrew paragraph reads right to
   left, and such a box (```rtl) is drawn and copied that way. [Chat](docs/chat/README.md)
 - **Workers.** Main hands tasks to workers with `node "$DASHBOARD_COMMAND" pane start "<task>"`,
@@ -72,7 +72,7 @@ right](docs/screenshots/terminals.png)
   (`workers.model` and `workers.effort` are the defaults, set by
   `dashboard workers --model fable --effort high` with no restart, and `none`, typed or written in
   the file by hand, is Claude Code's own); `dashboard workers --every-model fable` puts every
-  worker, review round, resume and subagent on one model from the next start, and
+  worker, resume and subagent on one model from the next start, and
   `--every-model none` hands each stage its own default back (a worker started under it resumes on
   it; `pane model` switches one). `pane model <id> <name>` (the `pane_model` tool) moves a running
   worker onto another model without losing its conversation; a restart puts it back on the model it
@@ -114,29 +114,30 @@ right](docs/screenshots/terminals.png)
   [Jobs](docs/jobs/README.md)
 - **The board.** To do, Doing, Done and Cancelled, or any columns you like, one file per card under
   `.dashboard/board/`. On a board with a column named Ship, moving a card there makes a branch and a
-  worktree and starts an agent on it; its pull request moves the card from then on, and a review
-  runs `/pr-loop` on it. With merging on, `dashboard pr land` merges it once CI is green, and starts
-  over when another merge moved the base under it; a failed check is printed as the failing tests,
-  each said to be in the diff or not.
-  A card says who works it, the person and their agent, and another person's card is not shipped. A
-  column says in `column-settings.json` whether its cards are not started, in progress, finished or
-  cancelled, so a board can have any columns: one with Ideas, Building and Shipped counts the same,
-  and the app adds none to it. Today's columns need nothing written. A column can also have an
-  instruction there: a card that enters it starts an agent on it, whose pass or fail moves the card
-  on or back with the reason as a comment. The agent can also ask you a question and go on with your
-  answer, and a card that fails twice in a column waits for you. An instruction you have not read,
-  one that came by git or from an agent, is shown to you once (`I` on the card) before it runs.
-  The card says which column's run it is in, whether that is at work, waits for a place or waits for
-  you, and Shift+R, or a click on Run again, runs its column on it once more.
-  Moving a card while its run is at work asks whether to stop it or let it finish.
-  A column can name the agent and model its runs use, so one agent builds and another checks, and
-  the column a card sits in while one works, as a card dropped in Ship sits in Doing. `O`, or the
-  gear on a column, opens all of that as a form; nothing needs writing in the file. The form also
-  renames, moves and deletes the column, its cards and the settings that name it following a rename,
-  and Shift+N, or the + after the last column, adds one: empty, or from an example for building a
-  card, QA or review, whose text you then change as you like.
-  A column can also say that cards come to it when their pull request opens, merges or is closed
-  without merging, so merged cards can wait in a Ready to release until you release them.
+  worktree and starts an agent on it; its pull request moves the card from then on. The app
+  starts no review: give the Review column an instruction for that. `dashboard pr land` merges a
+  pull request once CI is green, and starts over when another merge moved the base under it; a
+  failed check is printed as the failing tests, each said to be in the diff or not. A card says who
+  works it, the person and their agent, and another person's card is not shipped. A column says in
+  `column-settings.json` whether its cards are not started, in progress, finished or cancelled, so a
+  board can have any columns: one with Ideas, Building and Shipped counts the same, and the app adds
+  none to it. Today's columns need nothing written. A column can also have an instruction there: a
+  card that enters it starts an agent on it, whose pass or fail moves the card on or back with the
+  reason as a comment. The agent can also ask you a question and go on with your answer, and a card
+  that fails twice in a column waits for you. An instruction you have not read, one that came by git
+  or from an agent, is shown to you once (`I` on the card) before it runs. The card says which
+  column's run it is in, whether that is at work, waits for a place or waits for you, and Shift+R,
+  or a click on Run again, runs its column on it once more. Moving a card while its run is at work
+  asks whether to stop it or let it finish. A column can name the agent and model its runs use, so
+  one agent builds and another checks, and the column a card sits in while one works, as a card
+  dropped in Ship sits in Doing. `O`, or the gear on a column, opens all of that as a form; nothing
+  needs writing in the file. The form also renames, moves and deletes the column, its cards and the
+  settings that name it following a rename, and Shift+N, or the + after the last column, adds one:
+  empty, or from an example for building a card, QA or review, whose text you then change as you
+  like. Main can add, rename, move and set up a column when you ask it to, with
+  `dashboard board column set`. A column can also say that cards come to it when their pull request
+  opens, merges or is closed without merging, so merged cards can wait in a Ready to release until
+  you release them.
   Agents edit the board only through the `board` command. Enter or a click opens a card's window,
   with its subtasks and comments, where a click or Enter on a field edits it. / finds a card: the
   live ones first, each with its column, priority, age and pull request, and its description beside
@@ -463,8 +464,8 @@ never to run). It is read at each start, so an edit reaches the next worker.
 
 A `.dashboard/preview.md` you write says how the project's app runs in a worktree: the files to
 copy in, the start command on the pane's `$PORT`, how to get a signed-in tab. A shipped card's
-worker and its review are handed it in their prompts, and the worker checks a change to what the
-app shows in a browser by it before opening the pull request.
+worker is handed it in its prompt, and checks a change to what the app shows
+in a browser by it before opening the pull request.
 
 Every pane the app opens carries `DASHBOARD_BOARD`, the path to a command that edits the board of
 the project you are in through the same code the app does. `node "$DASHBOARD_COMMAND" board
@@ -479,6 +480,7 @@ the project you are in through the same code the app does. `node "$DASHBOARD_COM
     node "$DASHBOARD_BOARD" set 0f6a2c5e --title "Fix the resize race on reattach"
     node "$DASHBOARD_BOARD" set 0f6a2c5e --milestone v3/beta
     node "$DASHBOARD_BOARD" list --column Todo --milestone v3
+    node "$DASHBOARD_BOARD" column set "code-review" --instruction "/review-pull-request" --pass QA
 
 Run it with no arguments for the whole usage, or `<command> --help` for one command's. It is the
 only way an agent changes the board: a hook refuses a hand edit of the files. A shipped card's

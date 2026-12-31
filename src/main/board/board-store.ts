@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { BOARD_FOLDER, boardFolderSnapshot, boardFolderStamp, readBoardFolder, readCardRecord, writeBoardFolder, type StoredBoard } from './board-files';
+import { BOARD_FOLDER, boardFolderSnapshot, boardFolderStamp, readBoardFolder, writeBoardFolder, type StoredBoard } from './board-files';
 import { byPlace, storedOrder } from './card-order';
 import { boardColumnNames, settingsFor } from './column-files';
 import { DASHBOARD_FOLDER_NAME, dashboardPath } from '../app/dashboard-folder';
@@ -14,7 +14,6 @@ import { worktreeCheckoutOf } from './linked-worktree';
 import { isRecord } from '../../shared/app/is-record';
 import {
   backlogColumnIndex,
-  cardById,
   DEFAULT_PRIORITY,
   emptyBoard,
   isCommentBody,
@@ -382,19 +381,6 @@ export function peekBoard(projectPath: string, whole = false): Board | null {
     const { board, brokenFiles } = readStoredBoard(projectPath, false);
     if (board === null || brokenFiles.includes(boardPath(projectPath)) || (whole && brokenFiles.length > 0)) return null;
     return withManagerColumns(projectPath, board);
-  } catch {
-    return null;
-  }
-}
-
-// One card, for a reader with no use for the rest of the board. Like peekBoard it writes nothing, and
-// null is a card that is not there or cannot be read.
-export function peekCard(projectPath: string, id: string): Card | null {
-  try {
-    const record = readCardRecord(boardFolderPath(projectPath), id);
-    if (record !== null) return parseCard(record, () => id);
-    const legacy = readBoardFile(projectPath, false).board;
-    return legacy === null ? null : cardById(legacy, id) ?? null;
   } catch {
     return null;
   }

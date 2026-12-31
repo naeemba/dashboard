@@ -27,9 +27,9 @@ cannot.
     answer and is not friction);
   - a kill in an agent's scope for memory (`memory-kill`), naming the process
     killed: its pid, name, size and command line (docs/processes);
-  - a queued start that did not start (`start-failed`): a ship, a review, a
-    `pane start`. A review no longer needed is left out (`needless`): one
-    already running, or an agent still at work that the review starts after.
+  - a queued start that did not start (`start-failed`): a ship, a column's
+    run, a `pane start`. One no longer needed is left out (`needless`): its card
+    has left the column, or the column has no instruction any more.
 - **A refusal is a warning, something that stopped the work an error**
   (`eventLevel`).
 - **Agents say what the app cannot see**: `dashboard feedback [--level

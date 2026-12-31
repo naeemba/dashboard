@@ -53,7 +53,7 @@ describe('statusText', () => {
 
 describe('paneCardIn', () => {
   const entry: WorktreeEntry = {
-    cardId: 'card-1', title: 'Old title', projectPath: '/p', branch: 'fix-it', worktreePath: '/w', pane: 2, startedAt: '', reviewing: false,
+    cardId: 'card-1', title: 'Old title', projectPath: '/p', branch: 'fix-it', worktreePath: '/w', pane: 2, startedAt: '',
   };
   const board: Board = {
     columns: formerBoard().columns.map((each) => (each.name === 'Review'

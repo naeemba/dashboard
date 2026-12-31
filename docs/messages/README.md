@@ -54,7 +54,6 @@ one (`docs/agents`), a terminal has it typed.
 | A worker's stop | Its report, a pause past its ceiling, a stall | `stop-notices.ts`, `row-notice.ts`, through `noticeDrafts` |
 | The app, about a worker | A session that died, an error it gave up on, a usage limit | `session-requests.ts` |
 | The queue, the budget | A start that began or failed, a hold | `pane/queue.ts` |
-| The review | Started, held, stopped, restarted | `review-flow.ts` |
 | A job | Its result, to the worker that asked, or to main when that one is gone | `job-runner.ts` |
 | The browser | A question about tabs left open | `browser-actions.ts` |
 | Memory, a new build | An agent killed at its cap, the commands that changed | `core.ts` |

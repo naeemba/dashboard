@@ -23,7 +23,7 @@ export type LinesLedger = {
   // Why the asking slot may not run or release the pane, or null when it may.
   worker(id: string, slot: number): string | null;
   // What `pane report` says of a pane whose worker was let go of, if one was, and the message of the one
-  // let go of while its pane stayed open, a review started in it among them (released-panes.ts).
+  // let go of while its pane stayed open, a column's run started in it among them (released-panes.ts).
   released: Pick<ReleasedPanes, 'report' | 'previous'>;
   // Each worker a session run started, with the slot whose main ran it and what it was asked.
   dispatched: ReadonlyMap<string, { dispatcher: number; about: string }>;

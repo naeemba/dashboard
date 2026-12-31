@@ -76,10 +76,9 @@ describe('toggled', () => {
     expect(toggled(settings, 'extras').workers).toEqual({ ...settings.workers, extras: true });
   });
 
-  // Two toggles share the review section, so turning one over must keep the other.
+  // Two toggles share the updates section, so turning one over must keep the other.
   it('turns over a toggle that shares its section with another', () => {
-    const merging = toggled(settings, 'autoMerge');
-    expect(merging.review).toEqual({ autoLoop: settings.review.autoLoop, autoMerge: !settings.review.autoMerge });
+    expect(toggled(settings, 'preReleases').updates).toEqual({ check: settings.updates.check, preReleases: !settings.updates.preReleases });
   });
 });
 
@@ -188,11 +187,11 @@ describe('resetRow', () => {
   const rowAt = (from: Settings, key: string) => rowsListed(from, 'linux').find((row) => settingKey(row) === key)!;
 
   it('puts one setting back and leaves the one beside it', () => {
-    const changed = parseSettings({ font: { name: 'Fira Code', size: 20 }, shellCommand: '/bin/fish', review: { autoLoop: false, autoMerge: true } }, true);
+    const changed = parseSettings({ font: { name: 'Fira Code', size: 20 }, shellCommand: '/bin/fish', updates: { check: false, preReleases: true } }, true);
     expect(resetRow(changed, rowAt(changed, 'font.size'), true).font).toEqual({ name: 'Fira Code', size: DEFAULT_FONT.size });
     expect(resetRow(changed, rowAt(changed, 'shellCommand'), true).shellCommand).toBe('');
-    expect(resetRow(changed, rowAt(changed, 'review.autoMerge'), true).review).toEqual({ autoLoop: false, autoMerge: false });
-    expect(resetRow(settings, rowAt(settings, 'review.autoMerge'), true)).toBe(settings);
+    expect(resetRow(changed, rowAt(changed, 'updates.preReleases'), true).updates).toEqual({ check: false, preReleases: false });
+    expect(resetRow(settings, rowAt(settings, 'updates.preReleases'), true)).toBe(settings);
   });
 
   it('puts the editor files open in back to nvim', () => {

@@ -7,7 +7,7 @@
 // Over time rather than the last one on its own, because "not in the latest report" has two meanings.
 // The pane was looked at and was quiet, or the pane did not exist when the report was built. A report
 // arrives on a timer and Claude Code takes a moment more to draw its first spinner, so a pane started
-// four seconds ago is the second one — and the one reader is the review sweep, which answers "quiet" by
+// four seconds ago is the second one — and the one reader is the finished worktree sweep, which answers "quiet" by
 // removing the pane's folder and killing every shell in it. On the single sample, shipping a card whose
 // branch already carries a pull request number has the sweep delete the worktree out from under the
 // agent you started eight seconds ago.
@@ -23,7 +23,7 @@
 // a renderer timer; the reason lives beside the window.
 
 // How often the renderer reports, and how often the sweep that reads the reports runs. One number, in
-// one place, for both: halve it to make reviews feel quicker and the report follows, rather than main
+// one place, for both: halve it to clear worktrees sooner and the report follows, rather than main
 // acting on an answer a whole sweep and a half old.
 export const WORKING_REPORT_MS = 5_000;
 

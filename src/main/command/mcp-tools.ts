@@ -1,4 +1,5 @@
 import { PRIORITIES } from '../../shared/board/board';
+import { COLUMN_TYPES } from '../../shared/board/column-type';
 import { actionByName, defaultBinding } from '../../shared/keys/actions';
 import { FRICTION_KINDS, FRICTION_LEVELS } from '../../shared/friction/friction-entry';
 import { ID_KINDS } from './docs-cli';
@@ -71,11 +72,12 @@ const CHOICE = [
   flag('mode', 'the worker\'s permission mode, auto when left out; with default or plan each call that would ask is refused instead', 'string', PERMISSION_MODES),
 ];
 
+const ON_OR_OFF = ['on', 'off'];
 const MODEL_OR_NONE = 'a model\'s name or alias, such as fable, or none';
 
 const tool = (
   words: string, description: string, parameters: ToolParameter[], allowed = true, image = false,
-): DashboardTool => ({ name: words.replace(' ', '_'), words: words.split(' '), description, parameters, allowed, image });
+): DashboardTool => ({ name: words.replaceAll(' ', '_'), words: words.split(' '), description, parameters, allowed, image });
 
 export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('board list', 'Cards on the board, the finished and cancelled columns left out unless all or column names them', [
@@ -87,16 +89,22 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     flag('brief', 'a few lines a card', 'boolean'), PROJECT]),
   tool('board add', 'Add a card; prints its id, which board_ship and board_move then take: call them after this answers, never in the same batch', [
     word('title', 'title'), flag('column', 'column, Backlog when left out, or the first not started one on a board without it'), PRIORITY, NOTES, MILESTONE, PROJECT]),
-  tool('board move', 'Move a card; into Ship ships it, into Review starts its review, into a column with an instruction starts an agent on it, the cancelled column for one not to be done. Refused while a column\'s run is on the card', [
+  tool('board move', 'Move a card; into Ship ships it, into a column with an instruction starts an agent on it, the cancelled column for one not to be done. Refused while a column\'s run is on the card', [
     CARD, word('column', 'column name'), PROJECT]),
   tool('board ship', 'Ship a card to an agent in its own worktree, answering its branch and pane, or queue it while the worker cap is full, its main told the pane when it starts; a ship answers once packages are installed, minutes', [
-    CARD, flag('first', 'at the head of the queue, behind any queued review', 'boolean'), flag('after', 'held until this card is finished or cancelled'), ...CHOICE, PROJECT]),
-  tool('board review', 'Start a card\'s review loop', [CARD, PROJECT]),
+    CARD, flag('first', 'at the head of the queue', 'boolean'), flag('after', 'held until this card is finished or cancelled'), ...CHOICE, PROJECT]),
   tool('board result', 'Report how your run of a column\'s instruction ended, once, or ask the person a question it cannot go on without; only for the agent that a column started', [
     CARD, word('result', 'pass, fail or question'), word('reason', 'a sentence or two, put on the card for whoever has it next; for a question, the question'), PROJECT]),
   tool('board set', 'Change a card\'s fields; an empty branch, pull-request, assignee, agent or milestone clears it', [
     CARD, flag('title', 'renames the card'), flag('branch', 'branch'), flag('pull-request', 'pull request number'),
     flag('assignee', 'the person working it'), flag('agent', 'the agent working it: main or a pane\'s name'), PRIORITY, NOTES, MILESTONE, PROJECT]),
+  tool('board column set', 'Set up a column, only the fields given, or add one the board does not have; only for main. An empty instruction, agent, model, working, pass or fail clears it; a pull request switch takes on or off. The person is shown a new instruction before its first run', [
+    word('column', 'column name'), flag('name', 'renames the column'), flag('after', 'the column it stands right of, empty for the first place'),
+    flag('type', 'what a card in it is', 'string', COLUMN_TYPES), flag('instruction', 'what an agent is told to do with each card that enters: a skill to run, or the work in plain words'),
+    flag('agent', 'the agent that runs it, such as claude; the project\'s own for workers when empty'), flag('model', 'a model of that agent'),
+    flag('working', 'the column a card sits in while the agent works'), flag('pass', 'the column a card goes to on a pass'), flag('fail', 'the column a card goes to on a fail'),
+    flag('pull-request-opened', 'cards come here when their pull request opens; taken from the column that has it', 'string', ON_OR_OFF),
+    flag('pull-request-merged', 'the same when it merges', 'string', ON_OR_OFF), flag('pull-request-closed', 'the same when it is closed unmerged', 'string', ON_OR_OFF), PROJECT]),
   tool('board comment', 'Append to a card\'s trail; the way to record what you found', [CARD, word('text', 'the comment'), PROJECT]),
 
   tool('pane start', 'Start Claude on the task in a worker pane it claims, now, or queued while the worker cap is full; card and worktree answer once packages are installed', [
@@ -105,7 +113,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     flag('terminal', 'Claude Code in the pane\'s terminal rather than a screen', 'boolean'),
     flag('agent', 'an agent of the worker profile, in the sandbox', 'boolean'),
     flag('screen', 'a Claude screen, where the terminal is the default', 'boolean'), NAME,
-    flag('first', 'at the head of the queue, behind any queued review', 'boolean'), flag('after', 'held until this card is finished or cancelled'), ...CHOICE]),
+    flag('first', 'at the head of the queue', 'boolean'), flag('after', 'held until this card is finished or cancelled'), ...CHOICE]),
   tool('pane queue', 'What is queued for a worker slot, in order, each with why it waits, and what holds them all; with a queue id, where that one went, the pane it started in included', [
     optionalWord('queue-id', 'queue id, as pane_start or board_ship printed it')]),
   tool('pane unqueue', 'Withdraw a queued start', [word('queue-id', 'queue id, as pane_start or pane_queue prints it')]),
@@ -141,7 +149,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('project focus', 'Bring the app to the front on a project\'s page', [word('name', 'name or aka')], false),
 
   tool('budget', 'The 7-day usage against the weekly cap or today\'s pace; an error at or over it, or when the reading is stale', []),
-  tool('workers', 'What the sessions a main starts run on, and the defaults: model and effort for a start that names none, every-model for every worker, review round, resume and subagent past a typed model; each from the next start, no restart, none clears it', [
+  tool('workers', 'What the sessions a main starts run on, and the defaults: model and effort for a start that names none, every-model for every worker, resume and subagent past a typed model; each from the next start, no restart, none clears it', [
     flag('model', MODEL_OR_NONE), flag('effort', `one of ${EFFORTS.join(', ')}, or none`), flag('every-model', MODEL_OR_NONE)], false),
   { name: 'version', words: ['--version'], description: 'The installed Dashboard build, version+commit', parameters: [], allowed: true },
 

@@ -113,7 +113,7 @@ function createWindow(): void {
   mainWindow = openAppWindow({
     background: windowBackground(settings), seeThrough: madeSeeThrough, zoom: settings.zoom,
     beforeQuit: core.beforeQuit, quitCancelled: core.quitCancelled,
-    loaded: () => { failures.drain(); core.windowLoaded(); },
+    loaded: () => { failures.drain(); },
     shellsDieAtQuit: core.shellsDieAtQuit, editorDiesAtQuit: core.editorDiesAtQuit,
     agentsRunning: core.agentsRunning, stopAgents: core.stopAgents,
     isBrowserTab: (contents) => browserTabs?.owns(contents) ?? false, keys: () => core.settings().keys,

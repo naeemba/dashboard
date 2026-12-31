@@ -17,6 +17,14 @@ export const rowOf = (id: string, state = 'done') => `${id}\t${paneLabel(paneFro
 export function readyRequests(ports: SessionPorts) {
   const answer = sessionRequests(ports);
   answer.pool.ready();
+  // A closed pane is forgotten and dropped, in the order of core.ts's dropPane.
+  const { close } = ports;
+  ports.close = async (id) => {
+    answer.forget(id);
+    const closed = await close(id);
+    await answer.dropped(id);
+    return closed;
+  };
   return answer;
 }
 

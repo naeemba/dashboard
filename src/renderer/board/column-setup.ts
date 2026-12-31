@@ -2,7 +2,7 @@ import type { Board } from '../../shared/board/board';
 import { iconOnlyButton, type IconName } from '../app/icons';
 import { searchOverlay } from '../app/overlay';
 import { exampleRows } from './column-examples';
-import { addRefusal, formRefusal } from './column-form';
+import { addRefusal, formRefusal } from '../../shared/board/column-draft';
 import { openColumnForm, type ColumnFormPorts } from './column-form-view';
 
 export type ColumnSetupPorts = ColumnFormPorts & {

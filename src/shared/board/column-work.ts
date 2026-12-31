@@ -1,13 +1,13 @@
-import { BACKLOG_COLUMN, backlogColumnIndex, DOING_COLUMN, hasPullRequestSettings, listedColumn, pullRequestColumnIndex, type Board } from '../../shared/board/board';
-import { settingsPointingAt } from '../../shared/board/column-changes';
-import { columnEntry } from '../../shared/board/column-entry';
-import { PULL_REQUEST_SETTINGS, type ColumnTarget, type PullRequestSetting } from '../../shared/board/column-type';
+import { BACKLOG_COLUMN, backlogColumnIndex, DOING_COLUMN, hasPullRequestSettings, listedColumn, pullRequestColumnIndex, type Board } from './board';
+import { settingsPointingAt } from './column-changes';
+import { columnEntry } from './column-entry';
+import { PULL_REQUEST_SETTINGS, type ColumnTarget, type PullRequestSetting } from './column-type';
 
-// What a column does that another name, or taking it off, ends (board-decision-34), as its form says it before.
+// What a column's name does, and what a change to the column ends or begins (board-decision-34), as its form and its
+// command say it.
 
 export const TARGET_LABELS: Record<ColumnTarget, string> = { working: 'While it works', pass: 'On pass', fail: 'On fail' };
 
-const ENTERING = { ship: 'a card moved here starts a worker', review: 'a card moved here is reviewed' };
 const ARRIVING: Record<PullRequestSetting, string> = {
   pullRequestOpened: 'a card comes here when its pull request opens',
   pullRequestMerged: 'a card comes here when its pull request merges',
@@ -23,9 +23,8 @@ const arrivals = (board: Board, index: number): string[] => PULL_REQUEST_SETTING
 function workByName(board: Board, name: string): string[] {
   const index = listedColumn(board, name);
   if (index === -1) return [];
-  const entry = columnEntry({ column: board.columns[index], source: 'user', autoLoop: true, projectBoard: true });
   return [
-    ...(entry === 'ship' || entry === 'review' ? [ENTERING[entry]] : []),
+    ...(columnEntry({ column: board.columns[index], projectBoard: true }) === 'ship' ? ['a card moved here starts a worker'] : []),
     ...(listedColumn(board, BACKLOG_COLUMN) === index ? [UNPLACED] : []),
     ...(listedColumn(board, DOING_COLUMN) === index ? ['a card comes here when its work starts'] : []),
     ...(hasPullRequestSettings(board) ? [] : arrivals(board, index)),
@@ -52,6 +51,29 @@ export function nameNote(board: Board, name: string | null, next: Board | null, 
     ...(begun.length === 0 ? [] : [`By the new name alone, ${begun.join(', and ')}.`]),
   ];
   return notes.length === 0 ? undefined : notes.join(' ');
+}
+
+// Why a column's agent runs nothing yet, or undefined.
+export const modelNote = (agent: { name: string; needsModel: boolean } | undefined, model: string | undefined): string | undefined => (
+  agent?.needsModel === true && model === undefined ? `${agent.name} starts nothing until a model is chosen.` : undefined);
+
+const BY_NAME = 'pull requests go by the names Review, Done and Doing';
+
+// The first setting turned on ends what the names do, for the whole board.
+export const pullRequestsNote = (board: Board): string | undefined => (hasPullRequestSettings(board) ? undefined
+  : `No column has one of these yet, so ${BY_NAME}. Turn one on and they go by these alone.`);
+
+// What a save of the column changed for pull requests in the rest of the board. `name` is null for a new column.
+export function pullRequestChanges(before: Board, name: string | null, after: Board, nextName: string): string[] {
+  const [had, has] = [hasPullRequestSettings(before), hasPullRequestSettings(after)];
+  const saved = after.columns[listedColumn(after, nextName)];
+  const taken = PULL_REQUEST_SETTINGS.filter((setting) => saved[setting])
+    .flatMap((setting) => before.columns.filter((column) => column.name !== name && column[setting]).map((column) => `${column.name} no longer has ${setting}: only one column can.`));
+  return [
+    ...(!had && has ? ['Pull requests no longer go by the names Review, Done and Doing: they go by the columns\' pull request settings alone.'] : []),
+    ...(had && !has ? [`No column has a pull request setting now, so ${BY_NAME}.`] : []),
+    ...taken,
+  ];
 }
 
 // The settings a deletion clears, as in "On pass of Doing, While it works of Ship".

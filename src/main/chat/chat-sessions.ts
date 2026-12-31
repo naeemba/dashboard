@@ -91,6 +91,8 @@ export type ChatHost = {
   // an earlier launch's mains being stopped too, and rejects while one still runs its name
   // (processes-decision-6).
   scoped(request: ScopeRequest): Promise<ScopedCommand>;
+  // The scope a worker screen's Claude runs in, for the pane's close to stop.
+  screenScope(paneId: string, unit: string): void;
   // The environment every pane gets, so the agent's own shell can find the board command too.
   environment: Record<string, string>;
   leases: PaneLeases;
@@ -299,6 +301,7 @@ export function registerChatSessions(
       input, asks, stopped: false, hosted: hosted !== null, query: hosted?.query ?? scopedQuery(query)(params),
       unit: hosted === null ? scope.unit : hosted.unit,
     };
+    if (worker && session.unit !== null) host.screenScope(worker.id, session.unit);
     // Failing, the session stays on the settings file's level and fast mode until the next pick.
     const replayed = replayedFlagSettings(chosen(slot));
     if (Object.keys(replayed).length > 0) session.query.applyFlagSettings(replayed).catch(() => undefined);

@@ -105,7 +105,7 @@ describe('leftoverSweep', () => {
     })).toEqual([`${ROOT}/on-main`]);
   });
 
-  // The review sweep's to remove, or a cancelled card's to keep (board-decision-4).
+  // The finished worktree sweep's to remove, or a cancelled card's to keep (board-decision-4).
   it('leaves a recorded worktree alone', async () => {
     expect(await sweep({ [`${ROOT}/card`]: {} }, { recorded: () => [`${ROOT}/card`] })).toEqual([]);
   });

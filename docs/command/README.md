@@ -27,8 +27,7 @@ its own verbs; this feature only picks the program.
 `agent` is a noun left out of the usage: a way to try agents over ACP while they have no screen
 ([agents](../agents/README.md#trying-it)).
 
-`pr land <number|url|branch>` lands a pull request; a review worker with merging
-on runs it to land its own (ship-decision-1). It notes the head commit, waits on
+`pr land <number|url|branch>` lands a pull request. It notes the head commit, waits on
 `gh pr checks --watch`, then reads the head again: the watch follows the pull request's head, so
 a push during it would end the wait on the new commit's checks under the old commit's name. A
 moved head is waited on from the start, after a line `the head moved from <old> to <new> during
@@ -108,9 +107,8 @@ fetches the base's remote and merges `<remote>/<base>` `--ff-only`, as a ship do
 file outside `.dashboard/` is changed there (`blockingChanges`, as a ship reads it); a second line
 says it was fast-forwarded, or why not, naming the changed files, above the verdict, and never fails
 the land, not even when git cannot run. A flag where the pull request goes (`pr land --help`) never
-reaches gh as the pull request. It is a merge by whoever runs it, so `review.autoMerge` does not
-gate it, and it is not in the rules the app allows every session (command-decision-5). It needs gh,
-never the app.
+reaches gh as the pull request. It is not in the rules the app allows every session
+(command-decision-5). It needs gh, never the app.
 
 `pr create`, `pr ready <n> [--undo]` and `pr comment <n> --body <text>` (or `--body-file <file>`,
 `-F`, `-` for standard input, as gh reads it) are gh's verbs made safe
@@ -211,7 +209,7 @@ from any build (updates-decision-2).
 
 ## When it starts the app
 
-`pane ...`, `board ship`, `review` and `result`, a `board move` into Ship, Review
+`pane ...`, `board ship` and `result`, a `board move` into Ship
 or a column with an instruction, and
 `project open`, `close` and `focus` need the running app. They
 ask the app the pane belongs to (`DASHBOARD_SOCKET`), else the one whose socket
@@ -271,7 +269,7 @@ until it gets a rule:
 | `profile` | No: the app starts each agent to ask it, with whatever switches the request names | No |
 | `board comment` | It writes the board itself | A worker, on its own card, unless pushing is off |
 | `board result` | No | A worker a column started, on its own card. Where pushing is off or the board is read-only, the reason is left out of the comment, and shown on this computer alone |
-| `board ship`, `board review`, `board move` into Ship, Review or a column with an instruction | No: only the person starts these (for a review, workers-decision-26) | No |
+| `board ship`, `board move` into Ship or a column with an instruction | No: only the person starts these | No |
 
 - **`pane start` starts only an agent in a sandbox**, and it may do no more than the one that asks:
   a switch closed for that one is closed for the worker. `--screen` and `--terminal` are refused.

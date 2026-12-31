@@ -54,7 +54,7 @@ export const NEED_LABELS: Record<NeedKind, string> = {
   asking: 'asking',
   exited: 'died',
   stalled: 'agent gone quiet',
-  review: 'in Review, no review running',
+  review: 'in Review',
   leftover: 'work over, uncommitted files left',
   failed: 'checks failed',
   job: 'job failed',
@@ -100,7 +100,7 @@ function worktreeNeeds(
   )));
   return row.worktrees.flatMap((entry): Need[] => {
     const pane = entry.pane === null ? undefined : row.panes.find((candidate) => candidate.index === entry.pane);
-    const working = !entry.reviewing && !review.has(entry.cardId) && !over.has(entry.cardId);
+    const working = !review.has(entry.cardId) && !over.has(entry.cardId);
     if (working && isStalled(pane)) {
       return [{ ...base, subject: entry.title, kind: 'stalled', since: pane.silentSince, target: { kind: 'pane', index: pane.index } }];
     }
@@ -120,11 +120,8 @@ function worktreeNeeds(
 
 export const cardSubject = (card: Card) => (card.pullRequest === undefined ? card.title : `${pullRequestLabel(card.pullRequest)} ${card.title}`);
 
-// A card sits in Review while an agent reviews its pull request and merges it. This lists the ones in
-// Review that no pane on this machine is reviewing.
 function reviewNeeds(row: ManagerRow, base: Base, board: Board | undefined): Need[] {
-  const reviewing = new Set(row.worktrees.filter((entry) => entry.reviewing).map((entry) => entry.cardId));
-  return cardsInReview(board).filter((card) => !reviewing.has(card.id)).map((card) => ({
+  return cardsInReview(board).map((card) => ({
     ...base,
     kind: 'review',
     subject: cardSubject(card),

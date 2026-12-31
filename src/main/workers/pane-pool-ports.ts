@@ -14,7 +14,7 @@ import type { KeptValue } from '../records/state';
 import { parseQueue, type SavedQueue } from './pane-queue-store';
 
 // What the pane pool is built on from main: its saved queue, the live settings and the budget reading, the
-// boards, and the start of a ship or a review, which card-actions.ts holds. The rest is the session
+// boards, and the start of a ship or a column's run, which card-actions.ts holds. The rest is the session
 // command's (session-requests.ts).
 
 export type PoolPorts = Pick<PaneQueuePorts, 'save' | 'cap' | 'budget' | 'board' | 'drainBoard' | 'now' | 'move' | 'gone' | 'alive' | 'friction' | 'status' | 'runHeld' | 'look'> & {
@@ -26,13 +26,12 @@ export type PoolPorts = Pick<PaneQueuePorts, 'save' | 'cap' | 'budget' | 'board'
   queueChanged(): void;
 };
 
-// A ship's or a review's start as card-actions.ts asks for it. `askedFrom` is the folder the `board`
+// A ship's or a column's run's start as card-actions.ts asks for it. `askedFrom` is the folder the `board`
 // command ran in, whose page's main the start is told to, the manager's included; null for a start no
 // command asked for (the screen, the sweeps), which the card's project's main is told.
 export type CardStart = Omit<PaneStartInput, 'dispatcherPath'> & { askedFrom: string | null };
 
-// What card-actions.ts gives the pool: a card's start, card.move for a withdrawn card, the review sweep
-// told of a review that will not start, and the columns' runs (columns/column-runs.ts).
+// What card-actions.ts gives the pool: a card's start, card.move for a withdrawn card, and the columns' runs (columns/column-runs.ts).
 export type CardPool = Pick<PoolPorts, 'beginCard' | 'move' | 'gone' | 'runHeld' | 'look' | 'personTyped' | 'queueChanged'>;
 
 // The budget the queue is held to and the manager's status line draws: no limit while usage, whose

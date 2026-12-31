@@ -5,17 +5,21 @@
       "type": "not started"
     },
     "Todo": {
-      "type": "not started"
+      "type": "not started",
+      "pass": "Doing"
     },
     "Ship": {
       "type": "in progress",
-      "instruction": "/build-task"
+      "instruction": "/check-spec",
+      "pass": "Review"
     },
     "Doing": {
-      "type": "in progress"
+      "type": "in progress",
+      "instruction": "/build-task"
     },
     "Review": {
-      "type": "in progress"
+      "type": "in progress",
+      "instruction": "/review-loop"
     },
     "Done": {
       "type": "finished"

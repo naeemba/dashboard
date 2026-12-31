@@ -5,7 +5,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { addCard, allCards, cardById, moveCardById, type Board, type Card, newColumn } from '../../shared/board/board';
 import { formerBoard } from '../../shared/board/test-board';
 import { BOARD_FILE_PATH, BOARD_FOLDER_PATH, BOARD_PATHSPECS, boardFolderPath, boardSnapshot, peekBoard, readBoard, writeBoard } from './board-store';
-import { isCardSetAside, keepBoardFolders } from './board-files';
+import { keepBoardFolders } from './board-files';
 import { cardFromFile, cardToMarkdown, isCardPath, shortId, type StoredCard } from './card-file.mjs';
 import { git, useGitTestEnvironment, writeLegacyBoard } from './create-task-git-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
@@ -323,10 +323,6 @@ describe('the folder', () => {
     writeBoard(path, { columns: [newColumn('Todo', [{ ...base, id: 'a', title: 'b' }, { ...base, id: 'a-b', title: 'ض' }])] });
     expect(readdirSync(cardsFolder(path)).sort()).toEqual(['a-b.2.md', 'a-b.md']);
     expect(allCards(readBoard(path).board).map((card) => card.id)).toEqual(['a', 'a-b']);
-
-    writeFileSync(join(cardsFolder(path), 'a-b.2.md'), '---\nid: [unclosed\n---\n');
-    readBoard(path);
-    expect(isCardSetAside(boardFolderPath(path), 'a-b')).toBe(true);
   });
 
   it('names a card whose id cuts through a surrogate pair at eight', () => {
@@ -388,7 +384,6 @@ describe('the folder', () => {
     writeFileSync(join(cardsFolder(path), 'twice.json'), '{ first');
     writeFileSync(join(cardsFolder(path), 'other.json'), 'null');
     expect(readBoard(path).brokenFiles).toEqual([join(cardsFolder(path), 'other.json.broken'), join(cardsFolder(path), 'twice.json.broken')]);
-    expect(isCardSetAside(boardFolderPath(path), 'twice')).toBe(true);
 
     writeFileSync(join(cardsFolder(path), 'twice.json'), '{ second');
     expect(readBoard(path).brokenFiles).toEqual([join(cardsFolder(path), 'twice.json.2.broken')]);
@@ -459,7 +454,6 @@ describe('Markdown cards', () => {
   it('sets a Markdown card that does not parse aside on a read, as a JSON one, and keeps it through a save after a look', () => {
     const path = project();
     writeBoard(path, startingBoard());
-    const id = 'deadbeef-0000-4000-8000-000000000000';
     const file = put(path, 'archive/2026-12/deadbeef-broken.md', '---\nid: [unclosed\n---\n');
 
     const looked = peekBoard(path) ?? formerBoard();
@@ -467,16 +461,8 @@ describe('Markdown cards', () => {
     writeBoard(path, withCard(looked, 1, 'new'));
     expect(readFileSync(file, 'utf8')).toBe('---\nid: [unclosed\n---\n');
     expect(readBoard(path, false).brokenFiles).toEqual([file]);
-    expect(isCardSetAside(boardFolderPath(path), id)).toBe(false);
 
     expect(readBoard(path).brokenFiles).toEqual([`${file}.broken`]);
-    expect(isCardSetAside(boardFolderPath(path), id)).toBe(true);
-    expect(isCardSetAside(boardFolderPath(path), 'deadbee0-0000-4000-8000-000000000000')).toBe(false);
-
-    // A card whose title gave no slug is named by its short id alone.
-    put(path, 'cards/feedbeef.md.broken', '');
-    expect(isCardSetAside(boardFolderPath(path), 'feedbeef-0000-4000-8000-000000000000')).toBe(true);
-    expect(isCardSetAside(boardFolderPath(path), 'dead')).toBe(false);
   });
 });
 

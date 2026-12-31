@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { newColumn, ownProblem, textToAgreeOf, unlistedColumn, type Board } from '../../shared/board/board';
 import { board as cardsIn } from '../../shared/board/test-board';
 import type { WelcomeAgent } from '../../shared/welcome/welcome';
-import {
-  agentRows, deleteRefusal, draftOf, formGroups, formRefusal, isChanged, modelRefusal, modelRows, modelsNote, newColumnDraft, NO_NAME, placeRows, readBySaving, targetRows, withDraft, withField, type ColumnDraft, type FormRow,
-} from './column-form';
+import { draftOf, formRefusal, isChanged, modelRefusal, newColumnDraft, NO_NAME, withDraft, withField, type ColumnDraft } from '../../shared/board/column-draft';
+import { agentRows, deleteRefusal, formGroups, modelRows, modelsNote, placeRows, readBySaving, targetRows, type FormRow } from './column-form';
 
 const boardOf = (settings: Record<string, unknown>): Board => ({ columns: Object.entries(settings).map(([name, each]) => newColumn(name, [], each)) });
 const board = boardOf({

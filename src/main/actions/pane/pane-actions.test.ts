@@ -31,7 +31,7 @@ function wired({ startScreen = () => undefined, units = new Map<string, string>(
     commands: new Map([['2:3', { args: [], directory: '/work/api' }]]), setPaneCommand: () => undefined,
     shells: new Map([['2:3', { kill: () => undefined }]]), spawn: (id) => { const unit = spawned.shift(); if (unit === undefined) units.delete(id); else units.set(id, unit); }, agentStarted: () => undefined,
     startScreen, log: (draft) => logged.push(draft),
-    project: () => undefined, agents: { start: () => undefined, has: () => false, handTo: () => undefined, chooseModel: async () => undefined, goOnFrom: () => ({ refused: 'no agent' }) }, openPanes: () => [], drop: () => undefined, scopeOf: (id) => units.get(id), stopScope: stops,
+    project: () => undefined, agents: { start: () => undefined, has: () => false, handTo: () => undefined, chooseModel: async () => undefined, goOnFrom: () => ({ refused: 'no agent' }) }, openPanes: () => [], drop: () => undefined, scopeOf: (id) => units.get(id), scopesOf: () => [], stopScope: stops,
     endClaim: () => undefined, cameBack: () => undefined, changed: () => { changes += 1; }, agentIn: () => true, programRunsIn: () => false, screenIn: () => screen, prompt: () => null,
     kept: () => [], ended: () => [], unclaimed: () => [], keep: () => undefined, inSession: () => false, killKept: () => undefined, pruneLeases: () => undefined, listenTo: () => undefined, takeResume: () => null, owedResumes: () => [], moveResume: () => undefined,
     screensBack: () => screensBack, worktrees: () => worktrees, panesBeforeLaunch, realPath: (folder) => folder,
@@ -103,7 +103,7 @@ describe('paneActions', () => {
   // A card's screen comes back without a dispatch, so the restore names it for its card itself.
   it('names a card\'s screen that comes back after a restart, and skips a title that cleans to nothing', async () => {
     const card = (cardId: string, title: string, index: number): WorktreeEntry => ({
-      cardId, title, projectPath: '/work/api', branch: cardId, worktreePath: `/work/api.worktrees/${cardId}`, pane: index, startedAt: '', reviewing: false,
+      cardId, title, projectPath: '/work/api', branch: cardId, worktreePath: `/work/api.worktrees/${cardId}`, pane: index, startedAt: '',
     });
     const back = (index: number, cardId: string) => ({ index, directory: `/work/api.worktrees/${cardId}`, session: 's', dispatcherPath: null });
     const { restore, names } = wired({

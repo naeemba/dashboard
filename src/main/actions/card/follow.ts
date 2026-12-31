@@ -34,15 +34,11 @@ export type CardFollowPorts = CardIdPorts & {
   now(): number;
 };
 
-// `ran` is what the move started, absent when there was no move: a review start that asked for the
-// follow knows from it when the move already started the review.
-export type CardFollowAnswer = { output: string } & Partial<Pick<CardMoveResult, 'ran'>>;
-
 // A card's column set from its pull request (board-decision-6): found from its branch through the
 // project's forge (forge.ts), the number recorded, a line said when the state differs from the last
 // one about that pull request, and the move made through card.move as the app's own.
 // pull-request-column.ts holds every decision; this reads, asks and writes.
-export const cardFollow = action<CardFollowPorts, CardInput, CardFollowAnswer>('card.follow', {
+export const cardFollow = action<CardFollowPorts, CardInput, { output: string }>('card.follow', {
   words: ['id'],
   cardIds: ['id'],
   input: cardInput,
@@ -79,15 +75,15 @@ export const cardFollow = action<CardFollowPorts, CardInput, CardFollowAnswer>('
   },
 });
 
-async function moveTo(ports: CardFollowPorts, to: Pick<CardMoveInput, 'projectPath' | 'id' | 'column' | 'from'>): Promise<CardFollowAnswer | Refused> {
+async function moveTo(ports: CardFollowPorts, to: Pick<CardMoveInput, 'projectPath' | 'id' | 'column' | 'from'>): Promise<{ output: string } | Refused> {
   const moved = await ports.move({ ...to, source: 'automatic', askedFrom: null });
-  return isRefused(moved) ? moved : { output: moved.output, ran: moved.ran };
+  return isRefused(moved) ? moved : { output: moved.output };
 }
 
 // The merge's line and its move in one write: the line says never to ask again, and ending the run waits for
 // its pane to close, so an app that stops meanwhile would leave the card where it was for good. card.move then
 // only starts what the column does, as after a move the screen has saved.
-async function followMerge(ports: CardFollowPorts, projectPath: string, id: string, said: Board, column: string | null, number: number): Promise<CardFollowAnswer | Refused> {
+async function followMerge(ports: CardFollowPorts, projectPath: string, id: string, said: Board, column: string | null, number: number): Promise<{ output: string } | Refused> {
   const from = columnOf(said, id);
   const board = column === null ? said : moveCardById(said, id, columnNamed(said, column)) ?? said;
   ports.write(projectPath, board);

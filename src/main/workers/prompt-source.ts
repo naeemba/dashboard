@@ -33,13 +33,13 @@ export type PromptSources = {
   // A restart brought the pane back, with whether its last typed prompt was yours.
   restore(id: string, fromUser: boolean): void;
   // The pane's worker is gone or started again: the first typed prompt after is the one it was
-  // started on, main's, whoever started it (a run, a ship, the review loop, a resume).
+  // started on, main's, whoever started it (a run, a ship, a column's run, a resume).
   forget(id: string): void;
 };
 
 export function promptSources(): PromptSources {
   // Per pane, once a typed prompt has been seen: whether the last typed prompt was yours. The first is
-  // main's even without the line, since a ship's or the review loop's agent is started on a prompt of
+  // main's even without the line, since a ship's or a column's run's agent is started on a prompt of
   // its own.
   const panes = new Map<string, boolean>();
   const appPrompts = new Set<string>();

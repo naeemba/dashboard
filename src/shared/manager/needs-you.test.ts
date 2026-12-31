@@ -24,7 +24,7 @@ const card = (id: string, updatedAt?: string, pullRequest?: number): Card => ({
 
 const worktree = (cardId: string, pane: number | null, extra: Partial<WorktreeEntry> = {}): WorktreeEntry => ({
   cardId, title: `Card ${cardId}`, projectPath: '/api', branch: cardId, worktreePath: `/api-${cardId}`,
-  pane, startedAt: '2026-10-01T08:00:00Z', reviewing: false, ...extra,
+  pane, startedAt: '2026-10-01T08:00:00Z', ...extra,
 });
 
 const row = (panes: PaneSummary[], worktrees: WorktreeEntry[] = []): ManagerRow => ({
@@ -66,9 +66,8 @@ describe('needsYou', () => {
     expect(kinds([row([pane(0, 'quiet', 0), pane(1, 'quiet', minutesAgo(600))], [worktree('a', 1)])], shipped)).toEqual([]);
   });
 
-  it('does not call a quiet pane stalled while it reviews, or once its card is in Review, Done or Cancelled', () => {
+  it('does not call a quiet pane stalled once its card is in Review, Done or Cancelled', () => {
     const quiet = [stalledPane(0)];
-    expect(kinds([row(quiet, [worktree('a', 0, { reviewing: true })])], board({ Review: [card('a')] }))).toEqual([]);
     expect(kinds([row(quiet, [worktree('a', 0)])], board({ Review: [card('a')] }))).toEqual(['review']);
     expect(kinds([row(quiet, [worktree('a', 0)])], board({ Done: [card('a')] }))).toEqual([]);
     expect(kinds([row(quiet, [worktree('a', 0)])], board({ Cancelled: [card('a')] }))).toEqual([]);
@@ -79,12 +78,11 @@ describe('needsYou', () => {
     expect(kinds(rows, board({ Todo: [card('a')] }))).toEqual(['asking']);
   });
 
-  it('lists a Review card only while no review is running on it', () => {
+  it('lists a Review card', () => {
     const review = board({ Review: [card('a', '2026-10-01T09:00:00Z', 31)] });
     expect(needsYou([row([])], () => review, new Set(), noPulls, quiet)[0]).toMatchObject({
       kind: 'review', subject: '#31 Card a', target: { kind: 'card', cardId: 'a' },
     });
-    expect(kinds([row([], [worktree('a', 0, { reviewing: true })])], review)).toEqual([]);
   });
 
   it('lists a card its column\'s run left there, with how it ended', () => {

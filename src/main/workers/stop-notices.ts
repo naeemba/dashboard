@@ -57,7 +57,7 @@ export type StopNotices = {
   // The pane is no longer that worker's — released, closed, or run again. A pause's notice still
   // waiting in main's queue is taken back: the worker is gone, so what it waited on is moot. A finished
   // stop's notice is the worker's report (done-report.ts): one already queued stays, and one not yet
-  // told is told now, or a review started in the pane within the settle would leave main with none.
+  // told is told now, or a column's run started in the pane within the settle would leave main with none.
   forget(id: string): void;
   // What held a pause's notice back at its ceiling may be over, a CI wait ending with the task that
   // ran it still going (`pr land` after its checks): a pause past its ceiling whose notice said

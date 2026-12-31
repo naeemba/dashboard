@@ -459,9 +459,8 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
 
 ## Scenarios
 
-- Given main is idle, when a review starts or is held on a working agent, or a
-  queued start starts, then main takes no turn; the next notice that wakes it,
-  or the next message you type, carries those lines first in one block, drawn
+- Given main is idle, when a queued start starts, then main takes no turn; the next notice that
+  wakes it, or the next message you type, carries those lines first in one block, drawn
   as quiet rows without the heading main reads, the selected block's rows shown
   whole, never put back in the box by Up (chat-decision-19).
 - Given a worker finished its turn with a report, when main is told, then the
@@ -771,7 +770,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   when it is drawn, then the foot is whole and the reason scrolls.
 - Given the v3 look is off, when a Claude screen is drawn, then there is no send button and the foot
   is a row of its own under the box.
-- Given a card in Review that no pane is reviewing, when its project's main is on screen, then Needs
+- Given a card in Review, when its project's main is on screen, then Needs
   you over the conversation lists it; Alt+Shift+Y picks it and Enter lands on it on the board.
 - Given main's last reply ends on `Decision: land now, or wait?`, when you pick that row, then the
   reply is selected and the box has the keyboard; the row goes once you send your answer.

@@ -20,6 +20,9 @@ const namesIn = (...path: string[]): string[] => Object.keys(at(SETTINGS_SCHEMA,
 // Read as the person wrote them, so parseSettings has no line of its own for what is inside.
 const BY_HAND = ['profiles', 'rules', 'projects'];
 
+// Taken and dropped, so a file that still has it is not marked wrong.
+const RETIRED_SECTIONS = ['review'];
+
 function leaves(value: unknown, path: string[] = []): string[][] {
   if (!isRecord(value) || BY_HAND.includes(path[0])) return [path];
   return Object.entries(value).flatMap(([name, inner]) => leaves(inner, [...path, name]));
@@ -29,7 +32,7 @@ describe('SETTINGS_SCHEMA', () => {
   // A new setting is added to Settings and defaultSettings; this is what asks for its line here.
   it('has a line for every setting, and none for what is no setting', () => {
     const settings = defaultSettings(false);
-    expect(namesIn().sort()).toEqual(['$schema', ...Object.keys(settings)].sort());
+    expect(namesIn().sort()).toEqual(['$schema', ...RETIRED_SECTIONS, ...Object.keys(settings)].sort());
     const retired: Record<string, string[]> = { keys: Object.values(RENAMED_ACTIONS), agents: [RETIRED_AGENT_CAP_FIELD] };
     for (const [section, value] of Object.entries(settings)) {
       if (!isRecord(value) || BY_HAND.includes(section) || section === 'theme') continue;
@@ -37,8 +40,8 @@ describe('SETTINGS_SCHEMA', () => {
     }
   });
 
-  it('takes the settings the app ships with on either platform, a file with none, and a $schema line', () => {
-    for (const file of [defaultSettings(true), defaultSettings(false), {}, { $schema: './settings.schema.json' }]) {
+  it('takes the settings the app ships with on either platform, a file with none, one with a retired section, and a $schema line', () => {
+    for (const file of [defaultSettings(true), defaultSettings(false), {}, { review: { autoLoop: false, autoMerge: true } }, { $schema: './settings.schema.json' }]) {
       expect(accepts(file), JSON.stringify(accepts.errors)).toBe(true);
     }
   });
