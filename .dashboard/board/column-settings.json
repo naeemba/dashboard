@@ -10,7 +10,7 @@
     "Ship": {
       "type": "in progress",
       "instruction": "/check-spec",
-      "pass": "Review"
+      "pass": "Doing"
     },
     "Doing": {
       "type": "in progress",
