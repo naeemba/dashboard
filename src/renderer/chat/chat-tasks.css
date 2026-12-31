@@ -48,6 +48,28 @@
   scroll-padding-top: calc(1lh + 12px);
 }
 
+/* A click on a heading folds the strip, and one on the folded line opens it. */
+.chat-needs .chat-tasks-head {
+  cursor: pointer;
+}
+
+.chat-needs.folded {
+  flex: none;
+}
+
+.chat-needs.folded > .chat-tasks-head {
+  border-bottom: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Bold too: a light theme's yellow is a brown close to the grey beside it. */
+.chat-needs .lit {
+  color: var(--yellow);
+  font-weight: 600;
+}
+
 .chat-task {
   display: flex;
   align-items: baseline;

@@ -200,6 +200,11 @@ describe('needsYou', () => {
       expect(listed([pane(2, 'quiet', NOW)], [job('j1', 'exit 2', ago(10), { panes: ['4:2'] })])[0].target).toMatchObject({ pane: null });
     });
 
+    it('is listed whoever ran it, saying whether main did, its page\'s slot changed by a restart or not', () => {
+      const jobs = [job('workers', 'exit 2', ago(10)), job('mains', 'exit 2', ago(9), { panes: ['0:0'] }), job('moved', 'exit 2', ago(8), { panes: ['4:0'] })];
+      expect(listed([], jobs).map((need) => need.isMains)).toEqual([false, true, true]);
+    });
+
     it('counts a job the app could not start or stopped as failed', () => {
       expect(listed([], [job('j1', 'did not start: no such folder', ago(5))]).map((need) => need.kind)).toEqual(['job']);
     });

@@ -386,6 +386,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
         interrupt: cancel, earlier: () => bridge.agentPrompts(paneId), own: () => sentPrompts(shown.transcript.entries),
       })) return;
       if (command === 'needs') needs.step();
+      if (command === 'needs-fold') needs.fold();
       if (command === 'workers') workers.open();
       if (command === 'model') {
         const option = settingOf(shown.options, 'model');

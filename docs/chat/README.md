@@ -46,24 +46,30 @@ screen out of view is not repainted by either.
 Over main's conversation, whichever agent main is, a strip headed Needs you lists what waits on you
 in this project, a row each with what it wants and for how long: the question main has open, the
 decision its last reply asks for, then the project's items as the manager's Needs you has them,
-oldest first, the snoozed left out. The project's cards in Review and its failed jobs go under a
-second heading, To check, in this strip only: a card says how its pull request stands (`checks
-running`, `ready to merge`), or `in Review` when that is not known, and one whose checks failed is
-one row, with the age of the manager's red row and its Enter going where that one's does. A heading
-stays at the top while its rows scroll under it, and a long title is cut before what the row wants.
-Under either, Running is one row with the foot's count of workers and queued starts, whose Enter
-opens the workers popup; workers alone never bring the strip up, and tasks are left to their own
-strip. The decision is a line
-of the reply starting `Decision:`, which only an agent told to write one does; it goes once you send
-a message or main replies again. The needs key (Alt+Shift+Y) takes the keyboard into the strip and
-picks the next row, letting go after the last; there the arrows walk, Enter or a click goes to the
-picked row (the question's box, the reply, or where the manager's row leads), and Escape goes back
-to the box. With nothing waiting there is no strip, and a worker's screen never has one. So the
-conversation keeps its room, the strip is not drawn in a pane up to 520px tall with the task strip
-shown, nor in one up to 1200px while a question is open; in a taller one, an open question holds it
-and the task strip to 15% of the pane each, their rows scrolling, and leaves the conversation 10% at
-least. A finished card's worktree with files left uncommitted is listed as the manager last saw it,
-since the strip asks git nothing.
+oldest first, the snoozed left out. The project's cards in Review and main's own failed jobs go
+under a second heading, To check, in this strip only. A worker's failed job is on the manager's list
+alone: the worker sees it fail and deals with it, or asks, which is under Needs you. A card says
+how its pull request stands (`checks running`, `ready to merge`), or `in Review` when that is not
+known, and one whose checks failed is one row, with the age of the manager's red row and its Enter
+going where that one's does. A heading stays at the top while its rows scroll under it, and a long
+title is cut before what the row wants. Under either, Running is one row with the foot's count of
+workers and queued starts, whose Enter opens the workers popup; workers alone never bring the strip
+up, and tasks are left to their own strip. The decision is a line of the reply starting `Decision:`,
+which only an agent told to write one does; it goes once you send a message or main replies again.
+The needs key (Alt+Shift+Y) takes the keyboard into the strip and picks the next row, letting go
+after the last; there the arrows walk, Enter or a click goes to the picked row (the question's box,
+the reply, or where the manager's row leads), and Escape goes back to the box. The fold key
+(Alt+Shift+Z) or a click on a heading folds the strip to one line that counts what is in it,
+`1 needs you · 5 to check · 4 workers: 3 working, 1 idle`, a part with nothing left out; the key, or
+a click on the line, opens it again. It stays as you left it per project, across a restart, and
+never opens by itself: the `needs you` part lights up when something comes under Needs you while it
+is folded, and goes dark once you open the strip or that thing is gone. What waits at launch counts
+as new. The needs key on a folded strip opens it and picks the first row. With nothing waiting there
+is no strip, and a worker's screen never has one. So the conversation keeps its room, the strip is
+not drawn in a pane up to 520px tall with the task strip shown, nor in one up to 1200px while a
+question is open; in a taller one, an open question holds it and the task strip to 15% of the pane
+each, their rows scrolling, and leaves the conversation 10% at least. A finished card's worktree
+with files left uncommitted is listed as the manager last saw it, since the strip asks git nothing.
 
 A Claude Code conversation drawn as a page rather than a terminal: tables as tables, code
 highlighted with a copy button in each block's corner (the copy key copies the selected entry's
@@ -802,5 +808,17 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
 - Given main 650px tall and things that need you, when main asks a question, then Needs you goes and
   the conversation still shows over the question, and the needs key says to answer it first; once it
   is answered, Needs you is back.
+- Given a card in Review and main's question open, when you press Alt+Shift+Z or click a heading,
+  then the strip is one line, `1 needs you · 1 to check`; after a restart it still is, and the key
+  or a click on the line opens it.
+- Given the strip folded and nothing lit, when main asks something new, then it stays folded and `1
+  needs you` lights up; once you open it and fold it again, the line is dark. A new To check row
+  lights nothing.
+- Given the strip folded, when you press Alt+Shift+Y, then it opens with its first row picked.
+- Given the keyboard in the strip, when you fold it, then the box has the keyboard.
+- Given a pane too short for the strip, when you press Alt+Shift+Z, then a notice says so and
+  nothing folds.
+- Given a worker's `pnpm check` failed, when main is on screen, then the strip has no row for it and
+  the manager's Needs you does; a job main ran itself is under To check.
 - Given main 1300px tall, a background task and twenty things that need you, when main asks a long
   question, then Needs you scrolls and the conversation still shows over the question.

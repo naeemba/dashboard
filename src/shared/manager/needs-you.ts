@@ -9,7 +9,7 @@ import { isWorkOver } from '../board/pull-request-line';
 import type { PullRequestShown, PullRequestStatus } from '../board/pull-request-status';
 import { FAILED_JOB_MS, failedEnding } from '../jobs/job-result';
 import { shownCommand, type ListedJob } from '../jobs/listed-job';
-import { paneFromId, paneLabel } from '../panes/terminals';
+import { MAIN_INDEX, paneFromId, paneLabel } from '../panes/terminals';
 import { nearCap } from '../processes/scope-memory';
 
 // Everything across the open projects that is waiting on you, as one list. The manager's rows say what
@@ -44,6 +44,8 @@ export type Need = {
   worktree?: WorktreeEntry;
   // How a `review` card's pull request stands, which main's strip says and the manager's row does not.
   pullRequest?: PullRequestStatus;
+  // Whether main is among the panes that registered a `job` item's job: its strip lists no other.
+  isMains?: boolean;
   // What a key on an `asking` item answers, the same as on the pane's own row.
   answers?: PaneAnswers;
 };
@@ -200,6 +202,8 @@ function failedJobNeeds(row: ManagerRow, base: Base, { jobs, now }: MachineReads
       subject: name === undefined ? shownCommand(job.command) : `${shownCommand(job.command)} · ${name}`,
       since: ended,
       target: { kind: 'job', id: job.id, log: job.log, pane: open?.index ?? null },
+      // Not by its slot, which another project can have since a restart.
+      isMains: panes.some((pane) => pane.index === MAIN_INDEX),
     }];
   });
 }

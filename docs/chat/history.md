@@ -171,3 +171,5 @@ One line per merged change: date and why.
   the manager's page alone, and a decision main asked for scrolled away with its reply
 - 2026-12-31 — The strip over main puts Review cards and failed jobs under To check, a red Review
   card once, and counts the workers under them: what to look at stood mixed with what waits on you
+- 2026-12-31 — The strip over main folds to one line and leaves out workers' failed jobs: with five
+  workers busy it took a large part of the pane for rows the person could do nothing about
