@@ -11,7 +11,7 @@ pullRequest: 886
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-23T20:06:53.811Z
-updatedAt: 2026-12-31T15:42:31.316Z
+updatedAt: 2026-12-31T15:42:36.776Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -99,3 +99,7 @@ Pictures, in /home/sharp/.cache/dashboard-review-886/ (they show the machine's n
 Not checked: the person's own compositor and wallpaper, a mac or Windows window, the manager's three restyled new-pane buttons. The grey state word is faint over a bright desktop, about as faint as today's grey text.
 
 Cards made, both Backlog: a83778c9 (a web page's square corners stick out over the browser panel's rounded ones, in the old look too), e94b1867 (map the v3 colour names in one place once every screen has moved).
+
+<!-- comment 2026-12-31T15:42:36.776Z -->
+
+Review passed: #886 is ready to merge: the review found no must fix, both suggestions are fixed, and CI passes. The see-through window, zoomed pane and green border were seen in a demo copy on Linux; the person still has to look and merge.
