@@ -11,7 +11,7 @@ pullRequest: 874
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T09:51:39.155Z
-updatedAt: 2026-12-31T11:01:50.880Z
+updatedAt: 2026-12-31T11:46:12.715Z
 ---
 
 - Now: when the board syncs, bringing the checkout up to date with the remote stops the app. `updateCheckout` was in three of the six longest freezes of the main process: 0.35, 0.29 and 0.28 s, and in another of 0.22 s. About half of each is `git restore`, `git clean` and the fast-forward, run through `gitNow` (synchronous). The rest is reading, merging and writing the board.
@@ -54,3 +54,15 @@ Doing passed: Already built in #874; nothing to do here.
 <!-- comment 2026-12-31T11:01:50.880Z -->
 
 The person accepted on 2026-12-31 that a busy machine still goes over the 50 ms goal (up to about 0.2 s): #874 merges once its review is clean and CI passes.
+
+<!-- comment 2026-12-31T11:46:12.715Z -->
+
+Review loop on PR #874 finished at a61ac6d09: ready to merge, all checks pass, Windows included.
+
+Fixed: (1) a git lock during the update left the remote's board in the checkout and made the board command write an edit twice; (2) a failed update could lay the old board over a HEAD another process had just moved; (3) a card file saved half typed was deleted; (4) the test that timed out on Windows now builds its repository once and copies it, 22 s there against its 60 s limit, every wait and check kept; (5) a test for merge.autoStash off and the scratch folder clean-up; (6) two outdated reasons in a comment and a ship decision. Nothing was turned down. Main is merged in; this branch's decision is now board-decision-40.
+
+Timing after the fixes, checkout-sync.mjs with 860 cards at load 23-29: longest hold 32-40 ms in six runs, under the 50 ms goal. Earlier runs on a busier machine went over it.
+
+Card made: 9a379b49 (autoStash off for a ship and pr land).
+
+For the person: one small gap is left. If a board command and the app update the checkout at the same moment and the app's update fails, the old board can land over the newer one, so a card just moved to Done could show in Todo again and be pushed that way. Closing it needs a lock between the two processes; no card made. The installed app needs a rebuild and restart.
