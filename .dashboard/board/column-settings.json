@@ -12,7 +12,8 @@
       "instruction": "/check-spec"
     },
     "Doing": {
-      "type": "in progress"
+      "type": "in progress",
+      "instruction": "/build-task"
     },
     "Review": {
       "type": "in progress",
