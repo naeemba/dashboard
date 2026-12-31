@@ -11,7 +11,7 @@ pullRequest: 885
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T14:25:44.074Z
-updatedAt: 2026-12-31T14:45:24.797Z
+updatedAt: 2026-12-31T15:20:58.190Z
 ---
 
 - Now: with five workers busy, the box above main's chat takes a large part of the pane. In one real case it showed one question and five "job failed" rows of workers' own jobs (`pnpm check`, `pnpm run package`). A worker sees its own job fail and deals with it, so the person has nothing to do there, and the rows stay after the worker has fixed it.
@@ -69,3 +69,22 @@ Doing passed: The box over main folds to one line by Alt+Shift+Z or a click, rem
 <!-- comment 2026-12-31T14:45:20.162Z -->
 
 Pull request #885 opened: [Improve] Fold the strip over main and drop workers' failed jobs https://github.com/naeemba/dashboard/pull/885
+
+<!-- comment 2026-12-31T15:20:58.190Z -->
+
+Review loop on https://github.com/naeemba/dashboard/pull/885: ready to merge at c4a797f32.
+
+Fixed, all three review comments:
+- Must fix (feb0e32b9): after you clicked the folded line open, what you typed next went nowhere. The click now leaves the keyboard in the message box.
+- Suggestion (99801b1d7): a failed job from the terminal panel had lost its row too. Now a job is left out only when every pane that registered it is a worker's. Tests cover a panel job and one main shares with a worker.
+- Suggestion (4aecf24a4): two checks in docs/chat/README.md only hold in a tall pane, and now say "main 1300px tall".
+
+Main was merged in. One conflict, the chat blurb in src/renderer/keys/help.ts: kept main's Mermaid sentence and this branch's "foldable", within the 60 words.
+
+Turned down: the reviewers' wish for an arrow and key on the folded line (the line matches this card's example), and removing two comments. No cards made.
+
+Seen: 9629 tests pass, 3 skipped; typecheck, lint and the README check pass on the merged branch; all GitHub checks pass. A reviewer saw folding by key and click, the light, and the fold after a window reload work in a demo app, in both looks.
+
+Not checked in the app by anyone: a full restart, main as another agent, a real failed job from a worker or the panel, a folded line with the workers part.
+
+For the person to confirm, all in the pull request: the builder's five choices, and a sixth. While main's own question is open in a pane up to 1200px tall, the whole strip is hidden, as today, so the folded line does not light up there. The question itself is on screen. Showing the line there is a small CSS change if wanted.
