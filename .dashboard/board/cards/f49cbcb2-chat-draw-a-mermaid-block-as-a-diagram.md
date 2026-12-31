@@ -11,7 +11,7 @@ pullRequest: 884
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-31T12:24:34.272Z
-updatedAt: 2026-12-31T14:43:01.479Z
+updatedAt: 2026-12-31T15:06:42.269Z
 ---
 
 **What:** A `mermaid` code block in a finished chat message is drawn as a diagram with Pele (MIT, 1.13.0), its links and images turned off. Only one module of ours knows Pele, so it can be replaced by Mermaid 13. When a diagram cannot be drawn, its code stays with the reason under it.
@@ -102,3 +102,21 @@ Card to make: "Copying code or tool output changes a pane address in it" (chat-e
 Turned down: removing withLine (item 4 shows a case that needs it); the chart feature's empty gap when its library fails to load (older, reason already on the status bar).
 
 Still not seen on screen: worker and manager screens, other agents, plans, unfolded reports, the subagent sheet.
+
+<!-- comment 2026-12-31T15:06:42.268Z -->
+
+Review loop finished on #884, head d6589be33: ready to merge, not merged.
+
+Fixed, all six threads resolved: a half-written diagram no longer shows errors, the block is marked only once its fence is closed (989f94cbc); copy gives pane addresses as written in every Markdown code block, the mermaid-only skip is gone (beb2f800f); help wording (53623ff2f); a test for the line number (999ceba11); two comments (4ced264e1). Main merged in, one conflict in docs/chat/README.md, both sides kept.
+
+Checked: pnpm check passes (9619 tests), CI green with windows. Demo app: a diagram is drawn in a worker pane and in a subagent's sheet. Pictures, in the card's worktree and not pushed: shots/default-worker-pane.png, shots/mocha-worker-pane.png, shots/subagent-sheet-text.png.
+
+Seen, not fixed: a subagent that sends its answer through the SubagentHandback tool shows it in its sheet as a tool line, so a diagram in it is not drawn there: shots/default-subagent-sheet.png. Tool input is never drawn as Markdown. No card made.
+
+To know: a message that ends without closing its mermaid fence stays code with no reason under it. The copy fix has no test, there is no DOM test environment; it was run in headless Chrome.
+
+The pull request's description is out of date in two places: "Found and not fixed: copying an ordinary code block" (now only tool output and commands) and "Not seen on screen: a worker's ... and the subagent sheet" (now seen).
+
+Card made: 7c68f433-23f7-46e7-9ebe-b4bbe84156f5, copying tool output or a command changes a pane address.
+
+Still not seen on screen: the manager's screen, other agents, plans, unfolded reports.
