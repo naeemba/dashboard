@@ -1,13 +1,16 @@
 ---
 id: 63e90b0d-5fa1-4f49-980e-25bed7efef56
 title: "[Improve] Main pane: fold the \"Needs you / To check / Running\" box, and leave workers' failed jobs out of it"
-column: Backlog
-order: 146
+column: Ship
+order: 5
 priority: high
 milestone: v3
 parent: null
+branch: improve-main-pane-fold-the-needs-you-to-che
+assignee: Naeem Baghi
+agent: terminal 5
 createdAt: 2026-12-31T14:25:44.074Z
-updatedAt: 2026-12-31T14:25:44.074Z
+updatedAt: 2026-12-31T14:27:20.769Z
 ---
 
 - Now: with five workers busy, the box above main's chat takes a large part of the pane. In one real case it showed one question and five "job failed" rows of workers' own jobs (`pnpm check`, `pnpm run package`). A worker sees its own job fail and deals with it, so the person has nothing to do there, and the rows stay after the worker has fixed it.
@@ -21,3 +24,23 @@ updatedAt: 2026-12-31T14:25:44.074Z
 - If we leave it: the box keeps taking the room of main's chat for rows the person can do nothing about.
 - Where: `src/renderer/chat/chat-needs.ts` (which rows), `src/renderer/chat/chat-needs-strip.ts` (the strip), `docs/chat/README.md`. The key goes through the actions table (`src/shared/keys/actions.ts`) and the help, as the project's rules say. The builder picks a free key and names it in the pull request.
 - Builds on: cards 9017016c (https://github.com/naeemba/dashboard/pull/872) and a8722abf (https://github.com/naeemba/dashboard/pull/878), which added the strip.
+
+<!-- comment 2026-12-31T14:27:20.769Z -->
+
+Spec check: read the card, the strip, the needs list, jobs, keys and the chat and manager docs. Read only: no file changed, no test run. The card can be built. Nothing blocks it, but it leaves the points below open. Each has a default to build, and the pull request should name the first four, so the person can overrule them.
+
+For the person (behaviour the card does not settle):
+1. When the lit "needs you" part goes dark is not said. One builder lights it whenever the count is above 0, another only for arrivals. Default: it lights when a Needs you row arrives while folded, and goes dark when you open the box or no such unseen row is left. A new To check row does not light it. After a restart, what already waits counts as new.
+2. The needs key (Alt+Shift+Y) while folded is not mentioned. Left as it is, it picks a row you cannot see and Enter goes to it. Default: it opens the box, leaves it open, and picks the first row. You pressed it, so this is not "opens by itself".
+3. Folding with the mouse: the card says click "that line", but the open box looks as today and has no such line. Default: a click on a heading folds it. The new key does both ways.
+4. "Stays the way the person left it" does not say per project or for all. Default: per project, as the summary view is, in localStorage under a key of its own. Do not reuse viewKey: it differs between chat-view.ts and agent-view.ts, so changing main's agent would lose the fold.
+
+For the builder (what the card says about the code is incomplete):
+5. chat-needs.ts cannot tell whose job failed. The job's Need has only target.pane, which is null once the pane has closed, so main's and a closed worker's job look the same. failedJobNeeds in src/shared/manager/needs-you.ts has job.panes and must pass on whether main is one of them (MAIN_INDEX). A job main also registered stays.
+6. Filter in the strip only, not in needsYou(): the manager's Needs you lists these jobs too (docs/manager/README.md, "Given a job a pane registered failed ten minutes ago"), and the card does not ask to change that.
+7. Do not find "new" rows by row key alone: main's question is always 'question' and its decision always 'decision', so a second question straight after the first would not light the line. Compare the text too, and not `since`, which is 0 until the project's items arrive.
+8. The strip is made in both src/renderer/chat/chat-view.ts and src/renderer/agents/agent-view.ts. The new key has to work in both, or it does nothing when main is another agent.
+9. Today's hiding stays: chat-tasks.css hides the strip in a short pane with the task strip, and up to 1200px tall while a question is open. The fold key there needs a notice, as the needs key has.
+10. The workers part is workers.listed() as it is. It names every state, so the example's "4 workers: 3 working" would also name the fourth, and it can add "N queued".
+
+True as written: the rows do outlive the fix (a failed job is listed for an hour), and with only workers' failed jobs left the box goes away, as the card wants.
