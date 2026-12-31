@@ -1,8 +1,8 @@
 ---
 id: 0e63f5b8-3b1f-4579-a7ce-8403e8d95770
 title: Ship, Review and pull requests do nothing until a column says so
-column: Ship
-order: 1
+column: Doing
+order: 2
 priority: high
 milestone: v3/column workflows
 parent: null
@@ -10,7 +10,7 @@ branch: ship-review-and-pull-requests-do-nothing-un
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-29T11:54:24.450Z
-updatedAt: 2026-12-31T10:50:29.260Z
+updatedAt: 2026-12-31T10:50:33.971Z
 ---
 
 Part 3 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: if a column has no instruction, a card that enters it starts nothing, whatever the column is called.
@@ -81,3 +81,7 @@ What I saw: pnpm check passes (9549 tests). With the old behaviour by name put b
 For the person, before restarting onto a build with this: this project's board on main has no pull request setting on any column, so a merged card would stay where it is. docs/board/README.md, 'Set up a board that went by the names', has the settings to copy. Other projects' boards need the same, and an instruction on each column that should start work.
 
 Known limit: with no column set for merged pull requests, a merged card shipped again can lose its new worktree once its pane closes. Uncommitted files and the branch are kept.
+
+<!-- comment 2026-12-31T10:50:33.821Z -->
+
+Ship passed: Built in pull request #875, checks pass, needs a human review. Before restarting onto it, add the pull request settings to this project's columns, or merged cards stay where they are.
