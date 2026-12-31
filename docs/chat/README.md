@@ -809,14 +809,14 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
 - Given main 650px tall and things that need you, when main asks a question, then Needs you goes and
   the conversation still shows over the question, and the needs key says to answer it first; once it
   is answered, Needs you is back.
-- Given a card in Review and main's question open, when you press Alt+Shift+Z or click a heading,
-  then the strip is one line, `1 needs you · 1 to check`; after a restart it still is, and the key
-  or a click on the line opens it.
+- Given main 1300px tall, a card in Review and main's question open, when you press Alt+Shift+Z or
+  click a heading, then the strip is one line, `1 needs you · 1 to check`; after a restart it still
+  is, and the key or a click on the line opens it.
 - Given the strip folded and the keyboard in the box, when you click the line and go on typing, then
   the strip is open and the letters land in the box.
-- Given the strip folded and nothing lit, when main asks something new, then it stays folded and `1
-  needs you` lights up; once you open it and fold it again, the line is dark. A new To check row
-  lights nothing.
+- Given main 1300px tall, the strip folded and nothing lit, when main asks something new, then it
+  stays folded and `1 needs you` lights up; once you open it and fold it again, the line is dark. A
+  new To check row lights nothing.
 - Given the strip folded, when you press Alt+Shift+Y, then it opens with its first row picked.
 - Given the keyboard in the strip, when you fold it, then the box has the keyboard.
 - Given a pane too short for the strip, when you press Alt+Shift+Z, then a notice says so and
