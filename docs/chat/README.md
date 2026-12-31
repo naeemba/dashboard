@@ -52,8 +52,8 @@ running`, `ready to merge`), or `in Review` when that is not known, and one whos
 one row, with the age of the manager's red row and its Enter going where that one's does. A heading
 stays at the top while its rows scroll under it, and a long title is cut before what the row wants.
 Under either, Running is one row with the foot's count of workers and queued starts, whose Enter
-opens the workers popup; workers alone never bring the strip up, tasks are left to their own strip,
-and a main that is not Claude Code, whose foot has no count, has no such row. The decision is a line
+opens the workers popup; workers alone never bring the strip up, and tasks are left to their own
+strip. The decision is a line
 of the reply starting `Decision:`, which only an agent told to write one does; it goes once you send
 a message or main replies again. The needs key (Alt+Shift+Y) takes the keyboard into the strip and
 picks the next row, letting go after the last; there the arrows walk, Enter or a click goes to the
@@ -246,7 +246,7 @@ When a worker this session dispatched finishes its turn, the app tells Claude so
 in the conversation, queued behind whatever it is doing; one paused on its own
 background work for thirty minutes is told as paused, not stopped.
 
-While the session has workers open the foot counts them by how they stand,
+While the session has workers open the foot, whichever agent main is, counts them by how they stand,
 working, paused (waiting on its own background work), blocked, done or idle; a
 click on the count or the workers key opens a list of them just above it, the
 manager's across every project, that keeps up while it is open: the arrows walk it, Enter lands

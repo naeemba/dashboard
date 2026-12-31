@@ -13,7 +13,7 @@ import { confirmOverlay, searchOverlay } from '../app/overlay';
 import { createAttachments } from '../chat/chat-attachments';
 import { runBoxCommand } from '../chat/chat-box-commands';
 import { exportConversation } from '../chat/chat-export-view';
-import { createFoot, footMeter, footSide, modelName, piece, redrawFoot, stateName } from '../chat/chat-foot-view';
+import { createFoot, FOOT_WORKERS, footMeter, footSide, modelName, piece, redrawFoot, stateName } from '../chat/chat-foot-view';
 import { showJobLog } from '../chat/chat-job-view';
 import { changeTeller } from '../panes/pane-state';
 import { createLogView } from '../chat/chat-log-view';
@@ -27,6 +27,7 @@ import { createQueueStrip } from '../chat/chat-queue-view';
 import { copyReply, showEdits } from '../chat/chat-screen-commands';
 import { followLinks } from '../chat/chat-screen-links';
 import type { ChatView, ChatViewOptions } from '../chat/chat-view';
+import { createFootWorkers } from '../chat/chat-workers-view';
 import { FOOT_EFFORT, footSetting } from '../chat/foot-choices';
 import { activityLine } from './agent-activity';
 import { createAgentAsk } from './agent-ask-view';
@@ -72,8 +73,9 @@ export function createAgentView(options: ChatViewOptions): ChatView {
   const activityText = document.createElement('span');
   activity.append(spinner, activityText);
   const queue = createQueueStrip(sendNow);
-  const needs = createNeedsStrip({ ...options, question: askedTitle, entries: () => shown.transcript.entries, showReply: log.selectEntry }, () => focus());
   const foot = createFoot(box.enter);
+  const workers = createFootWorkers(options, foot, [prompt, ask.element], () => { drawFoot(); needs.draw(); }, () => focus());
+  const needs = createNeedsStrip({ ...options, question: askedTitle, entries: () => shown.transcript.entries, showReply: log.selectEntry, workers }, () => focus());
   element.append(needs.element, log.element, queue.element, activity, ask.element, box.menu, attachments.element, chips.element, prompt, foot);
 
   const sessionCommands = (): CommandRow[] => shown.commands.map(({ name, description }) => ({ name, description, argumentHint: '' }));
@@ -123,12 +125,13 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     const state = turnState();
     // With no agent there, the way to another one.
     const named = model ?? (reader.refused() === null ? undefined : 'Choose an agent');
+    const count = workers.count();
     // Every paint asks, a streamed token included.
-    const key = JSON.stringify([named, effort, state, meters]);
+    const key = JSON.stringify([named, effort, state, meters, count]);
     if (key === drawnFoot) return;
     drawnFoot = key;
     redrawFoot(foot, [
-      footSide(...(named === undefined ? [] : [modelName(named)]), ...(effort === undefined ? [] : [piece(FOOT_EFFORT, effort)]), stateName(state)),
+      footSide(...(named === undefined ? [] : [modelName(named)]), ...(effort === undefined ? [] : [piece(FOOT_EFFORT, effort)]), stateName(state), ...(count ? [piece(FOOT_WORKERS, count)] : [])),
       footSide(...meters.map((each) => footMeter(each))),
     ]);
   }
@@ -383,6 +386,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
         interrupt: cancel, earlier: () => bridge.agentPrompts(paneId), own: () => sentPrompts(shown.transcript.entries),
       })) return;
       if (command === 'needs') needs.step();
+      if (command === 'workers') workers.open();
       if (command === 'model') {
         const option = settingOf(shown.options, 'model');
         const next = option && nextChoice(option);

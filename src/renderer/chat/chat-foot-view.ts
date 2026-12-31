@@ -84,12 +84,19 @@ function toned(element: HTMLElement, tone: StatusTone): HTMLElement {
   return element;
 }
 
-// The workers button, between what Claude is doing and the meters; a click opens the workers popup
-// (chat-view.ts). Not drawn while the session has no worker open.
+// The workers button, between what the agent is doing and the meters; a click opens the workers popup
+// (chat-workers-view.ts). Not drawn while the session has no worker open.
 export const FOOT_WORKERS = 'chat-foot-workers';
 
 // The context meter, which a click opens the context popup from (chat-context-view.ts).
 export const FOOT_CONTEXT = 'chat-foot-context';
+
+// A part of the foot for its popup to open from, or in a card too short for the foot (chat.css) what is
+// drawn instead: the box, or the question in its place.
+export function footAnchor(foot: HTMLElement, part: string, stands: HTMLElement[]): HTMLElement | null {
+  const found = foot.querySelector<HTMLElement>(`.${part}`);
+  return found && ([found, ...stands].find((each) => each.checkVisibility()) ?? found);
+}
 
 // A meter as a foot shows it, its detail in the tooltip: the foot is one line, however narrow the pane.
 export function footMeter(each: StatusMeter, note = ''): HTMLElement {

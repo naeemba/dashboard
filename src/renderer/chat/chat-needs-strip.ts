@@ -4,6 +4,7 @@ import type { Need, NeedLanding } from '../../shared/manager/needs-you';
 import { piece } from './chat-foot-view';
 import { heldPick, needsRows, type NeedsRow } from './chat-needs';
 import { createPickStrip } from './chat-pick-strip';
+import type { FootWorkers } from './chat-workers-view';
 
 // The strip over main's conversation of what needs you, what to check and what runs, its rows needsRows' to
 // decide. Its key and its rows work as the task panel's do, both being a pick strip (chat-pick-strip.ts).
@@ -20,8 +21,8 @@ type StripActions = {
   question(): string | null;
   entries(): readonly ChatEntry[];
   goToNeed(need: NeedLanding): void;
-  // The foot's count of workers and the popup it opens; left out for a screen whose foot has neither.
-  workers?: { count(): string; open(): void };
+  // The foot's count of workers and the popup it opens.
+  workers: FootWorkers;
   // Selects the reply at that place in the conversation.
   showReply(index: number): void;
   onNotice(message: string): void;
@@ -54,7 +55,7 @@ export function createNeedsStrip(actions: StripActions, back: () => void): Needs
   function draw(): void {
     if (needs === null) return;
     const before = keys();
-    rows = needsRows(actions.question(), actions.entries(), needs, actions.workers?.count());
+    rows = needsRows(actions.question(), actions.entries(), needs, actions.workers.listed());
     strip.show(keys(), heldPick(before, keys(), strip.picked()));
     // Every paint asks, a streamed token included.
     const shape = JSON.stringify(rows.map((row) => [row.key, row.said, row.text, row.label, paneAge(row.since)]));
@@ -70,7 +71,7 @@ export function createNeedsStrip(actions: StripActions, back: () => void): Needs
     const target = rows.find((row) => row.key === strip.picked())?.target;
     if (target === undefined) return;
     if (target === 'question') return back();
-    if (target === 'workers') return actions.workers?.open();
+    if (target === 'workers') return actions.workers.open();
     if (!('reply' in target)) return actions.goToNeed(target);
     actions.showReply(target.reply);
     back();
