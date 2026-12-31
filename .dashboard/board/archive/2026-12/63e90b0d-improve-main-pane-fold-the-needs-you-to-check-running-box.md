@@ -1,8 +1,8 @@
 ---
 id: 63e90b0d-5fa1-4f49-980e-25bed7efef56
 title: "[Improve] Main pane: fold the \"Needs you / To check / Running\" box, and leave workers' failed jobs out of it"
-column: Review
-order: 3
+column: Done
+order: 864
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 885
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T14:25:44.074Z
-updatedAt: 2026-12-31T15:21:02.679Z
+updatedAt: 2026-12-31T15:25:57.241Z
+finishedAt: 2026-12-31T15:25:57.241Z
 ---
 
 - Now: with five workers busy, the box above main's chat takes a large part of the pane. In one real case it showed one question and five "job failed" rows of workers' own jobs (`pnpm check`, `pnpm run package`). A worker sees its own job fail and deals with it, so the person has nothing to do there, and the rows stay after the worker has fixed it.
