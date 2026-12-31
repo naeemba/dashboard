@@ -11,7 +11,7 @@ pullRequest: 884
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-31T12:24:34.272Z
-updatedAt: 2026-12-31T14:33:39.522Z
+updatedAt: 2026-12-31T14:43:01.479Z
 ---
 
 **What:** A `mermaid` code block in a finished chat message is drawn as a diagram with Pele (MIT, 1.13.0), its links and images turned off. Only one module of ours knows Pele, so it can be replaced by Mermaid 13. When a diagram cannot be drawn, its code stays with the reason under it.
@@ -82,3 +82,23 @@ Doing passed: Mermaid blocks in finished chat messages are drawn as diagrams wit
 <!-- comment 2026-12-31T14:33:39.522Z -->
 
 Pull request #884 opened: [Feature] Draw a mermaid block in the chat as a diagram https://github.com/naeemba/dashboard/pull/884
+
+<!-- comment 2026-12-31T14:43:01.479Z -->
+
+Review of #884 at 7718caf2e, not finished: the review is done, nothing is fixed and nothing is posted on GitHub. Auto mode denied making #884 a draft and commenting "Review loop started" (External System Writes). No conflicts with main. The change as a whole is right.
+
+Must fix
+1. chat-markdown.ts:53. While an agent in the runner is still writing, a plan update in the middle of its message makes the text so far a finished entry (settleMessage, agent-conversation.ts). The rest grows that entry, and each step is drawn: "No diagram type detected", then "Parse error on line 2", until the diagram is complete. Breaks requirement 2. Reproduced with the real functions, not seen on screen. Fix: mark the block only when its fence is closed, from `raw` in code(): /\n *(`{3,}|~{3,})\s*$/.test(raw). Test: an unclosed mermaid fence.
+
+Suggestions
+2. help.ts:57. "A link's button picks where." stops short. "Mermaid blocks are drawn as diagrams." leaves room for "it opens" at 60 words.
+3. chat-pane-links.ts:16. The skip fixes copy for mermaid only; other code blocks still copy dashboard://pane/2:1 as "pane 2:1". In withCopy read the text when the button is made; in markdownInto run the pre loop before linkPanes; then drop the skip and its import. Read in the code, not run.
+4. chat-diagram.ts:18. No test notices if error.line is lost. "agentflow-beta\n  A@{shape: nosuch}" should give "Line 2: No such shape: nosuch." from drawDiagram.
+5. chat-diagram-view.ts:22. The comment holds only for the first diagram. Write: "Added after the fill's own scroll to the end has run, so the end is kept again here."
+6. chat-markdown.ts:35. The comment describes another file; remove it.
+
+Card to make: "Copying code or tool output changes a pane address in it" (chat-entries.ts, preformatted() runs linkPanes before withCopy). Older than this change.
+
+Turned down: removing withLine (item 4 shows a case that needs it); the chart feature's empty gap when its library fails to load (older, reason already on the status bar).
+
+Still not seen on screen: worker and manager screens, other agents, plans, unfolded reports, the subagent sheet.
