@@ -10,7 +10,7 @@ branch: bug-the-worker-count-is-missing-when-main-i
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T11:31:22.428Z
-updatedAt: 2026-12-31T11:53:12.002Z
+updatedAt: 2026-12-31T11:54:22.076Z
 ---
 
 - What happens: the line at the foot of main has no worker count when main is an agent other than Claude Code. The Running row in the strip over main takes its count from there, so it does not show either. Example: with Gemini as main and three workers running, the person sees To check but never "3 running".
@@ -20,3 +20,19 @@ updatedAt: 2026-12-31T11:53:12.002Z
 - Docs: `docs/chat/README.md` in #878 says such a main has no Running row; change that too.
 - Order: build after card a8722abf (#878) has merged, since it changes the same code.
 - Found in: https://github.com/naeemba/dashboard/pull/878
+
+<!-- comment 2026-12-31T11:54:22.075Z -->
+
+Spec check: ready to build, no question for the person. Read against the code on this branch, which has #878. Nothing was run in the app and no file was changed.
+
+Cause confirmed from the code: agent-view.ts never calls followWorkers or showWorkers, never draws the count in its own drawFoot, and passes no `workers` to createNeedsStrip. The roster and queue behind the count do not look at which agent main is.
+
+What the card leaves out or has wrong:
+1. The workers key. agent-offers.ts has `workers: false, 'workers-withdraw': false`, so on an agent main Alt+W is not heard and the help lists it under "This agent does not offer". If that stays, the count shows but only a mouse, or the Running row when it happens to be there, opens the popup, against conventions-rule-1. Turn both on, answer 'workers' in agent-view's runCommand, and cover it in agent-offers.test.ts.
+2. "One shared source" exists already: chat-workers-view.ts, with workerCount in worker-roster.ts. Do not build another. What would be copied is chat-view.ts's own wiring: openWorkers, footAnchor and the isWorkersOn check. Share that; without the check, a click on the count still opens the popup with the workers feature off.
+3. agent-view's drawFoot skips a redraw when its key is unchanged, so the count must be in that key. Otherwise a worker finishes and the foot still says "2 working".
+4. The same view draws worker panes. No main-only check is needed: their `slot` is a screen key that no worker has as dispatcher, so their count is empty, as on a Claude worker's screen.
+5. "Gemini" cannot be picked: the recipes are Antigravity, Claude and OpenCode. Check with OpenCode or Antigravity.
+6. Docs: besides docs/chat/README.md (the paragraph on the strip, "a main that is not Claude Code ... has no such row"), docs/agents/README.md "The screen" says what is on this foot. The comment on `workers?` in chat-needs-strip.ts goes stale too, and the field need not be optional any more.
+
+There is no DOM test environment, so the foot, the popup and Enter on the row need a look by hand or through scripts/performance/screenshot.mjs, never the running app.
