@@ -11,7 +11,7 @@ pullRequest: 885
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T14:25:44.074Z
-updatedAt: 2026-12-31T15:20:58.190Z
+updatedAt: 2026-12-31T15:21:02.679Z
 ---
 
 - Now: with five workers busy, the box above main's chat takes a large part of the pane. In one real case it showed one question and five "job failed" rows of workers' own jobs (`pnpm check`, `pnpm run package`). A worker sees its own job fail and deals with it, so the person has nothing to do there, and the rows stay after the worker has fixed it.
@@ -88,3 +88,7 @@ Seen: 9629 tests pass, 3 skipped; typecheck, lint and the README check pass on t
 Not checked in the app by anyone: a full restart, main as another agent, a real failed job from a worker or the panel, a folded line with the workers part.
 
 For the person to confirm, all in the pull request: the builder's five choices, and a sixth. While main's own question is open in a pane up to 1200px tall, the whole strip is hidden, as today, so the folded line does not light up there. The question itself is on screen. Showing the line there is a small CSS change if wanted.
+
+<!-- comment 2026-12-31T15:21:02.679Z -->
+
+Review passed: Ready to merge: the review's one must fix and two suggestions are fixed, main is merged in, and all checks pass. The person has six choices to confirm in pull request #885; the new one is that the folded line stays hidden while main's own question is open in a pane up to 1200px tall.
