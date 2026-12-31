@@ -206,4 +206,5 @@ One line per merged change: date and why.
 - 2026-12-31 — Ship, Review and pull requests do nothing until a column's settings say so, and an
   agent started by command leaves its card in its column (board-decision-39)
 - 2026-12-31 — No agent is told to move a card because its pull request opened, merged or closed;
-  main may when you ask
+  main may when you ask: main still moved merged cards on boards nobody had set up
+  (board-decision-39)

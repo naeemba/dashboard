@@ -756,9 +756,9 @@ adds it to `~/.claude/settings.json` when it is not there, so a Claude in a
 terminal of your own gets it too; nothing else in that file is touched, and a
 file it cannot read as settings is left alone with a warning in the log (board-decision-8). The
 app's own sessions are told what to know about the board in their system prompt, not in a
-`CLAUDE.md`: the command, `board comment` for a finding, and that the app moves a shipped card and
-finds its pull request, so an agent does neither. A person editing the files in an editor is not
-stopped.
+`CLAUDE.md`: the command, `board comment` for a finding, and that the app finds a card's pull
+request and moves the card only to the columns set up for it, so an agent does neither unless you
+ask main to move one. A person editing the files in an editor is not stopped.
 
 Main on the runner writes the board by the same command, in its own project. A worker there cannot
 write the project's board from its worktree: `board comment` on its own card is asked of the app,
