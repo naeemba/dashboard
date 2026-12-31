@@ -1,15 +1,15 @@
 ---
 id: ff364dc5-38b6-496b-b73a-3108085299f2
 title: "[Bug] A pane closed while its agent is working stays in memory until the window reloads"
-column: Doing
-order: 1
+column: Review
+order: 0
 priority: high
 parent: null
 branch: bug-a-pane-closed-while-its-agent-is-workin
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:12:57.950Z
-updatedAt: 2026-12-31T14:12:59.991Z
+updatedAt: 2026-12-31T14:13:03.840Z
 ---
 
 - What happens: you close a worker pane in the middle of a turn, or while a job or task it waits on still runs. Its whole conversation stays in memory until the window reloads. The same happens when you see a worker working, go to another project, it finishes there, and its pane closes before you look at it again. What should happen: a closed pane's conversation is let go.
@@ -43,3 +43,7 @@ Fixed in c1735efe4, pull request https://github.com/naeemba/dashboard/pull/882.
 - Tests: chat-closed-screen.test.ts, one per view, both failing before the fix. No separate test for a pane that finished out of view and was then closed; it goes through the same check.
 - pnpm check passes in full (9595 tests).
 - Not done: no heap snapshot, so the memory itself is not measured. chat-cache-clock.ts can still hold a closed pane briefly, but ends by itself, so it was left alone.
+
+<!-- comment 2026-12-31T14:13:03.807Z -->
+
+Doing passed: The live line's and task strip's timers now stop within a second of their pane closing, so they no longer hold its conversation; tests cover both and pnpm check passes. Not measured with a heap snapshot. https://github.com/naeemba/dashboard/pull/882
