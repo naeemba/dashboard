@@ -10,7 +10,7 @@ pullRequest: 882
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:12:57.950Z
-updatedAt: 2026-12-31T14:13:11.751Z
+updatedAt: 2026-12-31T14:39:21.164Z
 ---
 
 - What happens: you close a worker pane in the middle of a turn, or while a job or task it waits on still runs. Its whole conversation stays in memory until the window reloads. The same happens when you see a worker working, go to another project, it finishes there, and its pane closes before you look at it again. What should happen: a closed pane's conversation is let go.
@@ -52,3 +52,13 @@ Doing passed: The live line's and task strip's timers now stop within a second o
 <!-- comment 2026-12-31T14:13:11.751Z -->
 
 Pull request #882 opened: [Fix] Let go of a conversation closed while its agent works https://github.com/naeemba/dashboard/pull/882
+
+<!-- comment 2026-12-31T14:39:21.164Z -->
+
+Review loop on #882 finished at ef2a09674: ready to merge.
+- Review: no bug found and nothing that must be fixed. Two suggestions, both fixed and resolved.
+- 65483c5e5: the live line's test now counts the ticks (it stayed green with a clock that never ticked). The file is now src/renderer/chat/chat-second-clock.test.ts, beside its module.
+- ef2a09674: docs/chat/history.md says "An agent's screen", as the live line is on every agent's screen.
+- Turned down: nothing. New cards: none.
+- pnpm check passes (9595 tests) and all 7 CI checks pass. No conflict with main.
+- Still not measured: no heap snapshot, so the memory being let go is shown by the timers ending in the tests, not seen in the app.
