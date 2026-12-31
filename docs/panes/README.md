@@ -89,8 +89,9 @@ its place and height with it. The manager page's layout lasts until the app quit
 holds it. A host change starts the workers' order and heights over and keeps the split.
 
 One of them at a time can be zoomed to fill the page and put back; while one is
-zoomed the pane holding the keyboard is the one you see, so moving between panes
-moves the zoom with you.
+zoomed, moving the keyboard to another worker moves the zoom with you, and moving
+it to main ends the zoom. A click on text in the zoomed pane, or a dialog over
+it, leaves it zoomed.
 
 One of them can be running an agent in a worktree instead of the project's own
 checkout — a card shipped into that pane — and the status bar names the branch
@@ -299,6 +300,8 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   opens in the browser.
 - Given a worker pane is focused, when you zoom it, then it fills the page, and
   zooming again puts the layout back.
+- Given a zoomed worker, when you select text in its conversation, then it stays
+  zoomed and the text can be copied.
 - Given a pane printing flat out, when you press Ctrl+C, then it stops printing
   within a fraction of a second, with or without the pane host.
 - Given the window reloads or goes to show another host while a pane is paused

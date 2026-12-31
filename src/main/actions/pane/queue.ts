@@ -296,8 +296,7 @@ const paneStart = action<PaneQueuePorts, PaneStartInput, { output: string }>('pa
     const board = ports.board(input.projectPath);
     const entry: QueueEntry = { id: `q${ports.pool.next}`, ...input, queuedAt: new Date(ports.now()).toISOString() };
     // A start queued for a column the card has left is no twin: a drain drops it, and none does while a
-    // restart is not done. Nor is a column's run still starting there, which ends without its agent. A
-    // ship under way stays one: its own start moves the card out of Ship.
+    // restart is not done. Nor is a column's run still starting there, which ends without its agent.
     const isStillOn = (each: QueueEntry) => board === null || cardGone(board, each) === null;
     const queued = ports.pool.entries.filter(isStillOn);
     const starting = entry.work.kind === 'column' ? [] : [...ports.pool.starting.values()].filter((each) => each.work.kind !== 'column' || isStillOn(each));

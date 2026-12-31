@@ -13,7 +13,7 @@ import { isOnLine } from '../line/line-words';
 import { askLanded, askNeverStarting, askRunningApp } from '../workers/session-socket';
 import { boardTarget } from './board-target';
 import { columnSetRefusal } from './column-set';
-import { isLinkedWorktree, onProjectBoard, worktreeCheckoutOf } from './linked-worktree';
+import { isLinkedWorktree, worktreeCheckoutOf } from './linked-worktree';
 import { holdsWorktree } from '../workers/run-folder';
 import { runGuardProgram } from '../workflow/guard-program';
 import { commandRefusal } from '../../shared/features/features';
@@ -36,10 +36,9 @@ async function run(words: readonly string[]): Promise<number> {
   const { project, commandArguments } = target;
   const help = commandHelp(commandArguments);
   if (help !== null) return answer({ ok: true, output: help, board: null });
-  // A ship and a move into Ship are the app's to do, so the screen, the command
+  // A ship and a move into a column with an instruction are the app's to do, so the screen, the command
   // and the app all mean the same thing by one; docs/actions/README.md says why. The app is started
-  // when none answers. asksApp says which; on a worktree's board, or run from a worktree, a move into Ship
-  // is only a move (onProjectBoard), and one into a column with an instruction asks for the checkout's.
+  // when none answers. asksApp says which; from a worktree such a move asks for the checkout's board.
   // A prefix of a card's id goes as typed: the app makes it whole (wholeCardIds).
   const [verb, ...rest] = commandArguments;
   // A worker in the sandbox cannot write the board, and the app writes its comment on its own card.
@@ -50,8 +49,7 @@ async function run(words: readonly string[]): Promise<number> {
     const entered = board?.columns[listedColumn(board, column)];
     return entered !== undefined && columnEntry({ column: entered, projectBoard: true }) === 'run';
   };
-  const isOnProjectBoard = onProjectBoard(project, process.cwd());
-  if (isWorkersComment || asksApp(commandArguments, isOnProjectBoard, startsRun)) {
+  if (isWorkersComment || asksApp(commandArguments, startsRun)) {
     return askRunningApp([BOARD_REQUEST, verb, verb === 'move' ? home : project, ...rest]);
   }
   // Without salvage: a file that does not parse stays where it is under its own name, so every run

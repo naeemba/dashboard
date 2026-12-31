@@ -94,7 +94,7 @@ function worktreeNeeds(
   row: ManagerRow, base: Base, board: Board | undefined, dirty: ReadonlySet<string>,
 ): Need[] {
   // Asked of the worktree record, not the card's column: the agent moves its card on the worktree's
-  // own board, and the project's board still has it wherever the ship put it back. A Review card is
+  // own board, and the project's board still has it wherever it was started. A card in review is
   // listed as one already, and the pane of a card whose work is over is not stalled.
   const review = new Set(cardsInReview(board).map((card) => card.id));
   const over = new Map(board?.columns.flatMap((column, index) => (

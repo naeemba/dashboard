@@ -49,6 +49,9 @@ disk. A watch that hangs is covered by the worker's pause ceiling (docs/workers/
 
 ## ship-decision-3: A ship writes no board on the branch
 
+Its moves into Ship and Doing are superseded on 2026-12-31 by board-decision-39: a ship leaves the
+card in its column. It still writes no board on the branch.
+
 **A ship commits nothing to its branch. The card's column lives on origin's
 main and only there: card.move puts it in Ship and publishes before the ship
 cuts the branch, the agent's start moves it to Doing, and its pull request

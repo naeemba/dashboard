@@ -33,8 +33,6 @@ export type ColumnFormPorts = {
   save(board: Board, column?: string): Promise<boolean>;
   // Whether a run of the column is not over, wherever its card sits.
   isRunning(column: string): boolean;
-  // Whether a ship from the column is not back yet.
-  isShipping(column: string): boolean;
   focus(): void;
   onNotice(message: string): void;
   onError(message: string): void;
@@ -191,7 +189,7 @@ export function openColumnForm(ports: ColumnFormPorts, index: number, example?: 
 
   // Asked again after the question: a card can have come to the column meanwhile.
   async function deleteColumn(column: string): Promise<void> {
-    const refusalNow = (): string | null => deleteRefusal(ports.board(), column, { isRunning: ports.isRunning(column), isShipping: ports.isShipping(column) });
+    const refusalNow = (): string | null => deleteRefusal(ports.board(), column, ports.isRunning(column));
     const refused = refusalNow();
     if (refused !== null) return say(refused);
     const isMeant = await confirmOverlay(deleteColumnQuestion(ports.board(), column), 'Enter deletes it. Escape keeps it.');

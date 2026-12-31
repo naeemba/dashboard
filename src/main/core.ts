@@ -638,7 +638,7 @@ export function startCore(ports: CorePorts) {
   registerWorkerChannels(table, { ...pane, openProjects });
 
   // A card's agent given its pane, from every door that starts one (a ship, a column's run, `pane run
-  // --card`, a restore), and the card into Doing with its branch unless it is there or past it.
+  // --card`, a restore), and the card its branch.
   function giveCardPane(entry: WorktreeEntry, index: number): WorktreeEntry {
     const given = worktrees.givePane(entry, index);
     void cardStart.call({ projectPath: entry.projectPath, id: entry.cardId, branch: entry.branch, agent: paneLabel(index) });

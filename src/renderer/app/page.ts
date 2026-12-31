@@ -26,7 +26,7 @@ import { createInkView, type InkView } from '../notes/ink-view';
 import { createNotesView, type NotesView } from '../notes/notes-view';
 import type { Pane, ScreenKind } from '../panes/pane';
 import { fitPanes, focusPane, paneScreen, paneScrollbackLines } from '../panes/pane';
-import { endZoom, enterPane, focusTerminals, landCollapsedOnWorker, leaveMainForView, openIndices, toggleFold, viewLostKeyboard } from './page-keyboard';
+import { endZoom, enterPane, focusTerminals, landCollapsedOnWorker, leaveMainForView, markCurrentWorker, openIndices, toggleFold, viewLostKeyboard } from './page-keyboard';
 import { dismissViewerFromFrame } from './overlay';
 import { erasedLine, printWidths } from '../panes/print-widths';
 import { linksTouching } from '../panes/wrapped-links';
@@ -700,6 +700,8 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
       if (page.mode === 'terminals') enterPane(page, MAIN_INDEX);
       else page.focused = MAIN_INDEX;
     }
+    // A pane built again is a new element, so a zoomed one would shrink without its mark.
+    markCurrentWorker(page);
     if (lostFocus) focusTerminals(page);
     fitPanes(page.panes);
   }

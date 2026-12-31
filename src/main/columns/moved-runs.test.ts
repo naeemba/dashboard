@@ -80,7 +80,7 @@ describe('a card moved while its run is starting', () => {
     });
     await expect(starting.begin()).resolves.toHaveProperty('refused', 'card card is not in QA any more');
     expect(starting.seen.prompts).toEqual([]);
-    expect(starting.runs.isOn('card')).toBe(false);
+    expect(starting.runs.hasRun('card')).toBe(false);
   });
 
   it('leaves the run to finish when its agent was already on its way', async () => {
@@ -102,7 +102,7 @@ describe('stopping a run', () => {
     personMoves('Doing');
     await expect(runs.stop('card', 'qa')).resolves.toEqual({ output: 'stopped the run of QA on "Fix login"' });
     expect(seen).toMatchObject({ released: [PANE], told: [] });
-    expect(runs.isOn('card')).toBe(false);
+    expect(runs.hasRun('card')).toBe(false);
     expect(marks()).toEqual({});
   });
 
@@ -112,13 +112,13 @@ describe('stopping a run', () => {
     runs.reported(run, 'pass', 'it works');
     await expect(runs.stop('card', 'QA')).resolves.toHaveProperty('output');
     expect(seen.released).toEqual([]);
-    expect(runs.isOn('card')).toBe(true);
+    expect(runs.hasRun('card')).toBe(true);
   });
 
   it('says why when the agent did not close, and the run goes on', async () => {
     const { runs } = await atWork({ release: async () => ({ refused: 'its pane is busy' }) });
     await expect(runs.stop('card', 'QA')).resolves.toEqual({ refused: 'QA goes on: its pane is busy' });
-    expect(runs.isOn('card')).toBe(true);
+    expect(runs.hasRun('card')).toBe(true);
   });
 });
 

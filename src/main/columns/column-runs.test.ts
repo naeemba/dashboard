@@ -18,7 +18,7 @@ describe('starting a run', () => {
     expect(seen.prompts[0]).toMatch(/^\/qa the card\n/);
     for (const said of ['result card pass "<reason>"', 'result card fail "<reason>"', 'It logs you out', 'QA failed: the button is dead']) expect(seen.prompts[0]).toContain(said);
     expect(seen.prompts[0]).toMatch(/is all it gets[^]*what you tried, what you saw and, on a fail, what has to change[^]*comment card "<text>"[^]*as your last step[^]*result card pass/);
-    expect(runs.isOn('card')).toBe(true);
+    expect(runs.hasRun('card')).toBe(true);
   });
 
   it('closes the agent of the run before it, and works in the same worktree', async () => {
@@ -109,7 +109,7 @@ describe('starting a run', () => {
     });
     await expect(started.begin()).resolves.toMatchObject({ refused: 'card card is not in QA any more', needless: true });
     expect(started.seen.prompts).toEqual([]);
-    expect(started.runs.isOn('card')).toBe(false);
+    expect(started.runs.hasRun('card')).toBe(false);
   });
 
   it('keeps the mark of the column a card was moved on to when its start fails after that', async () => {
@@ -130,7 +130,7 @@ describe('starting a run', () => {
     const { begin, marks, runs } = project({ makeWorktree: async () => { throw new Error('no space left'); } });
     await expect(begin()).resolves.toHaveProperty('refused');
     expect(marks()).toMatchObject({ card: { column: 'QA', ended: 'not started', reason: expect.stringContaining('no space left') } });
-    expect(runs.isOn('card')).toBe(false);
+    expect(runs.hasRun('card')).toBe(false);
   });
 });
 
@@ -148,7 +148,7 @@ describe('ending a run', () => {
     isInTurn = false;
     await stops();
     expect(seen).toMatchObject({ released: [PANE], asked: [], told: [] });
-    expect(runs.isOn('card')).toBe(false);
+    expect(runs.hasRun('card')).toBe(false);
     expect(marks()).toEqual({});
   });
 
@@ -157,13 +157,13 @@ describe('ending a run', () => {
     await begin();
     await stops();
     expect(seen.asked).toEqual([expect.stringContaining('result card pass')]);
-    expect(runs.isOn('card')).toBe(true);
+    expect(runs.hasRun('card')).toBe(true);
     await stops();
     expect(seen.asked).toHaveLength(1);
     expect(seen.released).toEqual([PANE]);
     expect(seen.told).toEqual([expect.stringMatching(/ended without a result.*The card stays in QA/)]);
     expect(marks()).toMatchObject({ card: { column: 'QA', ended: 'no result' } });
-    expect(runs.isOn('card')).toBe(false);
+    expect(runs.hasRun('card')).toBe(false);
   });
 
   it('leaves out that the card stays, of one moved on before its run ended', async () => {
@@ -341,7 +341,7 @@ describe('a question of a run', () => {
     expect(runs.reporting('card')).toMatchObject({ column: 'QA' });
     agents.clear();
     runs.look();
-    expect(runs.isOn('card')).toBe(false);
+    expect(runs.hasRun('card')).toBe(false);
     expect(marks()).toMatchObject(notStarted);
   });
 
@@ -525,7 +525,7 @@ describe('a run over a restart', () => {
     after.state.now = before.state.now + 1;
     await after.stops();
     expect(after.seen.asked).toEqual([expect.stringMatching(/^The app was restarted.*finish it first\.\n\nYou stopped/)]);
-    expect(after.runs.isOn('card')).toBe(true);
+    expect(after.runs.hasRun('card')).toBe(true);
     await after.stops();
     expect(after.marks()).toMatchObject({ card: { ended: 'no result' } });
   });

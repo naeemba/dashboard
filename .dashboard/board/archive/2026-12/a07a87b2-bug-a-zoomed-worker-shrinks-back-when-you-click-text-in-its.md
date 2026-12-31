@@ -1,8 +1,8 @@
 ---
 id: a07a87b2-995e-4927-b213-50d7ee411416
 title: "[Bug] A zoomed worker shrinks back when you click text in its conversation"
-column: Review
-order: 6
+column: Done
+order: 852
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 876
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-31T10:29:18.919Z
-updatedAt: 2026-12-31T10:52:20.658Z
+updatedAt: 2026-12-31T11:20:05.295Z
+finishedAt: 2026-12-31T11:20:05.295Z
 ---
 
 **What happens:** a worker zoomed with Alt+F shrinks back to its place when you click text in its conversation. It should stay fullscreen until Alt+F, or until you choose another view, as today.
@@ -65,3 +66,17 @@ Doing passed: A zoomed worker stays zoomed when you click its text or open a dia
 <!-- comment 2026-12-31T10:52:17.981Z -->
 
 Pull request #876 opened: [Fix] Keep a zoomed worker zoomed when you click its text https://github.com/naeemba/dashboard/pull/876
+
+<!-- comment 2026-12-31T11:18:54.586Z -->
+
+Review loop on #876: ready to merge, not merged. The review found no problem in the code. One Must fix, a missing line in docs/panes/history.md, is fixed in 9f0a5d547 (docs only). Nothing was turned down and no cards were made.
+All checks pass on 9f0a5d547. The windows check failed once, on a 5-second timeout in src/main/records/open-records.test.ts, which this change does not touch, and passed on a rerun. A local pnpm check also had 2 timeouts, in letter-keys.test.ts and card-file.test.ts, on a busy machine; both files pass alone.
+Still not tried in the app, by the author or the review: pressing the copy key on text selected in a zoomed worker, and a zoomed worker's pane rebuilt when its agent exits while nothing in it has the focus. The second rests on reading the code, and no test covers it.
+
+<!-- comment 2026-12-31T11:18:58.829Z -->
+
+Review passed: Pull request #876 is ready to merge: the review found no code problems, its one finding (a missing history line) is fixed, and all checks pass, windows on a rerun after an unrelated timeout. Copying with the key, and a zoomed pane rebuilt when its agent exits, are still not tried in the app.
+
+<!-- comment 2026-12-31T11:20:05.295Z -->
+
+Pull request #876 merged: [Fix] Keep a zoomed worker zoomed when you click its text https://github.com/naeemba/dashboard/pull/876

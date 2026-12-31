@@ -24,7 +24,7 @@ adds another — never a second copy of the condition. This lists them:
 
 A predicate is only worth anything if it asks the same question as the thing
 doing the refusing. `blockingChanges` skips `.dashboard/` on purpose, so a ship
-does not refuse itself over the Ship move that started it. Ask it before
+does not refuse itself over the board files the app has just written. Ask it before
 `git worktree remove` and it answers "nothing in the way" about a worktree git is about to refuse:
 the app's own message never prints and a raw `fatal: ... contains modified or untracked files` lands
 on the card instead. `changedFiles` is the same list without the exemption. The worktree list asks

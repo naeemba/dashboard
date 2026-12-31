@@ -777,14 +777,15 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   when it is drawn, then the foot is whole and the reason scrolls.
 - Given the v3 look is off, when a Claude screen is drawn, then there is no send button and the foot
   is a row of its own under the box.
-- Given a card in Review and nothing else waiting, when its project's main is on screen, then the
-  strip over the conversation is headed To check and lists it; Alt+Shift+Y picks it and Enter lands
-  on it on the board.
-- Given a card in Review whose pull request's checks failed, when main is on screen, then To check
-  has one row for it, `checks failed`, and Enter goes to the pane working it, else the pull request.
-- Given a worker open and a card in Review, when you press Enter on the Running row, then the
-  workers popup opens; once the card leaves Review and nothing else waits, the strip goes, worker or
-  not.
+- Given a card in the column for open pull requests and nothing else waiting, when its project's
+  main is on screen, then the strip over the conversation is headed To check and lists it;
+  Alt+Shift+Y picks it and Enter lands on it on the board.
+- Given a card in that column whose pull request's checks failed, when main is on screen, then To
+  check has one row for it, `checks failed`, and Enter goes to the pane working it, else the pull
+  request.
+- Given a worker open and a card in that column, when you press Enter on the Running row, then the
+  workers popup opens; once the card leaves the column and nothing else waits, the strip goes,
+  worker or not.
 - Given main's last reply ends on `Decision: land now, or wait?`, when you pick that row, then the
   reply is selected and the box has the keyboard; the row goes once you send your answer.
 - Given the keyboard in the Needs you strip, when its last item goes, then the strip goes and the

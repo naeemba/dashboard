@@ -99,7 +99,8 @@ describe('toggleMain', () => {
   });
 
   it('keeps main, and says why, on the terminals with no worker open', () => {
-    const { page, notice, landing } = setup({ mode: 'terminals', panes: [{ index: 1, folded: true, fit: { fit: vi.fn() } }] });
+    const pane = { index: 1, folded: true, fit: { fit: vi.fn() }, element: { classList: { toggle: vi.fn() } } };
+    const { page, notice, landing } = setup({ mode: 'terminals', panes: [pane] });
     landing.toggleMain(page);
     expect(page.isMainCollapsed).toBe(false);
     expect(notice).toHaveBeenCalledOnce();

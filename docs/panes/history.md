@@ -99,3 +99,5 @@ One line per merged change: date and why.
 - 2026-12-29 — New Terminal, New Claude and New Agent are one + button on a project's terminals,
   which say so and name it while no worker is open: the title row's right end is to hold the view
   icons
+- 2026-12-31 — A zoomed worker stays zoomed when its text is clicked or a dialog opens over it: the
+  zoom grew whichever worker had the focus, and both take the focus away

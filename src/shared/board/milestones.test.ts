@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { boardWith, formerBoard } from './test-board';
-import { setMilestone, newColumn, type Board } from './board';
+import { boardWith, formerBoard, withPullRequests } from './test-board';
+import { setBranch, setMilestone, newColumn, type Board } from './board';
 import {
   ALL_CARDS, UNPLANNED, milestoneFrom, milestoneNames, milestoneStatus, nextView, shownView, statusText, storedMilestone,
   switcherRows, viewFromStored, closedFromStored, viewShowing, type MilestoneView,
@@ -83,7 +83,7 @@ describe('the switcher', () => {
 });
 
 describe('milestoneStatus', () => {
-  const board = plan(columns({ Todo: ['t1', 't2'], Doing: ['w'], Review: ['r1', 'r2'], Done: ['d'], Cancelled: ['x'], Backlog: ['other'] }), {
+  const board = plan(withPullRequests(columns({ Todo: ['t1', 't2'], Doing: ['w'], Review: ['r1', 'r2'], Done: ['d'], Cancelled: ['x'], Backlog: ['other'] })), {
     t1: 'v3/beta', t2: 'v3/alpha', w: 'v3/alpha', r1: 'v3/beta', r2: 'v3/beta', d: 'v3/alpha', x: 'v3',
   });
 
@@ -119,12 +119,20 @@ describe('milestoneStatus', () => {
     const text = (...columns: Board['columns']) =>
       statusText(milestoneStatus({ columns }, ALL_CARDS, { asking: new Set(), failing: new Set(), ended: new Set() }));
     expect(text(ideas, newColumn('Picked', [two], { type: 'not started' }), newColumn('Building', []))).toBe('0/2 done · next: t2');
-    expect(text(ideas, newColumn('Picked', [], { type: 'not started' }))).toBe('0/1 done · Picked is empty');
+    expect(text(ideas, newColumn('Picked', [], { type: 'not started' }))).toBe('0/1 done · no next card in Picked');
     expect(text(newColumn('Building', [one]))).toBe('0/1 done');
   });
 
-  it('says so when Todo has none of its cards', () => {
-    expect(statusText(milestoneStatus(board, UNPLANNED, { asking: new Set(), failing: new Set(), ended: new Set() }))).toBe('0/1 done · Todo is empty');
+  it('takes the first card without a branch as the next one', () => {
+    const started = setBranch(boardWith('Todo', 'started', 'waiting'), { column: 1, card: 0 }, 'started-work').board;
+    const status = milestoneStatus(started, ALL_CARDS, { asking: new Set(), failing: new Set(), ended: new Set() });
+    expect(status.next?.id).toBe('waiting');
+    const onlyStarted = setBranch(started, { column: 1, card: 1 }, 'waiting-work').board;
+    expect(statusText(milestoneStatus(onlyStarted, ALL_CARDS, { asking: new Set(), failing: new Set(), ended: new Set() }))).toBe('0/2 done · no next card in Todo');
+  });
+
+  it('says so when Todo has no card of it to start', () => {
+    expect(statusText(milestoneStatus(board, UNPLANNED, { asking: new Set(), failing: new Set(), ended: new Set() }))).toBe('0/1 done · no next card in Todo');
   });
 });
 

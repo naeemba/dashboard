@@ -419,7 +419,7 @@ describe('quick filters', () => {
 describe('cardFacts', () => {
   const board: Board = { columns: [
     newColumn('Doing', [card({ id: 'asking' }), card({ id: 'idle' }), card({ id: 'failing' }), card({ id: 'ended' })]),
-    newColumn('Review', [card({ id: 'waiting' })]),
+    newColumn('Review', [card({ id: 'waiting' })], { type: 'in progress', pullRequestOpened: true }),
   ] };
   const entry = (cardId: string, pane: number | null) => ({ cardId, pane } as WorktreeEntry);
   const facts = cardFacts(
@@ -428,7 +428,7 @@ describe('cardFacts', () => {
     [entry('asking', 1), entry('idle', null), entry('waiting', 2)],
   );
 
-  it('needs you for a card in Review, a worker asking, a failed check, and a run that ended', () => {
+  it('needs you for a card in the column for open pull requests, a worker asking, a failed check, and a run that ended', () => {
     expect([...facts.needsMe].sort()).toEqual(['asking', 'ended', 'failing', 'waiting']);
   });
 

@@ -1,4 +1,4 @@
-import { columnNamed, columnProblem, isColumnNamed, moveCardById, selectionOf, spelledIn, unlistedColumn, type Board } from '../../../shared/board/board';
+import { columnNamed, columnProblem, isColumnNamed, selectionOf, spelledIn, type Board } from '../../../shared/board/board';
 import { columnEntry, isMoveSource, type MoveSource } from '../../../shared/board/column-entry';
 import type { CardMoveResult, Refused } from '../../../shared/app/bridge';
 import { brokenFilesRefusal, runBoardCommand } from '../../board/board-cli';
@@ -6,7 +6,6 @@ import { action, isNeedless, isRefused, needless, type CardIdPorts } from '../ac
 import type { ReturnTo } from '../../workers/pane-pool';
 import { whileAsked, type Asking } from './asking';
 import { askedFromInput, cardInput, type CardInput } from './card-input';
-import { workedByOtherRefusal } from './ship';
 
 // `from` is the column the screen's own move took the card out of, which the board read here no longer
 // shows: the screen saves its move before it asks.
@@ -23,12 +22,8 @@ export type CardMovePorts = CardIdPorts & {
   published(projectPath: string): Promise<void>;
   // Whether the folder is a project's own board, not a worktree's or the manager's.
   projectBoard(projectPath: string): boolean;
-  // The project's git user.name: who this Dashboard is on the board, or undefined.
-  person(projectPath: string): Promise<string | undefined>;
-  // Each with the move that started it, for a withdrawal from the pane pool's queue to undo, and the
-  // folder a `board move` ran in, whose main the start tells.
-  ship(input: CardInput & { returnTo: ReturnTo | null; askedFrom: string | null }): Promise<{ output: string } | Refused>;
-  // An agent on the instruction of the column the card is in.
+  // An agent on the instruction of the column the card is in. With the move that started it, for a withdrawal
+  // from the pane pool's queue to undo, and the folder a `board move` ran in, whose main the start tells.
   run(input: CardInput & { column: string; returnTo: ReturnTo | null; askedFrom: string | null; source: MoveSource }): Promise<{ output: string } | Refused>;
   // Why no command moves the card while its run is on, or null (column-runs.ts).
   holdsFromCommand(id: string): string | null;
@@ -40,15 +35,10 @@ export type CardMovePorts = CardIdPorts & {
 // Every move of a card between columns, from the board, `dashboard board move` and the app:
 // the move written, then whatever column-entry.ts says entering that column starts.
 //
-// A move into the column the card is already in writes nothing and still runs the entry. That is the
-// screen's case — it has written its own move already and asks for the rest — and it is how a ship that
-// stopped part way is picked up again. A column's
-// own instruction is the exception: only a card that came from another column has entered it.
-//
-// So the screen's move is never made here, only undone for a ship refused as another person's card. A
-// card the screen asks about that is no longer in that column was moved on by a later keystroke whose
-// save landed first, and moving it back would undo that keystroke and start a ship for a
-// column the person has left.
+// The screen has written its own move already and asks for the rest, so its move is never made here. A
+// card it asks about that is no longer in that column was moved on by a later keystroke whose save
+// landed first, and moving it back would undo that keystroke and start a run for a column the person
+// has left.
 export const cardMove = action<CardMovePorts, CardMoveInput, CardMoveResult>('card.move', {
   words: ['id', 'column'],
   cardIds: ['id'],
@@ -65,9 +55,6 @@ export const cardMove = action<CardMovePorts, CardMoveInput, CardMoveResult>('ca
 });
 
 async function moveAndStart(ports: CardMovePorts, { projectPath, id, column, source, from, askedFrom }: CardMoveInput): Promise<CardMoveResult | Refused> {
-  // Asked before the read, so the read and the write below stay one synchronous stretch: a board write
-  // landing while git answered would otherwise be overwritten with the cards read before it.
-  const person = await ports.person(projectPath);
   const { board, brokenFiles } = ports.read(projectPath);
   if (brokenFiles.length > 0) return { refused: brokenFilesRefusal(brokenFiles) };
   if (source === 'user' && movedOn(board, id, column)) return { output: `card ${id} has moved on from ${column}`, ran: 'nothing', started: '' };
@@ -81,34 +68,23 @@ async function moveAndStart(ports: CardMovePorts, { projectPath, id, column, sou
     column: board.columns[target],
     projectBoard: ports.projectBoard(projectPath),
   });
-  const entry = starts === 'run' && back === null ? 'nothing' : starts;
-  // Another person's card is refused before the move is written: the move itself is what changes it
-  // under them on the shared board. The screen's own move to Ship is already saved, so it goes back,
-  // last in the column it came from: the row it was dragged from is not restored.
-  const other = entry === 'ship' ? workedByOtherRefusal(board, id, back?.from ?? null, person) : null;
-  if (other !== null) {
-    const undone = back === null || moved.board !== null ? null : movedBack(board, id, back.from);
-    if (undone !== null) ports.write(projectPath, undone, source);
-    return { refused: other };
-  }
   if (moved.board !== null) ports.write(projectPath, moved.board, source);
-  if (entry === 'nothing') return { output: moved.output, ran: entry, started: '' };
+  // Only a card that came from another column has entered this one.
+  if (starts === 'nothing' || back === null) return { output: moved.output, ran: 'nothing', started: '' };
   // What the column is to do cannot be told until its settings are mended (board-decision-21).
   const problem = columnProblem(board, target);
   if (problem !== null) return { refused: `${moved.output}; nothing started: ${problem}` };
-  // A ship cuts its branch off origin, so the Ship move is on origin first, the screen's own save of it
-  // included: the worktree's board then shows the card where main has it. The ship itself writes no
-  // board on the branch (ship-decision-3).
+  // A run cuts its branch off origin, so the move is on origin first, the screen's own save of it
+  // included: the worktree's board then shows the card where main has it.
   await ports.published(projectPath);
-  const work = { projectPath, id, returnTo: back, askedFrom };
-  const started = await (entry === 'run' && back !== null ? ports.run({ ...work, column: back.into, source }) : ports.ship(work));
-  // The move stays written: a card refused a ship is still where it was put, and the
+  const started = await ports.run({ projectPath, id, returnTo: back, askedFrom, column: back.into, source });
+  // The move stays written: a card refused a run is still where it was put, and the
   // refusal says why nothing started there.
   if (isRefused(started)) {
     const refused = `${moved.output}; ${started.refused}`;
     return isNeedless(started) ? needless(refused) : { refused };
   }
-  return { output: `${moved.output}\n${started.output}`, ran: entry, started: started.output };
+  return { output: `${moved.output}\n${started.output}`, ran: 'run', started: started.output };
 }
 
 // A card on the board that is not in the named column. An unknown card or column is not this:
@@ -120,8 +96,8 @@ function movedOn(board: Board, id: string, column: string): boolean {
 }
 
 // The move a withdrawal undoes: the column the card was in before this move and the one it entered.
-// A card already there was moved by the screen, which says where from; with no other column named, as
-// for `s` pressed on a card where it stands, or a card not on the board, there is nothing to undo. The
+// A card already there was moved by the screen, which says where from; with no other column named,
+// or a card not on the board, there is nothing to undo. The
 // one it came from can be gone from the board read here: an unlisted column goes with its last card.
 function returnTo(board: Board, id: string, column: string, from: string | null): ReturnTo | null {
   const at = selectionOf(board, id);
@@ -130,11 +106,4 @@ function returnTo(board: Board, id: string, column: string, from: string | null)
   const names = board.columns.map((each) => each.name);
   const before = at.column === into && from !== null ? spelledIn(names, from) : names[at.column];
   return isColumnNamed(names[into], before) ? null : { from: before, into: names[into] };
-}
-
-// The card last in the column it came from, which is shown again, unlisted, when that move emptied it.
-function movedBack(board: Board, id: string, from: string): Board | null {
-  const at = columnNamed(board, from);
-  if (at !== -1) return moveCardById(board, id, at);
-  return moveCardById({ ...board, columns: [...board.columns, unlistedColumn(from, [])] }, id, board.columns.length);
 }

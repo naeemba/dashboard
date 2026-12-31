@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type Board, type Card, newColumn } from '../board/board';
+import { withPullRequests } from '../board/test-board';
 import type { ManagerRow, PaneSummary } from './manager';
 import { FAILED_JOB_MS } from '../jobs/job-result';
 import { needKey, needsInTurn, needsYou, nextLanding, type MachineReads } from './needs-you';
@@ -35,6 +36,8 @@ const board = (columns: Record<string, Card[]>): Board => ({
   columns: Object.entries(columns).map(([name, cards]) => (newColumn(name, cards))),
 });
 
+const inReview = (of: Card): Board => withPullRequests(board({ Review: [of] }));
+
 const noPulls = () => ({});
 
 // No job in the queue.
@@ -68,7 +71,7 @@ describe('needsYou', () => {
 
   it('does not call a quiet pane stalled once its card is in Review, Done or Cancelled', () => {
     const quiet = [stalledPane(0)];
-    expect(kinds([row(quiet, [worktree('a', 0)])], board({ Review: [card('a')] }))).toEqual(['review']);
+    expect(kinds([row(quiet, [worktree('a', 0)])], inReview(card('a')))).toEqual(['review']);
     expect(kinds([row(quiet, [worktree('a', 0)])], board({ Done: [card('a')] }))).toEqual([]);
     expect(kinds([row(quiet, [worktree('a', 0)])], board({ Cancelled: [card('a')] }))).toEqual([]);
   });
@@ -79,7 +82,7 @@ describe('needsYou', () => {
   });
 
   it('lists a Review card', () => {
-    const review = board({ Review: [card('a', '2026-10-01T09:00:00Z', 31)] });
+    const review = inReview(card('a', '2026-10-01T09:00:00Z', 31));
     expect(needsYou([row([])], () => review, new Set(), noPulls, quiet)[0]).toMatchObject({
       kind: 'review', subject: '#31 Card a', target: { kind: 'card', cardId: 'a' },
     });
@@ -160,7 +163,7 @@ describe('needsYou', () => {
     });
 
     it('is listed beside its Review card, which says how the pull request stands', () => {
-      expect(listed([row([])], onBoard('a', 'Review'), shown('failed', NOW)).map((need) => [need.kind, need.pullRequest]))
+      expect(listed([row([])], inReview(card('a', '2026-10-01T09:00:00Z', 31)), shown('failed', NOW)).map((need) => [need.kind, need.pullRequest]))
         .toEqual([['review', 'failed'], ['failed', undefined]]);
     });
 

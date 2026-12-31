@@ -33,8 +33,8 @@ all.
    the card sits while the run works, the agent and model, and the three pull request settings (16).
 5. A column with only a name and a type starts nothing. Cards move there by hand.
 6. What goes by the names Todo and Review today goes by settings: a card is in review when it is in
-   the column open pull requests go to, a milestone's next card is the first in the last not started
-   column, and the manager counts cards by type.
+   the column open pull requests go to, a milestone's next card is the first without a branch in
+   the last not started column, and the manager counts cards by type.
 
 ### A run
 

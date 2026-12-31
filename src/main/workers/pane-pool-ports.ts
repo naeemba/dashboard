@@ -58,7 +58,7 @@ export function poolPorts(kept: KeptValue, userData: string, settings: () => Set
       const budget = budgetInForce(settings());
       return budgetHold(budget, () => budgetVerdict(() => readText(WEEKLY_USAGE_FILE), budget, Date.now()));
     },
-    // Off the disk, not the move log's last read: a `board move` into Ship is written plainly and read
+    // Off the disk, not the move log's last read: a `board move` is written plainly and read
     // back by the watcher later, and the drain right after it would see the card where it was before.
     // ponytail: a board read per project per drain while card entries are queued; keep the move log's copy fresh if that shows.
     board: (projectPath) => boardOf(projectPath, false),

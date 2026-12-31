@@ -119,23 +119,6 @@ function withoutEmptied(change: Change): Change {
   return { board, selection: { column: clampIndex(selection.column, board.columns.length - 1), card: 0 } };
 }
 
-// The other way in to the same rule, for a change nothing marked in advance: the ship's move-back
-// lands whenever git finishes, so there was no keystroke of yours before it to set the flag. The board
-// moves and is written like any other change, and your undo step is left pointing where it pointed.
-//
-// It also leaves the flag alone, which is the whole reason the flag is a field and not an argument.
-// Press `n`, start typing, and let a ship you began a minute ago land: it goes through here, and if it
-// cleared the flag your Enter would spend a step of its own. `u` would then leave the untitled card
-// sitting in the column instead of putting back the board from before `n`.
-//
-// Built on applyChange rather than beside it, so the no-op ruling stays in one place: the identity
-// check is what stops apply() rewriting the file for a change that moved nothing.
-export function applyAutomaticChange(state: BoardState, next: Change): BoardState {
-  const applied = applyChange(state, next);
-  if (applied === state) return state;
-  return { ...applied, previous: state.previous, nextChangeIsAutomatic: state.nextChangeIsAutomatic };
-}
-
 export function undoChange(state: BoardState): BoardState {
   if (state.previous === null) return state;
   const { selection } = state.previous;

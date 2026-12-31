@@ -25,8 +25,7 @@ function isColumnType(value: unknown): value is ColumnType {
   return COLUMN_TYPES.some((type) => type === value);
 }
 
-// What a column can say of its cards' pull requests. Together they are the whole board's: a board with any of
-// them moves its cards by these alone, and one with none by the names Review, Done and Doing.
+// What a column can say of its cards' pull requests. On a board with none of them a pull request moves nothing.
 export const PULL_REQUEST_SETTINGS = ['pullRequestOpened', 'pullRequestMerged', 'pullRequestClosed'] as const;
 export type PullRequestSetting = (typeof PULL_REQUEST_SETTINGS)[number];
 
