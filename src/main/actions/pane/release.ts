@@ -13,13 +13,12 @@ type PaneReleasePorts = ThrowawayPorts & {
   // Whether what runs there is main's worker, which release may kill. Anything else is somebody else's:
   // a dev server, a card a ship gave an agent.
   mainsWorker(id: string): boolean;
-  // pane.close.
-  close(id: string): Promise<{ output: string } | Refused>;
-  // Everything the command held of the pane let go of, and the throwaway worktree it was given, if any.
-  // That includes its stop notice, which `close` has already let go of as it dropped the pane: a
-  // finished stop's notice is the worker's report and stays for main, or is told now if not yet told;
-  // only a pause's is taken back out of main's queue (workers-decision-18).
-  forget(id: string): Throwaway | undefined;
+  // pane.close, and the throwaway worktree the pane was given, if any. Everything held of the pane is
+  // let go of as it drops, not once this answers: the number is free from then, and a queued worker may
+  // sit there by the time the old one's scopes have stopped. That includes its stop notice: a finished
+  // stop's is the worker's report and stays for main, or is told now if not yet told; only a pause's is
+  // taken back out of main's queue (workers-decision-18).
+  close(id: string): Promise<{ output: string; throwaway?: Throwaway } | Refused>;
 };
 
 export const paneRelease = action<PaneReleasePorts, { id: string }, { output: string }>('pane.release', {
@@ -32,7 +31,7 @@ export const paneRelease = action<PaneReleasePorts, { id: string }, { output: st
     if (isRefused(closed)) return closed;
     // What close said past `closed <id>`, a scope it could not stop, is said here too.
     const closeNote = closed.output.slice(`closed ${id}`.length);
-    const throwaway = ports.forget(id);
+    const { throwaway } = closed;
     if (throwaway === undefined) return { output: `released ${id}${closeNote}` };
     const outcome = await letGoOf(ports, throwaway);
     if ('removed' in outcome) return { output: `released ${id} and removed ${outcome.removed}${closeNote}` };

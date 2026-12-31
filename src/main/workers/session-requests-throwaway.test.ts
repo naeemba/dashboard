@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readyRequests, project } from './session-requests-fixture';
 
 // `pane run --worktree`: the throwaway a pane is given, and every way it is let go of.
@@ -51,11 +51,6 @@ describe('session throwaways', () => {
   // pane.close drops the pane in the middle of a release, which lets go of the throwaway and answers for it.
   it('leaves a released pane\'s throwaway to the release', async () => {
     const { ports, removed, released } = project();
-    const { close } = ports;
-    ports.close = async (id) => {
-      await answer.dropped(id);
-      return close(id);
-    };
     const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', '--worktree', 'fix the tests'] });
@@ -63,6 +58,26 @@ describe('session throwaways', () => {
       .toEqual({ ok: true, output: 'released 2:1 and removed fix-the-tests' });
     expect(removed).toEqual(['/work/api.worktrees/fix-the-tests from /work/api']);
     expect(released).toEqual([]);
+  });
+
+  // The number is free once the pane drops, while the close still waits for the old worker's scopes.
+  it('leaves a queued worker that takes the pane number mid-release its own throwaway', async () => {
+    const { ports, started, removed } = project({ makeWorktree: async (_projectPath, title) => ({ worktreePath: `/work/api.worktrees/${title}` }) });
+    ports.pool = { ...ports.pool, cap: () => ({ project: null, total: 1 }) };
+    const answer = readyRequests(ports);
+    const ask = (...args: string[]) => answer({ directory: '/work/api', args });
+    await ask('start', '--worktree', 'first');
+    expect((await ask('start', '--worktree', 'second')).output).toMatch(/^queued/);
+    const { close } = ports;
+    ports.close = async (id) => {
+      const closed = await close(id);
+      await vi.waitFor(() => expect(started).toHaveLength(2));
+      return closed;
+    };
+    expect(await ask('release', '2:1')).toEqual({ ok: true, output: 'released 2:1 and removed first' });
+    expect(started.map(({ id }) => id)).toEqual(['2:1', '2:1']);
+    expect(removed).toEqual(['/work/api.worktrees/first from /work/api']);
+    expect(await ask('release', '2:1')).toEqual({ ok: true, output: 'released 2:1 and removed second' });
   });
 
   // After a restart nothing remembers which pane a throwaway was given to: the launch's sweep asks.

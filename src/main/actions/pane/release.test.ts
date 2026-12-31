@@ -3,20 +3,17 @@ import { bind } from '../action';
 import { paneRelease } from './release';
 
 describe('pane.release', () => {
-  it('stops at a refused close and forgets nothing', async () => {
-    const forgotten: string[] = [];
+  it('stops at a refused close', async () => {
     const release = bind(paneRelease, {
       busyWith: () => null,
       mainsWorker: () => true,
       close: async (id) => ({ refused: `${id} is not open` }),
-      forget: (id) => { forgotten.push(id); return undefined; },
       exists: () => true,
       prune: async () => undefined,
       unfinished: async () => null,
       removeWorktree: async () => undefined,
     });
     expect(await release.call({ id: '2:5' })).toEqual({ refused: '2:5 is not open' });
-    expect(forgotten).toEqual([]);
   });
 
   it('names a scope close could not stop in every answer', async () => {
@@ -24,8 +21,7 @@ describe('pane.release', () => {
       bind(paneRelease, {
         busyWith: () => null,
         mainsWorker: () => true,
-        close: async (id) => ({ output: `closed ${id}; x.scope was not stopped: timed out` }),
-        forget: () => throwaway,
+        close: async (id) => ({ output: `closed ${id}; x.scope was not stopped: timed out`, throwaway }),
         exists: () => true,
         prune: async () => undefined,
         unfinished: async () => unfinished,
@@ -46,8 +42,7 @@ describe('pane.release', () => {
     const release = bind(paneRelease, {
       busyWith: () => null,
       mainsWorker: () => true,
-      close: async (id) => ({ output: `closed ${id}` }),
-      forget: () => ({ worktreePath: '/w/work-1', projectPath: '/p' }),
+      close: async (id) => ({ output: `closed ${id}`, throwaway: { worktreePath: '/w/work-1', projectPath: '/p' } }),
       exists: () => false,
       prune: async (projectPath) => { asked.push(`prune ${projectPath}`); },
       unfinished: async (worktreePath) => { asked.push(`unfinished ${worktreePath}`); return null; },
@@ -62,8 +57,7 @@ describe('pane.release', () => {
     const release = bind(paneRelease, {
       busyWith: () => null,
       mainsWorker: () => true,
-      close: async (id) => ({ output: `closed ${id}` }),
-      forget: () => ({ worktreePath: '/w/work-1', projectPath: '/p' }),
+      close: async (id) => ({ output: `closed ${id}`, throwaway: { worktreePath: '/w/work-1', projectPath: '/p' } }),
       exists: () => false,
       prune: async () => { throw new Error('spawn git ENOENT'); },
       unfinished: async () => null,
