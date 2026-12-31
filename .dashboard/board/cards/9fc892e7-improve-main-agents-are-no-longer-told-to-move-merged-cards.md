@@ -11,7 +11,7 @@ pullRequest: 879
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T11:31:13.337Z
-updatedAt: 2026-12-31T11:38:06.017Z
+updatedAt: 2026-12-31T11:50:20.820Z
 ---
 
 - Now: since #875 the app does nothing with a card when its pull request merges, unless a column has a pull request setting. But the instructions given to main still say that on a board without such a column main makes that move itself. So on a board nobody set up, a merged card can still land in Done.
@@ -58,3 +58,12 @@ Doing passed: No agent is told to move a card because its pull request opened, m
 <!-- comment 2026-12-31T11:38:06.017Z -->
 
 Pull request #879 opened: [Improve] Stop telling agents to move cards for their pull requests https://github.com/naeemba/dashboard/pull/879
+
+<!-- comment 2026-12-31T11:50:20.820Z -->
+
+Review loop on https://github.com/naeemba/dashboard/pull/879: ready to merge.
+- Fixed in 7a39ed9a5: docs/board/README.md, Agents and the board, still said the app moves a shipped card (Must fix); the new line in docs/board/history.md had no reason or decision id (Suggestion).
+- Turned down by the review, not posted: the board guide says "Main may move a card" though main is its only reader. Taste; main can tell it means itself.
+- The instruction texts needed no change, and no other instruction to move a card for its pull request was found.
+- All 7 CI checks pass on 7a39ed9a5, no conflicts with main, both threads resolved, marked ready for review.
+- No cards made, nothing for the person to decide. The installed app needs a rebuild and restart to give out the new text.
