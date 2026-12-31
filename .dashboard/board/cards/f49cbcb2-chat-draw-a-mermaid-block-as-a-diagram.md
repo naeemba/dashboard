@@ -8,9 +8,9 @@ milestone: Chat diagrams
 parent: null
 branch: chat-draw-a-mermaid-block-as-a-diagram
 assignee: Naeem Baghi
-agent: terminal 5
+agent: terminal 4
 createdAt: 2026-12-31T12:24:34.272Z
-updatedAt: 2026-12-31T14:08:54.371Z
+updatedAt: 2026-12-31T14:09:04.503Z
 ---
 
 **What:** A `mermaid` code block in a finished chat message is drawn as a diagram with Pele (MIT, 1.13.0), its links and images turned off. Only one module of ours knows Pele, so it can be replaced by Mermaid 13. When a diagram cannot be drawn, its code stays with the reason under it.
