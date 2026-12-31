@@ -33,7 +33,17 @@ describe('needsRows', () => {
   });
 
   it('lists main\'s question once, though it is an item of the project\'s too', () => {
-    expect(needsRows('Which branch?', [], [need(0, 'main')]).map((row) => row.text)).toEqual(['Which branch?']);
+    const rows = needsRows('Which branch?', [], [need(0, 'main')]);
+    expect(rows.map((row) => [row.text, row.since])).toEqual([['Which branch?', 100]]);
+  });
+
+  it('gives main\'s question no age when the project\'s items do not have it yet', () => {
+    expect(needsRows('Which branch?', [], []).map((row) => row.since)).toEqual([0]);
+  });
+
+  it('keeps an item about main that is not its question', () => {
+    const memory: Need = { ...need(0, 'main'), kind: 'memory' };
+    expect(needsRows('Which branch?', [], [need(0, 'main'), memory]).map((row) => row.target)).toEqual(['question', memory]);
   });
 
   it('carries the whole decision block, options included', () => {

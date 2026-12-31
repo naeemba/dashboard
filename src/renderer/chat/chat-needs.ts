@@ -2,8 +2,8 @@ import type { ChatEntry } from '../../shared/chat/chat-transcript';
 import { NEED_LABELS, needKey, type Need } from '../../shared/manager/needs-you';
 import { MAIN_INDEX } from '../../shared/panes/terminals';
 
-// What the strip over main's conversation lists: main's open question, the decision its last reply ends
-// on, then the project's Needs you items as the manager has them, oldest first.
+// What the strip over main's conversation lists: main's open question, the last decision its last
+// reply asks for, then the project's Needs you items as the manager has them, oldest first.
 
 export type NeedsRow = {
   key: string;
@@ -34,10 +34,13 @@ function decisionRow(entries: readonly ChatEntry[]): NeedsRow[] {
   }];
 }
 
+// An item of the manager's, which is the question row here.
+const isMainAsking = ({ kind, target }: Need) => kind === 'asking' && target.kind === 'pane' && target.index === MAIN_INDEX;
+
 export function needsRows(question: string | null, entries: readonly ChatEntry[], needs: readonly Need[]): NeedsRow[] {
-  const asked: NeedsRow[] = question === null ? [] : [{ key: 'question', text: question, label: 'main asks', since: 0, said: question, target: 'question' }];
-  // Main asking is an item of the manager's too, and is the question row here.
-  const others = needs.filter(({ target }) => target.kind !== 'pane' || target.index !== MAIN_INDEX);
+  const since = needs.find(isMainAsking)?.since ?? 0;
+  const asked: NeedsRow[] = question === null ? [] : [{ key: 'question', text: question, label: 'main asks', since, said: question, target: 'question' }];
+  const others = needs.filter((need) => !isMainAsking(need));
   return [...asked, ...decisionRow(entries), ...others.map((need): NeedsRow => ({
     key: needKey(need), text: need.subject, label: NEED_LABELS[need.kind], since: need.since, said: need.said ?? need.subject, target: need,
   }))];
