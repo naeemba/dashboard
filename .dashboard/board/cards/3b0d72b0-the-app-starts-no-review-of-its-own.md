@@ -1,7 +1,7 @@
 ---
 id: 3b0d72b0-7e40-4470-9a03-937774fa8fd8
 title: The app starts no review of its own
-column: Ship
+column: Review
 order: 0
 priority: high
 milestone: v3/column workflows
@@ -11,7 +11,7 @@ pullRequest: 868
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-30T14:25:00.269Z
-updatedAt: 2026-12-31T09:06:41.977Z
+updatedAt: 2026-12-31T09:07:37.905Z
 ---
 
 Part 2 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: a review is a column's instruction, and the app has none of its own.
@@ -50,3 +50,7 @@ Before merging: a project that relied on the automatic review gets none until it
 <!-- comment 2026-12-31T09:06:41.977Z -->
 
 Ship passed: Pull request #868 removes the app's own review, its settings, board review and the board_review tool; pnpm check passes locally, CI was not waited for. It needs a human review, and a project gets no review until its Review column has an instruction.
+
+<!-- comment 2026-12-31T09:07:37.864Z -->
+
+Pull request #868 opened: [Feature] Start no review of the app's own https://github.com/naeemba/dashboard/pull/868
