@@ -10,7 +10,7 @@ pullRequest: 878
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-22T11:21:18.960Z
-updatedAt: 2026-12-31T11:17:35.733Z
+updatedAt: 2026-12-31T11:52:20.849Z
 ---
 
 Part of the main-pane summary view (research comment on card b5bdf4ea: concepts, mockups, sources). The user decided 2026-12-22: the summary view is the default, the choice remembered per screen. Step 5, builds on the Needs you strip. 'To check': this project's cards in Review with their pull request state, and failed jobs. 'Running': workers, queued starts and tasks, from what the screen already counts. Each row walkable, Enter goes to it. Rule in a module with a test. Docs: docs/chat/README.md.
@@ -68,3 +68,22 @@ Doing passed: Main's strip now has To check (Review cards and failed jobs, one r
 <!-- comment 2026-12-31T11:17:35.733Z -->
 
 Pull request #878 opened: [Feature] Add To check and Running to the strip over main https://github.com/naeemba/dashboard/pull/878
+
+<!-- comment 2026-12-31T11:52:20.849Z -->
+
+Review loop on #878, now at 82126387c: ready to merge.
+
+Fixed (all 4 review comments, none turned down):
+- A long card title no longer hides the pull request's state; the title is cut instead (2423930fb).
+- Each heading sticks over its own rows, so Review cards no longer scroll under 'Needs you' (352d4e792). The comment in chat-tasks.css now says why.
+- A card with failed checks shows how long the checks have been failing, and To check is sorted by that age (e4011e932).
+- Merged main in. It conflicted in README.md and docs/chat/README.md. Main now finds the review column by its pull request setting, which broke one test of this branch; the test and the docs follow it.
+
+Tested: all CI checks pass on 82126387c, windows included. The two layout fixes have no automated test; they were looked at before and after in a demo app, in both looks.
+Not seen in the app: a row reading 'checks failed' or 'ready to merge', and where Enter on a failed one goes. Tests only.
+No cards were made.
+
+For the person:
+- Review the pull request: it asks for a human review.
+- In a very narrow main pane (about 155px) a row keeps its state and loses its title, so two cards look the same until you hover. At 346px all of it shows. Left as it is.
+- The pull request's screenshots are from before these fixes; newer ones are in /tmp/strip-shots-a8722abf/ on this machine.
