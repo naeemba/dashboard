@@ -9,9 +9,9 @@ parent: null
 branch: bug-the-windows-ci-check-fails-at-random-an
 pullRequest: 877
 assignee: Naeem Baghi
-agent: terminal 6
+agent: terminal 4
 createdAt: 2026-12-31T11:03:02.756Z
-updatedAt: 2026-12-31T11:54:04.134Z
+updatedAt: 2026-12-31T11:54:16.429Z
 ---
 
 - What happens: the windows job of CI fails at random and blocks merges although nothing is broken. In main's last eight failed runs (2026-12-30 and 31) only the windows job failed. It should fail only when something is broken.
@@ -65,3 +65,7 @@ Left alone: limits written on a test still win on Windows (10 s in remote-client
 <!-- comment 2026-12-31T11:54:04.091Z -->
 
 Doing passed: Pull request #877 gives tests and hooks 60 s on Windows only and handles the EPIPE in pane-host-older.test.ts. The windows job passed 5 times in a row, and a hanging test still fails.
+
+<!-- comment 2026-12-31T11:54:14.493Z -->
+
+Pull request #877 opened: [Fix] Stop slow tests and a late write failing Windows CI at random https://github.com/naeemba/dashboard/pull/877
