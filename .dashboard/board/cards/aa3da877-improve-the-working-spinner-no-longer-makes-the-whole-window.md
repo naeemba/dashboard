@@ -11,7 +11,7 @@ pullRequest: 887
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T15:08:31.925Z
-updatedAt: 2026-12-31T16:13:33.700Z
+updatedAt: 2026-12-31T16:13:47.543Z
 ---
 
 - **Now:** with agents working, about half of all the frames the window drew had no other cause than a `chat-spinner` turning: about 150 style recalculations a second over all spinners. Measured on 2026-12-31 in an hour of normal work with 3 to 5 workers on 3.0.0-alpha.4.
@@ -37,3 +37,15 @@ Related: 9972f449 (chat log layout) is separate work in chat-log-view.ts; leave 
 <!-- comment 2026-12-31T15:45:08.295Z -->
 
 Ship passed: Buildable, with no question for the person. The builder must read the comment first: the 150 a second are invalidations, not recalculations; the recordings already hold a failure code (131072) for the spinner; and the demo's stand-in model streams text all the time, so the before and after need a quiet stretch.
+
+<!-- comment 2026-12-31T16:13:47.543Z -->
+
+Built in commit 2de80d3bb, PR #887.
+
+Cause: the spinners do not ask for frames; they already turn on the compositor. Mouse moves and timers ask for frames, and each frame restyled every spinner because its progress had changed. Failure code 131072 is Chromium's kAnimationHasNoVisibleChange (an animation nobody can see), not the cause.
+
+Change: every spinner, and the refresh button, turns in 16 steps from one shared start: src/renderer/chat/spinner-steps.ts, called by one animationstart listener in renderer.ts. With reduced motion none runs.
+
+Demo, four quiet agents, six spinners, 20 s a part, two runs each. Mouse moving: spinner-only frames 1151/1150 to 200/200; recalculations that restyled anything 1246/1258 to 244/245; main thread busy 93/90 to 45/39 ms a second. Left alone: spinner-only frames 33/34 to 32/26, no real change.
+
+To know: total frames did not drop, also not with the animation off; the work in each did. The turn is 10 steps a second and was seen only in still pictures, so look at it in motion. The listener line in renderer.ts has no test. The waiting tab's waiting-pulse dot was not changed or measured, and has no card. pnpm check passed (exit 0). Measuring scripts and pictures: ~/.cache/dashboard-spinner/.
