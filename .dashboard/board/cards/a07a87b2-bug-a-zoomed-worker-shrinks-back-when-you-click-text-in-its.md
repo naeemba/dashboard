@@ -9,9 +9,9 @@ parent: null
 branch: bug-a-zoomed-worker-shrinks-back-when-you-c
 pullRequest: 876
 assignee: Naeem Baghi
-agent: terminal 6
+agent: terminal 4
 createdAt: 2026-12-31T10:29:18.919Z
-updatedAt: 2026-12-31T10:52:07.572Z
+updatedAt: 2026-12-31T10:52:20.658Z
 ---
 
 **What happens:** a worker zoomed with Alt+F shrinks back to its place when you click text in its conversation. It should stay fullscreen until Alt+F, or until you choose another view, as today.
@@ -61,3 +61,7 @@ Not tried in the app: pressing the copy key on the selected text, and the second
 <!-- comment 2026-12-31T10:52:07.515Z -->
 
 Doing passed: A zoomed worker stays zoomed when you click its text or open a dialog over it; pull request #876 is open and pnpm check passes. Copying with the key, and a zoomed pane rebuilt when its agent exits, were not tried in the app.
+
+<!-- comment 2026-12-31T10:52:17.981Z -->
+
+Pull request #876 opened: [Fix] Keep a zoomed worker zoomed when you click its text https://github.com/naeemba/dashboard/pull/876
