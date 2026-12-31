@@ -10,7 +10,7 @@ pullRequest: 883
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T15:38:47.359Z
-updatedAt: 2026-12-31T14:36:27.321Z
+updatedAt: 2026-12-31T14:36:37.276Z
 finishedAt: 2026-12-31T14:36:27.321Z
 ---
 
@@ -66,5 +66,9 @@ Review loop on pull request #883: ready to merge at 55a11d00a. No bug found in t
 Review passed: Pull request #883 is ready to merge: the review found no bug in the code, its one suggestion (a weak undo test) is fixed in 55a11d00a, and all CI checks pass. The review did not open the app itself.
 
 <!-- comment 2026-12-31T14:36:27.320Z -->
+
+Pull request #883 merged: [Fix] Keep a new card's title box open when the board changes https://github.com/naeemba/dashboard/pull/883
+
+<!-- comment 2026-12-31T14:36:37.276Z -->
 
 Pull request #883 merged: [Fix] Keep a new card's title box open when the board changes https://github.com/naeemba/dashboard/pull/883
