@@ -9,7 +9,26 @@ branch: main-pane-to-check-and-running-rows-join-th
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-22T11:21:18.960Z
-updatedAt: 2026-12-31T10:54:08.606Z
+updatedAt: 2026-12-31T10:55:04.177Z
 ---
 
 Part of the main-pane summary view (research comment on card b5bdf4ea: concepts, mockups, sources). The user decided 2026-12-22: the summary view is the default, the choice remembered per screen. Step 5, builds on the Needs you strip. 'To check': this project's cards in Review with their pull request state, and failed jobs. 'Running': workers, queued starts and tasks, from what the screen already counts. Each row walkable, Enter goes to it. Rule in a module with a test. Docs: docs/chat/README.md.
+
+<!-- comment 2026-12-31T10:55:04.177Z -->
+
+Spec check. Read the card, the research on b5bdf4ea, and the strip merged in #872 (chat-needs.ts, chat-needs-strip.ts, chat-pick-strip.ts, needs-you.ts, worker-roster.ts). No code changed.
+
+For the person to answer:
+
+1. "To check" is already in the strip. #872 lists every item of the manager's Needs you, and those include Review cards ("in Review"), failed jobs ("job failed") and red pull requests ("checks failed"). Built as written, a card in Review shows twice, once under each heading. Move them out of Needs you, or leave them there? Suggested: move Review cards and failed jobs under To check, in this strip only; the manager stays as it is.
+2. "Running" can be one line or many rows. The research mockup is one line of counts ("2 workers working, 3 queued, 1 task"); the card says "each row walkable, Enter goes to it". With 5 workers, 3 queued starts and 2 tasks, that is 10 more rows to walk, in a strip that takes at most 30% of the pane. Suggested: one row for workers and queued starts, where Enter opens the workers popup.
+3. Tasks are already drawn twice: in the task strip, and on the summary view's live line. Running makes a third. Suggested: leave tasks out of Running.
+
+Gaps that follow from those:
+
+4. A queued start has no pane, so "Enter goes to it" cannot be met for one (queuedRows in worker-roster.ts says so). One row that opens the popup solves it.
+5. The strip is hidden when nothing needs you. With a Running row it stays up whenever a worker is open. The spec does not say so, and the needs key's "Nothing here needs you" and the "Needs you" heading would both be wrong then.
+6. "Workers" includes done and idle ones: the foot counts "3 workers: 2 working, 1 done". Running should say whether a finished worker counts. Suggested: use the foot's text (workerCount) unchanged.
+7. A Review card whose checks failed has two rows today, "in Review" and "checks failed", and Enter leads to different places: the card, and the pull request or its pane. With the pull request state on the Review row it should be one row. Suggested: Enter keeps the red row's target when the checks failed, else opens the card.
+
+For the builder to know: cardsInReview answers no cards when the Review column has an instruction of its own, so To check is empty of cards there. Snoozed items are already left out of what the strip is given; keep that for To check.
