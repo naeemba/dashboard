@@ -10,7 +10,7 @@ branch: improve-the-chat-no-longer-works-out-the-wh
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T15:08:39.734Z
-updatedAt: 2026-12-31T15:45:32.573Z
+updatedAt: 2026-12-31T16:44:43.745Z
 ---
 
 - **Now:** about three quarters of the window's own script time is one function, the chat log's delayed paint. It paints, then reads the log's size and scroll place at once, which makes the browser lay the page out again there and then.
@@ -45,3 +45,15 @@ Spec check, by reading the card against the code. Nothing was run or changed. No
 <!-- comment 2026-12-31T15:45:32.541Z -->
 
 Ship passed: The spec can be built and nothing needs the person. The comment before this lists eight points to follow, mainly: measure whole-window layout time and not only the paint function, cover the per-frame reveal too, the strip rows live in other files than the card names, and the demo measurement has to be extended to show it.
+
+<!-- comment 2026-12-31T16:44:43.745Z -->
+
+Built in commit 1a03d59dc, pull request https://github.com/naeemba/dashboard/pull/888. pnpm check passes.
+
+Done: a chat reads its log's size once a frame, after the browser's own layout, or in a scroll event; text being streamed goes the same way (chat-log-view.ts). contain: size on the log. Strip rows are written to, not replaced (chat-strip-rows.ts). browser-view.ts no longer lays the page out when hidden is written on something already hidden. followsEnd keeps a reader who scrolled up from being pulled to the end.
+
+Measured with the new measure.mjs updates (four agents and a main writing, 30 s, three runs each, medians), before to after: delayed paint 1.1 to 0.16 ms; layouts 6,317 to 1,965; layout time 16.7% to 7.0%; style time 10.0% to 12.8% (up); window's thread 52.4% to 43.0%; strip rows put on the page 300 to 0. Two small clean-ups came after those runs; a 15 s run on the final code showed no regression.
+
+Look at in review: the scroll and follow logic in chat-log-view.ts, which no automated test runs. Checked by hand in the demo app: following the end, scrolling up and back, a selection in a strip row, the picked row, coming back from another project. Not checked: the strip list's scroll place; the tooltip only through its row staying the same element.
+
+Left as before: the text jumps when a reply finishes while you are scrolled up inside it; a finished mermaid diagram causes one layout of its own.
