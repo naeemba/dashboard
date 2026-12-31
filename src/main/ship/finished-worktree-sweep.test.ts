@@ -2,9 +2,9 @@ import { readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BOARD_FOLDER_PATH, peekBoard, readBoard, writeBoard } from '../board/board-store';
-import { allCards, CANCELLED_COLUMN, columnNamed, moveCardById, newColumn, reviewColumnIndex, REVIEW_COLUMN, type Card } from '../../shared/board/board';
+import { addComment, allCards, CANCELLED_COLUMN, columnNamed, moveCardById, newColumn, REVIEW_COLUMN, type Board, type Card } from '../../shared/board/board';
 import { COLUMN_SETTINGS_FILE } from '../../shared/board/column-type';
-import { formerBoard, withPullRequests } from '../../shared/board/test-board';
+import { formerBoard } from '../../shared/board/test-board';
 import { CARD, boardWithCard, columnOfCard, flight, inDone, ports } from './finished-worktree-fixture';
 import { finishedWorktreeSweep } from './finished-worktree-sweep';
 
@@ -20,6 +20,11 @@ function editColumnInPlace(projectPath: string, from: string, to: string): void 
   expect(columnOfCard(projectPath)).toBe(to);
 }
 
+// The card with its pull request merged: its worktree goes from any column that does not read as cancelled.
+function boardWithMergedCard(): Board {
+  return addComment(boardWithCard(12), { column: 0, card: 0 }, 'Pull request #12 merged: Ship it').board;
+}
+
 // A board changed in the last two seconds is always read again.
 function letTheBoardSettle(): void {
   vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 10_000 });
@@ -27,7 +32,7 @@ function letTheBoardSettle(): void {
 
 afterEach(() => { vi.useRealTimers(); });
 
-// A card past Review has its worktree removed, once nothing stands in it, and kept, with the card
+// A finished card has its worktree removed, once nothing stands in it, and kept, with the card
 // saying why, when git refuses.
 describe('finishedWorktreeSweep', () => {
   // The pull request merged and the card in Done, still carrying its number, and the worktree carrying
@@ -43,7 +48,7 @@ describe('finishedWorktreeSweep', () => {
     expect(columnOfCard(projectPath)).toBe('Done');
   });
 
-  it('keeps the worktree of a card past Review while a run is on it, and removes it once the run is over', async () => {
+  it('keeps the worktree of a finished card while a run is on it, and removes it once the run is over', async () => {
     const { entry, projectPath } = flight(12);
     writeBoard(projectPath, inDone(12));
     let isOnRun = true;
@@ -157,8 +162,7 @@ describe('finishedWorktreeSweep', () => {
     expect(log.removed).toEqual([entry.worktreePath]);
   });
 
-  // Cancelled is past Review on a board as shipped, but a cancelled card may be taken back up: its
-  // worktree waits for the worktree dialog (board-decision-4).
+  // A cancelled card may be taken back up: its worktree waits for the worktree dialog (board-decision-4).
   it('keeps the worktree of a cancelled card', async () => {
     const { entry, projectPath } = flight(12);
     const board = boardWithCard(12);
@@ -168,11 +172,11 @@ describe('finishedWorktreeSweep', () => {
     expect(log.removed).toEqual([]);
   });
 
-  // `canceled` reads as in progress, which right of Review is past it.
+  // `canceled` reads as in progress, where a merged card's worktree is removed.
   it('leaves the card alone while its column\'s type is misspelt, and goes on once it is mended', async () => {
     const { entry, projectPath } = flight(12);
     const settled = (type: string) => {
-      const board = boardWithCard(12);
+      const board = boardWithMergedCard();
       const at = columnNamed(board, CANCELLED_COLUMN);
       const moved = moveCardById(board, CARD, at) ?? board;
       return { ...moved, columns: moved.columns.with(at, newColumn('Dropped', moved.columns[at].cards, { type })) };
@@ -187,10 +191,10 @@ describe('finishedWorktreeSweep', () => {
     expect(log.removed).toEqual([entry.worktreePath]);
   });
 
-  // With the settings gone, Dropped reads as in progress and so past Review.
+  // With the settings gone, Dropped reads as in progress, where a merged card's worktree is removed.
   it('leaves a cancelled card alone while the settings file cannot be read', async () => {
     const { entry, projectPath } = flight(12);
-    const board = boardWithCard(12);
+    const board = boardWithMergedCard();
     const at = columnNamed(board, CANCELLED_COLUMN);
     const moved = moveCardById(board, CARD, at) ?? board;
     writeBoard(projectPath, { columns: moved.columns.with(at, newColumn('Dropped', moved.columns[at].cards, { type: 'cancelled' })) });
@@ -198,15 +202,6 @@ describe('finishedWorktreeSweep', () => {
     const { ports: made, log } = ports(entry);
     await finishedWorktreeSweep(made).run();
     expect(columnOfCard(projectPath)).toBe('Dropped');
-    expect(log.removed).toEqual([]);
-  });
-
-  it('leaves a finished card alone while Review\'s own settings hold a mistake', async () => {
-    const { entry, projectPath } = flight(12);
-    const board = withPullRequests(inDone(12));
-    writeBoard(projectPath, { columns: board.columns.with(reviewColumnIndex(board), newColumn(REVIEW_COLUMN, [], { type: 'in progres', pullRequestOpened: true })) });
-    const { ports: made, log } = ports(entry);
-    await finishedWorktreeSweep(made).run();
     expect(log.removed).toEqual([]);
   });
 

@@ -1,4 +1,4 @@
-import { addComment, cardAt, isPullRequestUnclear, typeProblem, isFinishedColumn, reviewColumnIndex, selectionOf, type Board } from '../../shared/board/board';
+import { addComment, cardAt, isPullRequestUnclear, typeProblem, isFinishedColumn, selectionOf, type Board } from '../../shared/board/board';
 import { isWorkOver } from '../../shared/board/pull-request-line';
 import { isClosedUnmerged } from '../board/pull-request-column';
 
@@ -25,8 +25,7 @@ export function isCancelled(board: Board, cardId: string): boolean {
 // cancelled column's type misspelt, its worktree could be removed.
 export function columnUnclear(board: Board, cardId: string): boolean {
   const at = selectionOf(board, cardId);
-  return at !== null && (board.columns[at.column].unlisted === true || isPullRequestUnclear(board)
-    || (typeProblem(board, at.column) ?? typeProblem(board, reviewColumnIndex(board))) !== null);
+  return at !== null && (board.columns[at.column].unlisted === true || isPullRequestUnclear(board) || typeProblem(board, at.column) !== null);
 }
 
 // Whether the card's work may still need its worktree. Null for a card this board does not mention: it was
