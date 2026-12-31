@@ -9,7 +9,7 @@ branch: a-ship-from-the-board-that-is-queued-walks
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-29T22:01:17.256Z
-updatedAt: 2026-12-31T14:07:29.119Z
+updatedAt: 2026-12-31T14:07:33.236Z
 ---
 
 A ship from the board that is queued walks its card home at once, and is then dropped, so it never happens.
@@ -35,3 +35,7 @@ Spec check (read only, nothing changed).
 3. The card quotes docs/ship/README.md as promising that the card waits in Ship. On main that scenario is now about `dashboard board ship`, which leaves the card in its column. Only the 2.x README still has the promise.
 
 What has to change: close this card and issue 845 as fixed by b7698c0eb, or rewrite the card for 2.x.
+
+<!-- comment 2026-12-31T14:07:33.236Z -->
+
+Ship failed: Already fixed on main: b7698c0eb (v3.0.0-alpha.4) removed the walk home, so a queued card stays in its column and the board says its queued line. The bug is still in 2.x: close this card and issue 845, or rewrite the card as a fix on a branch off 2.x.
