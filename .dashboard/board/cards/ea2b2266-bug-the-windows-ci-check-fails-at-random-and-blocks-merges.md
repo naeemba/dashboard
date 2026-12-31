@@ -6,8 +6,11 @@ order: 0
 priority: high
 milestone: v3
 parent: null
+branch: bug-the-windows-ci-check-fails-at-random-an
+assignee: Naeem Baghi
+agent: terminal 6
 createdAt: 2026-12-31T11:03:02.756Z
-updatedAt: 2026-12-31T11:04:22.666Z
+updatedAt: 2026-12-31T11:05:10.310Z
 ---
 
 - What happens: the windows job of CI fails at random and blocks merges although nothing is broken. In main's last eight failed runs (2026-12-30 and 31) only the windows job failed. It should fail only when something is broken.
