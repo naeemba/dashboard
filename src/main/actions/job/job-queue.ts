@@ -11,6 +11,7 @@ import { listedJobs, listText, needsMachine, nextJob, registeredText, sameJob, t
 import { appFailed, CANCELLED_BY_YOU, endedText, ran, resultText } from '../../../shared/jobs/job-result';
 import type { FrictionDraft } from '../../../shared/friction/friction-entry';
 import { whileOn } from '../../../shared/features/features';
+import { oneAtATime } from '../../ship/ship';
 import { action, bind, isRefused, type BoundAction } from '../action';
 import { isFilledText } from '../input';
 
@@ -69,7 +70,7 @@ export type JobQueuePorts = {
 // `waits` is why each queued job waited at the last drain, by job id. `waiters` holds, by job id, each
 // `job run --wait` still waiting on it: the asker it waits as, and its reply.
 type Waiter = { asker: JobAsker; reply: (text: string) => void };
-type JobQueueState = { next: number; jobs: Job[]; ready: boolean; waits: ReadonlyMap<string, string>; draining: Promise<void>; waiters: Map<string, Waiter[]> };
+type JobQueueState = { next: number; jobs: Job[]; ready: boolean; waits: ReadonlyMap<string, string>; inTurn: ReturnType<typeof oneAtATime>; waiters: Map<string, Waiter[]> };
 type Ports = JobQueuePorts & { state: JobQueueState };
 
 const save = (ports: Ports) => {
@@ -95,9 +96,7 @@ async function drainOnce(ports: Ports): Promise<void> {
 // One look at a time: looks side by side would each read their share of /proc in the same turn and hold
 // the app again, and one could count a job another just started as a run outside the queue.
 function drain(ports: Ports): Promise<void> {
-  const next = () => drainOnce(ports);
-  ports.state.draining = ports.state.draining.then(next, next);
-  return ports.state.draining;
+  return ports.state.inTurn('jobs', () => drainOnce(ports));
 }
 
 function begin(ports: Ports, job: Job): void {
@@ -348,7 +347,7 @@ export type JobQueue = {
 };
 
 export function jobQueue(saved: SavedJobs, main: JobQueuePorts): JobQueue {
-  const ports: Ports = { ...main, state: { next: saved.next, jobs: [...saved.jobs], ready: false, waits: new Map(), draining: Promise.resolve(), waiters: new Map() } };
+  const ports: Ports = { ...main, state: { next: saved.next, jobs: [...saved.jobs], ready: false, waits: new Map(), inTurn: oneAtATime(), waiters: new Map() } };
   const waiting = (pane: string) => ports.state.jobs.filter((job) => job.state !== 'done'
     && job.askers.some((asker) => !asker.gone && asker.waits !== true && ports.askerPane(asker) === pane));
   const run = bind(jobRun, ports);
