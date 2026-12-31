@@ -1,5 +1,6 @@
 import { piece } from './chat-foot-view';
 import { createPickStrip } from './chat-pick-strip';
+import { createSecondClock } from './chat-second-clock';
 import type { FinishedTask } from '../../shared/chat/chat-agents';
 import { keptRow, picksBelowFold, taskPanel, type Panel, type PanelRow } from './chat-task-panel';
 import { pickedTask, type ChatTask, type ChatTasks } from '../../shared/chat/chat-tasks';
@@ -25,7 +26,6 @@ export type TaskStrip = {
 };
 
 const STATE_GLYPHS: Record<PanelRow['state'], string> = { running: '●', done: '✓', failed: '✗', stopped: '■', ended: '?' };
-const TICK_MS = 1000;
 
 type StripActions = {
   open(task: ChatTask): void;
@@ -65,7 +65,7 @@ export function createTaskStrip(actions: StripActions, back: () => void): TaskSt
   // The row set last built: a tick that only moves the clocks writes their text, so a row's tooltip
   // stays up under the pointer.
   let built = '';
-  let ticking = 0;
+  const clock = createSecondClock(element, draw);
 
   function taskOf(id: string | null): ChatTask | undefined {
     return running.find((task) => task.id === id) ?? finished.find((task) => task.id === id);
@@ -98,7 +98,7 @@ export function createTaskStrip(actions: StripActions, back: () => void): TaskSt
   function draw(): void {
     panel = taskPanel(running, finished, Date.now(), unfolded);
     strip.show(panel.ids, keptRow(panel.ids, strip.picked()));
-    tick(!element.hidden);
+    clock(!element.hidden);
     head.textContent = panel.header;
     const shape = JSON.stringify([panel.hidden, panel.rows.map((each) => ({ ...each, elapsed: '' }))]);
     if (shape === built) {
@@ -107,14 +107,6 @@ export function createTaskStrip(actions: StripActions, back: () => void): TaskSt
       built = shape;
       const more = panel.hidden > 0 ? [piece('chat-task-more', `+${panel.hidden} more`)] : [];
       strip.fill([...panel.rows.flatMap(rowElements), ...more]);
-    }
-  }
-
-  function tick(on: boolean): void {
-    if (on && !ticking) ticking = window.setInterval(draw, TICK_MS);
-    if (!on && ticking) {
-      window.clearInterval(ticking);
-      ticking = 0;
     }
   }
 

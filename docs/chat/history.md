@@ -171,3 +171,6 @@ One line per merged change: date and why.
   the manager's page alone, and a decision main asked for scrolled away with its reply
 - 2026-12-31 — The strip over main puts Review cards and failed jobs under To check, a red Review
   card once, and counts the workers under them: what to look at stood mixed with what waits on you
+- 2026-12-31 — An agent's screen closed while it works is let go: the one-second clock of its live
+  line, and on a Claude screen of its task strip, ran on and held its conversation until the window
+  reloaded
