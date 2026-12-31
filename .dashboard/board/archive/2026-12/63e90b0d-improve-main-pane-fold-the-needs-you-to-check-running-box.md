@@ -11,7 +11,7 @@ pullRequest: 885
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T14:25:44.074Z
-updatedAt: 2026-12-31T15:26:05.595Z
+updatedAt: 2026-12-31T15:26:37.371Z
 finishedAt: 2026-12-31T15:25:57.241Z
 ---
 
@@ -95,5 +95,9 @@ For the person to confirm, all in the pull request: the builder's five choices, 
 Review passed: Ready to merge: the review's one must fix and two suggestions are fixed, main is merged in, and all checks pass. The person has six choices to confirm in pull request #885; the new one is that the folded line stays hidden while main's own question is open in a pane up to 1200px tall.
 
 <!-- comment 2026-12-31T15:26:05.595Z -->
+
+Pull request #885 merged: [Improve] Fold the strip over main and drop workers' failed jobs https://github.com/naeemba/dashboard/pull/885
+
+<!-- comment 2026-12-31T15:26:37.371Z -->
 
 Pull request #885 merged: [Improve] Fold the strip over main and drop workers' failed jobs https://github.com/naeemba/dashboard/pull/885
