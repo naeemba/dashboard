@@ -7,7 +7,7 @@ priority: high
 milestone: v3
 parent: null
 createdAt: 2026-12-31T14:50:00.885Z
-updatedAt: 2026-12-31T14:50:00.885Z
+updatedAt: 2026-12-31T15:22:27.484Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`, matching the app frame and pane headers of 8ca3c296. With the setting off they look exactly as today.
@@ -40,3 +40,7 @@ After 8ca3c296 is merged: it sets the shared colours and the header. The v3 look
 - The before and after screenshots of both panels are in the pull request.
 
 Found in: the first spec check comment on 8ca3c296, point 8.
+
+<!-- comment 2026-12-31T15:22:27.484Z -->
+
+Decided by the person on 2026-12-31: the new look is always on, with no setting, and the old look is dropped (card d9a14654). The parts of this card about `appearance.v3` and about the switch being off no longer hold: build only the new look, with no old drawing beside it and no check that the old one is unchanged. Start this card after d9a14654 is merged.
