@@ -11,7 +11,7 @@ pullRequest: 877
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-31T11:03:02.756Z
-updatedAt: 2026-12-31T11:54:16.429Z
+updatedAt: 2026-12-31T11:58:03.084Z
 ---
 
 - What happens: the windows job of CI fails at random and blocks merges although nothing is broken. In main's last eight failed runs (2026-12-30 and 31) only the windows job failed. It should fail only when something is broken.
@@ -69,3 +69,10 @@ Doing passed: Pull request #877 gives tests and hooks 60 s on Windows only and h
 <!-- comment 2026-12-31T11:54:14.493Z -->
 
 Pull request #877 opened: [Fix] Stop slow tests and a late write failing Windows CI at random https://github.com/naeemba/dashboard/pull/877
+
+<!-- comment 2026-12-31T11:58:03.084Z -->
+
+Review loop on #877 at 2247425fe: ready to merge. No must-fix, no suggestions, no code changed, no cards made.
+Seen: no conflict with main, all 7 checks pass, the windows job passed on attempts 1 to 5 of run 52954429295, pane-host-older.test.ts passes on Linux (6 of 6). In a throwaway script, a late write to a client that hung up crashes with EPIPE without an error handler; with one it is handled and close still fires. With the Windows condition forced on and a 6 s limit, a hanging test still failed at that limit.
+Turned down: raising the limits written on tests (10 s in remote-client.test.ts, 15 s in pane-host.test.ts and launch-scopes.test.ts). They predate this change and no failed run read failed there. If one does on a slow Windows machine, raise it to 60_000.
+Not proven: the EPIPE was never reproduced in the test itself, the hang was not tried on a Windows machine, and five green runs could still be luck (about 1 in 6 at the old failure rate).
