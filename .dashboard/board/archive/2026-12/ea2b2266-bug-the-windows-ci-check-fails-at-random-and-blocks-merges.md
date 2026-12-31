@@ -1,8 +1,8 @@
 ---
 id: ea2b2266-6bd6-41f3-9a46-e5169eaf690e
 title: "[Bug] The Windows CI check fails at random and blocks merges"
-column: Review
-order: 0
+column: Done
+order: 857
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 877
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-31T11:03:02.756Z
-updatedAt: 2026-12-31T11:58:07.044Z
+updatedAt: 2026-12-31T11:59:03.078Z
+finishedAt: 2026-12-31T11:59:03.078Z
 ---
 
 - What happens: the windows job of CI fails at random and blocks merges although nothing is broken. In main's last eight failed runs (2026-12-30 and 31) only the windows job failed. It should fail only when something is broken.
@@ -80,3 +81,7 @@ Not proven: the EPIPE was never reproduced in the test itself, the hang was not 
 <!-- comment 2026-12-31T11:58:07.044Z -->
 
 Review passed: Review of #877 found nothing to fix; it is ready to merge, with no conflicts and all 7 checks green. Five green windows runs could still be luck, so watch main's next runs.
+
+<!-- comment 2026-12-31T11:59:03.078Z -->
+
+Pull request #877 merged: [Fix] Stop slow tests and a late write failing Windows CI at random https://github.com/naeemba/dashboard/pull/877
