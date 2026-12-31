@@ -1,8 +1,8 @@
 ---
 id: 185ac1ea-0e81-4da5-85d2-5a2538d85007
 title: "[Feature] Main can set up a board's columns by command and MCP tool"
-column: Ship
-order: 3
+column: Review
+order: 2
 priority: medium
 milestone: v3/column workflows
 parent: null
@@ -11,7 +11,7 @@ pullRequest: 871
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-30T13:48:36.239Z
-updatedAt: 2026-12-31T09:20:43.100Z
+updatedAt: 2026-12-31T09:21:38.642Z
 ---
 
 - Who wants it, and why: the person wants to tell main "add /review-pull-request to the code-review column" and have it done. Today a column's instruction, its type and where pass and fail go can be set only in the form on the board (`O`).
@@ -45,3 +45,7 @@ Built and opened as https://github.com/naeemba/dashboard/pull/871, which needs a
 <!-- comment 2026-12-31T09:20:43.099Z -->
 
 Ship passed: Main can set up a board's columns with `board column set` or the MCP tool board_column_set. PR #871 is open with all local checks passing, and needs a human review.
+
+<!-- comment 2026-12-31T09:21:38.555Z -->
+
+Pull request #871 opened: [Feature] Main can set up a board's columns by command and MCP tool https://github.com/naeemba/dashboard/pull/871
