@@ -8,7 +8,7 @@ function closeWith(done: string[], ports: Partial<PaneClosePorts> = {}) {
   return bind(paneClose, {
     openPanes: () => [0, 2],
     project: () => ({ path: '/work/api' }),
-    scopeOf: () => undefined,
+    scopesOf: () => [],
     drop: (id) => { done.push(`drop ${id}`); },
     endClaim: (projectPath, index) => { done.push(`claim ${projectPath} ${index}`); },
     changed: () => { done.push('changed'); },
@@ -25,35 +25,37 @@ describe('pane.close', () => {
     expect(await close.call({ id: '2:2' })).toEqual({ output: 'closed 2:2' });
     expect(done).toEqual(['drop 2:2', 'claim /work/api 2', 'changed']);
     done.length = 0;
-    const scoped = closeWith(done, { scopeOf: () => 'pane-api-5-k4f2.scope' });
+    const scoped = closeWith(done, { scopesOf: () => ['pane-api-5-k4f2.scope'] });
     expect(await scoped.call({ id: '2:5' })).toEqual({ refused: '2:5 is not open' });
     expect(done).toEqual([]);
   });
 
-  it('stops the pane\'s scope after its shell is dropped, the unit read before the drop forgets it', async () => {
+  it('stops every scope the pane had, its shell\'s and its screens\', read before the drop forgets them', async () => {
     const done: string[] = [];
-    const units = new Map([['2:2', 'agent-api-2-k4f2.scope']]);
+    const units = new Map([['2:2', ['pane-api-2-k4f2.scope', 'agent-api-worker-2-x9q0.scope']]]);
     const close = closeWith(done, {
-      scopeOf: (id) => units.get(id),
+      scopesOf: (id) => units.get(id) ?? [],
       drop: (id) => { units.delete(id); done.push(`drop ${id}`); },
     });
     expect(await close.call({ id: '2:2' })).toEqual({ output: 'closed 2:2' });
-    expect(done).toEqual(['drop 2:2', 'claim /work/api 2', 'changed', 'stop agent-api-2-k4f2.scope']);
+    expect(done).toEqual(['drop 2:2', 'claim /work/api 2', 'changed', 'stop pane-api-2-k4f2.scope', 'stop agent-api-worker-2-x9q0.scope']);
   });
 
-  it('closes the pane anyway when its scope will not stop, says so and warns in the log', async () => {
+  it('closes the pane anyway when its scopes will not stop, names each and warns in the log', async () => {
     const done: string[] = [];
     const logged: LogDraft[] = [];
     const close = closeWith(done, {
-      scopeOf: () => 'pane-api-2-k4f2.scope',
+      scopesOf: () => ['pane-api-2-k4f2.scope', 'agent-api-worker-2-x9q0.scope'],
       stopScope: async () => { throw new Error('Access denied'); },
       log: (draft) => { logged.push(draft); },
     });
-    expect(await close.call({ id: '2:2' })).toEqual({ output: 'closed 2:2; pane-api-2-k4f2.scope was not stopped: Access denied' });
+    expect(await close.call({ id: '2:2' })).toEqual({
+      output: 'closed 2:2; pane-api-2-k4f2.scope was not stopped: Access denied; agent-api-worker-2-x9q0.scope was not stopped: Access denied',
+    });
     expect(done).toEqual(['drop 2:2', 'claim /work/api 2', 'changed']);
-    expect(logged).toMatchObject([{
-      level: 'warn', action: 'pane.close', message: 'pane-api-2-k4f2.scope was not stopped: Access denied', context: { slot: 2, pane: 2 },
-    }]);
+    expect(logged).toMatchObject(['pane-api-2-k4f2.scope', 'agent-api-worker-2-x9q0.scope'].map((unit) => ({
+      level: 'warn', action: 'pane.close', message: `${unit} was not stopped: Access denied`, context: { slot: 2, pane: 2 },
+    })));
   });
 });
 

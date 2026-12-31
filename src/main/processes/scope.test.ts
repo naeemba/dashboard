@@ -20,7 +20,7 @@ describe('scopedCommand', () => {
     expect(scopedCommand({ kind: 'agent', id: 'dashboard-3', ...ZSH }, support(['k4f2']))).toEqual({
       file: 'systemd-run',
       args: [
-        '--user', '--scope', '--collect', '--quiet', '--slice=agents.slice', '--unit=agent-dashboard-3-k4f2.scope',
+        '--user', '--scope', '--collect', '--quiet', '--slice=agents.slice', '--unit=agent-dashboard-3-k4f2.scope', '-p', 'TimeoutStopSec=5',
         '-p', 'MemoryMax=4G', '-p', 'MemorySwapMax=0', '-p', 'OOMPolicy=continue', '-p', 'TasksMax=1024', ...AGENT_HEAP, '--setenv=VITEST_MAX_WORKERS=2', '--', '/bin/zsh', '-ilc', 'claude',
       ],
       unit: 'agent-dashboard-3-k4f2.scope',
@@ -92,7 +92,7 @@ describe('scopedCommand', () => {
   it('starts a shell under panes.slice with no cap of its own', () => {
     expect(scopedCommand({ kind: 'shell', id: 'dashboard-0', projectPath: '/dashboard', file: '/bin/zsh', args: [], environment: {} }, support(['a1b2']))).toEqual({
       file: 'systemd-run',
-      args: ['--user', '--scope', '--collect', '--quiet', '--slice=panes.slice', '--unit=pane-dashboard-0-a1b2.scope', '--', '/bin/zsh'],
+      args: ['--user', '--scope', '--collect', '--quiet', '--slice=panes.slice', '--unit=pane-dashboard-0-a1b2.scope', '-p', 'TimeoutStopSec=5', '--', '/bin/zsh'],
       unit: 'pane-dashboard-0-a1b2.scope',
     });
   });

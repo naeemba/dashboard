@@ -11,7 +11,7 @@ import { paneContinue } from './continue';
 import { paneDispatch, type PaneDispatchPorts } from './dispatch';
 import { paneReap, type PaneReapPorts } from './reap';
 import { paneOpen, type PaneOpenPorts } from './open';
-import { paneRestart } from './restart';
+import { paneRestart, type PaneRestartPorts } from './restart';
 import { paneRestore, type PaneRestorePorts } from './restore';
 import { paneSend, type PaneSendPorts } from './send';
 import { paneModel, type PaneModelPorts } from './model';
@@ -21,7 +21,7 @@ import { paneModel, type PaneModelPorts } from './model';
 // command (session-requests.ts), whose ledger of who claimed what they need. The claim on main's worker
 // is tested in pane-actions.test.ts, every other decision in its action's own test.
 type PaneActionsMain = Pick<PaneDispatchPorts, 'platform' | 'shellCommand' | 'userData' | 'workerOff' | 'newSession' | 'ranAs' | 'startedWith' | 'defaults'>
-  & Omit<PaneClosePorts, 'project'> & Pick<PaneOpenPorts, 'project'> & Omit<PaneSendPorts, 'handTo' | 'mainsWorkerIn' | 'runnerAgentIn'> & Pick<PaneModelPorts, 'screenIn' | 'agentIn' | 'prompt'>
+  & Omit<PaneClosePorts, 'project'> & Pick<PaneRestartPorts, 'scopeOf'> & Pick<PaneOpenPorts, 'project'> & Omit<PaneSendPorts, 'handTo' | 'mainsWorkerIn' | 'runnerAgentIn'> & Pick<PaneModelPorts, 'screenIn' | 'agentIn' | 'prompt'>
   & Omit<PaneRestorePorts, 'dispatch' | 'mainsWorkers' | 'hasCommand' | 'reserve' | 'name'> & Pick<PaneReapPorts, 'unclaimed' | 'keep' | 'inSession' | 'killKept' | 'pruneLeases'> & {
     // The panes with an agent of the runner's.
     agents: Pick<AgentPanes, 'start' | 'has' | 'chooseModel' | 'handTo' | 'goOnFrom'>;

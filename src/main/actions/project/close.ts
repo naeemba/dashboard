@@ -5,7 +5,7 @@ import { isRecord } from '../../../shared/app/is-record';
 import type { PaneUse } from '../../../shared/panes/pane-reading';
 import { paneLabel } from '../../../shared/panes/terminals';
 import { action } from '../action';
-import { stopOrWarn } from '../pane/close';
+import { stopAllOrWarn } from '../pane/close';
 import { isFilledText, isSlot } from '../input';
 
 // A project closed: by the close key, which asks this once before its question and again with the
@@ -58,8 +58,7 @@ export const projectClose = action<ProjectClosePorts, ProjectClose, { output: st
     // left running is said in the answer and the log, not hidden.
     const units = ports.scopesOf(slot);
     ports.close(slot);
-    const stops = await Promise.all(units.map((unit) => stopOrWarn(ports, unit, 'project.close', { kind: 'project', context: { slot } })));
-    const notStopped = stops.filter((message) => message !== null);
+    const notStopped = await stopAllOrWarn(ports, units, 'project.close', { kind: 'project', context: { slot } });
     return { output: [`closed ${name}`, ...notStopped].join('; ') };
   },
 });

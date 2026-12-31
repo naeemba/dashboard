@@ -11,8 +11,8 @@ import { paneIdInput } from '../input';
 export type PaneClosePorts = {
   openPanes(slot: number): readonly number[];
   project(slot: number): { path: string } | undefined;
-  // The systemd scope the pane's shell runs in, or nothing: started unscoped, or not on Linux.
-  scopeOf(id: string): string | undefined;
+  // The systemd scopes the pane's shell and its screens' Claudes started in: none unscoped, or not on Linux.
+  scopesOf(id: string): string[];
   // Everything the pane was let go of: its shell, its screen, main's claim and the command's answers.
   drop(id: string): void;
   // A card's record naming the pane gives it up, so the card is not counted as sitting in a pane that is gone.
@@ -49,6 +49,12 @@ export async function stopOrWarn(
   }
 }
 
+// stopOrWarn for each scope of a pane or project being closed, answering the text of each left running.
+export async function stopAllOrWarn(ports: Parameters<typeof stopOrWarn>[0], units: readonly string[], action: string, where: Parameters<typeof stopOrWarn>[3]): Promise<string[]> {
+  const stops = await Promise.all(units.map((unit) => stopOrWarn(ports, unit, action, where)));
+  return stops.filter((message) => message !== null);
+}
+
 export function paneWhere(id: string): Pick<LogDraft, 'context'> {
   const { slot, index } = paneFromId(id);
   return { context: { slot, pane: index } };
@@ -62,12 +68,12 @@ export const paneClose = action<PaneClosePorts, { id: string }, { output: string
     if (!ports.openPanes(slot).includes(index)) return { refused: `${id} is not open` };
     // Read before the drop, which forgets it. The shell is killed first and the scope stopped after, so
     // the shell ends the way a closed terminal ends it and the stop takes whatever it left behind.
-    const unit = ports.scopeOf(id);
+    const units = ports.scopesOf(id);
     ports.drop(id);
     ports.endClaim(ports.project(slot)?.path ?? '', index);
     ports.changed();
     // The pane is gone either way; what it left running is said, not hidden.
-    const notStopped = unit === undefined ? null : await stopOrWarn(ports, unit, 'pane.close', paneWhere(id));
-    return { output: notStopped === null ? `closed ${id}` : `closed ${id}; ${notStopped}` };
+    const notStopped = await stopAllOrWarn(ports, units, 'pane.close', paneWhere(id));
+    return { output: [`closed ${id}`, ...notStopped].join('; ') };
   },
 });

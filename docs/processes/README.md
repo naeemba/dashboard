@@ -65,7 +65,8 @@ screen host answers with: the host keeps each session's unit and sends it in
 the list of sessions it kept, so a session taken up after a restart is known by
 the scope it started in, not the new one main asked for (`unit` on
 `KeptSession`). A host from an older build sends none, and that session's unit
-is unknown.
+is unknown. Each worker screen's unit is also kept for its pane (`screenUnits`
+in `pane-shells.ts`) after the session ends, until the pane closes.
 
 ### Memory readout
 
@@ -87,10 +88,12 @@ MemoryMax the kernel kills the scope's largest process. Off Linux nothing is rea
 shown.
 
 When a pane closes, by its close key or `pane release`, pane.close kills its
-shell and then runs `systemctl --user stop --no-block <unit>`, so a dev server
-or watcher the shell detached goes with it instead of outliving the pane.
-systemd sends SIGTERM to what is left and SIGKILL after its stop timeout;
-`--no-block` keeps a program that ignores SIGTERM from holding the close. A
+shell, ends its screen and then runs `systemctl --user stop <unit>` for the
+shell's scope and every scope a screen of the pane ran in, so a dev server,
+watcher or script either one detached goes with it instead of outliving the
+pane. systemd sends SIGTERM to what is left and SIGKILL five seconds later
+(`TimeoutStopSec` on every scope), and the answer waits for that; the pane is
+off the screen before it. A stop that takes over ten seconds is a failure. A
 scope already gone (exit 5, "not loaded") is taken as stopped. Any other
 failure still closes the pane, the close's answer names the unit left
 running, and it is a warning in the log, since the close key throws the
@@ -98,7 +101,7 @@ answer away. A pane with no scope recorded (unscoped, a mac, Windows) stops
 nothing.
 
 Two other ways a pane's shell goes stop its scope the same way. Closing a
-project (project.close) reads the scope of every pane it has, the editor's
+project (project.close) reads the scopes of every pane it has, the editor's
 included, drops the panes and then stops each scope; a unit it could not stop
 is named after `closed <project>` and is a warning in the log, since the close
 key shows only a refusal. A dispatch that starts a pane's shell over
@@ -303,6 +306,9 @@ Folders: `src/main/processes/`, `src/main/actions/processes/`.
   then the pane knows its scope's name again.
 - Given an agent pane that ran `sleep 1000 &` and disowned it, when the pane is
   released or closed, then the sleep is gone and its scope is inactive.
+- Given a worker screen that started a detached script ignoring SIGTERM, when its
+  Claude is killed and the pane released, then within ten seconds the release
+  answers and the script is gone.
 - Given a project whose pane ran `sleep 1000 &` and disowned it, when the
   project closes, then the sleep is gone and the pane's scope is inactive.
 - Given a shell pane that ran `sleep 1000 &` and disowned it, when an agent is
@@ -340,9 +346,8 @@ Folders: `src/main/processes/`, `src/main/actions/processes/`.
 - A screen host started by an older build ignores the scope main sends with a
   worker screen: that host's sessions run unscoped until it exits, once no app
   is connected and none of its sessions runs.
-- A worker screen's scope is not stopped by the app: it ends with its CLI, and
-  what that detached outlives it. A main's is (processes-decision-6), and so, once at launch, is an
-  older build's worker screen in a project named `main`, which has a main's shape.
+- A worker screen whose session ended before the app restarted is not known by
+  its scope afterwards, so what it left running outlives the pane's close.
 - Only this run's names are checked before one is handed out. A name a previous
   run's pane host still holds collides about once in 36^4 starts of the same
   pane; that pane's `systemd-run` then exits 1 ("already loaded"), and Enter

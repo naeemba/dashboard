@@ -543,7 +543,7 @@ export function startCore(ports: CorePorts) {
     commands: terminalCommands, setPaneCommand, shells, spawn: panes.spawn,
     agentStarted: (id) => { beforeClaudeStarts(); agentsAtWork.started(id, now()); }, startScreen: workerScreens.start,
     log: (draft) => logStore.log(draft),
-    project: projectIn, agents: agents.panes, openPanes, drop: dropPane, changed: () => panesChanged(), scopeOf: (id) => panes.scopeUnits.get(id), stopScope,
+    project: projectIn, agents: agents.panes, openPanes, drop: dropPane, changed: () => panesChanged(), scopeOf: (id) => panes.scopeUnits.get(id), scopesOf: panes.scopesOf, stopScope,
     endClaim: (projectPath, index) => worktrees.takePane(projectPath, index, ''),
     agentIn, screenIn: workerScreens.has, prompt: promptPane, modelsUnder: (key) => session.models(key), configure: (key, change) => session.configure.call({ slot: key, change }),
     programRunsIn: (id) => runsAProgram(panes.foregroundOf(id), panes.startedWith.get(id)),
@@ -558,7 +558,7 @@ export function startCore(ports: CorePorts) {
   });
   const chats = registerChatSessions(table, {
     send: (slot, event) => { sendToRenderer('chat:receive', slot, event); workerScreens.observe(slot, event); },
-    projectPath: (slot) => workerScreens.directoryOf(slot) ?? agents.panes.directoryOf(slot) ?? projectIn(slot)?.path, isRunners: (slot) => agents.panes.has(terminalId(slot, MAIN_INDEX)), worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData, saved: { conversations: kept.rows('main-conversations'), contexts: kept.rows('main-contexts') }, mail, workerAgent: agents.workerAgent, workerOff: workerOffNow, scoped: (request) => { beforeClaudeStarts(); return scopes.whenReady(request); },
+    projectPath: (slot) => workerScreens.directoryOf(slot) ?? agents.panes.directoryOf(slot) ?? projectIn(slot)?.path, isRunners: (slot) => agents.panes.has(terminalId(slot, MAIN_INDEX)), worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, screenScope: panes.screenScope, environment: paneEnvironment, leases, userData, saved: { conversations: kept.rows('main-conversations'), contexts: kept.rows('main-contexts') }, mail, workerAgent: agents.workerAgent, workerOff: workerOffNow, scoped: (request) => { beforeClaudeStarts(); return scopes.whenReady(request); },
     // Said by the box itself: a screen's prompt hook need not name who typed.
     personSpoke: (key) => { mail.personSpoke(key); const id = workerScreens.paneOf(key); if (id !== undefined) cardPool.personTyped(id); },
     conversation: sessionIndex.mainIs, remembered: sessionIndex.mainRemembers, runningInPane: sessionIndex.inPane,
