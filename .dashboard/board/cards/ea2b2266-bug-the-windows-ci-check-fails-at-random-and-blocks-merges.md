@@ -1,8 +1,8 @@
 ---
 id: ea2b2266-6bd6-41f3-9a46-e5169eaf690e
 title: "[Bug] The Windows CI check fails at random and blocks merges"
-column: Ship
-order: 0
+column: Doing
+order: 1
 priority: high
 milestone: v3
 parent: null
@@ -10,7 +10,7 @@ branch: bug-the-windows-ci-check-fails-at-random-an
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-31T11:03:02.756Z
-updatedAt: 2026-12-31T11:07:37.805Z
+updatedAt: 2026-12-31T11:07:43.307Z
 ---
 
 - What happens: the windows job of CI fails at random and blocks merges although nothing is broken. In main's last eight failed runs (2026-12-30 and 31) only the windows job failed. It should fail only when something is broken.
@@ -46,3 +46,7 @@ Corrections for the builder:
 6. "Several times in a row" has no number. Take at least 5 runs of the windows job. About 12 of main's last 40 CI runs did not succeed, so at that rate 5 green runs still happen by luck about 1 time in 6.
 7. "A test that hangs still fails": try it with a temporary never-settling test with the Windows limit applied, and put the output in the pull request. Do not commit it.
 8. workflow-decision-15 in docs/workflow/decisions.md says where test time limits are set, and does not know a Windows one. Update the workflow docs in the same pull request.
+
+<!-- comment 2026-12-31T11:07:43.166Z -->
+
+Ship passed: The spec can be built as it stands and needs no answer from the person. The comment before this has corrections: the config is vitest.config.mts, the EPIPE is confirmed as the test's own socket, and 20 s is thin because one test took 13 s.
