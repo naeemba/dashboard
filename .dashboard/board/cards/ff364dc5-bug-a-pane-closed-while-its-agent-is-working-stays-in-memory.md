@@ -6,10 +6,11 @@ order: 0
 priority: high
 parent: null
 branch: bug-a-pane-closed-while-its-agent-is-workin
+pullRequest: 882
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:12:57.950Z
-updatedAt: 2026-12-31T14:13:03.840Z
+updatedAt: 2026-12-31T14:13:11.751Z
 ---
 
 - What happens: you close a worker pane in the middle of a turn, or while a job or task it waits on still runs. Its whole conversation stays in memory until the window reloads. The same happens when you see a worker working, go to another project, it finishes there, and its pane closes before you look at it again. What should happen: a closed pane's conversation is let go.
@@ -47,3 +48,7 @@ Fixed in c1735efe4, pull request https://github.com/naeemba/dashboard/pull/882.
 <!-- comment 2026-12-31T14:13:03.807Z -->
 
 Doing passed: The live line's and task strip's timers now stop within a second of their pane closing, so they no longer hold its conversation; tests cover both and pnpm check passes. Not measured with a heap snapshot. https://github.com/naeemba/dashboard/pull/882
+
+<!-- comment 2026-12-31T14:13:11.751Z -->
+
+Pull request #882 opened: [Fix] Let go of a conversation closed while its agent works https://github.com/naeemba/dashboard/pull/882
