@@ -11,7 +11,7 @@ pullRequest: 884
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-31T12:24:34.272Z
-updatedAt: 2026-12-31T15:06:42.269Z
+updatedAt: 2026-12-31T15:06:47.685Z
 ---
 
 **What:** A `mermaid` code block in a finished chat message is drawn as a diagram with Pele (MIT, 1.13.0), its links and images turned off. Only one module of ours knows Pele, so it can be replaced by Mermaid 13. When a diagram cannot be drawn, its code stays with the reason under it.
@@ -120,3 +120,7 @@ The pull request's description is out of date in two places: "Found and not fixe
 Card made: 7c68f433-23f7-46e7-9ebe-b4bbe84156f5, copying tool output or a command changes a pane address.
 
 Still not seen on screen: the manager's screen, other agents, plans, unfolded reports.
+
+<!-- comment 2026-12-31T15:06:47.685Z -->
+
+Review passed: #884 is ready to merge at d6589be33: the must fix and five suggestions are fixed, main is merged in, CI passes, and a diagram was seen drawn in a worker pane and a subagent's sheet. A diagram a subagent sends through its SubagentHandback tool is not drawn in its sheet; the person decides if that needs a card.
