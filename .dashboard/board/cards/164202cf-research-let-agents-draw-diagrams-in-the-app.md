@@ -7,7 +7,7 @@ priority: medium
 milestone: v3
 parent: null
 createdAt: 2026-12-28T00:06:05.495Z
-updatedAt: 2026-12-31T12:05:43.079Z
+updatedAt: 2026-12-31T12:10:32.050Z
 ---
 
 The person wants to ask an agent to explain something, such as a project's architecture, and see a diagram in the app that the agent can also change later. Today only the manager's pages draw anything: number charts, through Vega-Lite. Nothing draws boxes and arrows.
@@ -99,3 +99,7 @@ It would add: you drag a box and it stays there, and you can sketch freely. It w
 4. One line in what every agent is told: a `mermaid` block is drawn as a picture; keep it small, top to bottom, without colours.
 
 Left for later: manager's pages, docs in the Files view, project pages, zoom and pan, moving by hand.
+
+<!-- comment 2026-12-31T12:10:32.050Z -->
+
+The person chose Pele on 2026-12-31. The findings go on to a spec.
