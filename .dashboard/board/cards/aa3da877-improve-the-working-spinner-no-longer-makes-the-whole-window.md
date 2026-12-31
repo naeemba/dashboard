@@ -11,7 +11,7 @@ pullRequest: 887
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T15:08:31.925Z
-updatedAt: 2026-12-31T16:23:23.067Z
+updatedAt: 2026-12-31T17:08:32.709Z
 ---
 
 - **Now:** with agents working, about half of all the frames the window drew had no other cause than a `chat-spinner` turning: about 150 style recalculations a second over all spinners. Measured on 2026-12-31 in an hour of normal work with 3 to 5 workers on 3.0.0-alpha.4.
@@ -71,3 +71,7 @@ Left for the person: look at a spinner in motion once. The mark has six spokes, 
 <!-- comment 2026-12-31T16:23:23.067Z -->
 
 Review passed: PR #887 is ready to merge once you have looked at a spinner in motion: the review found nothing to fix in the code and all 7 checks pass. If 16 steps look like a jitter, try STEPS = 32 in spinner-steps.ts.
+
+<!-- comment 2026-12-31T17:08:32.709Z -->
+
+Cancelled, #887 closed without merging. The smooth spinner already turns on the compositor and asks for no frames of its own. The cost was about 50 ms of each second, only while the mouse moves with six spinners on screen, which nobody would feel, and the stepped turn looked worse. The smooth spinner stays.
