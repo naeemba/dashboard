@@ -81,6 +81,16 @@ describe('job.run', () => {
     expect(spawned).toEqual(['j1', 'j2']);
   });
 
+  it('does not look at the machine while the only queued job\'s worktree is busy', async () => {
+    const machine = vi.fn(async () => idle);
+    const { queue, run } = queueWith(undefined, { machine });
+    queue.ready(new Set(), () => null);
+    await run('pnpm check');
+    machine.mockClear();
+    await run('pnpm build');
+    expect(machine).not.toHaveBeenCalled();
+  });
+
   it('looks at the machine once at a time, and starts no more jobs than the slots, when registrations overlap', async () => {
     const answers: (() => void)[] = [];
     const { queue, run, spawned } = queueWith(undefined, { machine: () => new Promise((resolve) => { answers.push(() => { resolve(idle); }); }) });
