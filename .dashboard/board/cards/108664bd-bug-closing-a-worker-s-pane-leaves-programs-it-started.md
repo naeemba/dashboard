@@ -1,13 +1,13 @@
 ---
 id: 108664bd-d661-4788-9ddc-49f53ef0ebdb
 title: "[Bug] Closing a worker's pane leaves programs it started running"
-column: Backlog
-order: 137
+column: Ship
+order: 1
 priority: high
 milestone: v3
 parent: null
 createdAt: 2026-12-31T08:57:29.887Z
-updatedAt: 2026-12-31T08:57:29.887Z
+updatedAt: 2026-12-31T08:57:48.268Z
 ---
 
 - What happens: `pane release` closed a pane whose agent had been killed for memory. A script that agent had started ignored a normal kill, stayed in the pane's scope, and went on starting test runs beside the replacement worker. Nothing said it was left.
