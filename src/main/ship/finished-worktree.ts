@@ -42,7 +42,7 @@ export function columnUnclear(board: Board, cardId: string): boolean {
 //
 // A board with no Review column cannot say a card is past it. Nor can one say it of a card in an unlisted
 // column, which stands last whatever it was. A finished or cancelled card is false wherever its column
-// sits; the sweep asks isCancelled before this and leaves that worktree alone (board-decision-4).
+// sits; the sweep asks followedPullRequest before this and leaves that worktree alone (board-decision-4).
 //
 // With pull request settings no place tells that a card is done, only a merge does, until the card is moved
 // back to work: its worktree is then a new one, and removing it would take what the agent left there.

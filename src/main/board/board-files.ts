@@ -1,15 +1,15 @@
-import { existsSync, readdirSync, renameSync, rmSync, statSync, type Stats } from 'node:fs';
+import { readdirSync, renameSync, rmSync, statSync, type Stats } from 'node:fs';
 import { join } from 'node:path';
 import { orMissing, readText } from '../app/missing-file';
 import { replaceFile } from '../app/replace-file';
-import { BROKEN_SUFFIX, setAsidePath } from '../app/set-aside';
+import { setAsidePath } from '../app/set-aside';
 import { failureText } from '../../shared/errors/failure';
 import { COLUMN_SETTINGS_FILE } from '../../shared/board/column-type';
 import { DASHBOARD_FOLDER_NAME } from '../app/dashboard-folder';
 import { isFinishedType, type Card, type Column } from '../../shared/board/board';
 import { cardOrders, storedOrder } from './card-order';
 import { COLUMNS_FILE, columnNamesText, columnSettingsText, parseColumnNames, parseColumnSettings, parsedOrNull, type ColumnSettings } from './column-files';
-import { ARCHIVE_FOLDER, CARDS_FOLDER, MARKDOWN_SUFFIX, cardFileName, cardFromFile, cardToMarkdown, isCardPath, markdownCardPath, newestCards, shortIdClashes, shortId, type CardFile, type CardRecord, type StoredCard } from './card-file.mjs';
+import { ARCHIVE_FOLDER, CARDS_FOLDER, cardFromFile, cardToMarkdown, isCardPath, markdownCardPath, newestCards, shortIdClashes, type CardFile, type CardRecord, type StoredCard } from './card-file.mjs';
 
 // The board as files on disk: `.dashboard/board/columns.json` for the columns and their order,
 // `column-settings.json` for what each one is (column-files.ts), and one file per card, holding the
@@ -27,7 +27,6 @@ import { ARCHIVE_FOLDER, CARDS_FOLDER, MARKDOWN_SUFFIX, cardFileName, cardFromFi
 // merge with no conflict. The column files change only when a column does.
 
 export const BOARD_FOLDER = 'board';
-const MARKDOWN_BROKEN_SUFFIX = `${MARKDOWN_SUFFIX}${BROKEN_SUFFIX}`;
 // What the folder holds, before board-store.ts decides what any of it means. `text` is the bytes of
 // columns.json and the cards, for the ids a card written without one is given — the same for the same
 // files. brokenFiles is every file that did not parse: where this read set it aside, or, without
@@ -73,44 +72,6 @@ function namesIn(folder: string, path: string): string[] {
 function cardFolders(folder: string): string[] {
   const months = orMissing(() => readdirSync(join(folder, ARCHIVE_FOLDER), { withFileTypes: true })) ?? [];
   return [CARDS_FOLDER, ...months.filter((entry) => entry.isDirectory()).map((entry) => `${ARCHIVE_FOLDER}/${entry.name}`)];
-}
-
-// Tests whether a card file's name can be this card's. A Markdown name starts with the id's first eight
-// characters and the `-` before the slug, so another card sharing those eight fits too. A name
-// writeBoardFolder fell back to starts with the whole id and then `-` or `.` (`a-b.2.md`,
-// `handwritten.md`), as an old `<id>.json` does.
-function nameTest(id: string): (name: string) => boolean {
-  const start = encodeURIComponent(shortId(id));
-  const whole = encodeURIComponent(id);
-  return (name) => name.startsWith(`${start}-`) || name === `${start}${MARKDOWN_SUFFIX}` || name.startsWith(`${whole}-`) || name.startsWith(`${whole}.`);
-}
-
-// Whether this card's file has been set aside: the card is off the board because its file broke, not
-// because anybody deleted it, and putting the file back brings it back.
-//
-// A Markdown card is found by its name alone: the full id is inside the file, which broke. Two cards
-// sharing the first eight characters would both read as set aside, a chance of one in four billion for
-// two random ids.
-export function isCardSetAside(folder: string, id: string): boolean {
-  if (existsSync(join(folder, CARDS_FOLDER, `${cardFileName(id)}${BROKEN_SUFFIX}`))) return true;
-  const isNameOfCard = nameTest(id);
-  return cardFolders(folder).some((path) => namesIn(folder, path).some((name) =>
-    name.endsWith(MARKDOWN_BROKEN_SUFFIX) && isNameOfCard(name.slice(0, -BROKEN_SUFFIX.length))));
-}
-
-// One card's record without reading the others' files; null when no file named for it holds it.
-export function readCardRecord(folder: string, id: string): CardRecord | null {
-  const isNameOfCard = nameTest(id);
-  const files = cardFolders(folder)
-    .flatMap((path) => namesIn(folder, path).filter(isNameOfCard).map((name) => `${path}/${name}`))
-    .filter(isCardPath)
-    .sort()
-    .flatMap((path): CardFile[] => {
-      const text = readText(join(folder, path));
-      const card = text === null ? null : parsedOrNull((written) => cardFromFile(path, written), text);
-      return card === null ? [] : [{ path, card }];
-    });
-  return newestCards(files).find((file) => file.card.id === id)?.card ?? null;
 }
 
 // What a pass over a folder read, parsed and wrote, for the next pass to reuse. Parsing the YAML of

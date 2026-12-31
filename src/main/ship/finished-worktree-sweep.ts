@@ -1,8 +1,7 @@
-import { boardFolderPath, boardsWhenChanged, peekCard, readBoard } from '../board/board-store';
-import { isCardSetAside } from '../board/board-files';
-import { columnUnclear, followedPullRequest, isCancelled, needsWorktree, worktreeKept } from './finished-worktree';
+import { boardsWhenChanged, readBoard } from '../board/board-store';
+import { columnUnclear, followedPullRequest, needsWorktree, worktreeKept } from './finished-worktree';
 import { failureText } from '../../shared/errors/failure';
-import { allCards, cardById, type Board } from '../../shared/board/board';
+import type { Board } from '../../shared/board/board';
 import type { WorktreeRemoval, WorktreeEntry } from '../../shared/app/bridge';
 import { namedFiles } from '../../shared/ship/named-files';
 
@@ -31,25 +30,6 @@ export type FinishedWorktreePorts = {
   // agent are not the sweep's.
   runOn: (cardId: string) => boolean;
 };
-
-// The pull request this card's work opened, or null while there is none yet. Two sources, in this order:
-// the number card.follow put on the project's card (followedPullRequest), then any number already on the
-// worktree's own board, which only arrives with the base the ship cut from.
-//
-// peekCard rather than readBoard: readBoard moves a board file it cannot parse aside, and in a
-// worktree that file is tracked and committed. A sweep running on a timer must not delete a branch's
-// board because the agent in it wrote a broken one.
-//
-// A worktree number equal to the project card's own is not counted: it can only be an earlier pull
-// request's, which came with the base of a card shipped again.
-function pullRequestOf(entry: WorktreeEntry, project: Board | null): number | null {
-  const followed = project === null ? null : followedPullRequest(project, entry.cardId);
-  // An agent in the sandbox writes its worktree's board, so the number there is only what it says.
-  if (followed !== null || entry.sandboxed) return followed;
-  const written = peekCard(entry.worktreePath, entry.cardId)?.pullRequest ?? null;
-  if (written === null) return null;
-  return project !== null && cardById(project, entry.cardId)?.pullRequest === written ? null : written;
-}
 
 // Whether the card is still in the column that `kept`, the board the sweep keeps between ticks, has it in.
 // A card file saved in place is not on that board yet, and the worktree of a card taken back out of Done
@@ -87,8 +67,7 @@ export type FinishedWorktreeSweep = {
 };
 
 export function finishedWorktreeSweep(ports: FinishedWorktreePorts): FinishedWorktreeSweep {
-  // Cards whose worktree the sweep has nothing more to do with this run: removed, refused, or a card
-  // deleted from its board.
+  // Cards whose worktree the sweep has nothing more to do with this run: removed or refused.
   const settled = new Set<string>();
   const sweptBoards = boardsWhenChanged();
 
@@ -107,17 +86,10 @@ export function finishedWorktreeSweep(ports: FinishedWorktreePorts): FinishedWor
     const slot = ports.slotOf(entry.projectPath);
     if (slot === -1 || ports.agentWorksIn(slot, entry.pane)) return;
     const board = boardOf(entry.projectPath);
-    if (board === null || pullRequestOf(entry, board) === null) return;
-    // A cancelled card keeps its worktree until the worktree dialog removes it (board-decision-4).
-    if (columnUnclear(board, entry.cardId) || isCancelled(board, entry.cardId)) return;
-    const needed = needsWorktree(board, entry.cardId);
-    if (needed === null) {
-      // Marked only when the card was deleted, to spare a listing of its folders every tick. An empty board
-      // is a whole board.json moved aside, and a card set aside can be restored: both can come back.
-      if (allCards(board).length > 0 && !isCardSetAside(boardFolderPath(entry.projectPath), entry.cardId)) settled.add(entry.cardId);
-      return;
-    }
-    if (needed) return;
+    // No followed number is also a card not on the board, which can come back, and a cancelled one, which
+    // keeps its worktree until the worktree dialog removes it (board-decision-4).
+    if (board === null || followedPullRequest(board, entry.cardId) === null || columnUnclear(board, entry.cardId)) return;
+    if (needsWorktree(board, entry.cardId) !== false) return;
     // Marked before asking, because asking waits on `ps` and `lsof`. The mark comes off again while a shell
     // still stands in it, so the worktree goes on the first tick after the last one is closed.
     settled.add(entry.cardId);

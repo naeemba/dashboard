@@ -127,11 +127,11 @@ describe('finishedWorktreeSweep', () => {
     expect(log.removed).toEqual([entry.worktreePath]);
   });
 
-  // Such an agent writes its worktree's board, so the number there is only what it says.
-  it('takes no pull request number from the worktree of an agent in the sandbox', async () => {
+  // That number came with the base, or is only what an agent wrote there.
+  it('takes no pull request number from the worktree\'s own board', async () => {
     const { entry, projectPath } = flight(12);
     writeBoard(projectPath, moveCardById(boardWithCard(null), CARD, 5) ?? boardWithCard(null));
-    const { ports: made, log } = ports({ ...entry, sandboxed: true });
+    const { ports: made, log } = ports(entry);
     await finishedWorktreeSweep(made).run();
     expect(log.removed).toEqual([]);
   });
@@ -161,7 +161,7 @@ describe('finishedWorktreeSweep', () => {
   // worktree waits for the worktree dialog (board-decision-4).
   it('keeps the worktree of a cancelled card', async () => {
     const { entry, projectPath } = flight(12);
-    const board = boardWithCard(null);
+    const board = boardWithCard(12);
     writeBoard(projectPath, moveCardById(board, CARD, columnNamed(board, CANCELLED_COLUMN)) ?? board);
     const { ports: made, log } = ports(entry);
     await finishedWorktreeSweep(made).run();
@@ -172,7 +172,7 @@ describe('finishedWorktreeSweep', () => {
   it('leaves the card alone while its column\'s type is misspelt, and goes on once it is mended', async () => {
     const { entry, projectPath } = flight(12);
     const settled = (type: string) => {
-      const board = boardWithCard(null);
+      const board = boardWithCard(12);
       const at = columnNamed(board, CANCELLED_COLUMN);
       const moved = moveCardById(board, CARD, at) ?? board;
       return { ...moved, columns: moved.columns.with(at, newColumn('Dropped', moved.columns[at].cards, { type })) };
@@ -190,7 +190,7 @@ describe('finishedWorktreeSweep', () => {
   // With the settings gone, Dropped reads as in progress and so past Review.
   it('leaves a cancelled card alone while the settings file cannot be read', async () => {
     const { entry, projectPath } = flight(12);
-    const board = boardWithCard(null);
+    const board = boardWithCard(12);
     const at = columnNamed(board, CANCELLED_COLUMN);
     const moved = moveCardById(board, CARD, at) ?? board;
     writeBoard(projectPath, { columns: moved.columns.with(at, newColumn('Dropped', moved.columns[at].cards, { type: 'cancelled' })) });

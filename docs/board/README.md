@@ -1147,8 +1147,8 @@ board there does not parse, and when it cannot tell which branch on the remote i
   the file (card.move answers `{ refused }` instead), and the same happens on every run after until
   the file is fixed (`board-files.test.ts` holds the read that leaves the file and names it;
   `src/main/actions/card/move.test.ts` holds card.move refusing and writing nothing). Given a card
-  file the app set aside, the finished worktree sweep does not mark that card as deleted
-  (`finished-worktree-sweep.test.ts`).
+  file the app set aside, when it is put back with the card in Done, then the finished worktree
+  sweep still removes its worktree (`finished-worktree-sweep.test.ts`).
 - Given two branches that each add a card, each move a different card, or each archive a different
   card, when both merge, then git merges them with no conflict; given a branch still holding the old
   JSON cards unchanged, when main's conversion merges into it, or it into main, then there is no
