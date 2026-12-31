@@ -1,8 +1,8 @@
 ---
 id: 8ca3c296-ffe9-4048-a322-bb911a4e67cc
 title: "v3 look: app frame, side rail, status bar and pane headers"
-column: Doing
-order: 0
+column: Review
+order: 4
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,7 @@ pullRequest: 886
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-23T20:06:53.811Z
-updatedAt: 2026-12-31T15:11:57.458Z
+updatedAt: 2026-12-31T15:12:14.779Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -75,3 +75,7 @@ Not seen in the running app, worth a look in review: a see-through window (rules
 Left out, each has a card: manager section strip and foot (0100da78), open drawer panel (f45ec24a), terminal and changes panels (c165cec3). Dragging a tab over the open tab shows no drop line in either look; that was so before.
 
 Screenshots are on the branch screenshots/v3-look-app-frame-side-rail-status-bar-and, with the machine's name blanked out of the shell prompts.
+
+<!-- comment 2026-12-31T15:12:14.695Z -->
+
+Doing passed: The app frame, rail, status bar and pane headers are in the v3 look behind appearance.v3, in pull request #886, with pnpm check passing and before and after screenshots. Not seen in the running app: a see-through window, a zoomed pane and a finished worker's green border.
