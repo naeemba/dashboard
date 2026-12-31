@@ -1,6 +1,6 @@
 import { ranked, type SearchRow } from '../../shared/app/fuzzy';
 import type { Board } from '../../shared/board/board';
-import { nameRefusal, type ColumnDraft } from './column-form';
+import { nameRefusal, type ColumnDraft } from '../../shared/board/column-draft';
 
 // What a new column can start from (board-decision-35). Its text is copied into the column's form and is the
 // person's from then on. It names no skill and no agent, since a board's people may have neither. How to report

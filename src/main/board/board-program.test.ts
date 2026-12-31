@@ -6,6 +6,7 @@ import { formerBoard } from '../../shared/board/test-board';
 import { BOARD_FOLDER_PATH, EXPLANATION_FOR_AGENTS, readBoard, seedBoardDirectory, writeBoard } from './board-store';
 import { BOARD_REQUEST } from './board-cli';
 import { runBoardFile, runBoardProgram } from './board-program';
+import { GUIDE_READER_VARIABLE } from '../agents/instructions/guide-reader';
 import { FEATURES_VARIABLE } from '../features/switches';
 import { ALL_ON } from '../../shared/features/feature-switches';
 import { setFeatureSwitches } from '../../shared/features/is-feature-on';
@@ -62,6 +63,38 @@ describe('a board move that edits the files itself', () => {
     expect(askNeverStarting).toHaveBeenLastCalledWith([BOARD_REQUEST, 'held', project, 'card'], project);
     expect(readBoard(project, false).board.columns.find(({ cards }) => cards.length > 0)?.name).toBe(column);
     if (code === 1) expect(String(stderr.mock.calls.at(-1)?.[0])).toBe(`${reply.output}\n`);
+  });
+});
+
+describe('board column set where columns are not set up', () => {
+  it.each([
+    ['in a worker\'s pane', '0:1', undefined],
+    ['in the sandbox, which has no pane to know it by', undefined, 'worker'],
+  ])('is refused to a worker %s, and leaves the board as it was', async (_where, pane, reader) => {
+    const project = temporaryFolder('board-program-');
+    writeBoard(project, formerBoard());
+    vi.stubEnv('DASHBOARD_PANE', pane);
+    vi.stubEnv(GUIDE_READER_VARIABLE, reader);
+    vi.spyOn(process, 'cwd').mockReturnValue(project);
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    expect(await runBoardProgram(['column', 'set', 'QA', '--instruction', '/qa'])).toBe(1);
+    expect(String(stderr.mock.calls.at(-1)?.[0])).toContain('Only main sets up the board\'s columns');
+    expect(readBoard(project, false).board.columns.map(({ name }) => name)).not.toContain('QA');
+  });
+
+  it('is refused to main in a worktree, and leaves the board as it was', async () => {
+    const checkout = join(temporaryFolder('board-program-'), 'api');
+    const worktree = join(`${checkout}.worktrees`, 'card');
+    for (const folder of [join(checkout, '.git', 'worktrees', 'card'), worktree]) mkdirSync(folder, { recursive: true });
+    writeFileSync(join(worktree, '.git'), `gitdir: ${join(checkout, '.git', 'worktrees', 'card')}\n`);
+    writeBoard(worktree, formerBoard());
+    vi.stubEnv('DASHBOARD_PANE', '0:0');
+    vi.stubEnv(GUIDE_READER_VARIABLE, undefined);
+    vi.spyOn(process, 'cwd').mockReturnValue(worktree);
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    expect(await runBoardProgram(['column', 'set', 'QA', '--instruction', '/qa'])).toBe(1);
+    expect(String(stderr.mock.calls.at(-1)?.[0])).toContain('Only a project\'s own board has columns to set up');
+    expect(readBoard(worktree, false).board.columns.map(({ name }) => name)).not.toContain('QA');
   });
 });
 

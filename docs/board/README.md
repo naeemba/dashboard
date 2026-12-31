@@ -199,6 +199,27 @@ empty. A new column has the same form, its name first.
 - A column only a card names has no form, nor has the manager's own board, nor any column while one
   of the two files cannot be read.
 
+#### Main sets up a column
+
+Ask main for it: "add /review-pull-request to the code-review column". Main has one command, also
+the MCP tool `board_column_set` (board-decision-38):
+
+    board column set "code-review" --instruction "/review-pull-request" --pass QA --fail Doing
+
+- It takes every field of the form: `board column --help` lists them. A field not named stays as it
+  is. An empty value clears an instruction, agent, model or target column; a pull request switch
+  takes `on` or `off`. A column the board does not have is added, last unless `--after` says where.
+- It refuses what the form refuses, and a value the form's lists do not offer: a pass to a column
+  the board does not have, say. A model is not checked, as in the form.
+- It says whether the column was added, changed or already so: a misspelled name adds one.
+- It answers with what the change ends or begins, in the form's words where it has them: what the
+  old name did, an agent that needs a model, pull requests that no longer go by the columns' names,
+  the column a pull request setting was taken from, and another column whose settings no longer
+  hold, such as a While it works that names a column now finished.
+- An instruction set this way is shown to you before its first run, unless you had read that text.
+- `--project <name>` sets up another project's board.
+- A worker is refused. You can run it in a terminal of your own.
+
 #### A new column from an example
 
 Shift+N, or the + after the last column, first lists what the column can start from
@@ -770,13 +791,15 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   `src/main/actions/card/sit.ts` (a card put where it sits while its run works, and back),
   `src/renderer/board/run-line.ts` (what a card says of its run), `card-runs.ts` (the keys
   and clicks on it), `src/shared/board/column-run.ts` (a mark, and its line on the card)
-- A column's form: `src/renderer/board/column-form.ts` (its rows, what a save writes and what counts
-  as read by it), `column-form-view.ts` (its keys, clicks and boxes) and its stylesheet; the rows
+- A column's form: `src/shared/board/column-draft.ts` (what a save writes and refuses),
+  `src/renderer/board/column-form.ts` (its rows, and what a save counts as read),
+  `column-form-view.ts` (its keys, clicks and boxes) and its stylesheet; the rows
   are the settings screen's ([settings](../settings/README.md)); `column-setup.ts` (the gear and the
   +), `column-examples.ts` (what a new column can start from, and those texts),
-  `column-work.ts` (what a column's name does, and a delete's words), and
+  `src/shared/board/column-work.ts` (what a column's name does, what a
+  change ends or begins, and a delete's words),
   `src/shared/board/column-changes.ts` (a column added, renamed, moved or deleted, and how a rename
-  is told from two boards)
+  is told from two boards), and `src/main/board/column-set.ts` (the form as a command)
 - An instruction read before it runs: `src/main/columns/seen-instructions.ts` (what was read),
   `src/main/actions/column/agree.ts`, `src/renderer/board/instruction-dialog.ts`,
   `shown-instruction.ts` (hidden characters written out), `instruction-enter.ts` (when Enter
@@ -1035,6 +1058,9 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given a column's form, when you save it, then every field is in `column-settings.json`, what was
   written there meanwhile stays, and a pull request setting is on in no other column
   (`column-form.test.ts`).
+- Given a column, there or not, when main runs `board column set`, then the fields it names are set,
+  what the form refuses is refused, and a new instruction still waits to be read
+  (`column-set.test.ts`); from a worker's pane it is refused (`board-program.test.ts`).
 - Given no board yet, when it is read, then it has To do, Doing, Done and Cancelled, each with a
   type and nothing else, also after an older app saved it (`board.test.ts`, `board-store.test.ts`,
   `column-files.test.ts`).

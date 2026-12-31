@@ -59,6 +59,7 @@ const WRITING_ON_BOARD = `Writing:
     ${COMMAND} board comment <id> "<text>"     what you found; it takes nothing away
     ${COMMAND} board set <id> --title "<text>" --priority low
     ${COMMAND} board move <id> <column>
+    ${COMMAND} board column set "<column>" --instruction "<text>" --pass <column>
 
 - \`--notes\` is the card's whole description: \`board set --notes\` replaces it.
 - A card with a branch is moved by the app, from its pull request, to Doing,

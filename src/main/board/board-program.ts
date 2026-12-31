@@ -6,11 +6,13 @@ import { syncBoard, type BoardSync } from './board-sync-git';
 import { notSyncedRefusal, notSyncedWarning } from './board-sync';
 import { failureText } from '../../shared/errors/failure';
 import { cardById, listedColumn, type Board, type CardComment } from '../../shared/board/board';
+import { addRefusal } from '../../shared/board/column-draft';
 import { columnEntry } from '../../shared/board/column-entry';
 import { commentsOnCard, GUIDE_READER_VARIABLE, readerOf } from '../agents/instructions/guide-reader';
 import { isOnLine } from '../line/line-words';
 import { askLanded, askNeverStarting, askRunningApp } from '../workers/session-socket';
 import { boardTarget } from './board-target';
+import { columnSetRefusal } from './column-set';
 import { isLinkedWorktree, onProjectBoard, worktreeCheckoutOf } from './linked-worktree';
 import { holdsWorktree } from '../workers/run-folder';
 import { runGuardProgram } from '../workflow/guard-program';
@@ -59,6 +61,11 @@ async function run(words: readonly string[]): Promise<number> {
   if (read.brokenFiles.length > 0) {
     process.stderr.write(`${brokenFilesRefusal(read.brokenFiles)}\n`);
     return 1;
+  }
+
+  if (verb === 'column') {
+    const refusal = columnSetRefusal(process.env.DASHBOARD_PANE, readerOf(process.env[GUIDE_READER_VARIABLE]).role) ?? addRefusal(read.board, !isLinkedWorktree(project));
+    if (refusal !== null) return answer({ ok: false, message: refusal });
   }
 
   // This move is an edit of the files here, and only the app knows of a run on the card. With no app to ask, or

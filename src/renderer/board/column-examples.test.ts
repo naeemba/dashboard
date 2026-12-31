@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { emptyBoard, newColumn, ownProblem, type Board } from '../../shared/board/board';
 import { COLUMN_EXAMPLES, exampleRows, withExample } from './column-examples';
-import { newColumnDraft, readBySaving, withDraft, withField } from './column-form';
+import { newColumnDraft, withDraft, withField } from '../../shared/board/column-draft';
+import { readBySaving } from './column-form';
 
 const board = emptyBoard();
 const opened = newColumnDraft(board, 1);
