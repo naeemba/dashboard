@@ -185,7 +185,7 @@ describe('worktree.make', () => {
 
   // No lockfile, so the frozen install would have run nothing: the setup runs anyway.
   it('runs the project\'s worktreeSetup by the shell in place of the frozen install, told the project', async () => {
-    const worktreePath = '/code/api.worktrees/fix';
+    const worktreePath = join(worktreesRoot('/code/api'), 'fix');
     const { make, installed, installedFor } = maker([], undefined, 0, undefined, { setup: 'pnpm install --offline' });
     await make.call({ kind: 'card', projectPath: '/code/api', title: 'Fix', cardId: 'card-1', base: { remote: 'origin', branch: 'main' } });
     expect(installed).toEqual([`/bin/sh -c pnpm install --offline in ${worktreePath}`]);
@@ -194,7 +194,7 @@ describe('worktree.make', () => {
   });
 
   it('logs a failed worktreeSetup by its own line, and keeps the worktree', async () => {
-    const worktreePath = '/code/api.worktrees/fix';
+    const worktreePath = join(worktreesRoot('/code/api'), 'fix');
     const { make, logged } = maker([], '/bin/sh', 0, undefined, { setup: 'make deps' });
     expect(await make.call({ kind: 'card', projectPath: '/code/api', title: 'Fix', cardId: 'card-1', base: { remote: 'origin', branch: 'main' } })).toMatchObject({ worktreePath });
     expect(logged).toEqual([expect.objectContaining({ level: 'warn', message: expect.stringMatching(/^make deps failed in \S+fix: ERR_PNPM_OUTDATED_LOCKFILE/) })]);
@@ -219,8 +219,8 @@ describe('worktree.make', () => {
   });
 
   it('logs a failed install with the reason pnpm gave, and keeps the worktree it made', async () => {
-    const worktreePath = '/code/api.worktrees/fix';
-    const { make, ran, logged } = maker([`${worktreePath}/pnpm-lock.yaml`, `${worktreePath}/.git`], 'pnpm');
+    const worktreePath = join(worktreesRoot('/code/api'), 'fix');
+    const { make, ran, logged } = maker(['/code/api.worktrees/fix/pnpm-lock.yaml', '/code/api.worktrees/fix/.git'], 'pnpm');
     expect(await make.call({ kind: 'card', projectPath: '/code/api', title: 'Fix', cardId: 'card-1', base: { remote: 'origin', branch: 'main' } })).toMatchObject({ worktreePath });
     expect(logged).toEqual([expect.objectContaining({ level: 'warn', kind: 'worktree', project: '/code/api', message: expect.stringContaining('ERR_PNPM_OUTDATED_LOCKFILE') })]);
     expect(ran.filter((line) => line.startsWith('worktree remove'))).toEqual([]);
