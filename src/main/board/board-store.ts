@@ -2,13 +2,13 @@ import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { BOARD_FOLDER, boardFolderSnapshot, boardFolderStamp, readBoardFolder, writeBoardFolder, type StoredBoard } from './board-files';
+import { BOARD_FOLDER, boardFolderSnapshot, boardFolderTexts, boardFolderStamp, readBoardFolder, writeBoardFolder, type StoredBoard } from './board-files';
 import { byPlace, storedOrder } from './card-order';
 import { boardColumnNames, settingsFor } from './column-files';
 import { DASHBOARD_FOLDER_NAME, dashboardPath } from '../app/dashboard-folder';
 import { readText } from '../app/missing-file';
 import { BROKEN_SUFFIX, setAsidePath } from '../app/set-aside';
-import { TEMPORARY_SUFFIX } from '../app/replace-file';
+import { replaceFile, TEMPORARY_SUFFIX } from '../app/replace-file';
 import { rewritesStaleSeededDocsAt } from './seeded-docs-checkout';
 import { worktreeCheckoutOf } from './linked-worktree';
 import { isRecord } from '../../shared/app/is-record';
@@ -442,6 +442,15 @@ export function boardSnapshot(projectPath: string): string | null {
   return legacy === null && folder === null ? null : `${legacy ?? ''}\0\0${folder ?? ''}`;
 }
 
+// Every file of the board by its path in the project, board.json included.
+export function boardTexts(projectPath: string): Map<string, string> {
+  const texts = new Map<string, string>();
+  const legacy = readText(boardPath(projectPath));
+  if (legacy !== null) texts.set(BOARD_FILE_PATH, legacy);
+  for (const [path, text] of boardFolderTexts(boardFolderPath(projectPath))) texts.set(`${BOARD_FOLDER_PATH}/${path}`, text);
+  return texts;
+}
+
 // Answers with the snapshot of what it wrote. Main keeps the last of them per project and compares them against
 // what the folder watcher finds, which is how the app's own saves are told apart from the command
 // line's — without it every keystroke on the board would come back as somebody else's change and
@@ -461,6 +470,32 @@ export function writeBoard(projectPath: string, board: Board): string {
   const folder = writeBoardFolder(boardFolderPath(projectPath), board.columns);
   rmSync(boardPath(projectPath), { force: true });
   return `\0\0${folder}`;
+}
+
+// The files `changed` names moved from `folder` into the project, and those `folder` does not have removed:
+// in that order, so a card given a new path is never off the disk. False, with nothing moved, when one is no
+// longer as `expected` has it: a save was made since. One that fails puts back those before it and throws.
+// Renames, not writes, whose flush would hold main for each card; so `folder` is on the project's own disk.
+export function moveBoardFiles(folder: string, projectPath: string, changed: readonly string[], expected: ReadonlyMap<string, string>): boolean {
+  if (changed.some((file) => readText(join(projectPath, file)) !== (expected.get(file) ?? null))) return false;
+  const [moved, removed] = [true, false].map((isThere) => changed.filter((file) => existsSync(join(folder, file)) === isThere));
+  try {
+    for (const file of moved) {
+      mkdirSync(dirname(join(projectPath, file)), { recursive: true });
+      renameSync(join(folder, file), join(projectPath, file));
+    }
+    for (const file of removed) rmSync(join(projectPath, file), { force: true });
+  } catch (error: unknown) {
+    for (const file of changed) {
+      const path = join(projectPath, file);
+      const text = expected.get(file);
+      if (readText(path) === (text ?? null)) continue;
+      if (text === undefined) rmSync(path, { force: true });
+      else replaceFile(path, text);
+    }
+    throw error;
+  }
+  return true;
 }
 
 // Seed, then read. Both callers that open a board — the app's board:read and the command line — want

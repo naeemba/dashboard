@@ -5,6 +5,22 @@ number, where in the code, what you notice, and a fix sized small, medium or
 large. Findings are ranked by what you notice. Commands are in
 [README.md](README.md).
 
+## 2026-12-31: bringing the checkout up holds nothing for long
+
+`updateCheckout` was one blocking step (board-decision-40). `checkout-sync.mjs`, 860 cards, 40 of
+them changed on the remote and one in the checkout, the two builds in turns, six updates a run, on
+16 threads with other work running:
+
+| Longest hold | Before | After |
+|---|---|---|
+| Quietest run of each (load 6 to 28) | 84-130 ms | 29-39 ms |
+| Busiest run of each (load about 50 to 70) | 419-679 ms | 91-203 ms |
+
+- The whole update takes longer, about 0.19 s against 0.11 s in the quietest runs, with the app
+  answering in between.
+- **On a machine with more work than threads a step still passes 50 ms**, as the thread waits its
+  turn.
+
 ## 2026-12-30: sending one changed card parses one card
 
 A 50-minute recording of the installed app had main held for 0.3 to 0.4 s on each board sync, as

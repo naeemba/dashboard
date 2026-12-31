@@ -1,13 +1,15 @@
-import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import { describe, expect, it, vi } from 'vitest';
 import { cardById, deleteCard, selectionOf, type Board } from '../../shared/board/board';
 import { formerBoard } from '../../shared/board/test-board';
 import { runBoardCommand } from './board-cli';
 import { COLUMN_SETTINGS_FILE } from '../../shared/board/column-type';
 import { COLUMNS_FILE } from './column-files';
-import { BOARD_FOLDER_PATH, EXPLANATION_FOR_AGENTS, openBoard, peekBoard, writeBoard } from './board-store';
-import { syncBoard, type BoardEdit } from './board-sync-git';
+import { BOARD_FOLDER_PATH, EXPLANATION_FOR_AGENTS, boardTexts, openBoard, peekBoard, writeBoard } from './board-store';
+import { syncBoard, updateCheckout, type BoardEdit } from './board-sync-git';
+import { git as appGit } from '../app/git';
 import { cardFromFile, cardToMarkdown } from './card-file.mjs';
 import { boardOn, dropsFirstConnection, git, remote, useGitTestEnvironment } from './create-task-git-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
@@ -21,6 +23,9 @@ import { posixCommandsOnly } from '../testing/windows-skips';
 
 // The real module, with its calls counted.
 vi.mock('./card-file.mjs', { spy: true });
+// The real ones too: updateCheckout waits only on these two, so a save can be put in at each wait.
+vi.mock('../app/git', { spy: true });
+vi.mock('node:timers/promises', { spy: true });
 
 useGitTestEnvironment();
 
@@ -69,8 +74,9 @@ function cloneOf(bare: string, onMain = true): string {
 }
 
 // Another writer: a clone that makes the edit and pushes it to main.
-function pushFromElsewhere(bare: string, edit: BoardEdit): void {
+function pushFromElsewhere(bare: string, edit: BoardEdit, files: Record<string, string> = {}): void {
   const other = cloneOf(bare);
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(other, name), text);
   writeBoard(other, edit(peekBoard(other) ?? formerBoard()));
   git(other, 'add', '-A');
   git(other, 'commit', '--quiet', '-m', 'elsewhere');
@@ -480,5 +486,154 @@ describe('syncBoard', () => {
     git(checkout, 'init', '--quiet', '-b', 'main');
     writeBoard(checkout, seeded());
     expect(await syncBoard(checkout, command('move', 'a', 'Doing'))).toEqual({ synced: false, reason: null });
+  });
+});
+
+describe('updateCheckout', () => {
+  // A checkout behind origin, which moved b and commented on a. With `isBlocked`, a file of the
+  // checkout's own is in the fast-forward's way.
+  function behind(isBlocked: boolean): { checkout: string; target: string } {
+    const { bare, checkout } = project();
+    const theirs: BoardEdit = (board) => command('comment', 'a', 'theirs')(command('move', 'b', 'Done')(board));
+    pushFromElsewhere(bare, theirs, isBlocked ? { 'scratch.txt': 'theirs\n' } : {});
+    if (isBlocked) writeFileSync(join(checkout, 'scratch.txt'), 'mine\n');
+    git(checkout, 'fetch', '--quiet', 'origin');
+    return { checkout, target: git(checkout, 'rev-parse', 'origin/main') };
+  }
+
+  // Runs `save` at the given wait of `work`, counted from 0, and `next` at the one after. False when
+  // `work` ended before it.
+  async function savingAt(wait: number, save: () => void, work: () => Promise<unknown>, next?: () => void): Promise<boolean> {
+    let waits = 0;
+    const count = (): void => {
+      if (waits === wait) save();
+      if (waits === wait + 1) next?.();
+      waits += 1;
+    };
+    const realGit = await vi.importActual<typeof import('../app/git')>('../app/git');
+    const realTimers = await vi.importActual<typeof import('node:timers/promises')>('node:timers/promises');
+    vi.mocked(appGit).mockImplementation((...words) => { count(); return realGit.git(...words); });
+    vi.mocked(nextTurn).mockImplementation((value) => { count(); return realTimers.setImmediate(value); });
+    try {
+      await work();
+    } finally {
+      vi.mocked(appGit).mockReset();
+      vi.mocked(nextTurn).mockReset();
+    }
+    return waits > wait;
+  }
+
+  // One save from the screen, and one of a file alone, as another process leaves it: this one's board
+  // code has not seen that write.
+  function saveBothWays(checkout: string): void {
+    writeBoard(checkout, command('comment', 'a', 'mine')(peekBoard(checkout)!));
+    const file = join(checkout, BOARD_FOLDER_PATH, 'cards', 'a-card-a.md');
+    writeFileSync(file, readFileSync(file, 'utf8').replace('priority: medium', 'priority: high'));
+  }
+
+  // Runs `meddle` at each wait of bringing `behind` up to its target, one wait a run, with `next` at the
+  // wait after it, and `check` at the end of each run. Built once and copied for each wait:
+  // building it is most of the time this takes.
+  async function atAnyWait(
+    { checkout: original, target }: { checkout: string; target: string },
+    meddle: (checkout: string) => void,
+    check: (checkout: string, when: string) => void,
+    next?: (checkout: string) => void,
+  ): Promise<void> {
+    let wait = 0;
+    for (; ; wait += 1) {
+      const checkout = temporaryFolder('board-sync-copy-');
+      cpSync(original, checkout, { recursive: true });
+      const published = peekBoard(checkout);
+      const isReached = await savingAt(wait, () => meddle(checkout), async () => {
+        await expect(updateCheckout(checkout, 'main', target, [], published), `at wait ${wait}`).resolves.toBeDefined();
+      }, () => next?.(checkout));
+      if (!isReached) break;
+      check(checkout, `at wait ${wait}`);
+    }
+    expect(wait).toBeGreaterThan(5);
+  }
+
+  const outcomes = [
+    { outcome: 'lands', isBlocked: false },
+    { outcome: 'fails', isBlocked: true },
+  ];
+
+  it.each(outcomes)('keeps a save from the screen and one by another process, at any wait, when the fast-forward $outcome', async ({ isBlocked }) => {
+    const made = behind(isBlocked);
+    await atAnyWait(made, saveBothWays, (checkout, when) => {
+      const board = peekBoard(checkout)!;
+      const card = cardById(board, 'a')!;
+      expect(card.priority, when).toBe('high');
+      expect(card.comments?.map(({ body }) => body), when).toContain('mine');
+      expect(columns(board), when).toEqual({ a: 'Todo', b: isBlocked ? 'Todo' : 'Done' });
+      expect(git(checkout, 'rev-parse', 'HEAD') === made.target, when).toBe(!isBlocked);
+    });
+  });
+
+  it.each(outcomes)('keeps a card file another process breaks, at any wait, when the fast-forward $outcome', async ({ isBlocked }) => {
+    const broken = '<<<<<<< HEAD\n---';
+    const cardFile = (checkout: string): string => join(checkout, BOARD_FOLDER_PATH, 'cards', 'a-card-a.md');
+    await atAnyWait(behind(isBlocked), (checkout) => {
+      writeFileSync(cardFile(checkout), broken);
+      expect(peekBoard(checkout, true)).toBeNull();
+    }, (checkout, when) => {
+      expect(boardTexts(checkout).get(`${BOARD_FOLDER_PATH}/cards/a-card-a.md`), when).toBe(broken);
+    });
+  });
+
+  // Left behind, the lock fails every git write after it. Let go, it fails one, and the writes that put
+  // the board back go through.
+  it.each([
+    { lock: 'leaves a lock', isLetGo: false },
+    { lock: 'lets its lock go at the next wait', isLetGo: true },
+  ])('keeps the board another process brought to the target, at any wait, when it $lock', async ({ isLetGo }) => {
+    const made = behind(false);
+    const lockFile = (checkout: string): string => join(checkout, '.git', 'index.lock');
+    await atAnyWait(made, (checkout) => {
+      git(checkout, 'restore', `--source=${made.target}`, '--staged', '--worktree', '--', '.dashboard');
+      git(checkout, 'merge', '--ff-only', '--quiet', made.target);
+      writeFileSync(lockFile(checkout), '');
+    }, (checkout, when) => {
+      expect(git(checkout, 'rev-parse', 'HEAD'), when).toBe(made.target);
+      expect(columns(peekBoard(checkout)), when).toEqual({ a: 'Todo', b: 'Done' });
+    }, (checkout) => { if (isLetGo) rmSync(lockFile(checkout)); });
+  });
+
+  // Git's own stash would put conflict markers in a card both sides commented on.
+  it('keeps both comments on a card where the user has merge.autoStash on, and leaves no scratch folder', async () => {
+    const { checkout, target } = behind(false);
+    git(checkout, 'config', 'merge.autoStash', 'true');
+    const published = peekBoard(checkout);
+    writeBoard(checkout, command('comment', 'a', 'mine')(peekBoard(checkout)!));
+
+    expect(await updateCheckout(checkout, 'main', target, [], published)).toBe('fast-forward');
+    const board = peekBoard(checkout, true);
+    expect(board).not.toBeNull();
+    expect(cardById(board!, 'a')?.comments?.map(({ body }) => body).sort()).toEqual(['mine', 'theirs']);
+    expect(readdirSync(join(checkout, '.git')).filter((name) => name.startsWith('board-sync-'))).toEqual([]);
+  });
+
+  it('stays where it is when another process holds the index lock', async () => {
+    const { checkout, target } = behind(false);
+    const files = boardTexts(checkout);
+    const head = git(checkout, 'rev-parse', 'HEAD');
+    writeFileSync(join(checkout, '.git', 'index.lock'), '');
+
+    expect(await updateCheckout(checkout, 'main', target, [], peekBoard(checkout))).toMatchObject({ stay: expect.stringContaining('the fast-forward failed') });
+    expect(boardTexts(checkout)).toEqual(files);
+    expect(git(checkout, 'rev-parse', 'HEAD')).toBe(head);
+  });
+
+  it('puts the board back as it was when the fast-forward fails', async () => {
+    const { checkout, target } = behind(true);
+    const published = peekBoard(checkout);
+    writeBoard(checkout, command('comment', 'a', 'mine')(peekBoard(checkout)!));
+    const files = boardTexts(checkout);
+    const status = git(checkout, 'status', '--porcelain');
+
+    expect(await updateCheckout(checkout, 'main', target, [], published)).toMatchObject({ stay: expect.stringContaining('the fast-forward failed') });
+    expect(boardTexts(checkout)).toEqual(files);
+    expect(git(checkout, 'status', '--porcelain')).toBe(status);
   });
 });

@@ -240,8 +240,20 @@ function snapshotOf(columnsText: string | null, settingsText: string | null, car
 }
 
 export function boardFolderSnapshot(folder: string): string | null {
-  const cards = [...readCardFiles(folder, cardFilePaths(folder))].map(([path, file]) => [path, file.text] as const);
-  return snapshotOf(readText(join(folder, COLUMNS_FILE)), readText(join(folder, COLUMN_SETTINGS_FILE)), cards);
+  const texts = boardFolderTexts(folder);
+  const cards = [...texts].filter(([path]) => isCardPath(path));
+  return snapshotOf(texts.get(COLUMNS_FILE) ?? null, texts.get(COLUMN_SETTINGS_FILE) ?? null, cards);
+}
+
+// Every file of the board by its path in the folder.
+export function boardFolderTexts(folder: string): Map<string, string> {
+  const texts = new Map<string, string>();
+  for (const name of [COLUMNS_FILE, COLUMN_SETTINGS_FILE]) {
+    const text = readText(join(folder, name));
+    if (text !== null) texts.set(name, text);
+  }
+  for (const [path, file] of readCardFiles(folder, cardFilePaths(folder))) texts.set(path, file.text);
+  return texts;
 }
 
 // Writes only the files whose bytes change, then removes every card file the board no longer wants

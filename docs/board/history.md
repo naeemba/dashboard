@@ -199,6 +199,8 @@ One line per merged change: date and why.
 - 2026-12-30 — The review sweep reads one card in a worktree, and a project's board only when its
   folder changed: it asked for the stamp of every card of every such board each 5 seconds. A card
   file saved in place no longer reaches it by itself (board-decision-36)
+- 2026-12-31 — Bringing the checkout up to date with the remote no longer holds the app still: it
+  was one blocking step, 0.1 s with 860 cards and more on a busy machine (board-decision-40)
 - 2026-12-31 — Main can set up a column with `board column set`, or the tool `board_column_set`:
   only the form on the board could, so main could not do it when asked (board-decision-38)
 - 2026-12-31 — A card in Review starts nothing unless the column has an instruction

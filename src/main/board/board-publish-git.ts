@@ -135,7 +135,7 @@ type Scratch = { work: string; git(gitArguments: string[]): Promise<string> };
 // and committing that would be committing its deletion.
 type BoardAt = { board: Board | null; scratch: Scratch; trackedSeeds: string[]; staleSeeds: string[] };
 
-export async function boardAt(gitDirectory: string, ref: string, folder: string): Promise<BoardAt | { brokenFiles: string[] }> {
+export async function boardAt(gitDirectory: string, ref: string, folder: string): Promise<BoardAt | { brokenFiles: string[]; scratch: Scratch }> {
   const work = join(folder, 'work');
   mkdirSync(work, { recursive: true });
   const environment = { GIT_DIR: gitDirectory, GIT_WORK_TREE: work, GIT_INDEX_FILE: join(folder, 'index') };
@@ -151,7 +151,7 @@ export async function boardAt(gitDirectory: string, ref: string, folder: string)
   const staleSeeds = staleSeededFiles(work, trackedSeeds);
   if (!hasBoard) return { board: null, scratch, trackedSeeds, staleSeeds };
   const read = readBoard(work, false);
-  if (read.brokenFiles.length > 0) return { brokenFiles: read.brokenFiles.map((file) => relative(work, file).split(sep).join('/')) };
+  if (read.brokenFiles.length > 0) return { brokenFiles: read.brokenFiles.map((file) => relative(work, file).split(sep).join('/')), scratch };
   return { board: read.board, scratch, trackedSeeds, staleSeeds };
 }
 

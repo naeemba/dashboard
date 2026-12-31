@@ -701,11 +701,12 @@ push are `publishBoard`'s in `board-publish-git.ts`, which `/create-task` shares
    ask for a sync when they rewrote one;
 4. bring the project's checkout up to it: on the default branch, only behind,
    and no tracked file changed outside `.dashboard/` (an untracked one is no
-   bar; a fast-forward that would write over it fails and stays), the board's
-   files are put back to HEAD (and a tracked explanation file holding the
-   app's text; an edit to one is carried through), the checkout
-   fast-forwarded (no stash, hooks off), and its own board edits laid back on
-   top. Otherwise it is left where it is, the `board` command's edit is written
+   bar; a fast-forward that would write over it fails, and the board is put
+   back), the remote's board with the checkout's own edits on it is put in
+   its files, and the checkout fast-forwarded under them (no stash, hooks
+   off; an edit to a tracked explanation file is carried through). The app
+   goes on answering meanwhile, and a save made then is kept
+   (board-decision-40). Otherwise it is left where it is, the `board` command's edit is written
    there as well, timestamps and all, and the board it published is kept in
    git's own folder for the checkout, so the next sync publishes only what
    changed after it.

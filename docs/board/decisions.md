@@ -254,10 +254,8 @@ folder rather than a worktree record that blocks the next `git worktree add`.
 
 **The screen does not wait.** A sync is a fetch and a push, seconds on a slow
 network, and the board answers every keystroke; the write is on disk first and
-syncs behind it. The fast-forward is synchronous so that no save lands between
-putting the board's files back to HEAD and laying the checkout's edits over the
-new tip. A `board` command in another process can still land there; the same
-read-then-write ceiling `runBoardCommandOnLatest` names.
+syncs behind it. Nor does the app stand still while the checkout is brought up
+(board-decision-40).
 
 **A change the command cannot get onto origin is refused in a worktree, not
 written there.** The fallback that writes the board in place is safe in the
@@ -1325,3 +1323,30 @@ rules in as settings, but the owner wanted none that nobody asked for (the spec'
 
 **A shipped card no longer walks home.** The screen moved it back out of Ship once the ship worked.
 A run's `working` column and its result place the card now.
+
+## board-decision-40: The checkout is brought up a step at a time, its board first
+
+2026-12-31. **The remote's board, with the checkout's own edits on it, is put in the checkout's
+files before the fast-forward, which then leaves those files alone.** It was one blocking step, so
+that no save landed between putting the files back to HEAD and laying the edits over the new one.
+You moved a card, and with 860 cards on the board the app stood still for about 0.1 s, and longer on
+a busy machine.
+
+**A save made meanwhile is kept, from the screen or another process.** The board is worked out in a
+scratch folder in git's own folder, on the same disk, and its files are renamed into place in one
+step, only when none of those they replace has changed since it was read; else it is worked out
+again. Another process can still write one between that look and the rename, well under a
+millisecond.
+
+**Before the fast-forward, not after it.** With the new HEAD over the old board, a `board` command
+running then would read the difference as edits made here, and take the newer changes off the
+remote.
+
+**A fast-forward that fails puts the board back.** With an untracked file in its way, the screen can
+show the remote's newer cards for a moment first. A save made in that moment is kept, and the
+remote's newer comments may stay beside it. When another process has moved HEAD meanwhile, the files
+are left as they are: the board going back would be older than HEAD, and the next sync would push
+it.
+
+**A card file that does not parse stops the update, and stays.** Read without it, its card would
+look deleted, and the file would go from the checkout and then from the remote.

@@ -158,7 +158,7 @@ export function changedSettings(before: Record<string, unknown>, now: Record<str
 
 // Compared as the file would hold them, which is the only equality the two writers share.
 export function sameBoard(first: Board, second: Board): boolean {
-  return JSON.stringify(first) === JSON.stringify(second);
+  return first === second || JSON.stringify(first) === JSON.stringify(second);
 }
 
 export type Placed = { card: Card; column: string };
