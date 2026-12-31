@@ -59,6 +59,9 @@ export function paneShells(main: {
   // ignores the request and runs the shell unscoped, so its recorded unit does not exist: whatever
   // stops a scope treats "no such unit" as already stopped.
   const scopeUnits = new Map<string, string>();
+  // The scopes the pane's screens' Claudes started in. Kept after a session ends, since what it left
+  // running is still in there, until the pane goes.
+  const screenUnits = new Map<string, Set<string>>();
 
   // Where the editor of a page listens, for its spawn and for every hand-over to it. Named for the
   // project while the pane host holds the shells, so the nvim it keeps is reached again after a
@@ -190,11 +193,22 @@ export function paneShells(main: {
     screenCopies.delete(id);
     startedWith.delete(id);
     scopeUnits.delete(id);
+    screenUnits.delete(id);
   }
 
-  // The scope of every pane of the project that has one, the editor's included: what project.close stops.
+  function screenScope(id: string, unit: string): void {
+    screenUnits.set(id, (screenUnits.get(id) ?? new Set()).add(unit));
+  }
+
+  // Every scope that may hold something the pane started: what pane.close stops.
+  function scopesOf(id: string): string[] {
+    return [scopeUnits.get(id), ...(screenUnits.get(id) ?? [])].filter((unit) => unit !== undefined);
+  }
+
+  // The scopes of every pane of the project, the editor's included: what project.close stops.
   function scopesIn(slot: number): string[] {
-    return [...scopeUnits].filter(([id]) => paneFromId(id).slot === slot).map(([, unit]) => unit);
+    const ids = new Set([...scopeUnits.keys(), ...screenUnits.keys()]);
+    return [...ids].filter((id) => paneFromId(id).slot === slot).flatMap(scopesOf);
   }
 
   // Whether quitting now kills a shell running in this process this time (no host, another Dashboard
@@ -207,7 +221,7 @@ export function paneShells(main: {
   const workDiesAtQuit = (): boolean => diesAtQuitWhere(false);
   const editorDiesAtQuit = (): boolean => diesAtQuitWhere(true);
 
-  return { shells, screenCopies, startedWith, scopeUnits, scopesIn, spawn, listenTo, foregroundOf, drop, workDiesAtQuit, editorDiesAtQuit, editorSocketOf };
+  return { shells, screenCopies, startedWith, scopeUnits, screenScope, scopesOf, scopesIn, spawn, listenTo, foregroundOf, drop, workDiesAtQuit, editorDiesAtQuit, editorSocketOf };
 }
 
 // A shell this process runs itself, which will-quit kills. One the pane host runs is left for the next

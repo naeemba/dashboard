@@ -106,6 +106,9 @@ export function scopedCommand(request: ScopeRequest, support: ScopeSupport): Sco
     file: SCOPE_RUNNER,
     args: [
       '--user', '--scope', '--collect', '--quiet', `--slice=${SLICES[request.kind]}`, `--unit=${unit}`,
+      // What ignores SIGTERM is killed after this rather than systemd's 90 seconds, so a stop can be
+      // waited for (launch-scopes.ts's stopScope).
+      '-p', 'TimeoutStopSec=5',
       ...cappedProperties(caps, request.environment),
       ...workerProperties(request.kind, caps),
       ...(request.kind === 'main' ? mainProperties(support.main) : []),
