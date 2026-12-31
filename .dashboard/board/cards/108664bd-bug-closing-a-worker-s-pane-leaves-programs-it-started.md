@@ -11,7 +11,7 @@ pullRequest: 869
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T08:57:29.887Z
-updatedAt: 2026-12-31T09:07:52.752Z
+updatedAt: 2026-12-31T09:47:22.328Z
 ---
 
 - What happens: `pane release` closed a pane whose agent had been killed for memory. A script that agent had started ignored a normal kill, stayed in the pane's scope, and went on starting test runs beside the replacement worker. Nothing said it was left.
@@ -43,3 +43,7 @@ Ship passed: PR #869 is open: closing or releasing a pane, or closing a project,
 <!-- comment 2026-12-31T09:07:52.706Z -->
 
 Pull request #869 opened: [Fix] End everything a worker left running when its pane closes https://github.com/naeemba/dashboard/pull/869
+
+<!-- comment 2026-12-31T09:47:22.328Z -->
+
+Review loop on #869: converged, ready to merge. 2 rounds (ended floor-addressed): 5 findings fixed, 1 rejected as out of scope (removing a worktree leaves its screen's programs running, issue #870). CI passed on the head commit a16f12d32. Not tried by hand in the running app; still needs a human review.
