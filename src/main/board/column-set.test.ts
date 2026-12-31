@@ -75,6 +75,7 @@ describe('board column set', () => {
     const working = after(withQa(), 'QA', '--working', 'Doing');
     expect(notesOf(working, 'Doing', '--type', 'finished')).toEqual([expect.stringContaining('columns.QA.working names "Doing", which is finished')]);
     expect(notesOf(after(working, 'Doing', '--type', 'finished'), 'Todo', '--instruction', '/plan')).toEqual([]);
+    expect(notesOf(after(working, 'Doing', '--type', 'finished'), 'QA', '--instruction', '/test')).toEqual([expect.stringContaining('columns.QA.working names "Doing"')]);
   });
 
   it('says when pull requests stop or start going by the names, and which column lost a setting', () => {
