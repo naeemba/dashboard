@@ -7,10 +7,11 @@ priority: high
 milestone: v3
 parent: null
 branch: improve-main-pane-fold-the-needs-you-to-che
+pullRequest: 885
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-31T14:25:44.074Z
-updatedAt: 2026-12-31T14:45:10.893Z
+updatedAt: 2026-12-31T14:45:20.162Z
 ---
 
 - Now: with five workers busy, the box above main's chat takes a large part of the pane. In one real case it showed one question and five "job failed" rows of workers' own jobs (`pnpm check`, `pnpm run package`). A worker sees its own job fail and deals with it, so the person has nothing to do there, and the rows stay after the worker has fixed it.
@@ -64,3 +65,7 @@ Not checked in the app: a full restart, the notice in a too-short pane, a folded
 <!-- comment 2026-12-31T14:45:10.860Z -->
 
 Doing passed: The box over main folds to one line by Alt+Shift+Z or a click, remembers it per project, lights up for something new, and leaves out workers' failed jobs. pnpm check passes and pull request #885 is open; a full app restart, a too-short pane, a several-part line, a worker's real failed job and main as another agent were not tried in the app.
+
+<!-- comment 2026-12-31T14:45:20.162Z -->
+
+Pull request #885 opened: [Improve] Fold the strip over main and drop workers' failed jobs https://github.com/naeemba/dashboard/pull/885
