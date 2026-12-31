@@ -142,6 +142,11 @@
 }
 
 /* An open question takes up to half the pane, and it is the first row of Needs you anyway. */
-@container (max-height: 900px) {
+@container (max-height: 1200px) {
   .chat > .chat-needs:has(~ .chat-ask:not([hidden])) { display: none; }
+}
+
+/* Half for the question and 30% for each strip is more than any pane has, however tall. */
+@container (height > 1200px) {
+  .chat > .chat-tasks:has(~ .chat-ask:not([hidden])) { max-height: 15%; }
 }
