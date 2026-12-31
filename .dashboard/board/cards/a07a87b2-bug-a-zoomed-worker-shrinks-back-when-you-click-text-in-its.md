@@ -1,8 +1,8 @@
 ---
 id: a07a87b2-995e-4927-b213-50d7ee411416
 title: "[Bug] A zoomed worker shrinks back when you click text in its conversation"
-column: Doing
-order: 0
+column: Review
+order: 6
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,7 @@ pullRequest: 876
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-31T10:29:18.919Z
-updatedAt: 2026-12-31T10:52:03.461Z
+updatedAt: 2026-12-31T10:52:07.572Z
 ---
 
 **What happens:** a worker zoomed with Alt+F shrinks back to its place when you click text in its conversation. It should stay fullscreen until Alt+F, or until you choose another view, as today.
@@ -57,3 +57,7 @@ Ship passed: The spec can be built as written: its cause matches the code and no
 Fixed in pull request #876, two commits. The zoom now grows the worker page.focused names, by a current-worker class (markCurrentWorker in page-keyboard.ts), not the pane with the focus. The mark is set on zoom, when the keyboard moves, and in syncPanes when a pane is rebuilt.
 Seen in a demo instance on the first commit: selecting text or opening a dialog keeps the zoom (before, both shrank it), and the text stays selected; Alt+F, moving to another worker, moving to main and main's zoom work as before; closing the zoomed worker gives the normal layout. pnpm check passes on both commits. Docs and comments are updated.
 Not tried in the app: pressing the copy key on the selected text, and the second commit's case (a zoomed worker's agent exits while nothing in it has the focus). The installed app needs a rebuild and restart to have the fix.
+
+<!-- comment 2026-12-31T10:52:07.515Z -->
+
+Doing passed: A zoomed worker stays zoomed when you click its text or open a dialog over it; pull request #876 is open and pnpm check passes. Copying with the key, and a zoomed pane rebuilt when its agent exits, were not tried in the app.
