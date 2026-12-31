@@ -1,15 +1,15 @@
 ---
 id: ff364dc5-38b6-496b-b73a-3108085299f2
 title: "[Bug] A pane closed while its agent is working stays in memory until the window reloads"
-column: Ship
-order: 0
+column: Doing
+order: 1
 priority: high
 parent: null
 branch: bug-a-pane-closed-while-its-agent-is-workin
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T12:12:57.950Z
-updatedAt: 2026-12-31T14:07:40.027Z
+updatedAt: 2026-12-31T14:07:44.490Z
 ---
 
 - What happens: you close a worker pane in the middle of a turn, or while a job or task it waits on still runs. Its whole conversation stays in memory until the window reloads. The same happens when you see a worker working, go to another project, it finishes there, and its pane closes before you look at it again. What should happen: a closed pane's conversation is let go.
@@ -30,3 +30,7 @@ For the builder:
 - Both branches need a test. chat-workers-view.test.ts shows the way with a stubbed element, as there is no DOM in tests.
 - Heap snapshot: the cache clock (chat-cache-clock.ts) can hold a closed Claude screen up to a minute more, and the workers watcher until the next worker change. Wait over a minute after the close and cause a worker change first, or the fix looks as if it failed.
 - The plain demo never calls a model, so it has no turn to close in the middle of. Use the stand-in model or sent chat events (scripts/performance).
+
+<!-- comment 2026-12-31T14:07:44.453Z -->
+
+Ship passed: The card's cause, places and likely fix all hold in the code, and nothing needs the person's answer. Notes on testing it and on taking the heap snapshot are in the comment.
