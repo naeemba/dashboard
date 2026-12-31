@@ -117,7 +117,7 @@ by setting the terminal title — every shell does it on each prompt, and an age
 can be told to say what it is working on — and the name key names one yourself,
 which beats the title and lasts across a restart. A pane main starts work in is
 named for that work, over the title and under a name you typed: `pane start
---name`, else a shipped card's title (`review: <title>` for its review), else the
+--name`, else a shipped card's title, else the
 first words of the prompt's first line. `pane list` and `pane status` print the
 same name in their label column. Main forgets it when the pane closes or the
 next start there names nothing; after a restart a card's agent is named again
@@ -125,7 +125,7 @@ from its card, whether the pane host kept it or its screen came back, any other
 worker is not. Leave the box empty to go back to main's name, else the title. A
 title goes when the program that set it exits, so a pane waiting on Enter to
 restart is back to main's name, or its number when it has none. A long name is
-cut to what the header has room for. The name leads the label, `review: fix the
+cut to what the header has room for. The name leads the label, `fix the
 login · terminal 3`, so a narrow pane keeps it; the number stays beside it,
 because the focus keys are numbered (panes-decision-6). A workers popup row puts
 the project first, then the label: `api · fix the login · terminal 4`. A name
@@ -235,8 +235,7 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   which leave the editor and the terminal panel out), `jumps.ts`,
   `slot-panes.ts` (main's reading of each project's panes: its slot, its open workers, which has an
   agent and which is still working), `agent-in-worktree.ts` (the worker at work in a worktree, which
-  a ship, a review's start and `pane run --card`/`--in` refuse on), `pane-handovers.ts` (the panes
-  whose session a review's start is replacing, which `panePrompt` types nothing into)
+  a ship and `pane run --card`/`--in` refuse on)
 - Shell and process: `shell.ts`, `process-tree.ts`, `shell-directory.ts`,
   `shell-directory-lookup.ts`, `working-panes.ts`, `waiting.ts`.
   A kept shell's pane id as this run numbers it is read by `../workers/own-pane.ts`.

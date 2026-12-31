@@ -19,7 +19,7 @@ what goes and what stays, and turns it off or on in every project at once. A pro
 ### The settings screen
 
 A list of sections stands on the left: Appearance (Theme first), Features, Keys, Terminals and
-shell, Workers and jobs, Review, Explorer, Budget, Updates and Advanced (notices, weather, host,
+shell, Workers and jobs, Explorer, Budget, Updates and Advanced (notices, weather, host,
 reset everything). The open one is on the right, its rows in groups with a divider between them. The
 structure and the keys are the same with `appearance.v3` on or off; `settings-look.ts` says what a
 look draws, `settings-classic.ts` and `settings-v3.ts` are the two.
@@ -176,18 +176,6 @@ read on every surface, so a low-contrast theme such as Solarized Dark gets
 brighter text. `theme-tokens.test.ts` holds every text colour to 4.5:1 (muted
 text to 3:1) on every surface, under every built-in theme. The accent colours (`blue`, `yellow`,
 `red`, ...) are still used by name.
-
-The Review loop row (`review.autoLoop`, default on) says whether a shipped card whose
-pull request opens starts its review loop by itself. Enter turns it over. Off,
-the card waits in Review until you move it into Review or run
-`dashboard board review <id>` (docs/actions). On, a card that an agent in the
-sandbox worked on still waits for you (workers-decision-26).
-
-The Review section's second row, Merge (`review.autoMerge`, default off), says
-whether that review loop merges the pull request once it and CI are green. Off,
-the review stops there and reports to the project's main, and you merge. A
-project's `autoMerge` in `~/.dashboard/projects.yaml` wins over this row
-(ship-decision-1, [projects](../projects/README.md)).
 
 The Check for updates row (`updates.check`, default on) says whether the app reads
 GitHub's newest release on launch and every six hours. Enter turns it over; off,

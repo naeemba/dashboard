@@ -201,3 +201,5 @@ One line per merged change: date and why.
   file saved in place no longer reaches it by itself (board-decision-36)
 - 2026-12-31 — Main can set up a column with `board column set`, or the tool `board_column_set`:
   only the form on the board could, so main could not do it when asked (board-decision-38)
+- 2026-12-31 — A card in Review starts nothing unless the column has an instruction
+  (ship-decision-12)

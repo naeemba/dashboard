@@ -14,7 +14,7 @@ import type { Settings } from '../../../shared/settings/settings';
 import { action } from '../action';
 import { isFilledText, isFilledTextOrNull, NO_PANE } from '../input';
 
-// Every agent the app starts in a pane goes through here: `pane run`, a ship, the review loop, a resume
+// Every agent the app starts in a pane goes through here: `pane run`, a ship, a column's run, a resume
 // after a restart or from the drawer, and New Claude (workers-decision-8). It decides once whether
 // the pane gets a Claude screen or Claude Code in its terminal, and starts the one it chose. A seventh
 // caller is a row here.
@@ -31,7 +31,7 @@ export type PaneDispatchInput = {
   resume: string | null;
   cardId: string | null;
   // The page whose main the agent reports to, or null for a Claude opened by hand, which reports to
-  // nobody. A ship's and the review loop's agent report to their project's main.
+  // nobody. A ship's and a column's run's agent report to their project's main.
   dispatcherPath: string | null;
   // `pane run --screen`, `--terminal` or `--agent`; for a resume, what the conversation last ran as. Null
   // leaves it to the platform.
@@ -100,7 +100,7 @@ export function screenNeedsShell(shell: PaneShell, directory: string): boolean {
 // What the agent starts on. A conversation carried on keeps what it was started on, a main's new worker
 // takes settings workers.model and workers.effort for what its start left out, and a Claude opened by
 // hand starts on Claude Code's own. workers.everyModel, when set, is the model of every start and
-// resume a main's (a ship, the review loop, pane start), past a typed --model (withEveryModel).
+// resume a main's (a ship, a column's run, pane start), past a typed --model (withEveryModel).
 export function startChoice(input: Pick<PaneDispatchInput, 'resume' | 'dispatcherPath' | 'choice'>, ports: Pick<PaneDispatchPorts, 'startedWith' | 'defaults'>): WorkerChoice {
   const started = input.resume === null ? null : ports.startedWith(input.resume);
   if (input.dispatcherPath === null) return started ?? input.choice;
@@ -161,7 +161,7 @@ function startPane(ports: PaneDispatchPorts, input: PaneDispatchInput): { output
   return { output: `started a Claude screen in ${id}` };
 }
 
-// Reached through pane-actions.ts by every door: a ship and the review loop (attachPane), `pane run`,
+// Reached through pane-actions.ts by every door: a ship and a column's run (attachPane), `pane run`,
 // pane.open (New Claude, the drawer's resume) and pane.restore.
 export const paneDispatch = action<PaneDispatchPorts, PaneDispatchInput, { output: string }>('pane.dispatch', {
   words: [],

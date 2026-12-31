@@ -80,7 +80,7 @@ const rules: Schema = {
   additionalProperties: name('A profile\'s name.'),
 };
 
-const settings: Record<keyof Settings, Schema> = {
+const settings: Record<keyof Settings | 'review', Schema> = {
   shellCommand: text('The shell of every pane. Empty, SHELL or the platform\'s own.'),
   font: group('The font of the terminals.', {
     name: name('Its name.'),
@@ -111,10 +111,7 @@ const settings: Record<keyof Settings, Schema> = {
     bind: name('The address the port opens on, 127.0.0.1 as shipped.'),
   }),
   remote: group('The Dashboard this one last joined. The app writes it.', { address: text('Its address and port.'), token: text('Its token.') }),
-  review: group('The review of a shipped card\'s pull request.', {
-    autoLoop: yesOrNo('It starts by itself.'),
-    autoMerge: yesOrNo('It merges once it and CI are green.'),
-  }),
+  review: { description: 'No longer used.' },
   updates: group('Updates of the app.', { check: yesOrNo('Look for one at launch and every six hours.'), preReleases: yesOrNo('Offer alphas and betas too.') }),
   errors: group('Errors on the status bar.', { notify: yesOrNo('A desktop notification while the window is not in front.') }),
   notices: group('A pane, a worker or main that needs you.', { sound: yesOrNo('A short sound.') }),

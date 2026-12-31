@@ -23,13 +23,11 @@ export type CardMovePorts = CardIdPorts & {
   published(projectPath: string): Promise<void>;
   // Whether the folder is a project's own board, not a worktree's or the manager's.
   projectBoard(projectPath: string): boolean;
-  autoLoop(): boolean;
   // The project's git user.name: who this Dashboard is on the board, or undefined.
   person(projectPath: string): Promise<string | undefined>;
   // Each with the move that started it, for a withdrawal from the pane pool's queue to undo, and the
   // folder a `board move` ran in, whose main the start tells.
   ship(input: CardInput & { returnTo: ReturnTo | null; askedFrom: string | null }): Promise<{ output: string } | Refused>;
-  review(input: CardInput & { returnTo: ReturnTo | null; askedFrom: string | null; source: MoveSource }): Promise<{ output: string } | Refused>;
   // An agent on the instruction of the column the card is in.
   run(input: CardInput & { column: string; returnTo: ReturnTo | null; askedFrom: string | null; source: MoveSource }): Promise<{ output: string } | Refused>;
   // Why no command moves the card while its run is on, or null (column-runs.ts).
@@ -39,17 +37,17 @@ export type CardMovePorts = CardIdPorts & {
   asking: Asking;
 };
 
-// Every move of a card between columns, from the board, `dashboard board move` and the review sweep:
+// Every move of a card between columns, from the board, `dashboard board move` and the app:
 // the move written, then whatever column-entry.ts says entering that column starts.
 //
 // A move into the column the card is already in writes nothing and still runs the entry. That is the
 // screen's case — it has written its own move already and asks for the rest — and it is how a ship that
-// stopped part way is picked up again, or a review loop started for a card waiting in Review. A column's
+// stopped part way is picked up again. A column's
 // own instruction is the exception: only a card that came from another column has entered it.
 //
 // So the screen's move is never made here, only undone for a ship refused as another person's card. A
 // card the screen asks about that is no longer in that column was moved on by a later keystroke whose
-// save landed first, and moving it back would undo that keystroke and start a ship or a review for a
+// save landed first, and moving it back would undo that keystroke and start a ship for a
 // column the person has left.
 export const cardMove = action<CardMovePorts, CardMoveInput, CardMoveResult>('card.move', {
   words: ['id', 'column'],
@@ -81,8 +79,6 @@ async function moveAndStart(ports: CardMovePorts, { projectPath, id, column, sou
   const back = returnTo(board, id, column, from ?? null);
   const starts = columnEntry({
     column: board.columns[target],
-    source,
-    autoLoop: ports.autoLoop(),
     projectBoard: ports.projectBoard(projectPath),
   });
   const entry = starts === 'run' && back === null ? 'nothing' : starts;
@@ -105,11 +101,8 @@ async function moveAndStart(ports: CardMovePorts, { projectPath, id, column, sou
   // board on the branch (ship-decision-3).
   await ports.published(projectPath);
   const work = { projectPath, id, returnTo: back, askedFrom };
-  const started = await (
-    entry === 'run' && back !== null ? ports.run({ ...work, column: back.into, source })
-      : entry === 'ship' ? ports.ship(work)
-        : ports.review({ ...work, source }));
-  // The move stays written: a card refused a ship or a review is still where it was put, and the
+  const started = await (entry === 'run' && back !== null ? ports.run({ ...work, column: back.into, source }) : ports.ship(work));
+  // The move stays written: a card refused a ship is still where it was put, and the
   // refusal says why nothing started there.
   if (isRefused(started)) {
     const refused = `${moved.output}; ${started.refused}`;

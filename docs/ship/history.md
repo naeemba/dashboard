@@ -124,3 +124,4 @@ One line per merged change: date and why.
   (agents-decision-18)
 - 2026-12-30 — A shipped card's agent is told the work in plain words, not started on `/start-task`
   (skills-decision-7)
+- 2026-12-31 — The app starts no review of its own; a column's instruction does (ship-decision-12)

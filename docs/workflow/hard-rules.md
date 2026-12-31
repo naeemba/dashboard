@@ -48,9 +48,9 @@ could break is Electron's plumbing, and a test of that is a test of mocks.
 The exemption travels with the code, not the filename. `spawn-scoped.ts`
 sits outside `main.ts` and is still exempt: it spawns a process and hands it on.
 But a decision that moves out alongside the wiring is not — which scope a process
-runs in is `scopedCommand` in `scope.ts`, tested. `review-flow.ts`
-takes the same ports shape and is not exempt for taking it: the order a ship's
-second half happens in is a decision, and `review-flow.test.ts` pins it.
+runs in is `scopedCommand` in `scope.ts`, tested.
+`finished-worktree-sweep.ts` takes the same ports shape and is not exempt for taking it: when a
+worktree is let go is a decision, and `finished-worktree-sweep.test.ts` pins it.
 
 Wiring is exempt wherever it sits; a branch owes a test wherever it sits.
 

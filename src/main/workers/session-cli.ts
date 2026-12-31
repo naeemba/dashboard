@@ -28,7 +28,7 @@ export type SessionCommand =
   // `folder` is --in's, as typed: the app resolves it from the folder the command ran in.
   | { kind: 'run'; id: string } & RunWords
   // run's words with no pane: the pool claims one when the start comes (actions/pane/queue.ts). `first`
-  // puts it at the head of the queue, behind any queued review, `after` holds it until that card is
+  // puts it at the head of the queue, `after` holds it until that card is
   // finished or cancelled.
   | { kind: 'start'; project: string | null; first: boolean; after: string | null } & RunWords
   | { kind: 'queue'; queueId: string | null }
@@ -48,7 +48,7 @@ export type SessionCommand =
   // What `pr land` and a board move into a finished or cancelled column ask once the work is in: the
   // worker on that branch, or in that card's worktree, released unless something keeps it
   // (auto-release.ts). `from` is the pane the command ran in, never released by its own command: a
-  // review pane's own land, or a worker moving its own card, is still mid-turn waiting on the answer.
+  // pane's own land, or a worker moving its own card, is still mid-turn waiting on the answer.
   | { kind: 'landed'; by: 'branch' | 'card'; name: string; from: string | null }
   // What `pr land` asks when the pull request conflicts with its base: the agent on that branch
   // asked to resolve it, never the pane `from` names, which is the land itself.
@@ -149,7 +149,7 @@ start starts a worker now when fewer than the cap run in its project (settings w
 default) and across the app (workers.totalCap, ${DEFAULT_TOTAL_WORKER_CAP} by default) and nothing is queued, answering as run
 does, or queues it and answers \`queued <queue id>, <position>: <why it waits>\`; its main is told
 when a queued one starts. Its pane is claimed, as claim --project would, when it starts, and its
-other words are run's. --first puts it at the head of the queue, behind any queued review; --after
+other words are run's. --first puts it at the head of the queue; --after
 holds it, letting later ones go ahead, until that card is finished, cancelled or merged. The queue also holds
 while the 7-day usage is at or over the budget limit. queue lists what is queued, in order, each
 line with why that entry waits, and a held: line for what holds every one; with a queue id, where that

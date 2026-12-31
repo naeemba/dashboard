@@ -299,7 +299,7 @@ describe('a board with Ideas, Building and Shipped, worked by command', () => {
     expect(JSON.parse(read(path, COLUMNS_FILE))).toEqual({ columns: Object.keys(OWN) });
     expect(savedSettings(path)).toEqual(OWN);
     const { board } = readBoard(path);
-    const waiting = { reviewing: new Set<string>(), asking: new Set<string>(), failing: new Set<string>(), ended: new Set<string>() };
+    const waiting = { asking: new Set<string>(), failing: new Set<string>(), ended: new Set<string>() };
     expect(statusText(milestoneStatus(board, ALL_CARDS, waiting))).toBe('1/3 done · next: three');
   });
 

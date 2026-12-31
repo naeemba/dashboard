@@ -36,12 +36,6 @@ export type Settings = {
   host: { port: number | null; token: string; bind: string };
   // The host this Dashboard last joined, remembered by the connect dialog. Not a settings screen row.
   remote: { address: string; token: string };
-  // autoLoop: whether a shipped card that reaches Review on its own starts its review loop. Off, it
-  // waits there until moved into Review by hand or `dashboard board review <id>` (column-entry.ts).
-  // autoMerge: whether the review loop lands its pull request once CI is green. Off, the default, it
-  // stops at a report to the project's main; a project's `autoMerge` in projects.yaml wins over it
-  // (landsPullRequest in projects-file.ts).
-  review: { autoLoop: boolean; autoMerge: boolean };
   // check: whether the app reads GitHub's newest release on launch and every six hours (docs/updates).
   // Off, the update key still checks when pressed. preReleases: the update channel, off for stable:
   // whether a check offers alphas and betas too.
@@ -106,8 +100,6 @@ export type Settings = {
 export const TOGGLES = {
   v3: ['appearance', 'v3'],
   ...perSwitch((name): readonly ['features', SwitchedFeature] => ['features', name]),
-  autoLoop: ['review', 'autoLoop'],
-  autoMerge: ['review', 'autoMerge'],
   updates: ['updates', 'check'],
   preReleases: ['updates', 'preReleases'],
   errors: ['errors', 'notify'],
@@ -257,7 +249,6 @@ export function defaultSettings(isMac: boolean): Settings {
     weatherPlace: DEFAULT_WEATHER_PLACE,
     host: { port: null, token: '', bind: DEFAULT_HOST_BIND },
     remote: { address: '', token: '' },
-    review: { autoLoop: true, autoMerge: false },
     updates: { check: true, preReleases: false },
     errors: { notify: true },
     notices: { sound: true },
@@ -388,7 +379,6 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
       address: typeof storedRemote.address === 'string' ? storedRemote.address.trim() : '',
       token: typeof storedRemote.token === 'string' ? storedRemote.token : '',
     },
-    review: { autoLoop: toggle('autoLoop'), autoMerge: toggle('autoMerge') },
     updates: { check: toggle('updates'), preReleases: toggle('preReleases') },
     errors: { notify: toggle('errors') },
     notices: { sound: toggle('sound') },

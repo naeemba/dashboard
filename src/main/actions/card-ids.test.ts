@@ -7,7 +7,7 @@ import { callsOf, codeOf, sourceFiles } from '../testing/source-files';
 // A file defining an action that reads a card id, by cardInput or a field named cardId, declares
 // cardIds, unless it is one of these, whose card id only the app's own code hands over, already whole.
 const WHOLE_ALREADY: Record<string, string> = {
-  'src/main/actions/pane/dispatch.ts': 'the card a ship, a review or pane run started a pane for',
+  'src/main/actions/pane/dispatch.ts': 'the card a ship, a column run or pane run started a pane for',
   'src/main/actions/pane/open.ts': 'a pane opened by hand, which has no card',
   'src/main/actions/pane/restore.ts': 'a pane brought back after a restart, which has no card',
   'src/main/actions/worktree/make.ts': 'the card a ship makes a worktree for',

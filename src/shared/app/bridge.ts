@@ -57,13 +57,8 @@ export type WorktreeEntry = {
   // use. Null is a real state, not a missing field.
   pane: number | null;
   startedAt: string;
-  // Whether this is the review worktree rather than the one the card was worked in. The two look the
-  // same on disk — same project, same card, same branch — and only this says which agent is in there,
-  // so without it the sweep that starts a review would find the review it just started and start
-  // another one, every five seconds, for as long as the app is open.
-  reviewing: boolean;
-  // An agent in the sandbox writes in it. A review runs outside, with the person's rights, and the agent's
-  // tests and install scripts with it, so the app starts none here by itself (workers-decision-26).
+  // An agent in the sandbox writes in it. A run outside the sandbox would run the agent's tests and install
+  // scripts with the person's rights, so the app starts none here by itself (workers-decision-26).
   sandboxed?: true;
   // The command that sets it up, for one the app made and installed nothing in.
   toSetUp?: string;
@@ -158,7 +153,7 @@ export type HostConnectAnswer = Refused | { joined: boolean };
 // `started` is what the entry's action answered, empty when it ran none. CardInput is what every
 // card action starts from: the project's folder and the card's id.
 export type CardInput = { projectPath: string; id: string };
-// `from` is the column the screen's move took the card out of, for a withdrawn ship or review to undo.
+// `from` is the column the screen's move took the card out of, for a withdrawn ship or run to undo.
 export type CardMoveRequest = CardInput & { column: string; from?: string };
 export type CardMoveResult = { output: string; ran: ColumnEntry; started: string };
 export type CardMoveAnswer = CardMoveResult | Refused;
@@ -169,8 +164,8 @@ export type InstructionShown = { projectPath: string; column: string; instructio
 
 // What a removal answers. `dirty` is the files in the way when the answer is no, so the dialog can ask
 // a second time naming them rather than deciding on its own what "dirty enough" means. Named here
-// rather than written out at each use, because three places hold it now: main, the review that takes
-// the same step, and the bridge below.
+// rather than written out at each use, because three places hold it now: main, the finished
+// worktree sweep, and the bridge below.
 export type WorktreeRemoval = { ok: boolean; message: string; dirty: string[] };
 
 // Everything in flight, and the folder each pane's shell was started in, keyed by terminal id. The
@@ -282,7 +277,7 @@ export type DashboardBridge = WelcomeBridge & {
   // renderer/panes/write-flow.ts.
   pauseOutput(id: string): void;
   resumeOutput(id: string): void;
-  // Every pane with an agent still working in it, sent on a timer and read by the review sweep. The
+  // Every pane with an agent still working in it, sent on a timer and read by the finished worktree sweep. The
   // same direction as openScrollback and for the same reason: main has the pty, which is the bytes
   // going past, not the screen they built — and "still working" is a thing you can only see on the
   // screen. Whole list each time rather than a change at a time, so a report that goes missing costs
@@ -325,8 +320,7 @@ export type DashboardBridge = WelcomeBridge & {
   // A finished worker `pane landed` closed (session-worktrees.ts), or the kept shells pane.reap ended or
   // kept back: said as a passing notice main has already logged.
   onPaneReleased(listener: (text: string) => void): void;
-  // A line main puts on the status bar under its owner, kept there while `stays`: the installed /pr-loop
-  // behind its checkout (review-loop-install.ts), said at launch and at each review start, and the usage
+  // A line main puts on the status bar under its owner, kept there while `stays`, such as the usage
   // cap holding the pane pool's queue or letting go of it (budget-hold.ts).
   onStatusNotice(listener: (owner: string, text: string, stays: boolean) => void): void;
   onData(listener: (id: string, data: string) => void): void;
@@ -375,7 +369,7 @@ export type DashboardBridge = WelcomeBridge & {
   // The whole window's zoom factor (settings.zoom), set on this page's frame.
   setZoom(factor: number): void;
   // A card that changed column, handed to main's card.move: the move and what entering the column
-  // starts — a ship, a review loop, or nothing.
+  // starts — a ship, a run of its instruction, or nothing.
   moveCard(request: CardMoveRequest): Promise<CardMoveAnswer>;
   // The instruction of the column the card is in, run on it again.
   runCard(card: CardInput): Promise<{ output: string } | Refused>;

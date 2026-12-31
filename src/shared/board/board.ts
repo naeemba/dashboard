@@ -271,13 +271,6 @@ export function reviewColumnIndex(board: Board): number {
   return pullRequestColumnIndex(board, 'pullRequestOpened');
 }
 
-// Whether a card in review gets the app's own review: only in a column named Review, and not once it has an
-// instruction, which runs in its place (board-decision-23).
-export function reviewsByName(board: Board): boolean {
-  const review = board.columns[reviewColumnIndex(board)] as Column | undefined;
-  return review !== undefined && isColumnNamed(review.name, REVIEW_COLUMN) && review.instruction === undefined;
-}
-
 // The cards in review that wait for somebody: with an instruction the column's run has them.
 export function cardsInReview(board: Board | undefined): Card[] {
   const review = board?.columns[reviewColumnIndex(board)];

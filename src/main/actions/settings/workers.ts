@@ -4,7 +4,7 @@ import { action } from '../action';
 
 // `dashboard workers --model`, `--effort` and `--every-model`: workers.model, workers.effort and
 // workers.everyModel set in settings.json, with no app needed. A running app takes the change when the
-// file does (settings.adopt) and reads them at each start, so the next worker, review round or resume
+// file does (settings.adopt) and reads them at each start, so the next worker or resume
 // starts on them without a restart. All given are checked before one write, so a refusal writes none;
 // only the fields named change, and the port (writeSettingsSection, settings-store.ts) writes every
 // other line back as it was. "none" clears any of them.
@@ -25,8 +25,8 @@ function said({ model, effort, everyModel }: WorkersFields): string[] {
   return [
     ...(defaults.length === 0 ? [] : [`workers ${defaults.join(', ')}: each worker started from now on with none of its own takes it, no restart needed; one running keeps its own`]),
     ...(everyModel === undefined ? [] : [everyModel === null
-      ? 'every model cleared: from the next start each worker, review round and subagent runs on its own default; one started under it resumes on it, and pane model switches one'
-      : `every worker, review round and subagent runs on ${everyModel} from the next start, no restart needed; one running keeps its model`]),
+      ? 'every model cleared: from the next start each worker and subagent runs on its own default; one started under it resumes on it, and pane model switches one'
+      : `every worker and subagent runs on ${everyModel} from the next start, no restart needed; one running keeps its model`]),
   ];
 }
 

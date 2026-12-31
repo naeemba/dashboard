@@ -1,6 +1,6 @@
 import type { ShipResult, WorktreeEntry } from '../../shared/app/bridge';
 import { baseName } from '../../shared/app/base-name';
-import { cardPaneName, terminalId } from '../../shared/panes/terminals';
+import { terminalId } from '../../shared/panes/terminals';
 import { isRefused, type BoundAction } from '../actions/action';
 import { NO_CHOICE, type WorkerChoice } from '../../shared/workers/worker-choice';
 
@@ -17,7 +17,7 @@ export type AttachPanePorts = {
   dispatch: Pick<BoundAction, 'call'>;
 };
 
-// `choice` is a ship's --model, --effort and --mode; a review's agent is started on none.
+// `choice` is a ship's --model, --effort and --mode.
 export function paneAttacher(ports: AttachPanePorts): (entry: WorktreeEntry, slot: number, prompt: string, choice?: WorkerChoice) => Promise<ShipResult> {
   return async function attachPane(entry, slot, prompt, choice = NO_CHOICE) {
     // The agent reports to the project's main, which then closes its pane once its card is done
@@ -35,7 +35,7 @@ export function paneAttacher(ports: AttachPanePorts): (entry: WorktreeEntry, slo
     const pane = terminalId(slot, index);
     const started = await ports.dispatch.call({
       id: pane, projectPath: project.path, directory: entry.worktreePath, prompt, resume: null, cardId: entry.cardId, dispatcherPath: project.path, as: null, choice,
-      name: cardPaneName(entry),
+      name: entry.title,
     });
     if (isRefused(started)) return { ok: false, message: started.refused };
     return { ok: true, entry: given, pane };

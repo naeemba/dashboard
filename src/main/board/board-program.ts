@@ -36,10 +36,10 @@ async function run(words: readonly string[]): Promise<number> {
   const { project, commandArguments } = target;
   const help = commandHelp(commandArguments);
   if (help !== null) return answer({ ok: true, output: help, board: null });
-  // A ship, a review and a move into Ship or Review are the app's to do, so the screen, the command
-  // and the sweep all mean the same thing by one; docs/actions/README.md says why. The app is started
-  // when none answers. asksApp says which; on a worktree's board, or run from a worktree, a move into Ship or
-  // Review is only a move (onProjectBoard), and one into a column with an instruction asks for the checkout's.
+  // A ship and a move into Ship are the app's to do, so the screen, the command
+  // and the app all mean the same thing by one; docs/actions/README.md says why. The app is started
+  // when none answers. asksApp says which; on a worktree's board, or run from a worktree, a move into Ship
+  // is only a move (onProjectBoard), and one into a column with an instruction asks for the checkout's.
   // A prefix of a card's id goes as typed: the app makes it whole (wholeCardIds).
   const [verb, ...rest] = commandArguments;
   // A worker in the sandbox cannot write the board, and the app writes its comment on its own card.
@@ -48,7 +48,7 @@ async function run(words: readonly string[]): Promise<number> {
   const startsRun = (column: string): boolean => {
     const board = peekBoard(home);
     const entered = board?.columns[listedColumn(board, column)];
-    return entered !== undefined && columnEntry({ column: entered, source: 'command', autoLoop: true, projectBoard: true }) === 'run';
+    return entered !== undefined && columnEntry({ column: entered, projectBoard: true }) === 'run';
   };
   const isOnProjectBoard = onProjectBoard(project, process.cwd());
   if (isWorkersComment || asksApp(commandArguments, isOnProjectBoard, startsRun)) {

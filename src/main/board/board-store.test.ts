@@ -42,7 +42,6 @@ import {
   openBoard,
   parseBoard,
   peekBoard,
-  peekCard,
   projectRoot,
   readBoard,
   seedBoardDirectory,
@@ -372,46 +371,6 @@ describe('peekBoard', () => {
     const root = project();
     writeBoard(root, { columns: [newColumn('Todo', [])] });
     expect(peekBoard(root)).toEqual(readBoard(root).board);
-  });
-});
-
-describe('peekCard', () => {
-  it('answers the card from its own file, and null for one that is not there', () => {
-    const root = project();
-    writeBoard(root, boardWith('Todo', 'one', 'two'));
-    expect(peekCard(root, 'two')).toMatchObject({ id: 'two', title: 'two' });
-    expect(peekCard(root, 'three')).toBeNull();
-  });
-
-  it('answers the card from an old board.json', () => {
-    const root = project();
-    writeRaw(root, JSON.stringify(boardWith('Todo', 'one')));
-    expect(peekCard(root, 'one')).toMatchObject({ id: 'one', title: 'one' });
-    expect(peekCard(root, 'two')).toBeNull();
-  });
-
-  it('tells apart cards whose ids share the first eight characters', () => {
-    const root = project();
-    writeBoard(root, boardWith('Todo', 'abcdefgh-1', 'abcdefgh-2'));
-    expect(['abcdefgh-1', 'abcdefgh-2', 'abcdefgh-3'].map((id) => peekCard(root, id)?.title)).toEqual(['abcdefgh-1', 'abcdefgh-2', undefined]);
-  });
-
-  it('answers a finished card from the archive', () => {
-    const root = project();
-    writeBoard(root, boardWith('Done', 'one'));
-    expect(readdirSync(join(root, BOARD_FOLDER_PATH, 'archive'))).toHaveLength(1);
-    expect(peekCard(root, 'one')).toMatchObject({ id: 'one', title: 'one' });
-  });
-
-  it('answers null for a card whose file does not parse, and leaves the file where it is', () => {
-    const root = project();
-    writeBoard(root, boardWith('Todo', 'one'));
-    const cards = join(root, BOARD_FOLDER_PATH, 'cards');
-    const [name] = readdirSync(cards);
-    writeFileSync(join(cards, name), 'not a card');
-    expect(peekCard(root, 'one')).toBeNull();
-    expect(readdirSync(cards)).toEqual([name]);
-    expect(readFileSync(join(cards, name), 'utf8')).toBe('not a card');
   });
 });
 

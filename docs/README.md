@@ -31,7 +31,7 @@ lint or CI step that holds it.
 | [command](command/README.md) | The `dashboard` command from any terminal: `board`, `pane` and `project` behind one entry, and the same verbs as MCP tools |
 | [projects](projects/README.md) | `~/.dashboard/projects.yaml` and `dashboard project find`, `list`, `init`, `open`, `close` and `focus` |
 | [actions](actions/README.md) | What the app does on request — card, pane, worktree, project, session and settings — defined once in main for the screen and the command, and the plan for the rest |
-| [ship](ship/README.md) | A card into a worktree with an agent, the review, the worktree list |
+| [ship](ship/README.md) | A card into a worktree with an agent, the worktree list |
 | [notes](notes/README.md) | Text and handwriting notes per project |
 | [browser](browser/README.md) | A web browser per project, as one of its modes: tabs, address bar, its own sign-ins |
 | [drawer](drawer/README.md) | The drawer's tools: the app's Claude sessions, an Explorer of files |

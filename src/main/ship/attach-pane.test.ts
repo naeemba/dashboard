@@ -5,7 +5,7 @@ import { paneAttacher, type AttachPanePorts } from './attach-pane';
 
 const ENTRY: WorktreeEntry = {
   cardId: 'card', title: 'the card', projectPath: '/code/api', branch: 'the-card', worktreePath: '/code/api.worktrees/the-card',
-  pane: null, startedAt: '2026-11-29T00:00:00.000Z', reviewing: false,
+  pane: null, startedAt: '2026-11-29T00:00:00.000Z',
 };
 
 function attach(over: Partial<AttachPanePorts> = {}) {
@@ -26,12 +26,6 @@ describe('attachPane', () => {
     const { attachPane, dispatched } = attach();
     expect(await attachPane(ENTRY, 0, 'work it')).toEqual({ ok: true, entry: { ...ENTRY, pane: 3 }, pane: '0:3' });
     expect(dispatched).toEqual([expect.objectContaining({ id: terminalId(0, 3), projectPath: '/code/api', directory: ENTRY.worktreePath, prompt: 'work it', dispatcherPath: '/code/api', name: 'the card' })]);
-  });
-
-  it('names a review\'s pane as a review of the card', async () => {
-    const { attachPane, dispatched } = attach();
-    await attachPane({ ...ENTRY, reviewing: true }, 0, 'review it');
-    expect(dispatched).toMatchObject([{ name: 'review: the card' }]);
   });
 
   it('refuses a project closed mid-ship, starting nothing', async () => {

@@ -19,3 +19,4 @@ One line per merged change: date and why.
   gone: a screen's comments go with its own message (drawer-decision-16)
 - 2026-12-26 — settings.profile: the welcome screen's agent, model and permissions
 - 2026-12-26 — pane.continue: a chat goes on with another agent in a new pane
+- 2026-12-31 — card.review is gone (ship-decision-12)

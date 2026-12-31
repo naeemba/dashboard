@@ -62,7 +62,7 @@ export function pausedAtWork(waiting: StopWaiting | undefined, since: number, no
 export const counted = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
 
 // `waiting on 2 background tasks (pnpm dev; pr wait 12) and 1 wakeup`, as `pane list`, the workers
-// popup and a held review say a pause.
+// popup and a column's waiting run say a pause.
 export function waitingText(waiting: StopWaiting): string {
   const named = waiting.tasks !== undefined && waiting.tasks.length > 0 ? ` (${waiting.tasks.join('; ')})` : '';
   const parts = [

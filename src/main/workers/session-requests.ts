@@ -16,7 +16,7 @@ import { waitingText, withJobs, isPaused, pausedAtWork, pausedOnlyOnCi, type Dis
 import { ruledKind } from './ruled-kind';
 import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import { baseName } from '../../shared/app/base-name';
-import { doneReport, PAUSE_CEILING_MS, oneLine, REVIEW_HELD, stallNotice } from '../../shared/workers/done-report';
+import { doneReport, PAUSE_CEILING_MS, oneLine, stallNotice } from '../../shared/workers/done-report';
 import { stopNotices } from './stop-notices';
 import { gaveUpText, RESUME_TEXT, turnFailures } from './turn-failures';
 import { liveOwnPane } from './own-pane';
@@ -93,8 +93,7 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // The worker's Claude ended on its own at work, a death no Stop hook reports, with why: a screen's
   // session error, or the kernel's out-of-memory kill (out-of-memory.ts). It waits on nothing, so main
   // is told as at a stop that said so, and the notice says why. Nothing for a worker already stopped.
-  // Whether it was at work, which a review's restart goes by (review-restart.ts).
-  ended(id: string, why: string): boolean;
+  ended(id: string, why: string): void;
   // The pane's turn ended by its program's own word, a turn stopped with Escape among them, which runs
   // no Stop hook: neither the stall sweep nor the watchdog reads its silence until its next hook.
   turnOver(id: string): void;
@@ -108,13 +107,13 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // The Claudes of a project a restart brought back, each pane open again (turns-back.ts).
   cameBack(slot: number, projectPath: string, panes: readonly PaneBack[]): void;
   // What the pane's last stop waits on, as `pane list` says it, while worker-roster.ts's pausedAtWork
-  // holds for it, else null: the review sweep counts a pause as working and names what it waits on.
+  // holds for it, else null.
   pausedOn(id: string, now: number): string | null;
-  // The pane other than `except` holding a worktree, and the refusal saying so: a ship or a review says
+  // The pane other than `except` holding a worktree, and the refusal saying so: a ship says
   // it as `pane run` does (worktree-held.ts).
   worktreeHeld(worktree: string, except?: string): WorktreeHeld | undefined;
-  // The pane is gone, closed by hand or with its project rather than released: its throwaway is let
-  // go of as release would (throwaway.ts).
+  // The pane is gone, after `forget`: its throwaway goes to the release that closed it, or, closed by
+  // hand or with its project, is let go of as release would (throwaway.ts).
   dropped(id: string): Promise<void>;
   // The open pane standing in a throwaway found on disk at launch, which holds it from now on, or
   // undefined (worktree.sweep).
@@ -123,7 +122,7 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // its, `run` asks it whether the cap is reached, and every state change here that may free a slot
   // drains it.
   pool: PanePoolActions;
-  // A ship's or a review's start, through the pool's `start`, told to the main of the page the `board`
+  // A ship's or a column's run's start, through the pool's `start`, told to the main of the page the `board`
   // command ran in, or the card's project's main for one no command asked for.
   startCard(start: CardStart): Promise<{ output: string } | Refused>;
   // An agent of the runner's put on a card, once the pool has begun its ship (ship-flow.ts) or its column's run,
@@ -154,8 +153,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   }
   // The throwaway worktree each pane was given, let go of whenever the pane goes (throwaway.ts).
   const throwaways = new Map<string, Throwaway>();
-  // The panes a release is closing, whose throwaway the release lets go of, not `dropped`.
-  const releasing = new Set<string>();
+  // The releases whose pane has not dropped yet: `dropped` hands each the pane's throwaway, which the
+  // release lets go of and answers for.
+  const releasing = new Map<string, { throwaway?: Throwaway }>();
   // Whether what is running in a busy pane is main's worker, so release may kill it. Anything else
   // running there is somebody else's — a dev server, a card a ship gave an agent — and release would
   // kill it. Main's worker always runs as the pane's agent, so a pane that is not running one is not it.
@@ -251,10 +251,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (prompts.fromUser(id)) return null;
     if (paused && (!mainsWorker(id) || hasReported(id) || workIn(id) || pausedOnlyOnCi(states.get(id)?.waiting, sureWakes(id)))) return null;
     // Read now: a notice told as the worker is let go of (forget) is written after its state is gone.
-    const [name, said, ended, card] = [nameOfPane(id), lastMessages.get(id), endings.get(id), ports.paneCard(id)];
-    // Read when the row is, after the forge answers, by which time the sweep has queued the review.
-    const held = (row: string) => (card !== undefined && pool.reviewHeld(card.id) ? `${row}\t${REVIEW_HELD}` : row);
-    return (row) => doneReport(name, id, held(row), paused, said, ended);
+    const [name, said, ended] = [nameOfPane(id), lastMessages.get(id), endings.get(id)];
+    return (row) => doneReport(name, id, row, paused, said, ended);
   }
   const notices = stopNotices({
     midTurn: (id) => midTurn(noticeSlot(id)),
@@ -377,23 +375,16 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   const release = bind(paneRelease, {
     ...ports,
     mainsWorker,
-    // The pane drops as it closes, and a dropped throwaway is the release's to let go of and answer for.
+    // Nothing is read or cleared by the pane's id once this has answered: another worker may hold it.
     async close(id) {
-      releasing.add(id);
+      const held: { throwaway?: Throwaway } = {};
+      releasing.set(id, held);
       try {
-        return await ports.close(id);
+        const closed = await ports.close(id);
+        return isRefused(closed) ? closed : { ...closed, ...held };
       } finally {
-        releasing.delete(id);
+        if (releasing.get(id) === held) releasing.delete(id);
       }
-    },
-    forget(id) {
-      forgetWorker(id);
-      dispatchers.delete(id);
-      dispatched.delete(id);
-      handedWork(id);
-      const throwaway = throwaways.get(id);
-      throwaways.delete(id);
-      return throwaway;
     },
   });
 
@@ -451,7 +442,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     const said = states.get(id);
     return holdsSlot({ mainsWorker: mainsWorker(id), state: said?.state, waiting: said?.waiting, workIn: workIn(id), ciWaits: pool.ciWaits(id), quietFor: said === undefined ? 0 : Date.now() - said.since });
   };
-  // worker-roster.ts's pausedAtWork for the pane's last stop, which the review sweep and the pane's
+  // worker-roster.ts's pausedAtWork for the pane's last stop, which the finished worktree sweep and the pane's
   // folder read.
   const stillPausedAtWork = (id: string, now: number): boolean => {
     const said = states.get(id);
@@ -557,16 +548,15 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // The slot a turn's end frees comes free only once the end settles.
   const drainSoon = () => { setTimeout(pool.drain, STOP_SETTLE_MS).unref(); };
 
-  function ended(id: string, why: string): boolean {
+  function ended(id: string, why: string): void {
     // Only a worker at work: one whose last stop ended its work already told main it stopped, and a
     // /exit typed after it, or a crash a minute after a killed tsc, is no death at work. A blocked or
     // paused worker is still at work, and main waits on it.
     const last = states.get(id);
-    if (last?.state === 'done' && !isPaused(last.waiting)) return false;
+    if (last?.state === 'done' && !isPaused(last.waiting)) return;
     endings.set(id, why);
     // Its Claude is gone: no job it registered can wake it, and main hears of the death at once.
     record(id, 'done', { background: 0, scheduled: 0 });
-    return true;
   }
 
   // Every session the app runs, looked at each minute for a stall nothing else wakes (watchdog.ts). A
@@ -758,10 +748,15 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     },
     async dropped(id: string) {
       releasedLedger.leftPane(id);
-      pool.drain();
+      dispatchers.delete(id);
       const throwaway = throwaways.get(id);
-      if (throwaway === undefined || releasing.has(id)) return;
       throwaways.delete(id);
+      const held = releasing.get(id);
+      releasing.delete(id);
+      if (held !== undefined) held.throwaway = throwaway;
+      // After the lines above: the drain may start the next worker at this number.
+      pool.drain();
+      if (throwaway === undefined || held !== undefined) return;
       ports.threwAway(id, await letGoAndSay(ports, throwaway), throwaway.projectPath);
     },
     hold(throwaway: Throwaway) {

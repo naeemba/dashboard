@@ -10,7 +10,7 @@ describe('removalOf', () => {
     ['throwaway', true, { force: false, queued: true, logged: true, boardChecked: false }],
     ['throwaway', false, { force: false, queued: true, logged: true, boardChecked: false }],
     ['leftover', false, { force: false, queued: true, logged: true, boardChecked: false }],
-    ['review', true, { force: false, queued: false, logged: false, boardChecked: true }],
+    ['finished', true, { force: false, queued: false, logged: false, boardChecked: true }],
   ] as const)('%s asking force %s', (from, force, expected) => {
     expect(removalOf(from, force)).toEqual(expected);
   });
@@ -50,22 +50,22 @@ describe('worktree.remove', () => {
     expect(asked).toEqual([{ force: false, queued: true, checked: "/w/fix's board edits never reached origin/main" }]);
   });
 
-  it('runs the review removal in the queue it already holds, unforced, unlogged and asked about its board edits', async () => {
+  it('runs a finished card\'s removal in the queue it already holds, unforced, unlogged and asked about its board edits', async () => {
     const { remove, asked, logged } = remover();
-    await remove.call({ worktreePath: '/w/fix', force: true, from: 'review' });
+    await remove.call({ worktreePath: '/w/fix', force: true, from: 'finished' });
     expect(asked).toEqual([{ force: false, queued: false, checked: "/w/fix's board edits never reached origin/main; keep the edit elsewhere, then git restore .dashboard/board and git clean -f .dashboard/board in /w/fix" }]);
     expect(logged).toEqual([]);
   });
 
-  it('lets the review remove a worktree whose board edits all reached origin', async () => {
+  it('lets a finished card\'s removal take a worktree whose board edits all reached origin', async () => {
     const { remove, asked } = remover({ onOrigin: true });
-    await remove.call({ worktreePath: '/w/fix', force: false, from: 'review' });
+    await remove.call({ worktreePath: '/w/fix', force: false, from: 'finished' });
     expect(asked).toEqual([{ force: false, queued: false, checked: null }]);
   });
 
-  it('does not ask origin about a review removal its work changes refuse anyway', async () => {
+  it('does not ask origin about a finished card\'s removal its work changes refuse anyway', async () => {
     const { remove, asked, fetched } = remover({ dirty: ['src/a.ts'] });
-    await remove.call({ worktreePath: '/w/fix', force: false, from: 'review' });
+    await remove.call({ worktreePath: '/w/fix', force: false, from: 'finished' });
     expect(asked).toEqual([{ force: false, queued: false, checked: null }]);
     expect(fetched()).toBe(0);
   });

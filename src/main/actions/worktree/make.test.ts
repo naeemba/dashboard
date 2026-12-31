@@ -185,18 +185,18 @@ describe('worktree.make', () => {
 
   // No lockfile, so the frozen install would have run nothing: the setup runs anyway.
   it('runs the project\'s worktreeSetup by the shell in place of the frozen install, told the project', async () => {
-    const worktreePath = '/code/api.worktrees/fix';
+    const worktreePath = join(worktreesRoot('/code/api'), 'fix');
     const { make, installed, installedFor } = maker([], undefined, 0, undefined, { setup: 'pnpm install --offline' });
-    await make.call({ kind: 'again', projectPath: '/code/api', worktreePath, branch: 'fix' });
+    await make.call({ kind: 'card', projectPath: '/code/api', title: 'Fix', cardId: 'card-1', base: { remote: 'origin', branch: 'main' } });
     expect(installed).toEqual([`/bin/sh -c pnpm install --offline in ${worktreePath}`]);
     expect(installedFor).toEqual(['/code/api']);
     expect(setupCommand('npm ci', 'win32')).toEqual(['sh', '-c', 'npm ci']);
   });
 
   it('logs a failed worktreeSetup by its own line, and keeps the worktree', async () => {
-    const worktreePath = '/code/api.worktrees/fix';
+    const worktreePath = join(worktreesRoot('/code/api'), 'fix');
     const { make, logged } = maker([], '/bin/sh', 0, undefined, { setup: 'make deps' });
-    expect(await make.call({ kind: 'again', projectPath: '/code/api', worktreePath, branch: 'fix' })).toMatchObject({ worktreePath });
+    expect(await make.call({ kind: 'card', projectPath: '/code/api', title: 'Fix', cardId: 'card-1', base: { remote: 'origin', branch: 'main' } })).toMatchObject({ worktreePath });
     expect(logged).toEqual([expect.objectContaining({ level: 'warn', message: expect.stringMatching(/^make deps failed in \S+fix: ERR_PNPM_OUTDATED_LOCKFILE/) })]);
   });
 
@@ -205,21 +205,6 @@ describe('worktree.make', () => {
     const refused = 'git@host: Permission denied (publickey).\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\n';
     expect(fetchFailure(Object.assign(new Error('Command failed'), { stderr: refused }))).toBe('git@host: Permission denied (publickey).');
     expect(fetchFailure(Object.assign(new Error('Command failed: git fetch\nwarning: odd'), { stderr: '' }))).toBe('Command failed: git fetch');
-  });
-
-  it('checks a reviewed card branch out again at its own path, with no new branch', async () => {
-    const { make, ran, queued } = maker();
-    await make.call({ kind: 'again', projectPath: '/code/api', worktreePath: '/code/api.worktrees/fix', branch: 'fix' });
-    expect(ran).toEqual(['worktree add /code/api.worktrees/fix fix']);
-    expect(queued).toEqual([]);
-  });
-
-  it('installs the packages from the lockfile once the worktree is added, for every kind', async () => {
-    const worktreePath = '/code/api.worktrees/fix';
-    const { make, installed, logged } = maker([`${worktreePath}/pnpm-lock.yaml`, `${worktreePath}/.git`]);
-    await make.call({ kind: 'again', projectPath: '/code/api', worktreePath, branch: 'fix' });
-    expect(installed).toEqual([`pnpm install --frozen-lockfile in ${worktreePath}`]);
-    expect(logged).toEqual([]);
   });
 
   it('installs in a new branch\'s worktree, the throwaway\'s inside the queue it takes', async () => {
@@ -234,9 +219,9 @@ describe('worktree.make', () => {
   });
 
   it('logs a failed install with the reason pnpm gave, and keeps the worktree it made', async () => {
-    const worktreePath = '/code/api.worktrees/fix';
-    const { make, ran, logged } = maker([`${worktreePath}/pnpm-lock.yaml`, `${worktreePath}/.git`], 'pnpm');
-    expect(await make.call({ kind: 'again', projectPath: '/code/api', worktreePath, branch: 'fix' })).toMatchObject({ worktreePath });
+    const worktreePath = join(worktreesRoot('/code/api'), 'fix');
+    const { make, ran, logged } = maker(['/code/api.worktrees/fix/pnpm-lock.yaml', '/code/api.worktrees/fix/.git'], 'pnpm');
+    expect(await make.call({ kind: 'card', projectPath: '/code/api', title: 'Fix', cardId: 'card-1', base: { remote: 'origin', branch: 'main' } })).toMatchObject({ worktreePath });
     expect(logged).toEqual([expect.objectContaining({ level: 'warn', kind: 'worktree', project: '/code/api', message: expect.stringContaining('ERR_PNPM_OUTDATED_LOCKFILE') })]);
     expect(ran.filter((line) => line.startsWith('worktree remove'))).toEqual([]);
   });

@@ -15,7 +15,7 @@ export const PROJECT = '/work/api';
 export const WORK = { title: 'Fix login', column: 'QA' };
 export const PANE = terminalId(0, 1);
 export const card: Card = { id: 'card', title: 'Fix login', notes: 'It logs you out', priority: 'medium', parent: null };
-export const made: WorktreeEntry = { cardId: 'card', title: 'Fix login', projectPath: PROJECT, branch: 'fix-login', worktreePath: '/work/api.worktrees/fix-login', pane: 1, startedAt: '', reviewing: false };
+export const made: WorktreeEntry = { cardId: 'card', title: 'Fix login', projectPath: PROJECT, branch: 'fix-login', worktreePath: '/work/api.worktrees/fix-login', pane: 1, startedAt: '' };
 export const queued: QueueEntry = { id: 'q1', dispatcherPath: PROJECT, projectPath: PROJECT, cardId: 'card', after: null, returnTo: { from: 'Doing', into: 'QA' }, queuedAt: '', work: { kind: 'column', ...WORK } };
 
 const boardInQa = (): Board => ({ columns: [
@@ -69,7 +69,7 @@ export function project(over: Partial<ColumnRunPorts> = {}, worktrees: WorktreeE
     attachPane: async (_entry, _slot, prompt, { model }) => { seen.prompts.push(prompt); seen.models.push(model); putAgent(); return { ok: true, entry: made, pane: PANE }; },
     sit: async (_projectPath, id, _from, to) => { state.board = moveCardById(state.board, id, columnNamed(state.board, to)) ?? state.board; return null; },
     queue: (_projectPath, run) => run(),
-    forgetReview: () => undefined,
+    forgetWorktree: () => undefined,
     drain: () => undefined,
     waiting: () => waiting,
     tellMain: (_projectPath, text) => { seen.told.push(text); },

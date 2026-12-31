@@ -42,7 +42,7 @@ describe('panePrompt', () => {
     const promptPane = panePrompt({
       screenPrompt: (id, text) => id === '2:1' && said.push(`screen ${id} ${text}`) > 0,
       terminalPrompt: (id, text) => { said.push(`terminal ${id} ${text}`); },
-      stopped: () => null, handoverRefusal: () => null, ...overrides,
+      stopped: () => null, ...overrides,
     });
     return { promptPane, said };
   };
@@ -52,12 +52,6 @@ describe('panePrompt', () => {
     expect(promptPane('2:1', 'close it')).toBeNull();
     expect(promptPane('2:2', 'close it')).toBeNull();
     expect(said).toEqual(['screen 2:1 close it', 'terminal 2:2 close it']);
-  });
-
-  it('says nothing to a pane whose session is being replaced, and says why', () => {
-    const { promptPane, said } = doors({ handoverRefusal: (id) => (id === '2:1' ? 'a review is starting' : null) });
-    expect(promptPane('2:1', 'fix it')).toBe('a review is starting');
-    expect(said).toEqual([]);
   });
 
   it('says nothing for a session that has written to it too often', () => {

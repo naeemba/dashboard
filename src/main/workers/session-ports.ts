@@ -144,7 +144,7 @@ export type SessionPorts = {
   // A line in the log about the pane, under its project: each try turn-failures.ts makes.
   log(id: string, message: string): void;
   // What the pane pool (actions/pane/queue.ts) is built on beside what is held here: its file, the
-  // settings and the boards, and the start of a ship or a review.
+  // settings and the boards, and the start of a ship or a column's run.
   pool: PoolPorts;
   // settings.workers.stallMinutes, read at each look (stall.ts).
   stallMinutes(): number;

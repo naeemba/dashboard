@@ -112,8 +112,7 @@ function memberText(line: ProjectMember, reads: PreviewReads): string {
   const join = (parts: string[]) => parts.filter(Boolean).join(' · ');
   if (line.kind === 'worktree') {
     const { worktree } = line;
-    const title = worktree.entry?.reviewing ? `reviewing · ${worktree.title}` : worktree.title;
-    return join([title, reads.dirtyText(worktree.worktreePath)]);
+    return join([worktree.title, reads.dirtyText(worktree.worktreePath)]);
   }
   const { pane } = line;
   return join([headingOf(line), paneAge(pane.lastPrintedAt), paneTokens(pane.tokens), memoryText(pane.memory)]);

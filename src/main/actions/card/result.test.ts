@@ -208,7 +208,7 @@ describe('card.result as card-actions.ts wires it', () => {
     let drainFailure: string | undefined;
     let pull: PullRequest | null = null;
     const made = cardActions({
-      table: channels(), autoLoop: () => false, slotOf: () => 0, tellMain: () => undefined,
+      table: channels(), slotOf: () => 0, tellMain: () => undefined,
       pullRequestOf: async () => { seen.forgeAsks++; return pull; },
       shellLivesIn: async () => false,
       removeWorktree: async (worktreePath: string) => { seen.removed.push(worktreePath); return { ok: true, message: '', dirty: [] }; },
@@ -288,7 +288,7 @@ describe('card.result as card-actions.ts wires it', () => {
       },
       // The look at the queue after a pane closes throws, once for each pane.
       closingFails: (message: string) => { closeFailure = message; },
-      reviewSweep: () => made.reviews.run(),
+      sweepWorktrees: () => made.finishedWorktrees.run(),
       qaQueued(isQueued: boolean) {
         const entry = { id: 'q1', projectPath, cardId: 'card', work: { kind: 'column', title: 'Fix login', column: 'QA' } };
         queued = isQueued ? [{ entry, wait: { isForPlace: true, why: '' } } as QueuedStart] : [];
@@ -536,17 +536,17 @@ describe('card.result as card-actions.ts wires it', () => {
       expect(sound.seen.forgeAsks).toBe(1);
     });
 
-    it('keeps the review sweep off a card whose run waits in the queue', async () => {
+    it('keeps the finished worktree sweep off a card whose run waits in the queue', async () => {
       const project = qaProject({ columns: [
         newColumn('Doing', [{ ...card, pullRequest: 12 }]), newColumn('Review', []), newColumn('QA', [], { type: 'in progress', instruction: '/qa' }), newColumn('Done', []),
       ] });
       await project.appMovesToQa();
       await project.agentDies();
       project.qaQueued(true);
-      await project.reviewSweep();
+      await project.sweepWorktrees();
       expect(project.seen.removed).toEqual([]);
       project.qaQueued(false);
-      await project.reviewSweep();
+      await project.sweepWorktrees();
       expect(project.seen.removed).toHaveLength(1);
     });
   });

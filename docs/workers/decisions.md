@@ -1227,6 +1227,9 @@ restarted them by hand.
 
 ## workers-decision-26: Only the person starts a review of what an agent in the sandbox wrote
 
+Superseded on 2026-12-31 by ship-decision-12, as the app starts no review; the `sandboxed` record
+stays, for the runs of columns (board-decision-23).
+
 2026-12-25. A review makes the card's worktree again, installs, and starts Claude there with the
 person's rights, which runs the tests. On a branch that an agent of the runner worked on, all of it
 is what that agent wrote. A test that copies a key would run outside the sandbox with nobody having

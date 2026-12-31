@@ -38,15 +38,10 @@ export function cardItem(card: Card, selected: boolean, context: CardItemContext
   // What this card has in flight on this machine. Not on the board and not in git: the card's
   // column on main is about what has merged, so without this a card an agent is working on sits in
   // Todo looking untouched — and gets shipped a second time.
-  //
-  // A worktree that is reviewing says so. The card is in Review by then, which says the work is
-  // finished; what the badge adds is that a pane on this machine is the thing reviewing it, so the
-  // pull request is not sitting there waiting for you.
   const { flying } = context;
   if (flying) {
     const pane = flying.pane === null ? 'no pane' : paneLabel(flying.pane);
-    item.append(labelled('p', 'board-shipped', flying.reviewing ? 'review' : 'ship',
-      `${flying.reviewing ? 'reviewing' : 'shipped'} · ${flying.branch} · ${pane}`));
+    item.append(labelled('p', 'board-shipped', 'ship', `shipped · ${flying.branch} · ${pane}`));
   }
   const { run } = context;
   if (run !== null) {

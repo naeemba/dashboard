@@ -8,7 +8,6 @@ import { PULL_REQUEST_SETTINGS, type ColumnTarget, type PullRequestSetting } fro
 
 export const TARGET_LABELS: Record<ColumnTarget, string> = { working: 'While it works', pass: 'On pass', fail: 'On fail' };
 
-const ENTERING = { ship: 'a card moved here starts a worker', review: 'a card moved here is reviewed' };
 const ARRIVING: Record<PullRequestSetting, string> = {
   pullRequestOpened: 'a card comes here when its pull request opens',
   pullRequestMerged: 'a card comes here when its pull request merges',
@@ -24,9 +23,8 @@ const arrivals = (board: Board, index: number): string[] => PULL_REQUEST_SETTING
 function workByName(board: Board, name: string): string[] {
   const index = listedColumn(board, name);
   if (index === -1) return [];
-  const entry = columnEntry({ column: board.columns[index], source: 'user', autoLoop: true, projectBoard: true });
   return [
-    ...(entry === 'ship' || entry === 'review' ? [ENTERING[entry]] : []),
+    ...(columnEntry({ column: board.columns[index], projectBoard: true }) === 'ship' ? ['a card moved here starts a worker'] : []),
     ...(listedColumn(board, BACKLOG_COLUMN) === index ? [UNPLACED] : []),
     ...(listedColumn(board, DOING_COLUMN) === index ? ['a card comes here when its work starts'] : []),
     ...(hasPullRequestSettings(board) ? [] : arrivals(board, index)),

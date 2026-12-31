@@ -10,7 +10,7 @@ const START = { session: SESSION, resume: false, name: 'api-terminal-2', prompt:
 // New Claude, as pane.dispatch starts it.
 const BY_HAND = { session: 'mine', resume: false, name: 'api-terminal-2', prompt: null, choice: NO_CHOICE, taskName: null };
 
-function workers(saved = testState().value('screen-workers'), kept: Record<string, { busy: boolean }> = {}, owed: (key: number) => boolean = () => false) {
+function workers(saved = testState().value('screen-workers'), kept: Record<string, { busy: boolean; unit?: string }> = {}, owed: (key: number) => boolean = () => false) {
   const said: string[] = [];
   // The turns ended, for the watchdog, which tell main nothing.
   const over: string[] = [];
@@ -18,6 +18,8 @@ function workers(saved = testState().value('screen-workers'), kept: Record<strin
   const forgotten: string[] = [];
   // The screen keys whose session did not outlive the app.
   const lost: number[] = [];
+  // The scopes recorded for a pane's close to stop.
+  const scopes: string[] = [];
   const screens = screenWorkers({
     kept: saved,
     changed: () => said.push('changed'),
@@ -28,13 +30,14 @@ function workers(saved = testState().value('screen-workers'), kept: Record<strin
     stop: (key) => said.push(`stop ${key}`),
     start: (key) => said.push(`start ${key}`),
     host: { ready: Promise.resolve(), kept: (session) => (session in kept ? { key: session, ...kept[session] } : undefined), query: () => Promise.resolve(null) },
+    screenScope: (id, unit) => scopes.push(`${id} ${unit}`),
     notify: (id, state, waiting) => said.push(`${id} ${state}${waiting ? ` ${waiting.background}/${waiting.scheduled}` : ''}`),
     ended: (id, why) => said.push(`${id} ended: ${why}`),
     turnOver: (id) => over.push(id),
     newSession: (projectPath) => { said.push(`new ${projectPath}`); return `new-${said.length}`; },
     ranAs: (session, kind) => said.push(`${session} ran as ${kind}`),
   });
-  return { screens, said, over, forgotten, lost, saved };
+  return { screens, said, over, forgotten, lost, scopes, saved };
 }
 
 // What the SDK hands a hook callback; the abort signal is never read here.
@@ -104,8 +107,8 @@ describe('screenWorkers', () => {
     expect(screens.working('2:1')).toBe(true);
   });
 
-  // Stop does not run for an interrupted turn or a session that dies; left working, the review sweep
-  // would never start that card's review.
+  // Stop does not run for an interrupted turn or a session that dies; left working, the finished
+  // worktree sweep would never remove that card's worktree.
   it('ends the turn on the session result or its end, without telling main', async () => {
     const { screens, said, over } = workers();
     screens.start('2:1', '/work/api', '/work/api', START, null, '/work/api');
@@ -210,7 +213,8 @@ describe('screenWorkers', () => {
   });
 
   // The screen host kept the session through the restart: a turn still under way is counted working,
-  // so the review sweep leaves its worktree alone, and the session is taken up at once to hear it.
+  // so the finished worktree sweep leaves its worktree alone, and the session is taken up at
+  // once to hear it.
   it('takes up at once a worker the screen host kept, working while its turn goes on', () => {
     const before = workers();
     before.screens.start('2:3', '/work/api', '/work/api', START, null, '/work/api');
@@ -222,6 +226,16 @@ describe('screenWorkers', () => {
     expect(after.said).toEqual([`start ${screenKey('4:3')}`, `start ${screenKey('4:4')}`]);
     // What it was given it still has: said to be lost, it would be given it twice.
     expect(after.lost).toEqual([]);
+  });
+
+  // Its pane can be closed before the session is taken up, and the close stops only the scopes it knows.
+  it('records the scope a kept session runs in as its pane comes back', () => {
+    const before = workers();
+    before.screens.start('2:3', '/work/api', '/work/api', START, null, '/work/api');
+    before.screens.start('2:4', '/work/api', '/work/api', { ...START, session: 'other' }, null, '/work/api');
+    const after = workers(before.saved, { [SESSION]: { busy: false, unit: 'agent-api-3.scope' }, other: { busy: false } });
+    after.screens.comeBack(4, '/work/api');
+    expect(after.scopes).toEqual(['4:3 agent-api-3.scope']);
   });
 
   // It was given a message, or was about to be, when the app quit.

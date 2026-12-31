@@ -15,7 +15,7 @@ const MAINS = '22222222-2222-2222-2222-222222222222';
 const CARDS = '33333333-3333-3333-3333-333333333333';
 const CARD: WorktreeEntry = {
   cardId: 'card-1', title: 'fix', projectPath: API, branch: 'fix', worktreePath: '/work/api.worktrees/fix',
-  pane: null, startedAt: '', reviewing: false,
+  pane: null, startedAt: '',
 };
 
 function survivor(index: number): Survivor {

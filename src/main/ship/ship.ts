@@ -49,8 +49,8 @@ export function branchNameFor(title: string, cardId: string, taken: readonly str
   throw new Error(`a hundred branches are already called ${base}`);
 }
 
-// Why a ship or a review is refused for a card on a project with no page in the app: an agent's pane
-// belongs to an open project. card.ship and the review start both say it.
+// Why a ship is refused for a card on a project with no page in the app: an agent's pane
+// belongs to an open project.
 export function notOpenRefusal(title: string): string {
   return `"${title}" is on a project the app does not have open; open it first`;
 }
