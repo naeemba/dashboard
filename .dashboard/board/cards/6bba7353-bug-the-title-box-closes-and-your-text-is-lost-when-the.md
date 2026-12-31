@@ -1,8 +1,8 @@
 ---
 id: 6bba7353-cf18-474e-88a6-5b1b37d5fb9d
 title: "[Bug] The title box closes and your text is lost when the board changes while you type a new card's title"
-column: Doing
-order: 0
+column: Review
+order: 1
 priority: medium
 parent: null
 branch: bug-the-title-box-closes-and-your-text-is-l
@@ -10,7 +10,7 @@ pullRequest: 883
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T15:38:47.359Z
-updatedAt: 2026-12-31T14:20:40.869Z
+updatedAt: 2026-12-31T14:20:44.910Z
 ---
 
 - What happens: you press `n` and start typing a card's title. While you type, something else writes the board (an agent runs `board move`). The box closes, and the blank card and what you typed are gone. The box should stay open with your text in it.
@@ -42,3 +42,7 @@ Built in commit 5d58d3afd, pull request https://github.com/naeemba/dashboard/pul
 - Change: reloadBoard (src/renderer/board/board-state.ts) puts the untitled card back at the foot of its column before the sameBoard check. Column gone: Backlog, or the first not-started column. Undo after naming takes the whole card away, never leaving a blank one. An arrival still drops it. docs/board/README.md updated.
 - Checked: pnpm check passes; four new tests, two failed before the fix. Demo app, cards added by the board command mid-typing: before, box closed and text gone; after, text, caret and focus survived two re-reads, Enter saved, u removed the card. Same run again under Catppuccin Mocha.
 - Not covered by a test: a column renamed while you type. CI on the pull request was not waited for. The installed app needs a rebuild and restart to get the fix.
+
+<!-- comment 2026-12-31T14:20:44.855Z -->
+
+Doing passed: The title box now stays open with its text when the board is re-read while you name a new card. Pull request #883 is open, pnpm check passes and the fix was seen working in a demo app; CI was not waited for.
