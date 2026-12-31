@@ -1,7 +1,7 @@
 ---
 id: c3dcd4c0-39b3-40e6-9c84-c26294216d9f
 title: "[Bug] The worker count is missing when main is an agent other than Claude Code"
-column: Doing
+column: Review
 order: 0
 priority: medium
 milestone: v3
@@ -11,7 +11,7 @@ pullRequest: 880
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T11:31:22.428Z
-updatedAt: 2026-12-31T12:06:11.170Z
+updatedAt: 2026-12-31T12:06:15.026Z
 ---
 
 - What happens: the line at the foot of main has no worker count when main is an agent other than Claude Code. The Running row in the strip over main takes its count from there, so it does not show either. Example: with Gemini as main and three workers running, the person sees To check but never "3 running".
@@ -49,3 +49,7 @@ Cause, as the spec check said: the count, popup, click and Alt+W were wired only
 Checked: pnpm check passes on the branch as it stood, 12 commits behind main; it merges with main without conflicts, but the checks were not run on that merge. The new test failed before the fix and covers the two keys only. Demo app with OpenCode as main and a made-up worker list: foot and Running row both say '3 workers: 3 working', Alt+W and Enter on the row open the popup, the count follows a worker finishing and goes with none left.
 Not checked: a real agent or real workers (OpenCode could not start in the demo), and pressing the withdraw key.
 Known limit: a closed screen's listener is never removed, so its conversation stays in memory until the window reloads. The Claude Code screen already did this; other agents' panes now do too. Worth a look in review.
+
+<!-- comment 2026-12-31T12:06:14.985Z -->
+
+Doing passed: Pull request #880 is open: the foot and the Running row count main's workers whichever agent is main, with the popup and Alt+W, from one shared createFootWorkers. pnpm check passes; seen in a demo with OpenCode as main and made-up workers, not with a real agent.
