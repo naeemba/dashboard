@@ -1,8 +1,8 @@
 ---
 id: 0e63f5b8-3b1f-4579-a7ce-8403e8d95770
 title: Ship, Review and pull requests do nothing until a column says so
-column: Doing
-order: 2
+column: Review
+order: 5
 priority: high
 milestone: v3/column workflows
 parent: null
@@ -11,7 +11,7 @@ pullRequest: 875
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-29T11:54:24.450Z
-updatedAt: 2026-12-31T10:51:05.144Z
+updatedAt: 2026-12-31T10:51:09.170Z
 ---
 
 Part 3 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: if a column has no instruction, a card that enters it starts nothing, whatever the column is called.
@@ -94,3 +94,7 @@ Pull request #875 opened: [Feature] Start and move nothing until a column's sett
 <!-- comment 2026-12-31T10:51:05.144Z -->
 
 Run in Doing: changed nothing, as comment 6 asks. Pull request #875 is open at b7698c0eb, the same commit as this worktree, which is clean. Its 6 CI checks were still pending when I looked, and GitHub had not yet worked out whether it merges cleanly. I ran no checks again; comment 7 has what was built and seen.
+
+<!-- comment 2026-12-31T10:51:09.134Z -->
+
+Doing passed: Already built in pull request #875, which is open at b7698c0eb; nothing changed in this run. Its CI was still pending, so Review should check it.
