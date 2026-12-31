@@ -9,9 +9,9 @@ parent: null
 branch: improve-bringing-the-checkout-up-to-date-wi
 pullRequest: 874
 assignee: Naeem Baghi
-agent: terminal 3
+agent: terminal 2
 createdAt: 2026-12-31T09:51:39.155Z
-updatedAt: 2026-12-31T10:48:36.694Z
+updatedAt: 2026-12-31T10:48:40.113Z
 ---
 
 - Now: when the board syncs, bringing the checkout up to date with the remote stops the app. `updateCheckout` was in three of the six longest freezes of the main process: 0.35, 0.29 and 0.28 s, and in another of 0.22 s. About half of each is `git restore`, `git clean` and the fast-forward, run through `gitNow` (synchronous). The rest is reading, merging and writing the board.
