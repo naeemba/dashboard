@@ -1,16 +1,17 @@
 ---
 id: 108664bd-d661-4788-9ddc-49f53ef0ebdb
 title: "[Bug] Closing a worker's pane leaves programs it started running"
-column: Ship
+column: Review
 order: 1
 priority: high
 milestone: v3
 parent: null
 branch: bug-closing-a-worker-s-pane-leaves-programs
+pullRequest: 869
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T08:57:29.887Z
-updatedAt: 2026-12-31T09:07:32.956Z
+updatedAt: 2026-12-31T09:07:52.752Z
 ---
 
 - What happens: `pane release` closed a pane whose agent had been killed for memory. A script that agent had started ignored a normal kill, stayed in the pane's scope, and went on starting test runs beside the replacement worker. Nothing said it was left.
@@ -38,3 +39,7 @@ Still open: if a worker's CLI dies and the app restarts before the release, its 
 <!-- comment 2026-12-31T09:07:32.956Z -->
 
 Ship passed: PR #869 is open: closing or releasing a pane, or closing a project, now ends everything the workers left running and names any scope it could not stop. pnpm check passes; not tried in the running app, and the PR needs a human review.
+
+<!-- comment 2026-12-31T09:07:52.706Z -->
+
+Pull request #869 opened: [Fix] End everything a worker left running when its pane closes https://github.com/naeemba/dashboard/pull/869
