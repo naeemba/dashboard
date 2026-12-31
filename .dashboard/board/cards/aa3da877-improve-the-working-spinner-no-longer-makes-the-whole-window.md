@@ -7,10 +7,11 @@ priority: medium
 milestone: v3
 parent: null
 branch: improve-the-working-spinner-no-longer-makes
+pullRequest: 887
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T15:08:31.925Z
-updatedAt: 2026-12-31T15:45:08.338Z
+updatedAt: 2026-12-31T16:13:33.700Z
 ---
 
 - **Now:** with agents working, about half of all the frames the window drew had no other cause than a `chat-spinner` turning: about 150 style recalculations a second over all spinners. Measured on 2026-12-31 in an hour of normal work with 3 to 5 workers on 3.0.0-alpha.4.
