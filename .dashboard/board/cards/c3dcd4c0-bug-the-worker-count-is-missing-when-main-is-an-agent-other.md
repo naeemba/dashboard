@@ -11,7 +11,7 @@ pullRequest: 880
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T11:31:22.428Z
-updatedAt: 2026-12-31T12:06:02.479Z
+updatedAt: 2026-12-31T12:06:11.170Z
 ---
 
 - What happens: the line at the foot of main has no worker count when main is an agent other than Claude Code. The Running row in the strip over main takes its count from there, so it does not show either. Example: with Gemini as main and three workers running, the person sees To check but never "3 running".
@@ -41,3 +41,11 @@ There is no DOM test environment, so the foot, the popup and Enter on the row ne
 <!-- comment 2026-12-31T11:54:25.789Z -->
 
 Ship passed: Ready to build: the cause is confirmed in the code and nothing needs the person's answer. The card misses that the workers key (Alt+W) is also turned off for other agents in agent-offers.ts; that and five smaller notes are in the comment.
+
+<!-- comment 2026-12-31T12:06:11.169Z -->
+
+Built in ee396be2c, open as https://github.com/naeemba/dashboard/pull/880 (human review needed).
+Cause, as the spec check said: the count, popup, click and Alt+W were wired only in chat-view.ts, and agent-offers.ts turned the workers keys off. The wiring is now one createFootWorkers in src/renderer/chat/chat-workers-view.ts that both screens use; the count is in the agent foot's redraw key; both keys are on; docs/chat and docs/agents READMEs updated. All six notes of comment #1 are done.
+Checked: pnpm check passes on the branch as it stood, 12 commits behind main; it merges with main without conflicts, but the checks were not run on that merge. The new test failed before the fix and covers the two keys only. Demo app with OpenCode as main and a made-up worker list: foot and Running row both say '3 workers: 3 working', Alt+W and Enter on the row open the popup, the count follows a worker finishing and goes with none left.
+Not checked: a real agent or real workers (OpenCode could not start in the demo), and pressing the withdraw key.
+Known limit: a closed screen's listener is never removed, so its conversation stays in memory until the window reloads. The Claude Code screen already did this; other agents' panes now do too. Worth a look in review.
