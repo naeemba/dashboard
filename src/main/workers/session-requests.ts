@@ -112,8 +112,8 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // The pane other than `except` holding a worktree, and the refusal saying so: a ship says
   // it as `pane run` does (worktree-held.ts).
   worktreeHeld(worktree: string, except?: string): WorktreeHeld | undefined;
-  // The pane is gone, closed by hand or with its project rather than released: its throwaway is let
-  // go of as release would (throwaway.ts).
+  // The pane is gone, after `forget`: its throwaway goes to the release that closed it, or, closed by
+  // hand or with its project, is let go of as release would (throwaway.ts).
   dropped(id: string): Promise<void>;
   // The open pane standing in a throwaway found on disk at launch, which holds it from now on, or
   // undefined (worktree.sweep).
@@ -153,8 +153,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   }
   // The throwaway worktree each pane was given, let go of whenever the pane goes (throwaway.ts).
   const throwaways = new Map<string, Throwaway>();
-  // The panes a release is closing, whose throwaway the release lets go of, not `dropped`.
-  const releasing = new Set<string>();
+  // The releases whose pane has not dropped yet: `dropped` hands each the pane's throwaway, which the
+  // release lets go of and answers for.
+  const releasing = new Map<string, { throwaway?: Throwaway }>();
   // Whether what is running in a busy pane is main's worker, so release may kill it. Anything else
   // running there is somebody else's — a dev server, a card a ship gave an agent — and release would
   // kill it. Main's worker always runs as the pane's agent, so a pane that is not running one is not it.
@@ -374,23 +375,16 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   const release = bind(paneRelease, {
     ...ports,
     mainsWorker,
-    // The pane drops as it closes, and a dropped throwaway is the release's to let go of and answer for.
+    // Nothing is read or cleared by the pane's id once this has answered: another worker may hold it.
     async close(id) {
-      releasing.add(id);
+      const held: { throwaway?: Throwaway } = {};
+      releasing.set(id, held);
       try {
-        return await ports.close(id);
+        const closed = await ports.close(id);
+        return isRefused(closed) ? closed : { ...closed, ...held };
       } finally {
-        releasing.delete(id);
+        if (releasing.get(id) === held) releasing.delete(id);
       }
-    },
-    forget(id) {
-      forgetWorker(id);
-      dispatchers.delete(id);
-      dispatched.delete(id);
-      handedWork(id);
-      const throwaway = throwaways.get(id);
-      throwaways.delete(id);
-      return throwaway;
     },
   });
 
@@ -754,10 +748,15 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     },
     async dropped(id: string) {
       releasedLedger.leftPane(id);
-      pool.drain();
+      dispatchers.delete(id);
       const throwaway = throwaways.get(id);
-      if (throwaway === undefined || releasing.has(id)) return;
       throwaways.delete(id);
+      const held = releasing.get(id);
+      releasing.delete(id);
+      if (held !== undefined) held.throwaway = throwaway;
+      // After the lines above: the drain may start the next worker at this number.
+      pool.drain();
+      if (throwaway === undefined || held !== undefined) return;
       ports.threwAway(id, await letGoAndSay(ports, throwaway), throwaway.projectPath);
     },
     hold(throwaway: Throwaway) {

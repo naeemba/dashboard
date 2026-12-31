@@ -5,7 +5,7 @@ import { isRecord } from '../../../shared/app/is-record';
 import type { PaneUse } from '../../../shared/panes/pane-reading';
 import { paneLabel } from '../../../shared/panes/terminals';
 import { action } from '../action';
-import { stopOrWarn } from '../pane/close';
+import { stopAllOrWarn } from '../pane/close';
 import { isFilledText, isSlot } from '../input';
 
 // A project closed: by the close key, which asks this once before its question and again with the
@@ -19,7 +19,7 @@ export type ProjectClosePorts = {
   isOpen(slot: number): boolean;
   // The project's terminals as main reads them, editor left out: it runs nvim the whole time it is open.
   panesOf(slot: number): PaneUse[];
-  // The systemd scope of each of its panes' shells, the editor's included: those started unscoped have none.
+  // The systemd scopes of its panes' shells and screens, the editor's included: none for those started unscoped.
   scopesOf(slot: number): string[];
   // Shells, editor, main's session and page gone, and every record naming one of its panes let go.
   close(slot: number): void;
@@ -58,8 +58,7 @@ export const projectClose = action<ProjectClosePorts, ProjectClose, { output: st
     // left running is said in the answer and the log, not hidden.
     const units = ports.scopesOf(slot);
     ports.close(slot);
-    const stops = await Promise.all(units.map((unit) => stopOrWarn(ports, unit, 'project.close', { kind: 'project', context: { slot } })));
-    const notStopped = stops.filter((message) => message !== null);
+    const notStopped = await stopAllOrWarn(ports, units, 'project.close', { kind: 'project', context: { slot } });
     return { output: [`closed ${name}`, ...notStopped].join('; ') };
   },
 });

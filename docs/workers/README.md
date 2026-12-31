@@ -562,6 +562,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Given a throwaway worktree, when its pane is closed by hand or with its
   project instead of released, then it is let go of as release would, and the
   log says `pane 2:3 closed: removed <folder>` or why it was kept.
+- Given a full cap and a queued `pane start --worktree`, when a release frees the pane and its
+  scopes take seconds to stop, then the queued worker starts at the freed number with a worktree of
+  its own, and the release removes only the released worker's.
 - Given throwaway worktrees left on disk at a restart, when the launch's panes
   are back, then each one a pane stands in is that pane's again, each other one
   with nothing to lose is removed, and one log line says what was removed and

@@ -223,6 +223,20 @@ describe('paneShells', () => {
     expect(made.scopesIn(0).sort()).toEqual(['agent-dashboard-2.scope', 'shell-dashboard--1.scope']);
   });
 
+  // A screen's Claude runs in a scope of its own, so stopping the shell's leaves what it started running.
+  it('hands over the scopes of a pane\'s screens after its shell\'s, until the pane is dropped', () => {
+    const made = shells();
+    made.spawn(WORKER);
+    made.screenScope(WORKER, 'agent-worker-1-first.scope');
+    made.screenScope(WORKER, 'agent-worker-1-second.scope');
+    const units = ['shell-dashboard-1.scope', 'agent-worker-1-first.scope', 'agent-worker-1-second.scope'];
+    expect(made.scopesOf(WORKER)).toEqual(units);
+    expect(made.scopesIn(0).sort()).toEqual([...units].sort());
+    made.drop(WORKER);
+    expect(made.scopesOf(WORKER)).toEqual([]);
+    expect(made.scopesIn(0)).toEqual([]);
+  });
+
   it('says work dies at quit only for a worker running in this process', () => {
     const made = shells();
     made.listenTo(EDITOR, fakeShell(), '/bin/zsh', undefined);

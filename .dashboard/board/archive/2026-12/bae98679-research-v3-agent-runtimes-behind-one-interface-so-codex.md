@@ -1,15 +1,16 @@
 ---
 id: bae98679-6614-41f2-8843-6ff5c9d7cdcd
 title: "Research (v3): agent runtimes behind one interface, so Codex, Gemini or a custom model can run main and workers"
-column: Backlog
-order: -1
+column: Done
+order: 846
 priority: high
 milestone: v3
 parent: null
 branch: research-v3-agent-runtimes-behind-one-inter
 pullRequest: 628
 createdAt: 2026-12-10T17:19:51.427Z
-updatedAt: 2026-12-24T10:16:41.721Z
+updatedAt: 2026-12-31T08:42:13.670Z
+finishedAt: 2026-12-31T08:42:13.670Z
 ---
 
 Research only: no code changes. Part of the next major version, with the feature-toggles card 4b19fc41 and the column-workflows research.
@@ -47,3 +48,7 @@ Prior art from T3 Code (MIT, github.com/pingdotgg/t3code): it runs Codex through
 <!-- comment 2026-12-23T23:50:10.749Z -->
 
 Taken further by card 529a58b7 (2026-12-24): any agent for main and workers, Claude on its direct connection and the others over ACP. The study's inventory still helps; its advice to keep main on Claude no longer holds.
+
+<!-- comment 2026-12-31T08:42:07.084Z -->
+
+Closed on 2026-12-31: the study is finished and was overtaken by the decision of 2026-12-24 that any agent can be main or a worker, over ACP, which has been built since. The report stays on the branch research-v3-agent-runtimes-behind-one-inter.

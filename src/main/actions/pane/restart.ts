@@ -11,8 +11,10 @@ import { paneIdInput } from '../input';
 // nothing (no command, or a shell that would not start) leaves the old unit in `scopeOf`, so the stop
 // goes by whether a shell runs now, not by whether the unit changed.
 
-// `scopeOf` reads the old shell's scope before the spawn and the new one's after it.
-type PaneRestartPorts = Pick<PaneClosePorts, 'scopeOf' | 'stopScope'> & {
+export type PaneRestartPorts = Pick<PaneClosePorts, 'stopScope'> & {
+  // The systemd scope the pane's shell runs in, or nothing: started unscoped, or not on Linux. The old
+  // shell's before the spawn and the new one's after it.
+  scopeOf(id: string): string | undefined;
   // Whether the pane has a shell now: one that runs is never started a second time over it.
   running(id: string): boolean;
   spawn(id: string): void;
