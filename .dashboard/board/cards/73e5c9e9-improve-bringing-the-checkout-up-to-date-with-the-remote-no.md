@@ -1,13 +1,13 @@
 ---
 id: 73e5c9e9-5f98-44b2-8034-8c1483d110a7
 title: "[Improve] Bringing the checkout up to date with the remote no longer holds the app still"
-column: Backlog
-order: 139
+column: Ship
+order: 0
 priority: high
 milestone: v3
 parent: null
 createdAt: 2026-12-31T09:51:39.155Z
-updatedAt: 2026-12-31T09:51:39.155Z
+updatedAt: 2026-12-31T09:51:52.929Z
 ---
 
 - Now: when the board syncs, bringing the checkout up to date with the remote stops the app. `updateCheckout` was in three of the six longest freezes of the main process: 0.35, 0.29 and 0.28 s, and in another of 0.22 s. About half of each is `git restore`, `git clean` and the fast-forward, run through `gitNow` (synchronous). The rest is reading, merging and writing the board.
