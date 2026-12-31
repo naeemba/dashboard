@@ -11,7 +11,7 @@ pullRequest: 868
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-30T14:25:00.269Z
-updatedAt: 2026-12-31T09:06:38.209Z
+updatedAt: 2026-12-31T09:06:41.977Z
 ---
 
 Part 2 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: a review is a column's instruction, and the app has none of its own.
@@ -46,3 +46,7 @@ Gone: every review the app started itself and the installed check, review.autoLo
 Checked: pnpm check passed locally (9579 tests). Breaking the Review column, both old-file cases and the worktree removal on purpose failed the matching tests. CI on the pull request was not waited for.
 
 Before merging: a project that relied on the automatic review gets none until its Review column has an instruction. The installed app needs a rebuild and restart.
+
+<!-- comment 2026-12-31T09:06:41.977Z -->
+
+Ship passed: Pull request #868 removes the app's own review, its settings, board review and the board_review tool; pnpm check passes locally, CI was not waited for. It needs a human review, and a project gets no review until its Review column has an instruction.
