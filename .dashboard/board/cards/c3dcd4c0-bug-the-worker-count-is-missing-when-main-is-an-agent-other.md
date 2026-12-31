@@ -11,7 +11,7 @@ pullRequest: 880
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T11:31:22.428Z
-updatedAt: 2026-12-31T12:06:25.014Z
+updatedAt: 2026-12-31T12:26:42.738Z
 ---
 
 - What happens: the line at the foot of main has no worker count when main is an agent other than Claude Code. The Running row in the strip over main takes its count from there, so it does not show either. Example: with Gemini as main and three workers running, the person sees To check but never "3 running".
@@ -57,3 +57,17 @@ Doing passed: Pull request #880 is open: the foot and the Running row count main
 <!-- comment 2026-12-31T12:06:25.014Z -->
 
 Pull request #880 opened: [Fix] Count main's workers whichever agent main is https://github.com/naeemba/dashboard/pull/880
+
+<!-- comment 2026-12-31T12:26:42.738Z -->
+
+Review of #880: ready to merge at 41caf4455. All CI checks pass, no comment is open, no conflicts with main.
+
+Fixed:
+1. Must fix (b1bd0d7b2): a closed pane's conversation stayed in memory until the window reloaded. Confirmed by reading the code. One shared cause: createFootWorkers in src/renderer/chat/chat-workers-view.ts never dropped its subscription. The Claude Code screen already leaked through the same call before #880. The callback now removes itself at the first worker, queue or usage change after its screen left the page, so both screens let go. New chat-workers-view.test.ts failed before the fix and passes now.
+2. Suggestion (41caf4455): the missing line in docs/agents/history.md.
+
+Second leak, different and older cause, not fixed here: a one-second timer (chat-live-line-view.ts on both screens, chat-task-strip.ts on the Claude Code screen) keeps a pane that was closed while its agent was working. Card ff364dc5-38b6-496b-b73a-3108085299f2, Backlog, high. Until it is done, not every closed pane is let go.
+
+Left as it was: with the workers feature turned off while workers are open, the foot still shows the count, and a click on it does nothing. The Claude Code screen already did this.
+
+Not checked: memory in the real app (no heap snapshot), a real agent as main with real workers, and pressing the withdraw key.
