@@ -1,5 +1,26 @@
 # Changelog
 
+## v3.0.0-alpha.5 (2026-12-31)
+
+### What's new
+
+- A ship from the board that is queued walks its card home and is dropped
+- [Bug] The title box closes and your text is lost when the board changes while you type a new card's title
+- [Bug] A pane closed while its agent is working stays in memory until the window reloads
+- Chat: draw a mermaid block as a diagram
+- [Improve] Main pane: fold the "Needs you / To check / Running" box, and leave workers' failed jobs out of it
+- v3 look: app frame, side rail, status bar and pane headers
+
+### What's Changed
+* [Fix] Keep a new card's title box open when the board changes by @naeemba in https://github.com/naeemba/dashboard/pull/883
+* [Fix] Let go of a conversation closed while its agent works by @naeemba in https://github.com/naeemba/dashboard/pull/882
+* [Feature] Draw a mermaid block in the chat as a diagram by @naeemba in https://github.com/naeemba/dashboard/pull/884
+* [Improve] Fold the strip over main and drop workers' failed jobs by @naeemba in https://github.com/naeemba/dashboard/pull/885
+* App frame: draw the title row, rail, status bar and pane headers in v3 by @naeemba in https://github.com/naeemba/dashboard/pull/886
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v3.0.0-alpha.4...v3.0.0-alpha.5
+
 ## v3.0.0-alpha.4 (2026-12-31)
 
 ### What's new
