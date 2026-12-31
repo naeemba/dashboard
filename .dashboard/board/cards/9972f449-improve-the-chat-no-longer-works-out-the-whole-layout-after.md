@@ -1,7 +1,7 @@
 ---
 id: 9972f449-2ac9-43a2-9c0f-a7dca6f9d214
 title: "[Improve] The chat no longer works out the whole layout after every update"
-column: Doing
+column: Review
 order: 1
 priority: medium
 milestone: v3
@@ -10,7 +10,7 @@ branch: improve-the-chat-no-longer-works-out-the-wh
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T15:08:39.734Z
-updatedAt: 2026-12-31T16:44:43.745Z
+updatedAt: 2026-12-31T16:44:48.332Z
 ---
 
 - **Now:** about three quarters of the window's own script time is one function, the chat log's delayed paint. It paints, then reads the log's size and scroll place at once, which makes the browser lay the page out again there and then.
@@ -57,3 +57,7 @@ Measured with the new measure.mjs updates (four agents and a main writing, 30 s,
 Look at in review: the scroll and follow logic in chat-log-view.ts, which no automated test runs. Checked by hand in the demo app: following the end, scrolling up and back, a selection in a strip row, the picked row, coming back from another project. Not checked: the strip list's scroll place; the tooltip only through its row staying the same element.
 
 Left as before: the text jumps when a reply finishes while you are scrolled up inside it; a finished mermaid diagram causes one layout of its own.
+
+<!-- comment 2026-12-31T16:44:48.295Z -->
+
+Doing passed: Built and opened as https://github.com/naeemba/dashboard/pull/888: in the demo with several agents writing, a delayed paint went from 1.1 to 0.16 ms and the window's layout time from 16.7% to 7.0%, while style time rose from 10.0% to 12.8%. Checks pass; the scroll and follow logic was checked by hand only, so review that closely.
