@@ -6,8 +6,11 @@ order: 1
 priority: high
 milestone: v3
 parent: null
+branch: bug-closing-a-worker-s-pane-leaves-programs
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-31T08:57:29.887Z
-updatedAt: 2026-12-31T08:57:48.268Z
+updatedAt: 2026-12-31T08:58:00.152Z
 ---
 
 - What happens: `pane release` closed a pane whose agent had been killed for memory. A script that agent had started ignored a normal kill, stayed in the pane's scope, and went on starting test runs beside the replacement worker. Nothing said it was left.
