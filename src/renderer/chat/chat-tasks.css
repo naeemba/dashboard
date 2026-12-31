@@ -140,3 +140,8 @@
 @container (max-height: 520px) {
   .chat > .chat-tasks:has(~ .chat-tasks:not([hidden])) { display: none; }
 }
+
+/* An open question takes up to half the pane, and it is the first row of Needs you anyway. */
+@container (max-height: 900px) {
+  .chat > .chat-needs:has(~ .chat-tasks:not([hidden])):has(~ .chat-ask:not([hidden])) { display: none; }
+}

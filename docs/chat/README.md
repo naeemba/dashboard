@@ -51,9 +51,10 @@ only an agent told to write one does; it goes once you send a message or main re
 needs key (Alt+Shift+Y) takes the keyboard into the strip and picks the next row, letting go after
 the last; there the arrows walk, Enter or a click goes to the picked row (the question's box, the
 reply, or where the manager's row leads), and Escape goes back to the box. With nothing waiting
-there is no strip, and a worker's screen never has one. Up to 520px tall with the task strip shown,
-only the task strip is drawn, so the conversation keeps its room. A finished card's worktree with
-files left uncommitted is listed as the manager last saw it, since the strip asks git nothing.
+there is no strip, and a worker's screen never has one. With the task strip shown, only the task
+strip is drawn in a pane up to 520px tall, or up to 900px while a question is open, so the
+conversation keeps its room. A finished card's worktree with files left uncommitted is listed as the
+manager last saw it, since the strip asks git nothing.
 
 A Claude Code conversation drawn as a page rather than a terminal: tables as tables, code
 highlighted with a copy button in each block's corner (the copy key copies the selected entry's
@@ -783,3 +784,6 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
 - Given main 400px tall and things that need you, when a turn starts a background task, then the
   task strip is drawn, Needs you is not, and the conversation still shows; the needs key says the
   pane is too short.
+- Given main 650px tall with a background task and things that need you, when main asks a question,
+  then Needs you goes and the conversation still shows over the question; once it is answered, Needs
+  you is back.
