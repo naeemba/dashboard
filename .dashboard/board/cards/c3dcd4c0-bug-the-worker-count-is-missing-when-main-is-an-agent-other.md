@@ -11,7 +11,7 @@ pullRequest: 880
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T11:31:22.428Z
-updatedAt: 2026-12-31T12:06:15.026Z
+updatedAt: 2026-12-31T12:06:25.014Z
 ---
 
 - What happens: the line at the foot of main has no worker count when main is an agent other than Claude Code. The Running row in the strip over main takes its count from there, so it does not show either. Example: with Gemini as main and three workers running, the person sees To check but never "3 running".
@@ -53,3 +53,7 @@ Known limit: a closed screen's listener is never removed, so its conversation st
 <!-- comment 2026-12-31T12:06:14.985Z -->
 
 Doing passed: Pull request #880 is open: the foot and the Running row count main's workers whichever agent is main, with the popup and Alt+W, from one shared createFootWorkers. pnpm check passes; seen in a demo with OpenCode as main and made-up workers, not with a real agent.
+
+<!-- comment 2026-12-31T12:06:25.014Z -->
+
+Pull request #880 opened: [Fix] Count main's workers whichever agent main is https://github.com/naeemba/dashboard/pull/880
