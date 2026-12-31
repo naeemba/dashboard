@@ -10,7 +10,7 @@ branch: feature-main-can-set-up-a-board-s-columns-b
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-30T13:48:36.239Z
-updatedAt: 2026-12-31T09:05:59.347Z
+updatedAt: 2026-12-31T09:20:38.250Z
 ---
 
 - Who wants it, and why: the person wants to tell main "add /review-pull-request to the code-review column" and have it done. Today a column's instruction, its type and where pass and fail go can be set only in the form on the board (`O`).
@@ -31,3 +31,12 @@ updatedAt: 2026-12-31T09:05:59.347Z
 - The form's fields, checks and refusals: `src/renderer/board/column-form.ts` (`withDraft`, `readBySaving`)
 - Changes to the columns: `src/shared/board/column-changes.ts`
 - Decisions: board-decision-24, board-decision-33 and board-decision-34 in `docs/board/decisions.md`
+
+<!-- comment 2026-12-31T09:20:38.250Z -->
+
+Built and opened as https://github.com/naeemba/dashboard/pull/871, which needs a human review.
+- `board column set "<column>" --<field> <value>` and the MCP tool `board_column_set` set any field of the form, add a missing column, and take `--project`. Code: src/main/board/column-set.ts. The form and the command share their checks in src/shared/board/column-draft.ts.
+- A worker is refused, by its pane or its sandbox role. The role check has no test. The command still runs in a terminal outside the app.
+- An instruction set this way still waits for the person to read it before its first run (board-decision-38).
+- A model name is not checked, as in the form.
+- `pnpm check` passes: 9836 tests, 3 skipped, no type or lint errors. Not tried in the running app: it needs a rebuild and restart first.
