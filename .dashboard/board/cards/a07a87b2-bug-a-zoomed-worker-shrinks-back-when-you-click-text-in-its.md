@@ -7,10 +7,11 @@ priority: high
 milestone: v3
 parent: null
 branch: bug-a-zoomed-worker-shrinks-back-when-you-c
+pullRequest: 876
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-31T10:29:18.919Z
-updatedAt: 2026-12-31T10:31:26.524Z
+updatedAt: 2026-12-31T10:52:03.461Z
 ---
 
 **What happens:** a worker zoomed with Alt+F shrinks back to its place when you click text in its conversation. It should stay fullscreen until Alt+F, or until you choose another view, as today.
@@ -50,3 +51,9 @@ Also to change, not in Where: the comments in toggleZoom and above it, the one o
 <!-- comment 2026-12-31T10:31:07.619Z -->
 
 Ship passed: The spec can be built as written: its cause matches the code and nothing needs the person's answer. The comment lists four points the code already settles, and the comments and docs to update with the fix.
+
+<!-- comment 2026-12-31T10:52:03.461Z -->
+
+Fixed in pull request #876, two commits. The zoom now grows the worker page.focused names, by a current-worker class (markCurrentWorker in page-keyboard.ts), not the pane with the focus. The mark is set on zoom, when the keyboard moves, and in syncPanes when a pane is rebuilt.
+Seen in a demo instance on the first commit: selecting text or opening a dialog keeps the zoom (before, both shrank it), and the text stays selected; Alt+F, moving to another worker, moving to main and main's zoom work as before; closing the zoomed worker gives the normal layout. pnpm check passes on both commits. Docs and comments are updated.
+Not tried in the app: pressing the copy key on the selected text, and the second commit's case (a zoomed worker's agent exits while nothing in it has the focus). The installed app needs a rebuild and restart to have the fix.
