@@ -755,12 +755,12 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       dispatchers.delete(id);
       const throwaway = throwaways.get(id);
       throwaways.delete(id);
-      const release = releasing.get(id);
+      const held = releasing.get(id);
       releasing.delete(id);
-      if (release !== undefined) release.throwaway = throwaway;
+      if (held !== undefined) held.throwaway = throwaway;
       // After the lines above: the drain may start the next worker at this number.
       pool.drain();
-      if (throwaway === undefined || release !== undefined) return;
+      if (throwaway === undefined || held !== undefined) return;
       ports.threwAway(id, await letGoAndSay(ports, throwaway), throwaway.projectPath);
     },
     hold(throwaway: Throwaway) {
