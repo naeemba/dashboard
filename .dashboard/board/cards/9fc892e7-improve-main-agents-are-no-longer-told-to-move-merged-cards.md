@@ -7,10 +7,11 @@ priority: medium
 milestone: v3
 parent: null
 branch: improve-main-agents-are-no-longer-told-to-m
+pullRequest: 879
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T11:31:13.337Z
-updatedAt: 2026-12-31T11:37:55.247Z
+updatedAt: 2026-12-31T11:38:06.017Z
 ---
 
 - Now: since #875 the app does nothing with a card when its pull request merges, unless a column has a pull request setting. But the instructions given to main still say that on a board without such a column main makes that move itself. So on a board nobody set up, a merged card can still land in Done.
@@ -53,3 +54,7 @@ Built in 0ef480638, https://github.com/naeemba/dashboard/pull/879.
 <!-- comment 2026-12-31T11:37:55.174Z -->
 
 Doing passed: No agent is told to move a card because its pull request opened, merged or closed, and the docs agree. pnpm check passes; pull request #879 is open.
+
+<!-- comment 2026-12-31T11:38:06.017Z -->
+
+Pull request #879 opened: [Improve] Stop telling agents to move cards for their pull requests https://github.com/naeemba/dashboard/pull/879
