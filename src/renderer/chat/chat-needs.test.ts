@@ -7,6 +7,10 @@ const asked = (text: string): ChatEntry => ({ kind: 'user', text, images: [] });
 const said = (text: string): ChatEntry => ({ kind: 'text', text, at: 500 });
 const need = (index: number, subject: string): Need =>
   ({ kind: 'asking', slot: 1, project: 'api', projectPath: '/api', subject, since: 100, target: { kind: 'pane', index } });
+const onCard = (kind: 'review' | 'failed', cardId: string, pullRequest?: Need['pullRequest']): Need => ({
+  ...need(2, cardId), kind, pullRequest,
+  target: kind === 'review' ? { kind: 'card', cardId } : { kind: 'pull-request', cardId, url: `https://github.com/o/r/pull/${cardId}`, pane: null },
+});
 
 const DECIDE = said('Both work.\n\n**Decision:** merge now or wait?\n- now\n- wait');
 const texts = (entries: ChatEntry[]) => needsRows(null, entries, []).map((row) => row.text);
@@ -61,6 +65,28 @@ describe('needsRows', () => {
   it('drops the decision once you answer or main says something else', () => {
     expect(texts([DECIDE, asked('now')])).toEqual([]);
     expect(texts([DECIDE, said('Merged.')])).toEqual([]);
+  });
+
+  it('lists Review cards and failed jobs under To check, a red Review card once, with the age of its failed checks and going to them', () => {
+    const red = onCard('review', 'red', 'failed');
+    const redChecks = { ...onCard('failed', 'red'), since: 400 };
+    const ready = onCard('review', 'ready', 'mergeable');
+    const unknown = onCard('review', 'unknown');
+    const job: Need = { ...need(2, 'pnpm test'), kind: 'job', target: { kind: 'job', id: 'j1', log: '/logs/j1.log', pane: null } };
+    const doing = onCard('failed', 'doing');
+    expect(needsRows(null, [], [redChecks, red, ready, unknown, job, doing]).map((row) => [row.heading, row.text, row.label, row.since, row.target])).toEqual([
+      ['Needs you', 'doing', 'checks failed', 100, doing],
+      ['To check', 'ready', 'ready to merge', 100, ready],
+      ['To check', 'unknown', 'in Review', 100, unknown],
+      ['To check', 'pnpm test', 'job failed', 100, job],
+      ['To check', 'red', 'checks failed', 400, redChecks],
+    ]);
+  });
+
+  it('ends with the count of workers, only while there is another row', () => {
+    expect(needsRows(null, [], [onCard('review', 'a')], '2 workers').map((row) => [row.heading, row.text, row.target]).slice(1))
+      .toEqual([['Running', '2 workers', 'workers']]);
+    expect(needsRows(null, [], [], '2 workers')).toEqual([]);
   });
 });
 

@@ -22,9 +22,30 @@
   color: var(--muted);
 }
 
+/* A span in a list that is not flex: without `block` its border and padding wrap only its words. */
+.chat-tasks-rows > .chat-tasks-head {
+  display: block;
+  position: sticky;
+  top: 0;
+  background: var(--surface-raised);
+}
+
+.chat-tasks-rows > .chat-tasks-head:not(:first-child) {
+  border-top: 1px solid var(--line);
+}
+
 .chat-tasks-rows {
   overflow-y: auto;
   padding: 2px 0;
+}
+
+/* A sticky heading stops at the padding, so rows would show above it. The scroll padding is the taller
+   look's heading, or walking up leaves the picked row behind it. A pane too narrow for a row's label and
+   age cuts them, with no sideways scroll. */
+.chat-needs .chat-tasks-rows {
+  overflow-x: hidden;
+  padding-top: 0;
+  scroll-padding-top: calc(1lh + 12px);
 }
 
 .chat-task {
@@ -82,6 +103,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--muted);
+}
+
+/* What the row wants is said nowhere else in the strip, so a long title is cut instead. */
+.chat-needs .chat-task-detail {
+  flex: 1 0 auto;
 }
 
 .chat-task-ending,

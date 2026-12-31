@@ -46,17 +46,24 @@ screen out of view is not repainted by either.
 Over main's conversation, whichever agent main is, a strip headed Needs you lists what waits on you
 in this project, a row each with what it wants and for how long: the question main has open, the
 decision its last reply asks for, then the project's items as the manager's Needs you has them,
-oldest first, the snoozed left out. The decision is a line of the reply starting `Decision:`, which
-only an agent told to write one does; it goes once you send a message or main replies again. The
-needs key (Alt+Shift+Y) takes the keyboard into the strip and picks the next row, letting go after
-the last; there the arrows walk, Enter or a click goes to the picked row (the question's box, the
-reply, or where the manager's row leads), and Escape goes back to the box. With nothing waiting
-there is no strip, and a worker's screen never has one. So the conversation keeps its room, the
-strip is not drawn in a pane up to 520px tall with the task strip shown, nor in one up to 1200px
-while a question is open; in a taller one, an open question holds it and the task strip to 15% of
-the pane each, their rows scrolling, and leaves the conversation 10% at least. A finished card's
-worktree with files left uncommitted is listed as the manager last saw it, since the strip asks git
-nothing.
+oldest first, the snoozed left out. The project's cards in Review and its failed jobs go under a
+second heading, To check, in this strip only: a card says how its pull request stands (`checks
+running`, `ready to merge`), or `in Review` when that is not known, and one whose checks failed is
+one row, with the age of the manager's red row and its Enter going where that one's does. A heading
+stays at the top while its rows scroll under it, and a long title is cut before what the row wants.
+Under either, Running is one row with the foot's count of workers and queued starts, whose Enter
+opens the workers popup; workers alone never bring the strip up, tasks are left to their own strip,
+and a main that is not Claude Code, whose foot has no count, has no such row. The decision is a line
+of the reply starting `Decision:`, which only an agent told to write one does; it goes once you send
+a message or main replies again. The needs key (Alt+Shift+Y) takes the keyboard into the strip and
+picks the next row, letting go after the last; there the arrows walk, Enter or a click goes to the
+picked row (the question's box, the reply, or where the manager's row leads), and Escape goes back
+to the box. With nothing waiting there is no strip, and a worker's screen never has one. So the
+conversation keeps its room, the strip is not drawn in a pane up to 520px tall with the task strip
+shown, nor in one up to 1200px while a question is open; in a taller one, an open question holds it
+and the task strip to 15% of the pane each, their rows scrolling, and leaves the conversation 10% at
+least. A finished card's worktree with files left uncommitted is listed as the manager last saw it,
+since the strip asks git nothing.
 
 A Claude Code conversation drawn as a page rather than a terminal: tables as tables, code
 highlighted with a copy button in each block's corner (the copy key copies the selected entry's
@@ -770,8 +777,15 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   when it is drawn, then the foot is whole and the reason scrolls.
 - Given the v3 look is off, when a Claude screen is drawn, then there is no send button and the foot
   is a row of its own under the box.
-- Given a card in the column for open pull requests, when its project's main is on screen, then
-  Needs you over the conversation lists it; Alt+Shift+Y picks it and Enter lands on it on the board.
+- Given a card in the column for open pull requests and nothing else waiting, when its project's
+  main is on screen, then the strip over the conversation is headed To check and lists it;
+  Alt+Shift+Y picks it and Enter lands on it on the board.
+- Given a card in that column whose pull request's checks failed, when main is on screen, then To
+  check has one row for it, `checks failed`, and Enter goes to the pane working it, else the pull
+  request.
+- Given a worker open and a card in that column, when you press Enter on the Running row, then the
+  workers popup opens; once the card leaves the column and nothing else waits, the strip goes,
+  worker or not.
 - Given main's last reply ends on `Decision: land now, or wait?`, when you pick that row, then the
   reply is selected and the box has the keyboard; the row goes once you send your answer.
 - Given the keyboard in the Needs you strip, when its last item goes, then the strip goes and the

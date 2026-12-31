@@ -168,7 +168,11 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const tasks = createTaskStrip({ open: agents.open, stop, stopKey: () => options.binding('claude-task-stop'), onNotice: options.onNotice }, () => focus());
   const queue = createQueueStrip();
   const question = (): string | null => (asks.length > 0 ? rowTitle(asks[0]) : null);
-  const needs = createNeedsStrip({ ...options, question, entries: () => transcript.entries, showReply: log.selectEntry }, () => focus());
+  const isWorkersOn = (): boolean => isActionOn(actionByName('claude-workers')!, options.projectPath);
+  const needs = createNeedsStrip({
+    ...options, question, entries: () => transcript.entries, showReply: log.selectEntry,
+    workers: { count: () => (isWorkersOn() ? workers : ''), open: () => openWorkers() },
+  }, () => focus());
   const editor = createPromptEditor(bridge, slot, prompt, options);
   element.append(needs.element, log.element, queue.element, tasks.element, activity, ask.element, box.menu, attachments.element, chips.element, prompt, foot);
 
@@ -224,6 +228,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   followWorkers(bridge, slot, (count) => {
     workers = count;
     drawFoot();
+    needs.draw();
   });
   // The count is drawn only while there is a worker, and the popup opens above it, so with none the
   // key says so instead.
@@ -244,7 +249,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   foot.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
     // A click does what the popup's key does, and nothing while its feature is off, as the key.
-    if (target?.closest(`.${FOOT_WORKERS}`) && isActionOn(actionByName('claude-workers')!, options.projectPath)) openWorkers();
+    if (target?.closest(`.${FOOT_WORKERS}`) && isWorkersOn()) openWorkers();
     if (target?.closest(`.${FOOT_CONTEXT}`)) showContext();
     const setting = target ? footSetting(target.classList) : null;
     if (setting) showFootSetting(setting, commandScreen);
