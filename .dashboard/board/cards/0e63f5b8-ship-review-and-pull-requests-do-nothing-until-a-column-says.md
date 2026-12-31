@@ -6,9 +6,11 @@ order: 1
 priority: high
 milestone: v3/column workflows
 parent: null
+branch: ship-review-and-pull-requests-do-nothing-un
 assignee: Naeem Baghi
+agent: terminal 4
 createdAt: 2026-12-29T11:54:24.450Z
-updatedAt: 2026-12-31T10:18:51.694Z
+updatedAt: 2026-12-31T10:19:04.387Z
 ---
 
 Part 3 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: if a column has no instruction, a card that enters it starts nothing, whatever the column is called.
