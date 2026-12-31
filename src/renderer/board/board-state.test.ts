@@ -410,8 +410,7 @@ describe('a board read while a new card is still being named', () => {
     const read = reloadBoard(added, board(['a', 'b'], []));
     for (const title of ['Fix it', '']) {
       const undone = titles(undoChange(commitTitle(read, title)));
-      expect(undone[0]).toEqual(['a', 'b']);
-      expect(undone.flat()).not.toContain('');
+      expect(undone).toEqual([['a', 'b'], []]);
     }
   });
 
