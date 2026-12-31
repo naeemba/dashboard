@@ -1,13 +1,13 @@
 ---
 id: 9fc892e7-faa9-4684-96e0-b2ea6b4bdeb5
 title: "[Improve] Main agents are no longer told to move merged cards to Done"
-column: Backlog
-order: 141
+column: Ship
+order: 0
 priority: medium
 milestone: v3
 parent: null
 createdAt: 2026-12-31T11:31:13.337Z
-updatedAt: 2026-12-31T11:31:13.341Z
+updatedAt: 2026-12-31T11:31:38.912Z
 ---
 
 - Now: since #875 the app does nothing with a card when its pull request merges, unless a column has a pull request setting. But the instructions given to main still say that on a board without such a column main makes that move itself. So on a board nobody set up, a merged card can still land in Done.
