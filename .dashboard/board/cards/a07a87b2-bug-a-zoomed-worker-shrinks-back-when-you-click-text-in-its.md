@@ -10,7 +10,7 @@ branch: bug-a-zoomed-worker-shrinks-back-when-you-c
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-31T10:29:18.919Z
-updatedAt: 2026-12-31T10:29:59.758Z
+updatedAt: 2026-12-31T10:31:03.604Z
 ---
 
 **What happens:** a worker zoomed with Alt+F shrinks back to its place when you click text in its conversation. It should stay fullscreen until Alt+F, or until you choose another view, as today.
@@ -34,3 +34,15 @@ updatedAt: 2026-12-31T10:29:59.758Z
 **Not included:** e6e296e5 (workers covered by a zoomed pane still repaint). A remembered zoomed pane would make it easier.
 
 **Related:** f0c1d251 (Done, #31) added the zoom and chose to follow the keyboard.
+
+<!-- comment 2026-12-31T10:31:03.603Z -->
+
+Spec check, by reading the code only (nothing run, no files changed): no problem that needs the person. The cause holds: index.css grows .workers > .pane:focus-within, and toggleZoom only sets a class on the frame.
+
+What the spec leaves open, with the answer the code already gives:
+1. 'Moving the keyboard to another pane takes the zoom along' means worker to worker. Moving to main ends the zoom today (enterPane calls endZoom on a change of side, and page-keyboard.test.ts holds both). Keep that, or going to main leaves it hidden under the worker.
+2. Closing the zoomed worker: with main on screen the zoom ends; with main collapsed the keyboard and the zoom go to the next open worker (syncPanes, landCollapsedOnWorker). Either meets 'no empty zoomed page'.
+3. The page already remembers the worker: page.focused stays on it after a click on text or under a dialog. A second remembered value could disagree with it. If the mark is a class on the pane's element, syncPanes loses it when it rebuilds a pane whose screen kind changed, under the same number, and nothing would look zoomed.
+4. Opening the terminal panel or typing in the changes panel also shrinks a zoomed worker today, for the same reason. The same fix keeps it zoomed; diff-panel.css already describes a zoomed worker beside its changes.
+
+Also to change, not in Where: the comments in toggleZoom and above it, the one over the zoom rule in index.css, and docs/panes/README.md ('the pane holding the keyboard is the one you see'). There is no DOM test environment, so clicking, selecting and copying, and the dialog need a check by hand in the app.
