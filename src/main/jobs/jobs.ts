@@ -80,20 +80,23 @@ function worktreeHold(job: Job, running: readonly Job[]): string | null {
   return before === undefined ? null : `${before.id} runs in this worktree`;
 }
 
-// The queued job to start now, in the order they came, or null. Each other queued job with why it
-// waits, for `job list`: its worktree first, then the machine. The machine is read only when a queued
-// job's worktree is free, since a scan of /proc is the dear part of a look.
-export function nextJob(jobs: readonly Job[], machine: () => MachineReading, settings: JobSettings): { start: Job | null; waits: Map<string, string> } {
+// Whether a queued job's worktree is free, so that only the machine can hold it: a scan of /proc is the
+// dear part of a look.
+export function needsMachine(jobs: readonly Job[]): boolean {
   const running = jobs.filter((job) => job.state === 'running');
-  let read: string | null | undefined;
-  const held = () => {
-    read = read === undefined ? machineHold(running, machine(), settings) : read;
-    return read;
-  };
+  return jobs.some((job) => job.state === 'queued' && worktreeHold(job, running) === null);
+}
+
+// The queued job to start now, in the order they came, or null. Each other queued job with why it
+// waits, for `job list`: its worktree first, then the machine. `machine` is null when needsMachine
+// said no, and then nothing starts.
+export function nextJob(jobs: readonly Job[], machine: MachineReading | null, settings: JobSettings): { start: Job | null; waits: Map<string, string> } {
+  const running = jobs.filter((job) => job.state === 'running');
+  const held = machine === null ? 'the machine is not read yet' : machineHold(running, machine, settings);
   const waits = new Map<string, string>();
   let start: Job | null = null;
   for (const job of jobs.filter((each) => each.state === 'queued')) {
-    const why = worktreeHold(job, running) ?? (start === null ? held() : 'behind the job starting now');
+    const why = worktreeHold(job, running) ?? (start === null ? held : 'behind the job starting now');
     if (why === null) start = job;
     else waits.set(job.id, why);
   }

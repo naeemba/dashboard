@@ -41,8 +41,10 @@ right](docs/screenshots/terminals.png)
   While a job, background task or turn is still going, a live line ends the summary with a turning
   mark, what it is and how long it has run ("job j3379: pnpm check · running 2m14s"); a click opens
   its log or task.
-  A file path in a message is a link: a click, or Alt+O's letters, opens it in a tab of the
-  project's Files view, or in VS Code when Settings says so, on the line it names
+  Over main's conversation, Needs you lists what waits on you in the project: main's open question
+  or decision, a card with an open pull request, failed checks. Alt+Shift+Y walks it and Enter goes
+  to the row. A file path in a message is a link: a click, or Alt+O's letters, opens it in a tab of
+  the project's Files view, or in VS Code when Settings says so, on the line it names
   (`main.ts:42`). The button beside a web link or a file link, or Alt+Shift+G, chooses where to open
   that one: the editor, the project's browser, or copy it. Alt+Up and Alt+Down walk the
   conversation; Alt+H/J/K/L still move between panes from it, Alt+F still zooms its pane and Alt+N

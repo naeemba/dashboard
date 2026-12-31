@@ -164,6 +164,70 @@ describe('createManagerReads', () => {
     expect(boardReads).toHaveLength(0);
   });
 
+  it('reads a board asked for once, and from then on only when it changes', async () => {
+    const { reads, boardReads, advance } = harness();
+    reads.readBoardOnce('/api');
+    reads.readBoardOnce('/api');
+    boardReads[0].answer.resolve(named('Todo'));
+    await nextTurn();
+    advance(BOARD_STALE_MS);
+    reads.readBoardOnce('/api');
+    expect(boardReads).toHaveLength(1);
+    reads.boardChanged('/api');
+    expect(boardReads).toHaveLength(2);
+  });
+
+  it('leaves a board asked for once until the saved projects have reopened', () => {
+    const { reads, boardReads, setRestoring } = harness();
+    setRestoring(true);
+    reads.readBoardOnce('/api');
+    expect(boardReads).toHaveLength(0);
+    setRestoring(false);
+    reads.readBoardOnce('/api');
+    expect(boardReads).toHaveLength(1);
+  });
+
+  it.each([
+    ['failed', (answer: PromiseWithResolvers<Board | null>) => answer.reject(new Error('EACCES'))],
+    ['found nothing to count', (answer: PromiseWithResolvers<Board | null>) => answer.resolve(null)],
+  ])('reads a board asked for once again when its read %s, but not until that is old', async (_ending, end) => {
+    const { reads, boardReads, advance } = harness();
+    reads.readBoardOnce('/api');
+    end(boardReads[0].answer);
+    await nextTurn();
+    advance(BOARD_STALE_MS - 1);
+    reads.readBoardOnce('/api');
+    expect(boardReads).toHaveLength(1);
+    advance(1);
+    reads.readBoardOnce('/api');
+    expect(boardReads).toHaveLength(2);
+  });
+
+  it('reads the board of a project that closed and opened again', async () => {
+    const { reads, boardReads } = harness();
+    reads.readBoardOnce('/api');
+    boardReads[0].answer.resolve(named('Old'));
+    await nextTurn();
+    reads.forgetBoard('/api');
+    reads.readBoardOnce('/api');
+    expect(boardReads).toHaveLength(2);
+  });
+
+  it.each([
+    { order: 'before', landings: [{ read: 0, shown: undefined }, { read: 1, shown: named('New') }] },
+    { order: 'after', landings: [{ read: 1, shown: named('New') }, { read: 0, shown: named('New') }] },
+  ])('takes no answer to a read the project closed under, landing $order the new one', async ({ landings }) => {
+    const { reads, boardReads } = harness();
+    reads.readBoardOnce('/api');
+    reads.forgetBoard('/api');
+    reads.readBoardOnce('/api');
+    for (const { read, shown } of landings) {
+      boardReads[read].answer.resolve(named(read === 0 ? 'Old' : 'New'));
+      await nextTurn();
+      expect(reads.boardOf('/api')).toEqual(shown);
+    }
+  });
+
   it('drops the board of a project that closed', async () => {
     const { reads, boardReads } = harness();
     reads.refresh(['/api'], []);

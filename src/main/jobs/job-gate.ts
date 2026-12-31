@@ -1,7 +1,7 @@
 import os from 'node:os';
 import { commandProgram, runsHeavy, shownCommand } from '../workflow/heavy-runs';
 import type { RunningProcess } from '../workflow/running-app-guard';
-import { parentOf, procProcesses, terminalOf } from '../processes/process-table';
+import { parentOf, procProcessesInTurns, terminalOf } from '../processes/process-table';
 import type { MachineReading, OutsideRun } from './jobs';
 
 // What the job queue's gate reads of the machine at one look (jobs.ts's machineHold decides on it): the
@@ -51,15 +51,14 @@ export function outsideRuns(reading: ProcessReading, jobPids: ReadonlySet<number
     .map((process) => ({ pid: process.pid, command: shownCommand(process) }));
 }
 
-const PROC: ProcessReading = { listProcesses: procProcesses, parent: parentOf, terminal: terminalOf };
-
 // The machine now. os.freemem() is MemAvailable on Linux, what the kernel can give without swapping.
 // ponytail: off Linux there is no /proc, so only the queue's own jobs take slots there.
-export function readMachine(jobPids: ReadonlySet<number>): MachineReading {
+export async function readMachine(jobPids: ReadonlySet<number>): Promise<MachineReading> {
+  const processes = await procProcessesInTurns();
   return {
     cores: os.availableParallelism(),
     load: os.loadavg()[0],
     availableGigabytes: os.freemem() / 1024 ** 3,
-    outside: outsideRuns(PROC, jobPids),
+    outside: outsideRuns({ listProcesses: () => processes, parent: parentOf, terminal: terminalOf }, jobPids),
   };
 }

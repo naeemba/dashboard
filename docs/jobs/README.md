@@ -115,7 +115,9 @@ Now:
   1-minute load is under `jobs.loadPerCore` (1) per core and
   `jobs.memoryGigabytes` (6) of memory is available (jobs-decision-2). One job
   runs in a worktree at a time. It looks again on every change and every five
-  seconds, and never gives up on a job.
+  seconds, and never gives up on a job. A look reads `/proc` 50 processes at a
+  time, so the app goes on meanwhile; `job list` and the queues screen show why
+  a job waits as the last look found it.
 - **A job runs as a headless pane** of the pane host, in a `job` scope under
   `jobs.slice`, so it outlives the agent's turn, its pane and an app restart
   (jobs-decision-3). Its output goes to `<userData>/jobs/<id>.log`.

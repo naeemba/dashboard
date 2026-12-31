@@ -41,10 +41,11 @@ export function createPageSync(ports: PageSyncPorts): PageSync {
   const hosts = hostTracker();
   const { positionOfSlot, projectPages } = ports;
 
-  // Drops what a project's page holds.
+  // Drops what a project's page holds, and what the manager read of its board.
   function discardPage(page: Page): void {
     discardPanes(page.slot);
     page.browser?.close();
+    for (const { manager } of ports.pages()) manager?.forgetBoard(page.project.path);
   }
 
   // Takes a project's page off the screen and out of the list, for a project main's list no longer

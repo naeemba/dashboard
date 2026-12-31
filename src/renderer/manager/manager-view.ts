@@ -80,6 +80,11 @@ export type ManagerView = {
   // first and on past the one it last landed on, and hands back a sentence for the status bar: why
   // it could not land, that nothing is waiting, or ''.
   goToNextNeed(rows: readonly ManagerRow[]): string;
+  // These projects' items on the queue, the snoozed left out, for the strip over a main. Asks git nothing:
+  // a worktree's uncommitted files are as the manager last saw them.
+  needsOf(rows: readonly ManagerRow[]): Need[];
+  // A project's page closed: its board is read afresh when it opens again.
+  forgetBoard(projectPath: string): void;
 };
 
 function textCell(className: string, text: string): HTMLElement {
@@ -283,18 +288,22 @@ export function createManagerView(options: ManagerOptions): ManagerView {
     return item;
   }
 
-  // The needs not snoozed. Every list of them is read here, so a snooze that woke is forgotten, and
-  // the count says what is hidden, whichever draw asked.
-  function currentNeeds(rows: readonly ManagerRow[]): Need[] {
+  // The needs not snoozed. Every list of them is read here, so a snooze that woke is forgotten.
+  function unsnoozed(rows: readonly ManagerRow[]): { shown: Need[]; hidden: number } {
     const now = Date.now();
     const machine = { jobs: listedJobs(), now };
     const all = needsYou(rows, options.reads.boardOf, options.reads.dirtiness().dirty, options.reads.pullRequestsOf, machine, options.reads.runsOf);
     const applied = applySnoozes(snoozes, all, now);
     keepSnoozes(applied.snoozes);
-    const hidden = all.length - applied.shown.length;
+    return { shown: applied.shown, hidden: all.length - applied.shown.length };
+  }
+
+  // The same for the page's own list, whose count says what is hidden, whichever draw asked.
+  function currentNeeds(rows: readonly ManagerRow[]): Need[] {
+    const { shown, hidden } = unsnoozed(rows);
     snoozedCount.textContent = `${hidden} snoozed · ${options.binding('manager-wake')} shows them`;
     snoozedCount.hidden = hidden === 0;
-    return applied.shown;
+    return shown;
   }
 
   function needLines(rows: readonly ManagerRow[]): ListLine[] {
@@ -548,6 +557,11 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       if (landedOn !== null) lastNeedKey = landedOn;
       return reason;
     },
+    needsOf(rows) {
+      for (const row of rows) options.reads.readBoardOnce(row.path);
+      return unsnoozed(rows).shown;
+    },
+    forgetBoard: options.reads.forgetBoard,
     runAction(action: Action): void {
       if (isActionOf(action, 'manager')) {
         switch (action.kind) {

@@ -37,14 +37,14 @@ describe('nextJob', () => {
       job('j3', { worktree: '/work/b' }),
       job('j4', { worktree: '/work/c' }),
     ];
-    const { start, waits } = nextJob(jobs, () => idle, settings);
+    const { start, waits } = nextJob(jobs, idle, settings);
     expect(start?.id).toBe('j3');
     expect(waits).toEqual(new Map([['j2', 'j1 runs in this worktree'], ['j4', 'behind the job starting now']]));
   });
 
   it('starts nothing while the machine holds, every queued job saying so', () => {
     const jobs = [job('j1', { state: 'running' }), job('j2', { state: 'running' }), job('j3')];
-    expect(nextJob(jobs, () => idle, settings)).toEqual({ start: null, waits: new Map([['j3', 'all 2 slots taken: j1, j2']]) });
+    expect(nextJob(jobs, idle, settings)).toEqual({ start: null, waits: new Map([['j3', 'all 2 slots taken: j1, j2']]) });
   });
 });
 

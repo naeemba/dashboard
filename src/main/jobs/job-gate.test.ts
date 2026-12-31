@@ -1,6 +1,33 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { runningProcess } from '../workflow/running-app-guard';
-import { outsideRuns, type ProcessReading } from './job-gate';
+import { outsideRuns, readMachine, type ProcessReading } from './job-gate';
+
+// A machine of 500 processes: this one's own, repeated or cut, each still read from the real /proc.
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs')>();
+  return {
+    ...actual,
+    readdirSync: (folder: string) => {
+      const pids = actual.readdirSync(folder).filter((name) => /^\d+$/.test(name));
+      return Array.from({ length: 500 }, (_, at) => pids[at % pids.length]);
+    },
+  };
+});
+
+// How many turns the event loop took while `work` ran.
+async function turnsDuring(work: () => Promise<unknown>): Promise<number> {
+  let turns = 0;
+  let working = true;
+  const turn = () => {
+    if (!working) return;
+    turns += 1;
+    setImmediate(turn);
+  };
+  setImmediate(turn);
+  await work();
+  working = false;
+  return turns;
+}
 
 // A process table: pid, parent, argv, and the terminal it reads from, if any.
 function table(rows: [number, number, string[], string?][]): ProcessReading {
@@ -35,5 +62,11 @@ describe('outsideRuns', () => {
 
   it('counts nothing where there is no process table', () => {
     expect(outsideRuns({ listProcesses: () => null, parent: () => null, terminal: () => null }, new Set())).toEqual([]);
+  });
+});
+
+describe.skipIf(process.platform !== 'linux')('readMachine', () => {
+  it('gives the event loop several turns while it reads 500 processes', async () => {
+    expect(await turnsDuring(() => readMachine(new Set()))).toBeGreaterThanOrEqual(5);
   });
 });

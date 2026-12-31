@@ -1,14 +1,17 @@
 ---
 id: 0e63f5b8-3b1f-4579-a7ce-8403e8d95770
 title: Ship, Review and pull requests do nothing until a column says so
-column: Ship
-order: 1
+column: Review
+order: 5
 priority: high
 milestone: v3/column workflows
 parent: null
+branch: ship-review-and-pull-requests-do-nothing-un
+pullRequest: 875
 assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-29T11:54:24.450Z
-updatedAt: 2026-12-31T10:18:51.694Z
+updatedAt: 2026-12-31T10:51:09.170Z
 ---
 
 Part 3 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: if a column has no instruction, a card that enters it starts nothing, whatever the column is called.
@@ -63,3 +66,35 @@ Ship failed: Too big for one pull request, so nothing was built. Split it into t
 <!-- comment 2026-12-30T14:25:18.869Z -->
 
 Split into three cards, agreed by the person on 2026-12-30, who said yes to all three questions of the run. This card is now part 3 alone: its description is the current one, and the earlier comments are about the whole.
+
+<!-- comment 2026-12-31T10:48:59.510Z -->
+
+For the run in Doing: this card was built by its run in Ship, from before the columns were changed on 2026-12-31. If its pull request is open when you start, change nothing and report pass at once, so it goes on to Review.
+
+<!-- comment 2026-12-31T10:50:29.260Z -->
+
+Built in pull request #875 (commit b7698c0eb), open against main, not reviewed or merged. It merges cleanly with main.
+
+What changed: a card entering a column starts an agent only when the column has an instruction, whatever its name. A pull request moves a card only to columns with a pull request setting; its number and comment are still written on the card. board ship and pane start --card leave the card in its column; the working setting still moves it. Help, usage and the docs of board, ship, workers and settings match (board-decision-39).
+
+What I saw: pnpm check passes (9549 tests). With the old behaviour by name put back, the new tests fail. Not tried by hand in the app.
+
+For the person, before restarting onto a build with this: this project's board on main has no pull request setting on any column, so a merged card would stay where it is. docs/board/README.md, 'Set up a board that went by the names', has the settings to copy. Other projects' boards need the same, and an instruction on each column that should start work.
+
+Known limit: with no column set for merged pull requests, a merged card shipped again can lose its new worktree once its pane closes. Uncommitted files and the branch are kept.
+
+<!-- comment 2026-12-31T10:50:33.821Z -->
+
+Ship passed: Built in pull request #875, checks pass, needs a human review. Before restarting onto it, add the pull request settings to this project's columns, or merged cards stay where they are.
+
+<!-- comment 2026-12-31T10:50:45.130Z -->
+
+Pull request #875 opened: [Feature] Start and move nothing until a column's settings say so https://github.com/naeemba/dashboard/pull/875
+
+<!-- comment 2026-12-31T10:51:05.144Z -->
+
+Run in Doing: changed nothing, as comment 6 asks. Pull request #875 is open at b7698c0eb, the same commit as this worktree, which is clean. Its 6 CI checks were still pending when I looked, and GitHub had not yet worked out whether it merges cleanly. I ran no checks again; comment 7 has what was built and seen.
+
+<!-- comment 2026-12-31T10:51:09.134Z -->
+
+Doing passed: Already built in pull request #875, which is open at b7698c0eb; nothing changed in this run. Its CI was still pending, so Review should check it.
