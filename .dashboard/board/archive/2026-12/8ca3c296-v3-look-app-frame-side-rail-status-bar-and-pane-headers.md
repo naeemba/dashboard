@@ -11,7 +11,7 @@ pullRequest: 886
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-23T20:06:53.811Z
-updatedAt: 2026-12-31T15:43:36.007Z
+updatedAt: 2026-12-31T15:44:04.269Z
 finishedAt: 2026-12-31T15:43:22.503Z
 ---
 
@@ -106,5 +106,9 @@ Cards made, both Backlog: a83778c9 (a web page's square corners stick out over t
 Review passed: #886 is ready to merge: the review found no must fix, both suggestions are fixed, and CI passes. The see-through window, zoomed pane and green border were seen in a demo copy on Linux; the person still has to look and merge.
 
 <!-- comment 2026-12-31T15:43:36.007Z -->
+
+Pull request #886 merged: App frame: draw the title row, rail, status bar and pane headers in v3 https://github.com/naeemba/dashboard/pull/886
+
+<!-- comment 2026-12-31T15:44:04.268Z -->
 
 Pull request #886 merged: App frame: draw the title row, rail, status bar and pane headers in v3 https://github.com/naeemba/dashboard/pull/886
