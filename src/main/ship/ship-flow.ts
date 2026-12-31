@@ -18,7 +18,7 @@ import { namedFiles } from '../../shared/ship/named-files';
 import { entryForCard } from './worktree-store';
 import { cardBrief, inFlightBranches } from './card-brief';
 import { previewRecipe } from '../workers/project-brief';
-import { reviewsByName, type Board } from '../../shared/board/board';
+import type { Board } from '../../shared/board/board';
 import { fetchOnce, fetchFailure, type ShipWorktree, type ShipWorktreeRequest } from '../actions/worktree/make';
 
 // A card moved into Ship: the worktree, the branch and the pane. Out of main.ts because
@@ -38,15 +38,14 @@ export type ShipPorts = {
   startAgentOnCard(projectPath: string, cardId: string, prompt: string): Promise<{ output: string } | Refused>;
   // Whether a card shipped in the project bumps its version: its projects.yaml entry, off by default.
   bumpsVersion(projectPath: string): boolean;
-  // settings.review.autoLoop: whether the app starts a review once the card's pull request opens.
-  autoLoop(): boolean;
   // The project's board, which the card and what else is in flight are read from for the prompt.
   board(projectPath: string): Board;
   // The worker at work in a worktree, if one is (agent-in-worktree.ts), and the refusal saying so
   // (worktree-held.ts).
   worktreeHeld(worktree: string, except?: string): WorktreeHeld | undefined;
   dropDeadWorktrees(): void;
-  forgetReview(cardId: string): void;
+  // The card is worked on again, so its worktree is to be cleared once more when it is finished.
+  forgetWorktree(cardId: string): void;
   // Ships in one project run one after another, never together; ship.ts says why.
   queue<T>(projectPath: string, run: () => Promise<T>): Promise<T>;
   // The app log, for what a ship goes on past: a checkout its fast-forward left behind.
@@ -71,7 +70,7 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
         const recipe = previewRecipe(projectPath);
         const brief = [cardBrief(board, cardId, base, withFiles), recipe === '' ? '' : LOOK_BY_RECIPE, recipe].filter((part) => part !== '').join('\n\n');
         const bumps = ports.bumpsVersion(projectPath);
-        return inSandbox ? agentWorkPrompt(bumps, base, forge, brief) : workPrompt(cardId, bumps, base, forge, ports.autoLoop() && reviewsByName(board), brief);
+        return inSandbox ? agentWorkPrompt(bumps, base, forge, brief) : workPrompt(cardId, bumps, base, forge, brief);
       });
   }
 
@@ -82,7 +81,7 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
     if (dirty.length > 0) return { refused: `uncommitted changes in the checkout (${namedFiles(dirty)}) — commit or stash them first` };
     const base = await baseBranch(projectPath);
     // Capped like the throwaway's, since the queue is held: a stalled connection would otherwise keep
-    // every later ship, review and `pane run --worktree` in this project waiting with no answer.
+    // every later ship and `pane run --worktree` in this project waiting with no answer.
     try {
       await fetchOnce(git, projectPath, [base.remote, base.branch]);
     } catch (error) {
@@ -117,7 +116,6 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
     // main and puts the card back in whatever column the branch said (ship-decision-3).
     const entry = ports.recordWorktree({
       cardId, title, projectPath, branch, worktreePath, pane: null, startedAt: new Date().toISOString(),
-      reviewing: false,
     });
     return ports.attachPane(entry, slot, await brief, request.choice);
   }
@@ -143,10 +141,7 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
     // that gets past it: with no project behind it, git would run in whatever folder the app started in.
     if (isManagerPath(projectPath)) return { ok: false, message: `"${title}" is on the manager's board, which has no repository to ship from` };
     ports.dropDeadWorktrees();
-    // A card being shipped is a card whose last review, if it had one, is over. Left marked, the pull
-    // request this ship goes on to open would never be reviewed for the rest of the run, with nothing
-    // saying why. This is half the mark; the other half is `reviewing` on the record, cleared below.
-    ports.forgetReview(cardId);
+    ports.forgetWorktree(cardId);
 
     // Already shipped, and still being worked on — a second worktree for the same card is the mistake
     // the record exists to catch. The pane on the record is not the question: a record keeps naming its
@@ -171,10 +166,7 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
         // or one whose agent has since exited. Either way the worktree is there and only the agent is
         // missing. Queued like a first ship so that its pane is picked after a first ship in flight
         // has attached its own, not at the same moment; the base-branch read itself takes no lock.
-        // `reviewing: false` is the other half of the forget above. A record that was the review keeps
-        // the flag through this spread otherwise, and the sweep skips the card for good: the pull
-        // request this ship opens is never reviewed, with nothing on screen saying why.
-        return ports.attachPane({ ...existing, reviewing: false }, slot, await prompt(projectPath, cardId, await baseBranch(projectPath)), request.choice);
+        return ports.attachPane(existing, slot, await prompt(projectPath, cardId, await baseBranch(projectPath)), request.choice);
       });
     } catch (error: unknown) {
       return { ok: false, message: `ship failed: ${failureText(error)}` };

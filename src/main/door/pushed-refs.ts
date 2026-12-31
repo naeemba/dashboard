@@ -4,7 +4,7 @@ import type { MayMerge } from './forge-command';
 import type { Frame } from './frames';
 
 // Which branches an agent pushes to. A worker has only the one it was started on: another card's branch can be one
-// the app reviews by itself, with the person's rights (sandbox-decision-11).
+// a run outside the sandbox works on, with the person's rights (sandbox-decision-11).
 
 export type PushesTo = MayMerge;
 

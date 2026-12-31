@@ -11,7 +11,6 @@ export const USAGE = `board — the Dashboard board of the project you are in
   board add "<title>" [--column <name>] [--priority <level>] [--notes "<text>"] [--milestone <name>]
   board move <id> <column>
   board ship <id> [--first] [--after <card id>] [--model <name|alias>] [--effort <level>] [--mode <permission mode>]
-  board review <id>
   board result <id> <pass|fail|question> "<reason>"
   board set <id> [--title "<text>"] [--branch <name>] [--pull-request <number>] [--assignee <person>] [--agent <name>] [--priority <level>] [--notes "<text>"] [--milestone <name>]
   board comment <id> "<text>"
@@ -33,25 +32,22 @@ and agent (the pane); a ship of a card someone else's name is on is refused unle
 a finished or cancelled column. Every command takes --project <name|aka> to work on that project's
 board, from ~/.dashboard/projects.yaml, instead of the board of the folder you are in.
 
-ship, review and a move into Ship or Review ask the running app, starting it when none answers: a
-move into Ship ships the card to an agent in a worktree, and one into Review starts its review loop.
-ship and review start them without a move; review is how to start a loop with the review.autoLoop
-setting off, or of a card that an agent in the sandbox worked on, whose review the app never starts
-by itself. An agent in the sandbox can run none of them. A start answers only once the project's
+ship and a move into Ship ask the running app, starting it when none answers: either ships the card to
+an agent in a worktree. An agent in the sandbox can run neither. A start answers only once the project's
 packages are installed in the card's worktree, which can take minutes: give those Bash calls the longest timeout (${LONGEST_BASH_MS} ms). With the worker cap
 full (settings workers.cap, ${DEFAULT_WORKER_CAP} in a project, or workers.totalCap, ${DEFAULT_TOTAL_WORKER_CAP} in all, by default) each is
 queued instead, answering \`queued <queue id>, <position>: <why it waits>\` at once, and the project's
 main is told when it starts, and in which pane; \`pane queue <queue id>\` says where it went. A ship
 that starts answers with its branch and pane: \`"<title>" shipped on <branch> in pane <id>\`.
-ship --first puts it at the head of the queue, behind any queued review; --after holds it, letting
+ship --first puts it at the head of the queue; --after holds it, letting
 later ones go ahead, until that card is finished, cancelled or merged. --model, --effort and --mode are what the
 card's agent runs on, as \`pane start\` takes them (\`pane\` prints the values). On a worktree's board
-a move into Ship or Review is only a move.
+a move into Ship is only a move.
 
 A column can have an instruction, in the board's column-settings.json: a card that enters it, moved by
 anyone and from any folder, gets a new agent on that instruction, in the card's worktree, queued as a ship
 is; the run waits until the person has read an instruction that is new on this computer. In a column named
-Ship or Review it runs in place of the ship or the review. That agent ends its run with result, once: the
+Ship it runs in place of the ship. That agent ends its run with result, once: the
 reason goes on the card, and the card to the column named for pass or for fail, or nowhere when none is.
 A question is shown to the person, whose answer goes to the same agent, and ends nothing. A card's second
 fail in a column keeps it there for the person, and so does a seventh run, until they move it.

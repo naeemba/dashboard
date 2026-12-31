@@ -87,16 +87,16 @@ describe('milestoneStatus', () => {
     t1: 'v3/beta', t2: 'v3/alpha', w: 'v3/alpha', r1: 'v3/beta', r2: 'v3/beta', d: 'v3/alpha', x: 'v3',
   });
 
-  it('a parent sums its children: done of every card but Cancelled, Review no pane reviews and a worker asking', () => {
-    const status = milestoneStatus(board, named('v3'), { reviewing: new Set(['r2']), asking: new Set(['w']), failing: new Set(), ended: new Set() });
-    expect(status).toMatchObject({ done: 1, total: 6, needsYou: 2 });
+  it('a parent sums its children: done of every card but Cancelled, a card in Review and a worker asking', () => {
+    const status = milestoneStatus(board, named('v3'), { asking: new Set(['w']), failing: new Set(), ended: new Set() });
+    expect(status).toMatchObject({ done: 1, total: 6, needsYou: 3 });
     expect(status.next?.id).toBe('t1');
-    expect(statusText(status)).toBe('1/6 done · 2 need you · next: t1');
+    expect(statusText(status)).toBe('1/6 done · 3 need you · next: t1');
   });
 
   it('counts a card whose checks failed, the same cards the needs me filter keeps', () => {
-    const status = milestoneStatus(board, named('v3'), { reviewing: new Set(['r1', 'r2']), asking: new Set(), failing: new Set(['w']), ended: new Set() });
-    expect(status.needsYou).toBe(1);
+    const status = milestoneStatus(board, named('v3'), { asking: new Set(), failing: new Set(['w']), ended: new Set() });
+    expect(status.needsYou).toBe(3);
   });
 
   it('counts by the type of every column, whatever their names', () => {
@@ -105,11 +105,11 @@ describe('milestoneStatus', () => {
       newColumn('Ideas', [ideas]), newColumn('Shipped', [shipped], { type: 'finished' }),
       newColumn('Released', [released], { type: 'finished' }), newColumn('Dropped', [dropped], { type: 'cancelled' }),
     ] };
-    expect(milestoneStatus(typed, named('v3'), { reviewing: new Set(), asking: new Set(), failing: new Set(), ended: new Set() })).toMatchObject({ done: 2, total: 3 });
+    expect(milestoneStatus(typed, named('v3'), { asking: new Set(), failing: new Set(), ended: new Set() })).toMatchObject({ done: 2, total: 3 });
   });
 
   it('a child counts only its own', () => {
-    const status = milestoneStatus(board, named('v3/alpha'), { reviewing: new Set(), asking: new Set(), failing: new Set(), ended: new Set() });
+    const status = milestoneStatus(board, named('v3/alpha'), { asking: new Set(), failing: new Set(), ended: new Set() });
     expect(statusText(status)).toBe('1/3 done · next: t2');
   });
 
@@ -117,14 +117,14 @@ describe('milestoneStatus', () => {
     const [one, two] = board.columns[1].cards;
     const ideas = newColumn('Ideas', [one], { type: 'not started' });
     const text = (...columns: Board['columns']) =>
-      statusText(milestoneStatus({ columns }, ALL_CARDS, { reviewing: new Set(), asking: new Set(), failing: new Set(), ended: new Set() }));
+      statusText(milestoneStatus({ columns }, ALL_CARDS, { asking: new Set(), failing: new Set(), ended: new Set() }));
     expect(text(ideas, newColumn('Picked', [two], { type: 'not started' }), newColumn('Building', []))).toBe('0/2 done · next: t2');
     expect(text(ideas, newColumn('Picked', [], { type: 'not started' }))).toBe('0/1 done · Picked is empty');
     expect(text(newColumn('Building', [one]))).toBe('0/1 done');
   });
 
   it('says so when Todo has none of its cards', () => {
-    expect(statusText(milestoneStatus(board, UNPLANNED, { reviewing: new Set(), asking: new Set(), failing: new Set(), ended: new Set() }))).toBe('0/1 done · Todo is empty');
+    expect(statusText(milestoneStatus(board, UNPLANNED, { asking: new Set(), failing: new Set(), ended: new Set() }))).toBe('0/1 done · Todo is empty');
   });
 });
 

@@ -122,7 +122,7 @@ export function worktreeKeeper({ file, entries: recordAtLaunch, commands, shells
     if (claimed) record(withoutPane(claimed));
   }
 
-  // A card's agent started in the pane, by a ship, a review, a card's `pane run` or a restart: its record
+  // A card's agent started in the pane, by a ship, a column's run, a card's `pane run` or a restart: its record
   // names the pane from here on, and any other card's record naming it gives it up. The one place a
   // dispatch's pane is written onto a record, so no door that starts a card's agent can forget the claim.
   function givePane(entry: WorktreeEntry, index: number): WorktreeEntry {
@@ -149,8 +149,7 @@ export function worktreeKeeper({ file, entries: recordAtLaunch, commands, shells
   // Refused once for a dirty worktree, and only once: the changes in it exist nowhere else, so the
   // question is worth asking, and refusing forever would mean the only way out is the command line.
   //
-  // A function rather than only a handler, because the review takes the same step: a card whose agent
-  // has finished has its worktree thrown away before a fresh one is made on the branch.
+  // A function rather than only a handler, because the finished worktree sweep takes the same step.
   //
   // `projectPath` is for a worktree the app has no record of — one the manager found through git — and
   // is the project to ask git from. A recorded worktree is asked from the project its record names.

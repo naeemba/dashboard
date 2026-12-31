@@ -103,7 +103,7 @@ Done card, a duplicate say, and every action must be reachable by key
 unasked. Drag a Done card to Cancelled to keep it as cancelled.
 
 **A cancelled card does not wait for review, wherever Cancelled sits.**
-`awaitsReview` answers false for it by its type, so a board that already had a
+`needsWorktree` answers false for it by its type, so a board that already had a
 Cancelled column in front of Review does not pull the card back into Review. The
 sweep leaves a cancelled card's worktree alone, unlike a Done card's: the card
 may be taken back up, and the worktree dialog removes it when it will not.
@@ -416,7 +416,7 @@ agent should know about a project goes in the project's own `CLAUDE.md`.
 found.** The sweep that hands a finished card to a reviewer used to learn the
 agent was done only from the number it wrote on its worktree's board. It now
 also takes the number card.follow wrote on the project's board, while the card
-sits in Review or past it (`followedPullRequest` in `review.ts`); in Done the
+sits in Review or past it (`followedPullRequest` in `finished-worktree.ts`); in Done the
 number is the one that merged, and the sweep needs it to clear that card's
 worktree. Not before Review, nor in Cancelled: a card sent back to Doing when
 its pull request closed unmerged keeps that number, and a fresh ship of it has
@@ -732,7 +732,7 @@ bytes, and a finished card's file stays in the archive while its column's type i
 **While a type is unknown the app leaves the card be.** `canceled` for `cancelled` reads as in
 progress, and a card right of Review that is not cancelled has been reviewed: the review sweep would
 remove the worktree a cancelled card keeps (board-decision-4). It waits for the mend instead
-(`columnUnclear` in `review.ts`).
+(`columnUnclear` in `finished-worktree.ts`).
 
 **A field the app does not know is a mistake.** A misspelt one would otherwise do nothing in
 silence. One from a newer app asks for something this one cannot do, and a column that starts

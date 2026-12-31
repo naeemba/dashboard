@@ -108,9 +108,8 @@ fetches the base's remote and merges `<remote>/<base>` `--ff-only`, as a ship do
 file outside `.dashboard/` is changed there (`blockingChanges`, as a ship reads it); a second line
 says it was fast-forwarded, or why not, naming the changed files, above the verdict, and never fails
 the land, not even when git cannot run. A flag where the pull request goes (`pr land --help`) never
-reaches gh as the pull request. It is a merge by whoever runs it, so `review.autoMerge` does not
-gate it, and it is not in the rules the app allows every session (command-decision-5). It needs gh,
-never the app.
+reaches gh as the pull request. It is not in the rules the app allows every session
+(command-decision-5). It needs gh, never the app.
 
 `pr create`, `pr ready <n> [--undo]` and `pr comment <n> --body <text>` (or `--body-file <file>`,
 `-F`, `-` for standard input, as gh reads it) are gh's verbs made safe
@@ -271,7 +270,7 @@ until it gets a rule:
 | `profile` | No: the app starts each agent to ask it, with whatever switches the request names | No |
 | `board comment` | It writes the board itself | A worker, on its own card, unless pushing is off |
 | `board result` | No | A worker a column started, on its own card. Where pushing is off or the board is read-only, the reason is left out of the comment, and shown on this computer alone |
-| `board ship`, `board review`, `board move` into Ship, Review or a column with an instruction | No: only the person starts these (for a review, workers-decision-26) | No |
+| `board ship`, `board move` into Ship or a column with an instruction | No: only the person starts these | No |
 
 - **`pane start` starts only an agent in a sandbox**, and it may do no more than the one that asks:
   a switch closed for that one is closed for the worker. `--screen` and `--terminal` are refused.

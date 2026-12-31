@@ -2,10 +2,10 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BOARD_FOLDER_PATH, peekBoard, readBoard, writeBoard } from '../board/board-store';
-import { CANCELLED_COLUMN, columnNamed, moveCardById, newColumn, reviewColumnIndex, REVIEW_COLUMN } from '../../shared/board/board';
+import { CANCELLED_COLUMN, columnNamed, moveCardById, newColumn, reviewColumnIndex, REVIEW_COLUMN, type Card } from '../../shared/board/board';
 import { COLUMN_SETTINGS_FILE } from '../../shared/board/column-type';
-import { CARD, boardWithCard, columnOfCard, flight, inDone, MOVED, ports, sweepWith } from './review-flow-fixture';
-import { reviewSweep } from './review-flow';
+import { CARD, boardWithCard, columnOfCard, flight, inDone, ports } from './finished-worktree-fixture';
+import { finishedWorktreeSweep } from './finished-worktree-sweep';
 
 vi.mock('../board/board-store', { spy: true });
 
@@ -26,22 +26,19 @@ function letTheBoardSettle(): void {
 
 afterEach(() => { vi.useRealTimers(); });
 
-// The review sweep's other half: a card past Review has its worktree removed, once nothing stands in
-// it, and kept, with the card saying why, when git refuses.
-describe('reviewSweep clearing a finished worktree', () => {
-  // A review that ended the way it was meant to: the pull request merged and the card in Done, still
-  // carrying its number, and the worktree carrying the same one from a base card.follow's board commit
-  // came in with. The card's own column is the only thing saying the review already happened — and once
-  // it has, the worktree has nothing left to do.
-  it('removes the worktree of a card the review moved past Review, without reviewing it again', async () => {
+// A card past Review has its worktree removed, once nothing stands in it, and kept, with the card
+// saying why, when git refuses.
+describe('finishedWorktreeSweep', () => {
+  // The pull request merged and the card in Done, still carrying its number, and the worktree carrying
+  // the same one from a base card.follow's board commit came in with.
+  it('removes the worktree of a card in Done, once', async () => {
     const { entry, projectPath } = flight(12);
     writeBoard(projectPath, inDone(12));
-    const { ports: made, log } = ports({ ...entry, reviewing: true });
-    const sweep = sweepWith(made);
+    const { ports: made, log } = ports(entry);
+    const sweep = finishedWorktreeSweep(made);
     await sweep.run();
     await sweep.run();
     expect(log.removed).toEqual([entry.worktreePath]);
-    expect(log.started).toEqual([]);
     expect(columnOfCard(projectPath)).toBe('Done');
   });
 
@@ -50,7 +47,7 @@ describe('reviewSweep clearing a finished worktree', () => {
     writeBoard(projectPath, inDone(12));
     let isOnRun = true;
     const { ports: made, log } = ports(entry, { runOn: () => isOnRun });
-    const sweep = sweepWith(made);
+    const sweep = finishedWorktreeSweep(made);
     await sweep.run();
     expect(log.removed).toEqual([]);
     isOnRun = false;
@@ -58,25 +55,61 @@ describe('reviewSweep clearing a finished worktree', () => {
     expect(log.removed).toEqual([entry.worktreePath]);
   });
 
-  // The whole run in one sitting: the sweep starts the review, the review merges, the card reaches
-  // Done. The mark the start put on must not keep the sweep from the Done card's worktree until a
-  // restart, which is how every reviewed card's folder stayed on disk for the rest of the run.
-  it('removes the worktree of a card it reviewed once the card reaches Done in the same run', async () => {
-    const { entry, projectPath } = flight(12);
+  it('leaves a card in Review where it is, its worktree too', async () => {
+    const { entry, projectPath } = flight(null);
+    const board = boardWithCard(12);
+    writeBoard(projectPath, moveCardById(board, CARD, reviewColumnIndex(board)) ?? board);
     const { ports: made, log } = ports(entry);
-    const sweep = sweepWith(made);
-    await sweep.run();
-    expect(log.started).toHaveLength(1);
+    await finishedWorktreeSweep(made).run();
+    expect(log.removed).toEqual([]);
+    expect(columnOfCard(projectPath)).toBe(REVIEW_COLUMN);
+  });
+
+  it('removes the worktree again once the card was worked on again', async () => {
+    const { entry, projectPath } = flight(12);
     writeBoard(projectPath, inDone(12));
+    const { ports: made, log } = ports(entry);
+    const sweep = finishedWorktreeSweep(made);
     await sweep.run();
+    sweep.forget(CARD);
     await sweep.run();
     expect(log.removed).toEqual([entry.worktreePath, entry.worktreePath]);
+  });
+
+  it('waits for a closed project', async () => {
+    const { entry, projectPath } = flight(12);
+    writeBoard(projectPath, inDone(12));
+    let slot = -1;
+    const { ports: made, log } = ports(entry, { slotOf: () => slot });
+    const sweep = finishedWorktreeSweep(made);
+    await sweep.run();
+    expect(log.removed).toEqual([]);
+    slot = 0;
+    await sweep.run();
+    expect(log.removed).toEqual([entry.worktreePath]);
+  });
+
+  it('leaves the worktree of a card deleted from the board alone', async () => {
+    const { entry, projectPath } = flight(12);
+    writeBoard(projectPath, boardWithCard(null, 'another-card'));
+    const { ports: made, log } = ports(entry);
+    await finishedWorktreeSweep(made).run();
+    expect(log.removed).toEqual([]);
+  });
+
+  // Such an agent writes its worktree's board, so the number there is only what it says.
+  it('takes no pull request number from the worktree of an agent in the sandbox', async () => {
+    const { entry, projectPath } = flight(12);
+    writeBoard(projectPath, moveCardById(boardWithCard(null), CARD, 5) ?? boardWithCard(null));
+    const { ports: made, log } = ports({ ...entry, sandboxed: true });
+    await finishedWorktreeSweep(made).run();
+    expect(log.removed).toEqual([]);
   });
 
   it('reads no whole board on a tick with nothing changed', async () => {
     const { entry } = flight(null);
     letTheBoardSettle();
-    const sweep = sweepWith(ports(entry).ports);
+    const sweep = finishedWorktreeSweep(ports(entry).ports);
     await sweep.run();
     vi.mocked(readBoard).mockClear();
     vi.mocked(peekBoard).mockClear();
@@ -89,22 +122,20 @@ describe('reviewSweep clearing a finished worktree', () => {
   it('removes the worktree of a card in Done whose worktree board has no number', async () => {
     const { entry, projectPath } = flight(null);
     writeBoard(projectPath, inDone(15));
-    const { ports: made, log } = ports({ ...entry, reviewing: true });
-    await sweepWith(made).run();
+    const { ports: made, log } = ports(entry);
+    await finishedWorktreeSweep(made).run();
     expect(log.removed).toEqual([entry.worktreePath]);
-    expect(log.started).toEqual([]);
   });
 
   // Cancelled is past Review on a board as shipped, but a cancelled card may be taken back up: its
   // worktree waits for the worktree dialog (board-decision-4).
-  it('keeps the worktree of a cancelled card and starts no review for it', async () => {
+  it('keeps the worktree of a cancelled card', async () => {
     const { entry, projectPath } = flight(12);
     const board = boardWithCard(null);
     writeBoard(projectPath, moveCardById(board, CARD, columnNamed(board, CANCELLED_COLUMN)) ?? board);
     const { ports: made, log } = ports(entry);
-    await sweepWith(made).run();
+    await finishedWorktreeSweep(made).run();
     expect(log.removed).toEqual([]);
-    expect(log.started).toEqual([]);
   });
 
   // `canceled` reads as in progress, which right of Review is past it.
@@ -118,7 +149,7 @@ describe('reviewSweep clearing a finished worktree', () => {
     };
     writeBoard(projectPath, settled('canceled'));
     const { ports: made, log } = ports(entry);
-    const sweep = sweepWith(made);
+    const sweep = finishedWorktreeSweep(made);
     await sweep.run();
     expect(log.removed).toEqual([]);
     writeBoard(projectPath, settled('finished'));
@@ -135,9 +166,9 @@ describe('reviewSweep clearing a finished worktree', () => {
     writeBoard(projectPath, { columns: moved.columns.with(at, newColumn('Dropped', moved.columns[at].cards, { type: 'cancelled' })) });
     writeFileSync(join(projectPath, BOARD_FOLDER_PATH, COLUMN_SETTINGS_FILE), '{ "columns": { "Dropped": { "type": "cancelled" }, } }');
     const { ports: made, log } = ports(entry);
-    await sweepWith(made).run();
+    await finishedWorktreeSweep(made).run();
     expect(columnOfCard(projectPath)).toBe('Dropped');
-    expect([log.removed, log.started]).toEqual([[], []]);
+    expect(log.removed).toEqual([]);
   });
 
   it('leaves a finished card alone while Review\'s own settings hold a mistake', async () => {
@@ -145,18 +176,18 @@ describe('reviewSweep clearing a finished worktree', () => {
     const board = inDone(12);
     writeBoard(projectPath, { columns: board.columns.with(reviewColumnIndex(board), newColumn(REVIEW_COLUMN, [], { type: 'in progres' })) });
     const { ports: made, log } = ports(entry);
-    await sweepWith(made).run();
-    expect([log.removed, log.started]).toEqual([[], []]);
+    await finishedWorktreeSweep(made).run();
+    expect(log.removed).toEqual([]);
   });
 
-  // The review agent is still writing its summary when the card reaches Done. Taking the folder then
-  // kills the shell mid-sentence.
-  it('waits for the review agent to stop before removing a finished worktree', async () => {
+  // An agent still writing its summary when the card reaches Done: taking the folder then kills the
+  // shell mid-sentence.
+  it('waits for the agent to stop before removing a finished worktree', async () => {
     const { entry, projectPath } = flight(12);
     writeBoard(projectPath, inDone(12));
     let working = true;
-    const { ports: made, log } = ports({ ...entry, reviewing: true }, { agentWorksIn: () => working });
-    const sweep = sweepWith(made);
+    const { ports: made, log } = ports(entry, { agentWorksIn: () => working });
+    const sweep = finishedWorktreeSweep(made);
     await sweep.run();
     expect(log.removed).toEqual([]);
     working = false;
@@ -164,15 +195,15 @@ describe('reviewSweep clearing a finished worktree', () => {
     expect(log.removed).toEqual([entry.worktreePath]);
   });
 
-  // The review is done and quiet, but its pane is still open: you may be typing a follow-up into it, or
+  // The agent is done and quiet, but its pane is still open: you may be typing a follow-up into it, or
   // have an editor open in the folder. Removing the worktree would kill that shell, so it waits until
   // the last one is closed, and then goes.
   it('keeps a finished worktree while a shell still stands in it', async () => {
     const { entry, projectPath } = flight(12);
     writeBoard(projectPath, inDone(12));
     let open = true;
-    const { ports: made, log } = ports({ ...entry, reviewing: true }, { shellLivesIn: async () => open });
-    const sweep = sweepWith(made);
+    const { ports: made, log } = ports(entry, { shellLivesIn: async () => open });
+    const sweep = finishedWorktreeSweep(made);
     await sweep.run();
     await sweep.run();
     expect(log.removed).toEqual([]);
@@ -181,38 +212,17 @@ describe('reviewSweep clearing a finished worktree', () => {
     expect(log.removed).toEqual([entry.worktreePath]);
   });
 
-  it.each(['Doing', CANCELLED_COLUMN])('keeps the worktree of a card edited in place from Done to %s', async (column) => {
+  it.each(['Doing', REVIEW_COLUMN, CANCELLED_COLUMN])('keeps the worktree of a card edited in place from Done to %s', async (column) => {
     const { entry, projectPath } = flight(12);
     writeBoard(projectPath, inDone(12));
     letTheBoardSettle();
     let open = true;
-    const { ports: made, log } = ports({ ...entry, reviewing: true }, { shellLivesIn: async () => open });
-    const sweep = sweepWith(made);
+    const { ports: made, log } = ports(entry, { shellLivesIn: async () => open });
+    const sweep = finishedWorktreeSweep(made);
     await sweep.run();
     editColumnInPlace(projectPath, 'Done', column);
     open = false;
     await sweep.run();
-    expect(log.removed).toEqual([]);
-  });
-
-  it('reviews a card edited in place from Done to Review once its terminal is closed', async () => {
-    const { entry, projectPath } = flight(12);
-    writeBoard(projectPath, inDone(12));
-    letTheBoardSettle();
-    let open = true;
-    const moved: string[] = [];
-    const { ports: made, log } = ports(entry, {
-      shellLivesIn: async () => open,
-      arrived: async ({ cardId }) => { moved.push(cardId); return MOVED; },
-    });
-    const sweep = reviewSweep(made);
-    await sweep.run();
-    editColumnInPlace(projectPath, 'Done', REVIEW_COLUMN);
-    open = false;
-    // The first tick finds the card moved, the second acts on it.
-    await sweep.run();
-    await sweep.run();
-    expect(moved).toEqual([CARD]);
     expect(log.removed).toEqual([]);
   });
 
@@ -221,8 +231,8 @@ describe('reviewSweep clearing a finished worktree', () => {
     writeBoard(projectPath, inDone(12));
     letTheBoardSettle();
     let open = true;
-    const { ports: made, log } = ports({ ...entry, reviewing: true }, { shellLivesIn: async () => open });
-    const sweep = sweepWith(made);
+    const { ports: made, log } = ports(entry, { shellLivesIn: async () => open });
+    const sweep = finishedWorktreeSweep(made);
     await sweep.run();
     open = false;
     vi.mocked(readBoard).mockImplementationOnce(() => { throw new Error('EACCES'); });
@@ -230,25 +240,6 @@ describe('reviewSweep clearing a finished worktree', () => {
     expect(log.removed).toEqual([]);
     await sweep.run();
     expect(log.removed).toEqual([entry.worktreePath]);
-  });
-
-  it('does not move a card edited in place to Cancelled into Review', async () => {
-    const { entry, projectPath } = flight(12);
-    const board = boardWithCard(12);
-    writeBoard(projectPath, moveCardById(board, CARD, reviewColumnIndex(board)) ?? board);
-    letTheBoardSettle();
-    let reviewing = true;
-    const moved: string[] = [];
-    const { ports: made } = ports(entry, {
-      worktrees: () => [{ ...entry, reviewing }],
-      arrived: async ({ cardId }) => { moved.push(cardId); return MOVED; },
-    });
-    const sweep = reviewSweep(made);
-    await sweep.run();
-    editColumnInPlace(projectPath, REVIEW_COLUMN, CANCELLED_COLUMN);
-    reviewing = false;
-    await sweep.run();
-    expect(moved).toEqual([]);
   });
 
   // `lsof` stuck longer than the five-second tick. The next run must not reach the same card and remove
@@ -259,8 +250,8 @@ describe('reviewSweep clearing a finished worktree', () => {
     writeBoard(projectPath, inDone(12));
     let answer: (lives: boolean) => void = () => undefined;
     const asked = new Promise<boolean>((resolve) => { answer = resolve; });
-    const { ports: made, log } = ports({ ...entry, reviewing: true }, { shellLivesIn: () => asked });
-    const sweep = sweepWith(made);
+    const { ports: made, log } = ports(entry, { shellLivesIn: () => asked });
+    const sweep = finishedWorktreeSweep(made);
     const first = sweep.run();
     const second = sweep.run();
     answer(false);
@@ -274,7 +265,7 @@ describe('reviewSweep clearing a finished worktree', () => {
     const { entry, projectPath } = flight(null);
     writeBoard(projectPath, moveCardById(boardWithCard(null), CARD, 5) ?? boardWithCard(null));
     const { ports: made, log } = ports(entry);
-    await sweepWith(made).run();
+    await finishedWorktreeSweep(made).run();
     expect(log.removed).toEqual([]);
   });
 
@@ -289,7 +280,7 @@ describe('reviewSweep clearing a finished worktree', () => {
         return { ok: false, message: '', dirty: ['draft.md'] };
       },
     });
-    const sweep = sweepWith(made);
+    const sweep = finishedWorktreeSweep(made);
     await sweep.run();
     await sweep.run();
     expect(log.removed).toEqual([entry.worktreePath]);
@@ -305,10 +296,36 @@ describe('reviewSweep clearing a finished worktree', () => {
     const { ports: made } = ports(entry, {
       removeWorktree: async () => ({ ok: false, message: 'its board edits of a.json never reached origin/main', dirty: [] }),
     });
-    await sweepWith(made).run();
+    await finishedWorktreeSweep(made).run();
     const card = readBoard(projectPath).board.columns[5].cards[0];
     expect(card.comments?.map((comment) => comment.body)).toEqual([
       'Worktree kept: its board edits of a.json never reached origin/main; remove it from the worktree list once that is dealt with',
     ]);
+  });
+});
+
+// A board that goes by the names has its finished cards past Review and the others before it. Here QA stands
+// past it, and Ready to release before it.
+describe('finishedWorktreeSweep on a board with pull request settings', () => {
+  async function removedFrom(column: string, state: 'opened' | 'merged'): Promise<number> {
+    const { entry, projectPath } = flight(null);
+    const card: Card = { id: CARD, title: 'Ship it', notes: '', priority: 'medium', parent: null, pullRequest: 12, comments: [{ body: `Pull request #12 ${state}: Ship it` }] };
+    writeBoard(projectPath, { columns: [
+      newColumn('Doing', []),
+      newColumn('Ready to release', [], { type: 'in progress', pullRequestMerged: true }),
+      newColumn('Review', [], { type: 'in progress', pullRequestOpened: true }),
+      newColumn('QA', []),
+    ].map((each) => (each.name === column ? { ...each, cards: [card] } : each)) });
+    const { ports: made, log } = ports(entry);
+    await finishedWorktreeSweep(made).run();
+    return log.removed.length;
+  }
+
+  it('clears the worktree of a merged card, though its column is not finished', async () => {
+    expect(await removedFrom('Ready to release', 'merged')).toBe(1);
+  });
+
+  it.each([['Doing', 'merged'], ['Doing', 'opened'], ['QA', 'opened']] as const)('keeps the worktree of a card in %s whose pull request is %s', async (column, state) => {
+    expect(await removedFrom(column, state)).toBe(0);
   });
 });

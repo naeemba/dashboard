@@ -9,7 +9,7 @@ import { canReset, resetRow, settingKey, shownValue, type SettingsRow } from './
 // What the settings screen lists and where: sections, the side list's entries, each of groups with a
 // divider between them. A new setting is a row in one of these.
 export const SECTION_TITLES = [
-  'Appearance', 'Features', 'Keys', 'Terminals and shell', 'Workers and jobs', 'Review', 'Explorer', 'Budget', 'Updates', 'Advanced',
+  'Appearance', 'Features', 'Keys', 'Terminals and shell', 'Workers and jobs', 'Explorer', 'Budget', 'Updates', 'Advanced',
 ] as const;
 export type SectionTitle = typeof SECTION_TITLES[number];
 
@@ -139,13 +139,6 @@ function groupsOf(settings: Settings, platform: string, newChat: string): Record
         ],
       } : { title: 'Agents', note: 'No memory cap on this system. The job queue is the only limit.', rows: [] },
     ],
-    Review: [{
-      title: 'Review',
-      rows: [
-        toggle('autoLoop', 'Review loop', 'Start the review loop when a pull request opens. What an agent in the sandbox worked on waits for you.'),
-        toggle('autoMerge', 'Merge', 'Merge the pull request once the loop and CI are green.'),
-      ],
-    }],
     Explorer: [{
       title: 'Explorer',
       rows: [

@@ -14,15 +14,13 @@ closes the projects it names; you can also edit it by hand.
           role: test
           address: https://test.example.com
 
-`name` and `path` are required; `aka`, `site`, `about`, `deploy`, `bumpVersion`, `autoMerge`,
+`name` and `path` are required; `aka`, `site`, `about`, `deploy`, `bumpVersion`,
 `worktreeSetup`, `worktrees`, `agents`, `features`, `profiles` and `rules` are not. A deploy needs
 all of `name`, `role` and `address`. `bumpVersion: true` makes a card shipped in that project bump
 its version; left out, or with no file at all, a shipped card leaves the version alone
-(projects-decision-1, [ship](../ship/README.md)). `autoMerge: true` or `false` says whether a review
-of that project's cards merges its pull request, over settings `review.autoMerge`; left out, or with
-no file at all, the setting decides; a file that does not read means nothing merges
-(ship-decision-1). `worktreeSetup`, one shell line, runs in every worktree the app makes (a ship, a
-review's, `pane run --worktree`) in place of the frozen install its lockfile names, with the
+(projects-decision-1, [ship](../ship/README.md)). An `autoMerge` left from before still reads and
+does nothing (ship-decision-12). `worktreeSetup`, one shell line, runs in every worktree the app
+makes (a ship, `pane run --worktree`) in place of the frozen install its lockfile names, with the
 project's own folder in `DASHBOARD_PROJECT_PATH`: an install the repository's hooks accept, where a
 `node_modules` linked from the checkout trips pnpm's `ERR_PNPM_UNSAFE_MODULES_DIR`. Left out, or
 with no file or one that does not read, the frozen install runs; a failed setup is logged and the
@@ -42,10 +40,9 @@ or off for that project over settings.json's `features`; left out, the setting d
 ([features](../features/README.md#turning-one-off)). `profiles` and `rules` say which agent does
 what in that project, over settings.json's own, and only make a start stricter than settings.json
 does; a mistake in one costs that profile and never the file
-([agents](../agents/README.md#profiles-and-rules)). `bumpVersion`, `autoMerge`,
-`worktreeSetup`, `agents`, `features`, `profiles` and `rules` are written by hand; `project set`
-keeps them as they are. `worktrees` is set with `project set <name> --worktrees .worktrees`, or by
-hand.
+([agents](../agents/README.md#profiles-and-rules)). `bumpVersion`, `worktreeSetup`, `agents`,
+`features`, `profiles` and `rules` are written by hand; `project set` keeps them as they are.
+`worktrees` is set with `project set <name> --worktrees .worktrees`, or by hand.
 
 | Verb | What it prints |
 |---|---|

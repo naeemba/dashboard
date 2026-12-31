@@ -131,15 +131,15 @@ function messageRights(args: readonly string[], who: AskingSession, ports: Right
   return isHeld ? args : no(`${args[1]} may do more than you, or is no agent in a sandbox, so it takes no message from you. Say it in your last message.`);
 }
 
-// A review runs what the agent wrote (workers-decision-26).
-const ONLY_THE_PERSON_STARTS = 'A review and a ship run with the person\'s rights, so an agent in the sandbox starts neither, and moves no card. Say in your last message that the card is ready for the person to start its review.';
+// A ship can run what the agent wrote (workers-decision-26).
+const ONLY_THE_PERSON_STARTS = 'A ship runs with the person\'s rights, so an agent in the sandbox starts none, and moves no card. Say in your last message that the card is ready for the person to move.';
 // What a main that may start workers does instead: such a start is held to what the main itself may do.
 // The manager is in no project, so its start names the card's.
 const startOnCard = (isManager: boolean): string => `A ship runs with the person's rights, so an agent in the sandbox starts none. Start a worker on the card with \`pane start ${isManager ? '--project <name> ' : ''}--card <id> "<what to do>"\`: it gets the card's worktree, and reports to you.`;
 
 function boardRights([word, verb, , id, text, ...more]: readonly string[], who: AskingSession, ports: RightsPorts): readonly string[] | Refused {
   if (verb === 'ship' && who.role !== 'worker' && !who.readOnly) return no(startOnCard(who.role === 'manager'));
-  if (verb === 'review' || verb === 'ship' || verb === 'move') return no(ONLY_THE_PERSON_STARTS);
+  if (verb === 'ship' || verb === 'move') return no(ONLY_THE_PERSON_STARTS);
   if (verb === 'result' && who.role === 'worker') return resultRights([id, text, ...more], who, ports);
   if (verb !== 'comment' || who.role !== 'worker' || who.readOnly) return no('An agent in the sandbox does not ask this of the app');
   if (!who.switches.pushing) return no('A comment is pushed with the board, and pushing is turned off for this session. Say it in your last message.');

@@ -13,16 +13,13 @@ Neither door holds any of the logic; each only asks.
   - into a column with an instruction, from another column, whoever moved it: a
     run of it, through the pane pool (board-decision-23). Ship and Review too
   - into Ship: card.ship
-  - into Review, moved by a person (the board or the command): card.review
-  - into Review, moved by the app (a shipped card's pull request appeared):
-    card.review only with `review.autoLoop` on
   - anything else, and any move on a worktree's or the manager's board: nothing
 
   A move into the column the card is already in writes nothing and still runs
   the entry, but for an instruction's: the board has written its own move already when it asks, and
-  it is how a ship that stopped part way is picked up or a waiting card's loop started. The board's
-  ask never moves the card: one a later keystroke has moved on starts nothing. A refused ship or
-  review leaves the move written and answers why.
+  it is how a ship that stopped part way is picked up The board's
+  ask never moves the card: one a later keystroke has moved on starts nothing. A refused ship
+  leaves the move written and answers why.
 - **card.result** (`dashboard board result <id> <pass|fail|question> "<reason>"`): the
   end of a column's run. Writes the reason as a comment, then moves the card
   with card.move, or marks it when no column is named or it is the second fail
@@ -45,29 +42,19 @@ Neither door holds any of the logic; each only asks.
   files itself; card.move asks the same for the others (board-decision-27).
 - **card.ship** (`dashboard board ship <id>`): `shipFlow` in `ship-flow.ts`, for
   a card on a project open in the app.
-- **card.review** (`dashboard board review <id>`): the review start in
-  `review-flow.ts` — the worktree swapped for a review one and `/pr-loop`
-  started in it. A card with no pull request recorded runs card.follow first,
-  so one opened since the sweep last asked gh is found. Refused for a card
-  with no worktree, no pull request on its branch, an agent still working, a
-  review already running, or a card past Review. One started this way that
-  meets a dirty worktree is started again by the sweep once the commit lands,
-  whatever the setting.
-
 - **card.start**: a card whose agent has just been given its pane: its branch
   written and the card into Doing, unless it is there or past it. No door of
   its own; every door that gives a card's agent a pane (`giveCardPane` in
-  core.ts: a ship, the review, `pane run --card`, a restore) calls it.
+  core.ts: a ship, `pane run --card`, a restore) calls it.
 - **card.comment**: a comment from a worker in the sandbox, on the card its worktree was made for.
   Asked over the worker's line only (`agent-rights.ts`); everyone else's `board comment` writes the
   file itself.
 - **card.follow**: one card's column from its pull request, asked of `gh` from
   its branch (board-decision-6); the move goes through card.move as the app's
-  own. Called by the sweep in `pull-request-sweep.ts`, and by the review start
-  in `review-flow.ts` for a card with no pull request recorded.
+  own. Called by the sweep in `pull-request-sweep.ts`.
 
-- **pane.dispatch**: every agent a pane starts — `pane run`, a ship, the review
-  loop, a resume after a restart or from the drawer, New Claude — screen or
+- **pane.dispatch**: every agent a pane starts — `pane run`, a ship,
+  a resume after a restart or from the drawer, New Claude — screen or
   terminal, decided once in `paneKind` (workers-decision-8). Every resume is
   Claude Code run as the pane's process, with its worker hooks when it is
   main's, an agent-start line in the log and the pane counted working; nothing
@@ -246,22 +233,13 @@ the same change.
 The board asks card.move only for a move that changed the column
 (`screenMoveEntry` in `column-entry.ts`), in either direction, as the agreed
 design has it. A card in Done cannot be moved by key at all, only dragged
-(board-decision-3), so a finished card is never walked back into a review and
-a ship by mistake.
+(board-decision-3), so a finished card is never walked back into a ship by
+mistake.
 
 A move carries its source: `user` from the screen, `command` from the command,
-`automatic` from the review sweep. The door sets it; a caller cannot. An agent
-editing its worktree's board, or its checkout's from the worktree, is not a move request
-and starts nothing.
-
-## The setting
-
-`review.autoLoop` in settings.json, the Review loop row on the settings screen,
-default on. Off, a card whose pull request opens is moved into Review by the
-sweep and waits; a move into Review by hand or `dashboard board review <id>`
-starts its loop. A card whose branch an agent in the sandbox worked on waits the
-same way with the setting on, and says so (workers-decision-26): `card.review`
-goes by the source of the move or the command that asked.
+`automatic` from the app itself, as card.follow moves it. The door sets it; a caller cannot. An
+agent editing its worktree's board, or its checkout's from the worktree, is not a move request and
+starts nothing.
 
 ## How one is written
 
@@ -291,9 +269,9 @@ Folder: `src/main/actions/`.
 - `input.ts` — the input checks every action and the workers that parse a door's words or a
   stored file share: filled text, a slot, a process id, a project folder, `paneIdInput` and the one
   `NO_PANE` refusal every action reading a pane id gives
-- `card/card-actions.ts` — main's wiring: shipFlow, reviewSweep and the three
+- `card/card-actions.ts` — main's wiring: shipFlow, finishedWorktreeSweep and the
   card actions with their ports
-- `card/move.ts`, `card/ship.ts`, `card/review.ts`, `card/card-input.ts`
+- `card/move.ts`, `card/ship.ts`, `card/card-input.ts`
 - `card/project-board.ts` — whether a folder's board is a project's own
 - `pane/pane-actions.ts` — main's wiring: dispatch, open, close, send, restore,
   restart and reap with their ports
@@ -323,10 +301,8 @@ Folder: `src/main/actions/`.
 - Given a card in Todo, when `dashboard board move <id> Ship` runs, then the
   card is written into Ship and shipped, exactly as a drag into Ship does
   (`move.test.ts`).
-- Given `review.autoLoop` off, when a shipped card's pull request appears, then
-  the card is moved into Review and no review starts until it is moved into
-  Review by hand or `dashboard board review <id>` runs (`review-flow.test.ts`,
-  `column-entry.test.ts`).
+- Given a Review column with no instruction, when a card enters it, whoever moved it, then nothing
+  starts; given one with an instruction, then it runs (`move.test.ts`, `column-entry.test.ts`).
 - Given an agent moving its card on its worktree's board, when the move lands,
   then nothing starts (`column-entry.test.ts`), and `board move <id> Review`
   there is a file edit that exits 0 without asking the app (`board-cli.test.ts`,
@@ -363,14 +339,13 @@ Folder: `src/main/actions/`.
   board. Walking a shipped card back to the column it came from is still the
   board view's (`bringHome` in `ships-away.ts`), so only a ship from the screen
   goes home.
-- `ship`, `review` and a `move` into Ship or Review need the running app, of the
+- `ship` and a `move` into Ship or a column with an instruction need the running app, of the
   same build as the command; a rebuilt command against an older app is refused
   until the app is restarted. Every other move, and every move on a worktree's
   board (a folder in `<project>.worktrees/`, or its `worktrees` folder, whose
   `.git` points back into that project, `linked-worktree.ts`; a bare
-  repository's checkout is a project and keeps Ship and Review), is
+  repository's checkout is a project and keeps Ship), is
   a file edit (`asksApp` in `board-cli.ts`) and works with the app closed. An open app is asked
   first whether a run is on the card (card.held).
-- Shift+Right through Review to Done, slowly enough that each save lands before
-  the next keystroke, starts the review loop at the Review step: the walk is
-  read one step at a time.
+- Shift+Right through a column with an instruction, slowly enough that each save lands before
+  the next keystroke, starts its run on the way: the walk is read one step at a time.

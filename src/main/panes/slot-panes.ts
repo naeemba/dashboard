@@ -43,8 +43,7 @@ export function slotPanes(sources: SlotPaneSources) {
   // Whether an agent is drawn over the pane's shell, which then says nothing of it.
   const hasScreen = (id: string): boolean => sources.workerScreens().has(id) || sources.agentPanes().has(id);
 
-  // Which page a project is open on, or -1. Two questions want it — opening a project that is already
-  // open, and finding the panes a review can take — and two copies of the walk would answer differently
+  // Which page a project is open on, or -1. More than one question wants it, and two copies of the walk would answer differently
   // the day a slot means something other than an index into this array. Compared through realPath, as
   // projectOfFolder does for the session command, so a folder opened through a symlink and named in
   // projects.yaml by its real path is one project, not two pages on the same shells and board.
@@ -95,7 +94,7 @@ export function slotPanes(sources: SlotPaneSources) {
   // An agent on a screen runs no command in its pane, whose shell stays a plain one under it.
   const agentIn = (id: string): boolean => hasAnAgent({ command: commands.get(id), screen: hasScreen(id) });
 
-  // Whether an agent is running in this card's pane: what the review sweep builds agentWorksIn on, and
+  // Whether an agent is running in this card's pane: what agentWorksIn is built on, and
   // what a pane's exit is logged with.
   function agentRunsIn(slot: number, pane: number | null): boolean {
     return pane !== null && agentIn(terminalId(slot, pane));
@@ -111,12 +110,10 @@ export function slotPanes(sources: SlotPaneSources) {
   const agentsAtWorkIn = (worktree: string): string[] =>
     agentsStandingIn(worktree, { ids: commands.keys(), agentIn, directoryOf, holdsWorktree, realPath });
 
-  // The question the review asks, which is `agentRunsIn` with "and has not finished" on the end. A ship
+  // The question the finished worktree sweep asks, which is `agentRunsIn` with "and has not finished" on the end. A ship
   // is a keystroke and refuses on the weaker answer: you pressed it, and the status bar you are already
   // looking at says why. The sweep runs on a five-second timer with nobody to tell, so an answer that
-  // only goes false when you close the pane by hand would mean no review ever starts by itself — the
-  // card sits in Ship reading `shipped · fix-login · terminal 3` all day with nothing on screen saying
-  // the app is waiting on you. A worker paused on its own checks has ended its turn but not its work:
+  // only goes false when you close the pane by hand would keep the worktree until then. A worker paused on its own checks has ended its turn but not its work:
   // taking its worktree then killed it mid-gates, once with fix commits not yet pushed.
   function agentWorksIn(slot: number, pane: number | null): boolean {
     if (pane === null || !agentRunsIn(slot, pane)) return false;
@@ -127,8 +124,8 @@ export function slotPanes(sources: SlotPaneSources) {
   // Whether the pane's agent is in a turn, read off its screen.
   const inTurn = (id: string): boolean => sources.workerScreens().working(id) ?? sources.agentPanes().working(id) ?? sources.agentsAtWork.works(id, sources.now());
 
-  // What a card's pane waits on when agentWorksIn holds only for its pause: the review's refusal and
-  // main's notice name it (review-notices.ts). Null while its agent is at work in a turn. Asked only
+  // What a card's pane waits on when agentWorksIn holds only for its pause, which a column's waiting run
+  // names (column-runs.ts). Null while its agent is at work in a turn. Asked only
   // once agentWorksIn said yes, so the agent's being there is not asked again.
   function pausedOn(slot: number, pane: number | null): string | null {
     if (pane === null) return null;

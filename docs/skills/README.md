@@ -135,5 +135,4 @@ Folders: `src/main/skills/`.
 - Given a change to the docs rule in `CLAUDE.md` or the preamble of `docs/README.md`, when
   `pnpm test` runs without the same change to `ADOPT_DOCS_SKILL`, then it fails naming the file that
   changed.
-- Given a card shipped with `review.autoLoop` off, when its pull request opens, then the agent waits
-  on CI itself; on, it reports the number and ends its turn.
+- Given a shipped card, when its pull request opens, then the agent waits on CI itself.

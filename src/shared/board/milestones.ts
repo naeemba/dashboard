@@ -115,13 +115,13 @@ export function viewShowing(card: Card, view: MilestoneView, closed: readonly st
 // `needsYou` counts the cards needingYou names. `next` is the first card of `nextFrom`, the last not
 // started column, undefined on a board with none.
 export type MilestoneStatus = { done: number; total: number; needsYou: number; next: Card | undefined; nextFrom: string | undefined };
-export type Waiting = { reviewing: ReadonlySet<string>; asking: ReadonlySet<string>; failing: ReadonlySet<string>; ended: ReadonlySet<string> };
+export type Waiting = { asking: ReadonlySet<string>; failing: ReadonlySet<string>; ended: ReadonlySet<string> };
 
-// The cards waiting on you, by id: in Review with no pane reviewing them, worked by a pane asking you
+// The cards waiting on you, by id: in Review, worked by a pane asking you
 // something, with a pull request whose checks failed, or left in its column by a run that ended. The
 // status line counts them and the `needs me` filter keeps them.
 export function needingYou(board: Board, waiting: Waiting): Set<string> {
-  return new Set([...cardsInReview(board).map((card) => card.id).filter((id) => !waiting.reviewing.has(id)), ...waiting.asking, ...waiting.failing, ...waiting.ended]);
+  return new Set([...cardsInReview(board).map((card) => card.id), ...waiting.asking, ...waiting.failing, ...waiting.ended]);
 }
 
 const cardsInView = (board: Board, index: number, view: MilestoneView): Card[] =>

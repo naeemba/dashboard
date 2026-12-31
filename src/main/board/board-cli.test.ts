@@ -551,15 +551,12 @@ describe('homeDirectoryRefusal', () => {
 });
 
 describe('asksApp', () => {
-  it('asks the app for ship, review and a move into Ship or Review, in any case', () => {
+  it('asks the app for ship and a move into Ship, in any case', () => {
     expect(asksApp(['ship', 'card'], true)).toBe(true);
-    expect(asksApp(['review', 'card'], true)).toBe(true);
     expect(asksApp(['move', 'card', 'ship'], true)).toBe(true);
-    expect(asksApp(['move', 'card', 'Review'], true)).toBe(true);
   });
 
-  it('edits the files for every move on a worktree\'s board, Ship and Review among them', () => {
-    expect(asksApp(['move', 'card', 'Review'], false)).toBe(false);
+  it('edits the files for every move on a worktree\'s board, Ship among them', () => {
     expect(asksApp(['move', 'card', 'Ship'], false)).toBe(false);
   });
 
@@ -571,8 +568,10 @@ describe('asksApp', () => {
 
   it('edits the files for a move that starts nothing, and for every other verb', () => {
     expect(asksApp(['move', 'card', 'Doing'], true)).toBe(false);
+    expect(asksApp(['move', 'card', 'Review'], true)).toBe(false);
     expect(asksApp(['move', 'card', 'Done'], true)).toBe(false);
     expect(asksApp(['set', 'card', '--priority', 'high'], true)).toBe(false);
+    expect(asksApp(['review', 'card'], true)).toBe(false);
     expect(asksApp([], true)).toBe(false);
   });
 });

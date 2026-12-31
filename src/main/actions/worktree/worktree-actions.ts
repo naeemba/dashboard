@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
-import type { Refused, WorktreeEntry, WorktreeRemoval } from '../../../shared/app/bridge';
+import type { Refused, WorktreeRemoval } from '../../../shared/app/bridge';
 import { git, runProgram } from '../../app/git';
 import { baseBranch } from '../../app/base-branch';
 import { boardNotOnOrigin } from '../../ship/board-on-origin';
@@ -80,8 +80,7 @@ export function worktreeActions(main: Omit<WorktreeRemovePorts, 'boardNotOnOrigi
     makeForShip: (request: ShipWorktreeRequest): Promise<ShipWorktree> => made(make.call({ kind: 'card', ...request })),
     // `pane run --worktree`'s.
     makeThrowaway: (projectPath: string, title: string, from?: string, leavesSetUp?: boolean) => made(make.call({ kind: 'throwaway', projectPath, title, from, leavesSetUp })),
-    // card.review's, with the queue held: the branch checked out again, and the old folder removed.
-    makeAgain: ({ projectPath, worktreePath, branch }: WorktreeEntry) => made(make.call({ kind: 'again', projectPath, worktreePath, branch })),
-    removeForReview: (worktreePath: string) => removed(remove.call({ worktreePath, from: 'review' })),
+    // finished-worktree-sweep.ts's, with the queue held.
+    removeFinished: (worktreePath: string) => removed(remove.call({ worktreePath, from: 'finished' })),
   };
 }

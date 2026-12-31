@@ -30,10 +30,10 @@ describe('the saved pane queue', () => {
 
   it('leaves out an entry that does not read and keeps the rest', () => {
     const broken = [{ ...run, id: '' }, { ...ship, returnTo: { from: 'Todo' } }, { ...ship, work: { kind: 'ship' } }, { ...run, work: { ...run.work, as: 'window' } }, 'q9'];
-    expect(parseQueue({ next: 0, entries: [...broken, ship, { ...ship, id: 'q5', work: { kind: 'review' } }] }))
-      .toEqual({ next: 1, entries: [ship, { ...ship, id: 'q5', work: { kind: 'review' } }] });
-    // Kept, or the review the person asked for would be held back after a restart as the app's own.
-    const byHand = (value: unknown) => parseQueue({ next: 0, entries: [{ ...ship, work: { kind: 'review', byHand: value } }] }).entries.map(({ work }) => work);
-    expect([byHand(true), byHand('yes')]).toEqual([[{ kind: 'review', byHand: true }], [{ kind: 'review' }]]);
+    expect(parseQueue({ next: 0, entries: [...broken, ship] })).toEqual({ next: 1, entries: [ship] });
+  });
+
+  it('leaves out a review queued by a version that had them', () => {
+    expect(parseQueue({ next: 6, entries: [ship, { ...ship, id: 'q5', work: { kind: 'review', byHand: true } }] })).toEqual({ next: 6, entries: [ship] });
   });
 });

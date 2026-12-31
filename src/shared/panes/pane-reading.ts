@@ -94,10 +94,8 @@ export function hasAnAgent(pane: Pick<PaneReading, 'command' | 'screen'>): boole
 }
 
 // What a ship counts as free, which is the whole of its pick apart from the order. Spelled here
-// because three places ask it — the ship's own pane, the pane the review is handed, and the test that
-// pins the order — and they have to stay one answer. Give one of them its own copy, then change what a
-// ship will take, and the two halves of one keystroke disagree: the review is handed a pane the ship
-// then refuses with `every pane in api is in use`.
+// because the ship's own pane and the test that pins the order both ask it, and they have to stay one
+// answer.
 //
 // A dead pane counts. A ship spawns a shell in whatever pane it takes, so a pane whose shell has gone
 // is the best one it could have.

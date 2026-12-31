@@ -28,7 +28,7 @@ const summary = (state: PaneSummary['state'], tail: string[] = []): PaneSummary 
 });
 
 const worktree = (projectPath: string, worktreePath: string, startedAt: string): WorktreeEntry => ({
-  cardId: 'card', title: 'Fix it', projectPath, branch: 'fix-it', worktreePath, pane: 2, startedAt, reviewing: false,
+  cardId: 'card', title: 'Fix it', projectPath, branch: 'fix-it', worktreePath, pane: 2, startedAt,
 });
 
 describe('isProjectPage', () => {

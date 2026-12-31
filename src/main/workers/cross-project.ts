@@ -36,8 +36,8 @@ function mainsProject({ pane, paneProject }: Asker): string | null {
   return index === MAIN_INDEX && slot !== MANAGER_SLOT ? paneProject : null;
 }
 
-// Why a request to start work in `targetPath` (a pane start or claim with --project, a board ship,
-// review or move into either) is refused, or null. Only a project's main is refused: the manager's main
+// Why a request to start work in `targetPath` (a pane start or claim with --project, a board ship
+// or a move into Ship) is refused, or null. Only a project's main is refused: the manager's main
 // is about no project and dispatches into every one by --project, a worker is no main, and a command
 // you type in a terminal, outside the app or in a worker pane's shell, is yours to aim anywhere.
 export function crossProjectRefusal(asker: Asker, targetPath: string): string | null {

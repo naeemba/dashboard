@@ -419,21 +419,21 @@ describe('quick filters', () => {
 describe('cardFacts', () => {
   const board: Board = { columns: [
     newColumn('Doing', [card({ id: 'asking' }), card({ id: 'idle' }), card({ id: 'failing' }), card({ id: 'ended' })]),
-    newColumn('Review', [card({ id: 'waiting' }), card({ id: 'reviewed' })]),
+    newColumn('Review', [card({ id: 'waiting' })]),
   ] };
   const entry = (cardId: string, pane: number | null) => ({ cardId, pane } as WorktreeEntry);
   const facts = cardFacts(
     board,
-    { reviewing: new Set(['reviewed']), asking: new Set(['asking']), failing: new Set(['failing']), ended: new Set(['ended']) },
-    [entry('asking', 1), entry('idle', null), entry('reviewed', 2)],
+    { asking: new Set(['asking']), failing: new Set(['failing']), ended: new Set(['ended']) },
+    [entry('asking', 1), entry('idle', null), entry('waiting', 2)],
   );
 
-  it('needs you for Review nobody reviews, a worker asking, a failed check, and a run that ended', () => {
+  it('needs you for a card in Review, a worker asking, a failed check, and a run that ended', () => {
     expect([...facts.needsMe].sort()).toEqual(['asking', 'ended', 'failing', 'waiting']);
   });
 
   it('runs where a pane holds an agent on the card', () => {
-    expect([...facts.running].sort()).toEqual(['asking', 'reviewed']);
+    expect([...facts.running].sort()).toEqual(['asking', 'waiting']);
   });
 });
 

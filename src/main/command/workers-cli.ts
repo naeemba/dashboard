@@ -10,7 +10,7 @@ export const WORKERS_USAGE = `workers — what the sessions a main starts run on
   workers --model <name>        what a worker runs on when its start names no --model: a name or an
                                 alias, such as fable; none clears it, back to Claude Code's own
   workers --effort <level>      the same for --effort: low, medium, high, xhigh, max, or none
-  workers --every-model <name>  every worker, review round and resume a main starts runs on this
+  workers --every-model <name>  every worker and resume a main starts runs on this
                                 model, past a typed pane start --model, and so does each subagent
                                 it starts, past an Agent call's model and an agent's own
   workers --every-model none    clear it: each stage starts on its own default again; a worker

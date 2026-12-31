@@ -14,7 +14,7 @@ const projectPath = join(folder, 'project');
 function entry(worktreePath: string, cardId: string): WorktreeEntry {
   return {
     cardId, title: cardId, projectPath, branch: cardId, worktreePath,
-    pane: 2, startedAt: '2026-11-01T09:00:00.000Z', reviewing: false,
+    pane: 2, startedAt: '2026-11-01T09:00:00.000Z',
   };
 }
 

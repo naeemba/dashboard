@@ -16,9 +16,9 @@ import type { BaseBranch } from '../../app/base-branch';
 import { NO_HOOKS, type GitOptions } from '../../app/git';
 
 // Every worktree the app makes, in the project's worktrees folder (beside it, or where its projects.yaml
-// `worktrees` says), made only here, so a ship, a dispatched task and a review cannot come to put their
+// `worktrees` says), made only here, so a ship, a dispatched task and a column's run cannot come to put their
 // work in different places. A folder inside the checkout gets its line in `.git/info/exclude` before the
-// first add (excludeLine), so the checkout's `git status` does not name it and stop the next ship. Three kinds:
+// first add (excludeLine), so the checkout's `git status` does not name it and stop the next ship. Two kinds:
 //
 // - card: a ship's. A new branch off <remote>/<base>, named after the card's title with its id to break a
 //   tie. The ship has fetched and holds the project's git queue already.
@@ -33,8 +33,6 @@ import { NO_HOOKS, type GitOptions } from '../../app/git';
 //   fetch left it, with a warning that it may be stale, rather than refused.
 //   `leavesSetUp` installs nothing in it: an agent in the sandbox writes the project's branches, so an install the
 //   app runs there would run what the agent wrote with the person's full rights. The worker does it itself.
-// - again: a reviewed card's branch checked out at the same path once more. No new branch and no base:
-//   the branch is there with the pull request on it. The review holds the queue already.
 //
 // Every other one gets the project's packages installed from its lockfile once it is added, so the agent in it can
 // run the checks straight away rather than meeting `vitest: command not found` (workflow-decision-3 says
@@ -43,8 +41,7 @@ import { NO_HOOKS, type GitOptions } from '../../app/git';
 
 type WorktreeMakeInput =
   | { kind: 'card'; projectPath: string; title: string; cardId: string; base: BaseBranch }
-  | { kind: 'throwaway'; projectPath: string; title: string; from?: string; leavesSetUp?: boolean }
-  | { kind: 'again'; projectPath: string; worktreePath: string; branch: string };
+  | { kind: 'throwaway'; projectPath: string; title: string; from?: string; leavesSetUp?: boolean };
 
 type WorktreeMakePorts = {
   git(gitArguments: string[], cwd: string, options?: GitOptions): Promise<string>;
@@ -88,9 +85,6 @@ function read(raw: Record<string, unknown>): WorktreeMakeInput | null {
     const words = { kind, projectPath, title: raw.title, leavesSetUp: raw.leavesSetUp === true } as const;
     if (raw.from === undefined) return words;
     return isFilledText(raw.from) ? { ...words, from: raw.from } : null;
-  }
-  if (kind === 'again' && isFilledText(raw.worktreePath) && isFilledText(raw.branch)) {
-    return { kind, projectPath, worktreePath: raw.worktreePath, branch: raw.branch };
   }
   return null;
 }
@@ -206,7 +200,7 @@ async function atRef(ports: WorktreeMakePorts, projectPath: string, title: strin
 }
 
 // git checks out a local branch as it stands, and an earlier `--from` of the same branch left one
-// behind, so a second review would read the first's commits. So it is fast-forwarded to its upstream;
+// behind, so a second pane on it would read the first's commits. So it is fast-forwarded to its upstream;
 // one with no upstream is left as it is, and one that has diverged is kept with a warning. Its refusal
 // is read as a fetch's, on one line, not through fastForwardFailure: git has just added the worktree,
 // so there is no untracked file in it for git to refuse over and name.
@@ -282,26 +276,22 @@ export const worktreeMake = action<WorktreeMakePorts, WorktreeMakeInput, MadeWor
   async run(ports, input) {
     const { projectPath } = input;
     if (input.kind === 'card') return setUp(ports, projectPath, await newBranch(ports, projectPath, input.title, input.cardId, input.base));
-    if (input.kind === 'throwaway') {
-      // The only kind whose caller holds no queue, so the only one that takes it. The queue is not
-      // re-entrant: the ship's and the review's taking it again would wait on themselves.
-      return ports.queue(projectPath, async () => {
-        const base = await ports.baseBranch(projectPath);
-        const { from, title, leavesSetUp } = input;
-        // A hook the agent put on its branch would run here as an install does.
-        const own: WorktreeMakePorts = leavesSetUp ? { ...ports, git: (words, cwd, options) => ports.git([...NO_HOOKS, ...words], cwd, options) } : ports;
-        const id = ports.newId();
-        // With --from, the base's whole remote, so a branch pushed there since is there to work on.
-        const fetchWarning = from === undefined
-          ? await fetchedBase(ports, projectPath, [base.remote, base.branch], `${base.remote}/${base.branch}`)
-          : await fetchedBase(ports, projectPath, [base.remote], from);
-        const added = from === undefined ? await newBranch(own, projectPath, title, id, base) : await atRef(own, projectPath, title, id, from);
-        const worktree = leavesSetUp ? { ...added, toSetUp: setupLeft(ports, projectPath, added.worktreePath) } : await setUp(ports, projectPath, added);
-        const warning = [fetchWarning, worktree.warning].filter((line) => line !== undefined).join('; ');
-        return warning === '' ? worktree : { ...worktree, warning };
-      });
-    }
-    await addAt(ports, projectPath, input.worktreePath, input.branch);
-    return setUp(ports, projectPath, made(input.branch, input.worktreePath));
+    // The only kind whose caller holds no queue, so the only one that takes it. The queue is not
+    // re-entrant: the ship's taking it again would wait on itself.
+    return ports.queue(projectPath, async () => {
+      const base = await ports.baseBranch(projectPath);
+      const { from, title, leavesSetUp } = input;
+      // A hook the agent put on its branch would run here as an install does.
+      const own: WorktreeMakePorts = leavesSetUp ? { ...ports, git: (words, cwd, options) => ports.git([...NO_HOOKS, ...words], cwd, options) } : ports;
+      const id = ports.newId();
+      // With --from, the base's whole remote, so a branch pushed there since is there to work on.
+      const fetchWarning = from === undefined
+        ? await fetchedBase(ports, projectPath, [base.remote, base.branch], `${base.remote}/${base.branch}`)
+        : await fetchedBase(ports, projectPath, [base.remote], from);
+      const added = from === undefined ? await newBranch(own, projectPath, title, id, base) : await atRef(own, projectPath, title, id, from);
+      const worktree = leavesSetUp ? { ...added, toSetUp: setupLeft(ports, projectPath, added.worktreePath) } : await setUp(ports, projectPath, added);
+      const warning = [fetchWarning, worktree.warning].filter((line) => line !== undefined).join('; ');
+      return warning === '' ? worktree : { ...worktree, warning };
+    });
   },
 });

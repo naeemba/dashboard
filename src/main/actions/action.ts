@@ -121,7 +121,7 @@ export function isRefused(value: unknown): value is Refused {
 }
 
 // A start refused because it is no longer needed, which `needless` marks where the refusal is decided
-// (review-flow.ts): nothing was lost, so the friction log leaves it out (queue.ts). 9 of the first day's 9
+// (column-runs.ts): nothing was lost, so the friction log leaves it out (queue.ts). 9 of the first day's 9
 // `start-failed` errors were these (2026-12-04).
 export const needless = (refused: string) => ({ refused, needless: true as const });
 export const isNeedless = (value: Refused): boolean => 'needless' in value;
@@ -166,7 +166,7 @@ function readFlags(words: readonly string[], flags: ActionFlags): { positional: 
 
 // The command's door, on the session socket: [BOARD_REQUEST, verb, folder, ...words], the folder
 // already resolved by the command the way every other board verb resolves it, and `askedFrom` the
-// folder it ran in, whose main a ship or a review it queues tells. Anything else is `otherwise`'s.
+// folder it ran in, whose main a ship or a run it queues tells. Anything else is `otherwise`'s.
 export function actionRequests(
   actions: readonly BoundAction[],
   otherwise: (request: SessionRequest) => Promise<SessionReply>,

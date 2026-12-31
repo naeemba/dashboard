@@ -123,3 +123,4 @@ One line per merged change: date and why.
   `pane`, `browser`, `job`, `message` and `feedback` all failed for it (command-decision-19)
 - 2026-12-30 — `pr land` asks the agent on a conflicting branch in plain words to resolve it and
   push, where it sent `/pr-conflicts` (skills-decision-7)
+- 2026-12-31 — `board review` and its tool are gone (ship-decision-12)
