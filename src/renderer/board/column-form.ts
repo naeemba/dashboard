@@ -1,5 +1,5 @@
 import { hasPullRequestSettings, listedColumn, listedColumns, type Board } from '../../shared/board/board';
-import { columnSpelled, formRefusal, targetColumns, withDraft, type ColumnDraft, type FormField } from '../../shared/board/column-draft';
+import { columnSpelled, formRefusal, placeColumns, targetColumns, withDraft, type ColumnDraft, type FormField } from '../../shared/board/column-draft';
 import { PULL_REQUEST_SETTINGS, textToAgree, type ColumnTarget, type PullRequestSetting } from '../../shared/board/column-type';
 import type { WelcomeAgent } from '../../shared/welcome/welcome';
 import { markedRows, type SearchRow } from '../../shared/app/fuzzy';
@@ -103,8 +103,7 @@ export function formGroups(board: Board, name: string | null, opened: ColumnDraf
 const placeWords = (after: string): string => (after === '' ? 'first' : `after ${after}`);
 
 export function placeRows(board: Board, name: string | null, on: string, query: string): SearchRow<string>[] {
-  const others = listedColumns(board).filter((column) => column.name !== name);
-  return markedRows(['', ...others.map((column) => column.name)], on, placeWords, query);
+  return markedRows(['', ...placeColumns(board, name)], on, placeWords, query);
 }
 
 // The columns a card can be sent to from this one, and none first, as ''.

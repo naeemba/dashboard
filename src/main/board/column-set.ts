@@ -1,6 +1,6 @@
 import type { Refused } from '../../shared/app/bridge';
 import { isColumnNamed, listedColumn, ownProblem, writtenSettings, type Board } from '../../shared/board/board';
-import { draftOf, modelRefusal, newColumnDraft, targetColumns, withDraft, withField, type ColumnDraft, type FormField } from '../../shared/board/column-draft';
+import { draftOf, modelRefusal, newColumnDraft, placeColumns, targetColumns, withDraft, withField, type ColumnDraft, type FormField } from '../../shared/board/column-draft';
 import { COLUMN_TARGETS, COLUMN_TYPES } from '../../shared/board/column-type';
 import { isWorker, paneFromId } from '../../shared/panes/terminals';
 import { RECIPES } from '../agents/recipes/recipes';
@@ -33,8 +33,8 @@ function valueOf(board: Board, name: string | null, draft: ColumnDraft, flag: st
   if (field === 'type') return COLUMN_TYPES.some((type) => type === typed) ? { value: typed } : oneOf(flag, typed, COLUMN_TYPES);
   if (field.startsWith('pullRequest')) return typed === 'on' || typed === 'off' ? { value: typed === 'on' || undefined } : oneOf(flag, typed, ['on', 'off']);
   if (typed === '') return { value: typed };
-  if (target !== undefined) {
-    const columns = targetColumns(board, name, target);
+  if (field === 'after' || target !== undefined) {
+    const columns = target === undefined ? placeColumns(board, name) : targetColumns(board, name, target);
     const value = columns.find((column) => isColumnNamed(column, typed));
     return value === undefined ? oneOf(flag, typed, [...columns, '']) : { value };
   }

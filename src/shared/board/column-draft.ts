@@ -114,7 +114,12 @@ export const modelRefusal = ({ agent, model }: ColumnDraft): string | null =>
 // The column a target names, as the board spells it: a name is one column whatever its case. '' for none.
 export const columnSpelled = (board: Board, target: string | undefined): string => spelledIn(board.columns.map((column) => column.name), target ?? '');
 
+const otherColumns = (board: Board, name: string | null): Column[] => listedColumns(board).filter((column) => column.name !== name);
+
+// The columns this one can stand right of.
+export const placeColumns = (board: Board, name: string | null): string[] => otherColumns(board, name).map((column) => column.name);
+
 // The columns a card can be sent to from this one. A card at work sits in no column that says it is done
 // (ownProblem in board.ts).
-export const targetColumns = (board: Board, name: string | null, field: ColumnTarget): string[] => listedColumns(board)
-  .filter((column) => column.name !== name && !(field === 'working' && isFinishedType(column.type))).map((column) => column.name);
+export const targetColumns = (board: Board, name: string | null, field: ColumnTarget): string[] => otherColumns(board, name)
+  .filter((column) => !(field === 'working' && isFinishedType(column.type))).map((column) => column.name);
