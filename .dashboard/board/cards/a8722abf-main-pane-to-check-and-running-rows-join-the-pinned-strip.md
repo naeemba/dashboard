@@ -10,7 +10,7 @@ pullRequest: 878
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-22T11:21:18.960Z
-updatedAt: 2026-12-31T11:52:20.849Z
+updatedAt: 2026-12-31T11:52:24.628Z
 ---
 
 Part of the main-pane summary view (research comment on card b5bdf4ea: concepts, mockups, sources). The user decided 2026-12-22: the summary view is the default, the choice remembered per screen. Step 5, builds on the Needs you strip. 'To check': this project's cards in Review with their pull request state, and failed jobs. 'Running': workers, queued starts and tasks, from what the screen already counts. Each row walkable, Enter goes to it. Rule in a module with a test. Docs: docs/chat/README.md.
@@ -87,3 +87,7 @@ For the person:
 - Review the pull request: it asks for a human review.
 - In a very narrow main pane (about 155px) a row keeps its state and loses its title, so two cards look the same until you hover. At 346px all of it shows. Left as it is.
 - The pull request's screenshots are from before these fixes; newer ones are in /tmp/strip-shots-a8722abf/ on this machine.
+
+<!-- comment 2026-12-31T11:52:24.628Z -->
+
+Review passed: Pull request #878 is ready to merge: all 4 review comments are fixed, main is merged in and CI passes. It still needs the person's review; a row with failed checks was tested but never seen in the app.
