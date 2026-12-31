@@ -11,7 +11,7 @@ pullRequest: 877
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-31T11:03:02.756Z
-updatedAt: 2026-12-31T11:14:03.664Z
+updatedAt: 2026-12-31T11:54:00.205Z
 ---
 
 - What happens: the windows job of CI fails at random and blocks merges although nothing is broken. In main's last eight failed runs (2026-12-30 and 31) only the windows job failed. It should fail only when something is broken.
@@ -51,3 +51,13 @@ Corrections for the builder:
 <!-- comment 2026-12-31T11:07:43.166Z -->
 
 Ship passed: The spec can be built as it stands and needs no answer from the person. The comment before this has corrections: the config is vitest.config.mts, the EPIPE is confirmed as the test's own socket, and 20 s is thin because one test took 13 s.
+
+<!-- comment 2026-12-31T11:54:00.205Z -->
+
+Built in 2247425fe, pull request #877 (https://github.com/naeemba/dashboard/pull/877).
+- vitest.config.mts: tests and hooks get 60 s on Windows only; Linux and macOS keep 5 s and 10 s.
+- pane-host-older.test.ts: an error handler on the pretend host's socket takes the late write's EPIPE. Nothing is ignored for the whole run.
+- workflow-decision-15, the workflow README and history updated.
+Seen: pnpm check passes on Linux (9640 passed, 3 skipped). The windows job passed 5 times in a row (run 52954429295, attempts 1 to 5). A temporary hanging test and hook, not committed, both failed at 60000ms; that was on Linux with the config's condition switched to linux, not on a Windows machine.
+Not reproduced: the EPIPE itself; the cause comes from the failed runs' stack.
+Left alone: limits written on a test still win on Windows (10 s in remote-client.test.ts, 15 s in pane-host.test.ts and launch-scopes.test.ts). #874's board-sync-git.test.ts time-out at 60 s is its own.
