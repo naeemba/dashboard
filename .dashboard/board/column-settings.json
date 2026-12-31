@@ -14,7 +14,8 @@
     },
     "Doing": {
       "type": "in progress",
-      "instruction": "/build-task"
+      "instruction": "/build-task",
+      "pass": "Review"
     },
     "Review": {
       "type": "in progress",
