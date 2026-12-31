@@ -24,9 +24,10 @@ looking at it if something else writes it — an agent running the board command
 or a hand edit — with your selection left on the card it was on and a box you
 have open left open on that card, still holding what you have typed. If the
 write took the card away, the box closes rather than moving your text onto its
-neighbour. A card you have open follows the write too: its subtasks redraw as
-they land, a subtask you are half-way through naming keeps what you have typed,
-and the card closes if the write took it away.
+neighbour. A new card you are still naming is not in the file yet, so it stays,
+in Backlog if the write took its column away. A card you have open follows the
+write too: its subtasks redraw as they land, a subtask you are half-way through
+naming keeps what you have typed, and the card closes if the write took it away.
 
 A card can be a subtask of another card: it stays an ordinary card in whatever
 column you put it in, shows a badge naming its parent, and counts towards the
@@ -946,6 +947,8 @@ board there does not parse, and when it cannot tell which branch on the remote i
   between the two writes, then the board reads again and shows the second rename.
 - Given you pressed `n`, when you type a title and press Enter, then the card is in the board's
   files, in the column you added it to, and `u` still takes it back.
+- Given you pressed `n` and are typing the title, when the board is re-read, then the box stays open
+  with your text, and `u` after Enter takes the whole card back (`board-state.test.ts`).
 - Given a card with subtasks, when you blank its title, then it is refused and the status bar says
   to delete it with `d`.
 - Given a card, when you click it or press Enter on it, then its window opens and its title is
