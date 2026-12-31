@@ -1311,4 +1311,9 @@ remote.
 
 **A fast-forward that fails puts the board back.** With an untracked file in its way, the screen can
 show the remote's newer cards for a moment first. A save made in that moment is kept, and the
-remote's newer comments may stay beside it.
+remote's newer comments may stay beside it. When another process has moved HEAD meanwhile, the files
+are left as they are: the board going back would be older than HEAD, and the next sync would push
+it.
+
+**A card file that does not parse stops the update, and stays.** Read without it, its card would
+look deleted, and the file would go from the checkout and then from the remote.

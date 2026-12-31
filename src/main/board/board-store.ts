@@ -8,7 +8,7 @@ import { boardColumnNames, settingsFor } from './column-files';
 import { DASHBOARD_FOLDER_NAME, dashboardPath } from '../app/dashboard-folder';
 import { readText } from '../app/missing-file';
 import { BROKEN_SUFFIX, setAsidePath } from '../app/set-aside';
-import { TEMPORARY_SUFFIX } from '../app/replace-file';
+import { replaceFile, TEMPORARY_SUFFIX } from '../app/replace-file';
 import { rewritesStaleSeededDocsAt } from './seeded-docs-checkout';
 import { worktreeCheckoutOf } from './linked-worktree';
 import { isRecord } from '../../shared/app/is-record';
@@ -474,16 +474,27 @@ export function writeBoard(projectPath: string, board: Board): string {
 
 // The files `changed` names moved from `folder` into the project, and those `folder` does not have removed:
 // in that order, so a card given a new path is never off the disk. False, with nothing moved, when one is no
-// longer as `expected` has it: a save was made since. Renames, not writes, whose flush would hold main for
-// each card; so `folder` is on the project's own disk.
+// longer as `expected` has it: a save was made since. One that fails puts back those before it and throws.
+// Renames, not writes, whose flush would hold main for each card; so `folder` is on the project's own disk.
 export function moveBoardFiles(folder: string, projectPath: string, changed: readonly string[], expected: ReadonlyMap<string, string>): boolean {
   if (changed.some((file) => readText(join(projectPath, file)) !== (expected.get(file) ?? null))) return false;
   const [moved, removed] = [true, false].map((isThere) => changed.filter((file) => existsSync(join(folder, file)) === isThere));
-  for (const file of moved) {
-    mkdirSync(dirname(join(projectPath, file)), { recursive: true });
-    renameSync(join(folder, file), join(projectPath, file));
+  try {
+    for (const file of moved) {
+      mkdirSync(dirname(join(projectPath, file)), { recursive: true });
+      renameSync(join(folder, file), join(projectPath, file));
+    }
+    for (const file of removed) rmSync(join(projectPath, file), { force: true });
+  } catch (error: unknown) {
+    for (const file of changed) {
+      const path = join(projectPath, file);
+      const text = expected.get(file);
+      if (readText(path) === (text ?? null)) continue;
+      if (text === undefined) rmSync(path, { force: true });
+      else replaceFile(path, text);
+    }
+    throw error;
   }
-  for (const file of removed) rmSync(join(projectPath, file), { force: true });
   return true;
 }
 

@@ -115,8 +115,7 @@ async function checkoutOf(top: string): Promise<string> {
 // The checkout's own board edits, as the base its board was edited from and the board in its working
 // tree; null when it has no board, or one that is not the default branch's to publish.
 // A refusal when a board file there does not parse: the card is missing from the board read, and
-// replaying that would push its deletion. updateCheckout has the same blind spot and needs no check
-// of its own: it only moves a checkout on the default branch, which this has already refused.
+// replaying that would push its deletion.
 async function checkoutPending(
   checkout: string, branch: string, tip: string, origin: Board, folder: string,
 ): Promise<Pending | { refusal: string } | null> {
@@ -159,6 +158,8 @@ async function checkoutPending(
 // `published` is the checkout's board as this sync published it, null when it did not: only an edit made
 // since is laid over the new HEAD. Measured from the old HEAD, a card this checkout moved long ago would
 // go back over the column origin has it in now.
+//
+// Never throws: the push has landed, and a caller told otherwise would make its edit a second time.
 export async function updateCheckout(
   checkout: string, branch: string, target: string, trackedSeeds: readonly string[], published: Board | null,
 ): Promise<CheckoutStep> {
@@ -176,8 +177,18 @@ export async function updateCheckout(
     behind: head !== null && behind !== null,
     porcelain: porcelain ?? '',
   });
-  if (step !== 'fast-forward') return step;
-  if (peekBoard(checkout) === null) return { stay: 'its board files do not parse' };
+  if (head === null || step !== 'fast-forward') return step;
+  try {
+    return await fastForward(checkout, branch, head, target, trackedSeeds, published);
+  } catch (error: unknown) {
+    return { stay: failureText(error) };
+  }
+}
+
+async function fastForward(
+  checkout: string, branch: string, head: string, target: string, trackedSeeds: readonly string[], published: Board | null,
+): Promise<CheckoutStep> {
+  if (peekBoard(checkout, true) === null) return { stay: UNPARSED };
   const gitDirectory = await git(['rev-parse', '--absolute-git-dir'], checkout);
   // In git's folder, on the checkout's own disk, so layBoard can rename files out of it.
   const scratch = mkdtempSync(join(gitDirectory, 'board-sync-'));
@@ -189,8 +200,8 @@ export async function updateCheckout(
     };
     const landed = await boardIn(target);
     if (landed.board === null) return { stay: `${branch} on origin has no board` };
-    const base = published ?? (await boardIn('HEAD')).board;
-    const laid = await layBoard(checkout, landed, base, landed.board);
+    const base = published ?? (await boardIn(head)).board;
+    const laid = await layBoard(checkout, head, landed, base, landed.board);
     const seeds = trackedSeeds.filter((file) => readText(join(checkout, file)) === SEEDED_FILES[file]);
     const boardInIndexFrom = (ref: string) => git([...NO_HOOKS, 'restore', `--source=${ref}`, '--staged', '--', ...BOARD_PATHSPECS, ...seeds], checkout);
     try {
@@ -198,15 +209,19 @@ export async function updateCheckout(
       // A user's merge.autoStash would take the board's files away under a save.
       await git([...NO_HOOKS, '-c', 'merge.autoStash=false', ...fastForwardWords(target)], checkout);
     } catch (error: unknown) {
-      await boardInIndexFrom('HEAD');
-      await layBoard(checkout, await boardIn('HEAD'), laid.after, laid.before);
+      // Each on its own: the lock that failed the fast-forward fails the index too, and the files still go back.
+      await boardInIndexFrom('HEAD').catch(() => undefined);
+      await boardIn(head).then((files) => layBoard(checkout, head, files, laid.after, laid.before)).catch(() => undefined);
       return { stay: `the fast-forward failed: ${fastForwardFailure(gitMessage(error))}` };
     }
-    return step;
+    return 'fast-forward';
   } finally {
-    await rm(scratch, { recursive: true, force: true });
+    // A folder left behind does not undo a fast-forward that landed.
+    await rm(scratch, { recursive: true, force: true }).catch(() => undefined);
   }
 }
+
+const UNPARSED = 'its board files do not parse';
 
 // A board's files written out in a scratch folder, and the board in them.
 type BoardFiles = { folder: string; board: Board | null };
@@ -216,14 +231,19 @@ type BoardFiles = { folder: string; board: Board | null };
 //
 // A save made while the edits were worked out has changed a file about to be replaced, and they are worked
 // out again; the last look and the moves are one step, so no save from the screen lands between them.
-async function layBoard(checkout: string, files: BoardFiles, base: Board | null, onto: Board): Promise<{ before: Board; after: Board }> {
+//
+// Throws, with the checkout's files as they were, when a card file does not parse, which would read as a
+// deleted card, or when HEAD is no longer `head`: another process has moved it, and laid its own board.
+async function layBoard(
+  checkout: string, head: string, files: BoardFiles, base: Board | null, onto: Board,
+): Promise<{ before: Board; after: Board }> {
   const { folder } = files;
   let inFolder = files.board;
   for (;;) {
     await nextTurn();
     const here = boardTexts(checkout);
-    const before = peekBoard(checkout);
-    if (before === null) throw new Error("the checkout's board files do not parse");
+    const before = peekBoard(checkout, true);
+    if (before === null) throw new Error(UNPARSED);
     await nextTurn();
     let after = before;
     // A replay of no edits still joins the comments of both boards, which would leave a failed fast-forward's.
@@ -234,7 +254,7 @@ async function layBoard(checkout: string, files: BoardFiles, base: Board | null,
     await nextTurn();
     const wanted = boardTexts(folder);
     const changed = [...new Set([...here.keys(), ...wanted.keys()])].filter((file) => here.get(file) !== wanted.get(file));
-    await nextTurn();
+    if ((await answer(['rev-parse', 'HEAD'], checkout)) !== head) throw new Error('its HEAD moved meanwhile');
     if (moveBoardFiles(folder, checkout, changed, here)) return { before, after };
   }
 }

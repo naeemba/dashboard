@@ -37,8 +37,10 @@ import {
   SEEDED_DOCS_VERSION,
   boardFoldersInUse,
   boardPath,
+  boardTexts,
   boardsWhenChanged,
   isManagerHomeDirectory,
+  moveBoardFiles,
   openBoard,
   parseBoard,
   peekBoard,
@@ -518,6 +520,22 @@ describe('writeBoard', () => {
       { id: '2', title: 'b', notes: '', priority: 'medium', parent: '1' },
     ])] });
     expect(readBoard(path).board.columns[0].cards[1].parent).toBe('1');
+  });
+});
+
+describe('moveBoardFiles', () => {
+  it('throws and leaves every board file as it was when a move fails half way', () => {
+    const [folder, root] = [project(), project()];
+    writeBoard(root, boardWith('Todo', 'one'));
+    writeBoard(folder, boardWith('Doing', 'one', 'two'));
+    const before = boardTexts(root);
+    const replaced = [...before.keys()].filter((file) => file.includes('/cards/'));
+    const added = [...boardTexts(folder).keys()].filter((file) => !before.has(file));
+    expect([replaced.length, added.length]).toEqual([1, 1]);
+
+    // Named twice, the added file is gone from `folder` when its second move comes.
+    expect(() => moveBoardFiles(folder, root, [...replaced, ...added, ...added], before)).toThrow('ENOENT');
+    expect(boardTexts(root)).toEqual(before);
   });
 });
 

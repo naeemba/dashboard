@@ -1,4 +1,4 @@
-import { chmodSync, cpSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { describe, expect, it, vi } from 'vitest';
@@ -501,11 +501,13 @@ describe('updateCheckout', () => {
     return { checkout, target: git(checkout, 'rev-parse', 'origin/main') };
   }
 
-  // Runs `save` at the given wait of `work`, counted from 0. False when `work` ended before it.
-  async function savingAt(wait: number, save: () => void, work: () => Promise<unknown>): Promise<boolean> {
+  // Runs `save` at the given wait of `work`, counted from 0, and `next` at the one after. False when
+  // `work` ended before it.
+  async function savingAt(wait: number, save: () => void, work: () => Promise<unknown>, next?: () => void): Promise<boolean> {
     let waits = 0;
     const count = (): void => {
       if (waits === wait) save();
+      if (waits === wait + 1) next?.();
       waits += 1;
     };
     const realGit = await vi.importActual<typeof import('../app/git')>('../app/git');
@@ -529,27 +531,84 @@ describe('updateCheckout', () => {
     writeFileSync(file, readFileSync(file, 'utf8').replace('priority: medium', 'priority: high'));
   }
 
-  it.each([
-    { outcome: 'lands', isBlocked: false },
-    { outcome: 'fails', isBlocked: true },
-  ])('keeps a save from the screen and one by another process, at any wait, when the fast-forward $outcome', async ({ isBlocked }) => {
-    // Built once and copied for each wait: building it is most of the time this takes.
-    const { checkout: original, target } = behind(isBlocked);
+  // Runs `meddle` at each wait of bringing `behind` up to its target, one wait a run, with `next` at the
+  // wait after it, and `check` at the end of each run. Built once and copied for each wait:
+  // building it is most of the time this takes.
+  async function atAnyWait(
+    { checkout: original, target }: { checkout: string; target: string },
+    meddle: (checkout: string) => void,
+    check: (checkout: string, when: string) => void,
+    next?: (checkout: string) => void,
+  ): Promise<void> {
     let wait = 0;
     for (; ; wait += 1) {
       const checkout = temporaryFolder('board-sync-copy-');
       cpSync(original, checkout, { recursive: true });
       const published = peekBoard(checkout);
-      const isSaved = await savingAt(wait, () => saveBothWays(checkout), () => updateCheckout(checkout, 'main', target, [], published));
-      if (!isSaved) break;
-      const board = peekBoard(checkout)!;
-      const card = cardById(board, 'a')!;
-      expect(card.priority, `saved at wait ${wait}`).toBe('high');
-      expect(card.comments?.map(({ body }) => body), `saved at wait ${wait}`).toContain('mine');
-      expect(columns(board), `saved at wait ${wait}`).toEqual({ a: 'Todo', b: isBlocked ? 'Todo' : 'Done' });
-      expect(git(checkout, 'rev-parse', 'HEAD') === target).toBe(!isBlocked);
+      const isReached = await savingAt(wait, () => meddle(checkout), async () => {
+        await expect(updateCheckout(checkout, 'main', target, [], published), `at wait ${wait}`).resolves.toBeDefined();
+      }, () => next?.(checkout));
+      if (!isReached) break;
+      check(checkout, `at wait ${wait}`);
     }
     expect(wait).toBeGreaterThan(5);
+  }
+
+  const outcomes = [
+    { outcome: 'lands', isBlocked: false },
+    { outcome: 'fails', isBlocked: true },
+  ];
+
+  it.each(outcomes)('keeps a save from the screen and one by another process, at any wait, when the fast-forward $outcome', async ({ isBlocked }) => {
+    const made = behind(isBlocked);
+    await atAnyWait(made, saveBothWays, (checkout, when) => {
+      const board = peekBoard(checkout)!;
+      const card = cardById(board, 'a')!;
+      expect(card.priority, when).toBe('high');
+      expect(card.comments?.map(({ body }) => body), when).toContain('mine');
+      expect(columns(board), when).toEqual({ a: 'Todo', b: isBlocked ? 'Todo' : 'Done' });
+      expect(git(checkout, 'rev-parse', 'HEAD') === made.target, when).toBe(!isBlocked);
+    });
+  });
+
+  it.each(outcomes)('keeps a card file another process breaks, at any wait, when the fast-forward $outcome', async ({ isBlocked }) => {
+    const broken = '<<<<<<< HEAD\n---';
+    const cardFile = (checkout: string): string => join(checkout, BOARD_FOLDER_PATH, 'cards', 'a-card-a.md');
+    await atAnyWait(behind(isBlocked), (checkout) => {
+      writeFileSync(cardFile(checkout), broken);
+      expect(peekBoard(checkout, true)).toBeNull();
+    }, (checkout, when) => {
+      expect(boardTexts(checkout).get(`${BOARD_FOLDER_PATH}/cards/a-card-a.md`), when).toBe(broken);
+    });
+  });
+
+  // Left behind, the lock fails every git write after it. Let go, it fails one, and the writes that put
+  // the board back go through.
+  it.each([
+    { lock: 'leaves a lock', isLetGo: false },
+    { lock: 'lets its lock go at the next wait', isLetGo: true },
+  ])('keeps the board another process brought to the target, at any wait, when it $lock', async ({ isLetGo }) => {
+    const made = behind(false);
+    const lockFile = (checkout: string): string => join(checkout, '.git', 'index.lock');
+    await atAnyWait(made, (checkout) => {
+      git(checkout, 'restore', `--source=${made.target}`, '--staged', '--worktree', '--', '.dashboard');
+      git(checkout, 'merge', '--ff-only', '--quiet', made.target);
+      writeFileSync(lockFile(checkout), '');
+    }, (checkout, when) => {
+      expect(git(checkout, 'rev-parse', 'HEAD'), when).toBe(made.target);
+      expect(columns(peekBoard(checkout)), when).toEqual({ a: 'Todo', b: 'Done' });
+    }, (checkout) => { if (isLetGo) rmSync(lockFile(checkout)); });
+  });
+
+  it('stays where it is when another process holds the index lock', async () => {
+    const { checkout, target } = behind(false);
+    const files = boardTexts(checkout);
+    const head = git(checkout, 'rev-parse', 'HEAD');
+    writeFileSync(join(checkout, '.git', 'index.lock'), '');
+
+    expect(await updateCheckout(checkout, 'main', target, [], peekBoard(checkout))).toMatchObject({ stay: expect.stringContaining('the fast-forward failed') });
+    expect(boardTexts(checkout)).toEqual(files);
+    expect(git(checkout, 'rev-parse', 'HEAD')).toBe(head);
   });
 
   it('puts the board back as it was when the fast-forward fails', async () => {
