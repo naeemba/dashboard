@@ -11,7 +11,7 @@ pullRequest: 875
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-29T11:54:24.450Z
-updatedAt: 2026-12-31T11:22:59.359Z
+updatedAt: 2026-12-31T11:23:03.361Z
 ---
 
 Part 3 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: if a column has no instruction, a card that enters it starts nothing, whatever the column is called.
@@ -115,3 +115,7 @@ For the person:
 - Before restarting onto a build with this, add pullRequestOpened, pullRequestMerged and pullRequestClosed to this project's columns (none has them on main today) and to other boards that went by names. Cards don't catch up: one merged an hour before Done gets its setting stays put until moved by hand.
 - On a board with no column for merged pull requests, agents are still told that main moves the merged card to the finished column. If merged cards should really stay put, drop that sentence in src/main/workers/dispatch.ts and guides.ts.
 - Known limit, in the docs: on such a board a merged card shipped again can lose its new worktree once its pane closes. Uncommitted files and the branch are kept.
+
+<!-- comment 2026-12-31T11:23:03.361Z -->
+
+Review passed: #875 is ready to merge at a261cb43b: all 7 review comments fixed, main merged in, CI green. Before restarting onto it, add the pull request settings to the board's columns, or merged cards stay where they are.
