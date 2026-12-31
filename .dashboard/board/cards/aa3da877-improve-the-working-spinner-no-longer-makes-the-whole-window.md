@@ -10,7 +10,7 @@ branch: improve-the-working-spinner-no-longer-makes
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T15:08:31.925Z
-updatedAt: 2026-12-31T15:43:45.620Z
+updatedAt: 2026-12-31T15:45:04.093Z
 ---
 
 - **Now:** with agents working, about half of all the frames the window drew had no other cause than a `chat-spinner` turning: about 150 style recalculations a second over all spinners. Measured on 2026-12-31 in an hour of normal work with 3 to 5 workers on 3.0.0-alpha.4.
@@ -19,3 +19,16 @@ updatedAt: 2026-12-31T15:43:45.620Z
 - **Where:** `.chat-spinner` and `@keyframes chat-spin` in `src/renderer/chat/chat.css`, used in the live line, the working line and job cards.
 - **Find first:** why the browser does this on the main thread was not found out. Do not guess.
 - **Done when:** a before and after recording in a demo app (never the running app), with several panes working, shows the drop in frames caused only by the spinner, and the numbers are in the pull request.
+
+<!-- comment 2026-12-31T15:45:04.093Z -->
+
+Spec check. Read the card, every use of the spinner, scripts/performance, and the 12 recordings of 2026-12-31 the card's numbers come from (~/.cache/dashboard-profile-window). No file changed, nothing run in a demo. No question for the person; the builder needs these:
+
+1. The "150 style recalculations a second" are not recalculations. They are invalidations, one per spinner per frame (53,196 in 360 s of recording = 148/s). Real recalculations (UpdateLayoutTree) averaged about 28/s, over everything. Comparing the demo's RecalcStyleCount with 150 would show a big "drop" with nothing fixed. Compare before with after from the same demo, never with the card's number. "About half the frames" holds: about 60% of commits.
+2. The browser already recorded a reason, so start there. In the 14:08:53 trace a chat-spin animation on SPAN.chat-spinner has compositeFailed: 131072 (bit 17), also seen in 14:03:52. Decode it against the Chromium source of Electron 45.5.0 (CompositorAnimations failure reasons), not from memory. Not decoded here, and not shown to cover every spinner: most animations started before their trace did. The demo trace must start before the spinners do, with category blink.animations.
+3. The stand-in model hides the effect. stand-in-model.mjs sends text every 40 ms to each working agent, so nearly every frame also has text as a cause, and a spinner-only count could be near zero before the fix. Record a quiet stretch: several panes with a turn or job going that writes nothing. The one-second clock still draws once a second.
+4. No script in the repository counts spinner-only frames. cpuWindow in demo-instance.mjs gives total recalculations only. read-causes.mjs and record-window.mjs in the cache folder above do it. Use them on the demo's own port, never the running app's.
+5. The card's list of places is short. The class is also on the agent screen's working line (agent-view.ts) and the running marks of the manager's queues (queues-view.ts), and chat-foot-refresh.busy uses the same keyframes on an svg (chat-foot.css). Changing @keyframes chat-spin changes that button too. Check all of them, and reduced motion on each.
+6. "Or far fewer" has no number. Suggested: in the quiet recording, spinner-only frames go to about zero, or, if the cause cannot be removed, to the few steps a second the new look needs, with the reason in the pull request.
+
+Related: 9972f449 (chat log layout) is separate work in chat-log-view.ts; leave it out. docs/performance/history.md takes a dated before/after section, as its cursor-blink entry of 2026-11-16 does.
