@@ -83,6 +83,8 @@ export type ManagerView = {
   // These projects' items on the queue, the snoozed left out, for the strip over a main. Asks git nothing:
   // a worktree's uncommitted files are as the manager last saw them.
   needsOf(rows: readonly ManagerRow[]): Need[];
+  // A project's page closed: its board is read afresh when it opens again.
+  forgetBoard(projectPath: string): void;
 };
 
 function textCell(className: string, text: string): HTMLElement {
@@ -559,6 +561,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       for (const row of rows) options.reads.readBoardOnce(row.path);
       return unsnoozed(rows).shown;
     },
+    forgetBoard: options.reads.forgetBoard,
     runAction(action: Action): void {
       if (isActionOf(action, 'manager')) {
         switch (action.kind) {

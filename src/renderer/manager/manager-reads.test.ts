@@ -177,6 +177,51 @@ describe('createManagerReads', () => {
     expect(boardReads).toHaveLength(2);
   });
 
+  it('leaves a board asked for once until the saved projects have reopened', () => {
+    const { reads, boardReads, setRestoring } = harness();
+    setRestoring(true);
+    reads.readBoardOnce('/api');
+    expect(boardReads).toHaveLength(0);
+    setRestoring(false);
+    reads.readBoardOnce('/api');
+    expect(boardReads).toHaveLength(1);
+  });
+
+  it.each([
+    ['failed', (answer: PromiseWithResolvers<Board | null>) => answer.reject(new Error('EACCES'))],
+    ['found nothing to count', (answer: PromiseWithResolvers<Board | null>) => answer.resolve(null)],
+  ])('reads a board asked for once again when its read %s', async (_ending, end) => {
+    const { reads, boardReads, advance } = harness();
+    reads.readBoardOnce('/api');
+    end(boardReads[0].answer);
+    await nextTurn();
+    advance(BOARD_STALE_MS);
+    reads.readBoardOnce('/api');
+    expect(boardReads).toHaveLength(2);
+  });
+
+  it('reads the board of a project that closed and opened again', async () => {
+    const { reads, boardReads } = harness();
+    reads.readBoardOnce('/api');
+    boardReads[0].answer.resolve(named('Old'));
+    await nextTurn();
+    reads.forgetBoard('/api');
+    reads.readBoardOnce('/api');
+    expect(boardReads).toHaveLength(2);
+  });
+
+  it('takes no answer to a read the project closed under', async () => {
+    const { reads, boardReads } = harness();
+    reads.readBoardOnce('/api');
+    reads.forgetBoard('/api');
+    reads.readBoardOnce('/api');
+    boardReads[1].answer.resolve(named('New'));
+    await nextTurn();
+    boardReads[0].answer.resolve(named('Old'));
+    await nextTurn();
+    expect(reads.boardOf('/api')).toEqual(named('New'));
+  });
+
   it('drops the board of a project that closed', async () => {
     const { reads, boardReads } = harness();
     reads.refresh(['/api'], []);
