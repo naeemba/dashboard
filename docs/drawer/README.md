@@ -71,8 +71,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - On screen: `drawer-rows.ts`, `drawer-view.ts`, `doc-viewer.ts`,
   `main-button.ts` (the rail's button for main, app-decision-5),
   `open-in-viewer.ts` (a read file shown by kind, in a Files tab or over the
-  manager's page), `front-matter.ts` (the fields on top of a markdown file), `drawer.css`,
-  `doc-viewer.css` (the markdown page)
+  manager's page), `front-matter.ts` (the fields on top of a markdown file), `drawer.css` and
+  `src/renderer/app/frame-v3.css` for the rail in the v3 look, `doc-viewer.css` (the markdown page)
 - Text other than markdown: `data-folds.ts` (lines, folds, keys),
   `data-viewer.ts` (also the manager log's entry popup, which hands it a copy
   key)
