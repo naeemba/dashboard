@@ -209,8 +209,8 @@ the MCP tool `board_column_set` (board-decision-38):
     board column set "code-review" --instruction "/review-pull-request" --pass QA --fail Doing
 
 - It takes every field of the form: `board column --help` lists them. A field not named stays as it
-  is, and an empty value clears one. A column the board does not have is added, last unless
-  `--after` says where.
+  is. An empty value clears an instruction, agent, model or target column; a pull request switch
+  takes `on` or `off`. A column the board does not have is added, last unless `--after` says where.
 - It refuses what the form refuses, and a value the form's lists do not offer: a pass to a column
   the board does not have, say. A model is not checked, as in the form.
 - It says whether the column was added, changed or already so: a misspelled name adds one.

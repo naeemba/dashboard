@@ -8,8 +8,7 @@ import type { RowDrawing } from '../settings/settings-look';
 import { modelNote, nameNote, pullRequestsNote, TARGET_LABELS } from '../../shared/board/column-work';
 import { shownInstruction } from './shown-instruction';
 
-// What a column's form says and saves (board-decision-33); column-draft.ts is what a save
-// writes, and column-form-view.ts its screen.
+// The rows of a column's form, and what saving it counts as read (board-decision-33).
 
 // Why the column cannot be taken off, or null. `isRunning` is whether a run of it is on, its card sitting in another
 // column: that run could bring its card back to no column. So could a ship from it that is not back, `isShipping`.

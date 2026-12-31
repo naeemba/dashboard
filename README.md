@@ -134,7 +134,8 @@ right](docs/screenshots/terminals.png)
   renames, moves and deletes the column, its cards and the settings that name it following a rename,
   and Shift+N, or the + after the last column, adds one: empty, or from an example for building a
   card, QA or review, whose text you then change as you like.
-  Main can do the same when you ask it to, with `dashboard board column set`.
+  Main can add, rename, move and set up a column when you ask it to, with
+  `dashboard board column set`.
   A column can also say that cards come to it when their pull request opens, merges or is closed
   without merging, so merged cards can wait in a Ready to release until you release them.
   Agents edit the board only through the `board` command. Enter or a click opens a card's window,

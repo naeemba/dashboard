@@ -60,7 +60,8 @@ fail in a column keeps it there for the person, and so does a seventh run, until
 
 column set changes what the column's form on the board does, only the fields named, and adds a column
 the board does not have, last unless --after says. Types: ${COLUMN_TYPES.join(', ')}. --name renames it;
---after "" puts it first; an empty value clears any other field but the type. Only main runs it, not a worker.
+--after "" puts it first; an empty value clears an instruction, agent, model, working, pass or fail. A pull
+request switch takes on or off. Only main runs it, not a worker.
 
 Everything else edits the board's files alone. add prints the new card's id: ship or move it once
 add has answered, with that id, never in the same batch of calls.

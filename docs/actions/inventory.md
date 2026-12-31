@@ -117,6 +117,7 @@ conversation itself, not changes to app state.
 | follow its pull request | card.follow, `actions/card/follow.ts` | the pull-request sweep (report, board shown, timer) | no; the move is card.move with `automatic` |
 | comment, by a worker in the sandbox | card.comment, `actions/card/comment.ts` | CLI `board comment` over its line, through `line/agent-rights.ts` | no |
 | add, set, comment, edit, delete | `board-cli.ts`, `board:write` | CLI, IPC | file edits through `board-store.ts` (board-rule-1); no action needed until one starts something |
+| set up a column | `column-set.ts`, `board:write` | CLI `board column set`, IPC (the column's form) | a file edit like the row above; its instruction runs only once agreed to (column.agree) |
 
 ### settings and notes
 

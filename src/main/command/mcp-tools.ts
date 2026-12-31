@@ -99,7 +99,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('board set', 'Change a card\'s fields; an empty branch, pull-request, assignee, agent or milestone clears it', [
     CARD, flag('title', 'renames the card'), flag('branch', 'branch'), flag('pull-request', 'pull request number'),
     flag('assignee', 'the person working it'), flag('agent', 'the agent working it: main or a pane\'s name'), PRIORITY, NOTES, MILESTONE, PROJECT]),
-  tool('board column set', 'Set up a column, only the fields given, or add one the board does not have; only for main. An empty value clears a field. The person is shown a new instruction before its first run', [
+  tool('board column set', 'Set up a column, only the fields given, or add one the board does not have; only for main. An empty instruction, agent, model, working, pass or fail clears it; a pull request switch takes on or off. The person is shown a new instruction before its first run', [
     word('column', 'column name'), flag('name', 'renames the column'), flag('after', 'the column it stands right of, empty for the first place'),
     flag('type', 'what a card in it is', 'string', COLUMN_TYPES), flag('instruction', 'what an agent is told to do with each card that enters: a skill to run, or the work in plain words'),
     flag('agent', 'the agent that runs it, such as claude; the project\'s own for workers when empty'), flag('model', 'a model of that agent'),
