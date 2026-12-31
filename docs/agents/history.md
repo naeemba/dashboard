@@ -55,3 +55,7 @@ One line per merged change: date and why.
 - 2026-12-27 — A mistake in the rules starts nothing and is told, where it opened a Claude screen: a
   mistyped agent in the profile meant to hold main to the sandbox gave a main with none, without a
   word (agents-decision-19)
+- 2026-12-31 — Main's foot and the strip over it count its workers whichever agent main is, with the
+  popup and its keys: only the Claude screen had them, so three workers under another agent never
+  showed. A closed screen, Claude's too, is let go at the next worker change, where its conversation
+  stayed in memory until the window reloaded

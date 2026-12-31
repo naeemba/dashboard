@@ -1,13 +1,16 @@
 import { failureText } from '../../shared/errors/failure';
 import type { DashboardBridge } from '../../shared/app/bridge';
+import { isActionOn } from '../../shared/features/features';
+import { actionByName } from '../../shared/keys/actions';
 import { matchesBinding } from '../../shared/keys/binding';
 import { queuedRows, workerCount, workerRows, workersHeading, withdrawTarget, type DispatchedWorker } from '../../shared/workers/worker-roster';
 import type { QueueStanding } from '../../shared/workers/worker-roster';
 import { anchoredPopup } from '../app/anchored-popup';
-import { piece } from './chat-foot-view';
+import { FOOT_WORKERS, footAnchor, piece } from './chat-foot-view';
+import type { ChatViewOptions } from './chat-view';
 import type { UsageSnapshot } from '../../shared/usage/usage';
 
-// Every main's workers and the pane pool's queue, kept current for the Claude screens' status lines
+// Every main's workers and the pane pool's queue, kept current for the screens' status lines
 // and the workers popup. What is counted and how the rows read is worker-roster.ts's; this only asks
 // main and draws.
 
@@ -79,14 +82,42 @@ function watch(bridge: DashboardBridge, changed: () => void): () => void {
   return () => watchers.delete(changed);
 }
 
-// The page's status line count, workers and queued starts, with `drawn` told it now and on every
-// change. The bridge's listeners cannot be taken off, so a screen whose page was rebuilt stays in the set.
-// ponytail: never removed, one stale entry per page rebuild; add a dispose to the chat view when
-// rebuilds get frequent.
-export function followWorkers(bridge: DashboardBridge, slot: number, drawn: (count: string) => void): void {
-  watch(bridge, () => drawn(workerCount(ofSlot(slot), queuedOf(slot).length)));
+export type FootWorkers = {
+  // Workers and queued starts, empty with neither.
+  count(): string;
+  // The same for the strip, empty too while the workers feature is off for the project.
+  listed(): string;
+  open(): void;
+};
+
+// The count on a screen's foot and the popup it opens, whichever agent the screen draws: `changed` is
+// told on every change, and `stands` are what the popup opens over when the foot is hidden.
+export function createFootWorkers(options: ChatViewOptions, foot: HTMLElement, stands: HTMLElement[], changed: () => void, focus: () => void): FootWorkers {
+  const { bridge, slot } = options;
+  let count = '';
+  const isOn = (): boolean => isActionOn(actionByName('claude-workers')!, options.projectPath);
+  // The count is drawn only while there is a worker, and the popup opens above it, so with none the
+  // key says so instead.
+  const open = (): void => {
+    const anchor = footAnchor(foot, FOOT_WORKERS, stands);
+    if (!anchor) return options.onNotice('No worker of this session is open or queued.');
+    void showWorkers(options, anchor).then((landed) => { if (!landed) focus(); });
+  };
+  // A click does what the popup's key does, and nothing while its feature is off, as the key.
+  foot.addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest(`.${FOOT_WORKERS}`) && isOn()) open();
+  });
+  // The callback holds the whole screen, its conversation too, so one closed is let go at the next change.
+  // Main answers later than the step that builds a screen and puts it on the page, so a new one is never
+  // taken for a closed one.
+  const stop = watch(bridge, () => {
+    if (!foot.isConnected) return stop();
+    count = workerCount(ofSlot(slot), queuedOf(slot).length);
+    changed();
+  });
   read(bridge);
   readQueue(bridge);
+  return { count: () => count, listed: () => (isOn() ? count : ''), open };
 }
 
 // `changed` told on every change of the roster, a pane's mark or the usage sweep, which also says where
@@ -114,26 +145,15 @@ export function allWorkers(bridge: DashboardBridge): readonly DispatchedWorker[]
   return roster;
 }
 
-export type WorkersPopup = {
-  bridge: DashboardBridge;
-  slot: number;
-  anchor: HTMLElement;
-  // The withdraw key as the settings have it, which the popup matches itself (the `workers` scope).
-  withdrawKey: () => string | null;
-  goToPane(id: string): void;
-  // What a withdrawal answered, or why it failed.
-  onNotice(message: string): void;
-};
-
 // The popup, just above the count: one row per worker, arrows walk them, Enter lands on the pane,
 // Escape closes; then the starts this page's main queued, in the order they start, which the withdraw
 // key takes out through pane.unqueue. Its rows follow the same reads while it is open, so a worker
 // finishing or an entry starting shows without closing it.
-export async function showWorkers(popup: WorkersPopup): Promise<boolean> {
+async function showWorkers(popup: ChatViewOptions, anchor: HTMLElement): Promise<boolean> {
   const { bridge, slot } = popup;
   const cells = (row: { name: string; detail: string }) => [piece('search-name', row.name), piece('search-detail', row.detail)];
   const id = await anchoredPopup({
-    name: 'chat-workers', anchor: popup.anchor,
+    name: 'chat-workers', anchor,
     heading: () => workersHeading(ofSlot(slot), queuedOf(slot).length, popup.withdrawKey()),
     sections: () => {
       const queued = queuedOf(slot);

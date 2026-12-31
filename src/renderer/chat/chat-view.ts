@@ -3,8 +3,7 @@ import './chat-foot.css';
 import './chat-v3.css';
 import './chat-dialogs-v3.css';
 import type { PermissionMode, PermissionResult } from '@anthropic-ai/claude-agent-sdk';
-import { actionByName, type ChatCommand } from '../../shared/keys/actions';
-import { isActionOn } from '../../shared/features/features';
+import type { ChatCommand } from '../../shared/keys/actions';
 import type { AgentPanePush, ChatContent, DashboardBridge, ChatPreferences } from '../../shared/app/bridge';
 import { createAskPanel } from './chat-ask-view';
 import { createAttachments } from './chat-attachments';
@@ -23,10 +22,10 @@ import type { PaneAnswers } from '../../shared/manager/manager';
 import type { Need, NeedLanding } from '../../shared/manager/needs-you';
 import { runScreenCommand, showFootSetting, type CommandScreen } from './chat-screen-dispatch';
 import { footSetting, MODE_LABELS, MODELS, MODES } from './foot-choices';
-import { contextNote, createFoot, FOOT_CONTEXT, FOOT_WORKERS, footSides, piece, redrawFoot } from './chat-foot-view';
+import { contextNote, createFoot, FOOT_CONTEXT, footAnchor, footSides, piece, redrawFoot } from './chat-foot-view';
 import { showUsage } from './chat-usage-view';
 import { createMeasures } from './chat-context-view';
-import { followWorkers, showWorkers } from './chat-workers-view';
+import { createFootWorkers } from './chat-workers-view';
 import { createCacheClock } from './chat-cache-clock';
 import { followLinks } from './chat-screen-links';
 import { workingLine, type ChatMeasure, type FootState } from '../../shared/chat/chat-status';
@@ -168,10 +167,9 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const tasks = createTaskStrip({ open: agents.open, stop, stopKey: () => options.binding('claude-task-stop'), onNotice: options.onNotice }, () => focus());
   const queue = createQueueStrip();
   const question = (): string | null => (asks.length > 0 ? rowTitle(asks[0]) : null);
-  const isWorkersOn = (): boolean => isActionOn(actionByName('claude-workers')!, options.projectPath);
+  const workers = createFootWorkers(options, foot, [prompt, ask.element], () => { drawFoot(); needs.draw(); }, () => focus());
   const needs = createNeedsStrip({
-    ...options, question, entries: () => transcript.entries, showReply: log.selectEntry,
-    workers: { count: () => (isWorkersOn() ? workers : ''), open: () => openWorkers() },
+    ...options, question, entries: () => transcript.entries, showReply: log.selectEntry, workers,
   }, () => focus());
   const editor = createPromptEditor(bridge, slot, prompt, options);
   element.append(needs.element, log.element, queue.element, tasks.element, activity, ask.element, box.menu, attachments.element, chips.element, prompt, foot);
@@ -209,47 +207,27 @@ export function createChatView(options: ChatViewOptions): ChatView {
     const note = noteNow();
     const shown = `${measured?.model ?? model ?? transcript.model ?? 'default model'}${fast ? ' · fast' : ''}`;
     const state = turnState();
+    const count = workers.count();
     // Every paint asks, a streamed token included; the foot is only rebuilt when something on it changed.
     const effortShown = footEffort(effort, state, transcript.entries);
     // The measure by reference: each one landed is a new object, and stringifying its breakdown every paint is waste.
-    const key = JSON.stringify([shown, mode, effortShown, state, workers, note]);
+    const key = JSON.stringify([shown, mode, effortShown, state, count, note]);
     if (key === drawnFoot && measured === drawnMeasure) return;
     drawnFoot = key;
     drawnMeasure = measured;
-    redrawFoot(foot, footSides(shown, MODE_LABELS[mode], effortShown.label, effortShown.ultrathink, state, measured, note, workers));
+    redrawFoot(foot, footSides(shown, MODE_LABELS[mode], effortShown.label, effortShown.ultrathink, state, measured, note, count));
   }
-  // A part of the foot for its popup to open from, or in a card too short for the foot (chat.css) what is
-  // drawn instead: the box, or the question in its place.
-  const footAnchor = (part: string): HTMLElement | null => {
-    const found = foot.querySelector<HTMLElement>(`.${part}`);
-    return found && ([found, prompt, ask.element].find((each) => each.checkVisibility()) ?? found);
-  };
-  let workers = '';
-  followWorkers(bridge, slot, (count) => {
-    workers = count;
-    drawFoot();
-    needs.draw();
-  });
-  // The count is drawn only while there is a worker, and the popup opens above it, so with none the
-  // key says so instead.
-  const openWorkers = (): void => {
-    const count = footAnchor(FOOT_WORKERS);
-    if (!count) return options.onNotice('No worker of this session is open or queued.');
-    void showWorkers({ bridge, slot, anchor: count, withdrawKey: options.withdrawKey, goToPane: options.goToPane, onNotice: options.onNotice })
-      .then((landed) => { if (!landed) focus(); });
-  };
+  const contextAnchor = () => footAnchor(foot, FOOT_CONTEXT, [prompt, ask.element]);
   const showContext = (): void => void conversation.whole()
-    .then(() => measures.show(() => footAnchor(FOOT_CONTEXT), () => transcript, noteNow, log.selectEntry)).then(focus);
+    .then(() => measures.show(contextAnchor, () => transcript, noteNow, log.selectEntry)).then(focus);
   // Over the status bar's plan meters; with none there, on an API key, over the context meter to say so.
   // It reads what the bar shows, the newest from any screen; its own only while the bar has none.
   const openUsage = (): void => {
-    const anchor = document.querySelector<HTMLElement>(USAGE_BAR_SHOWN) ?? footAnchor(FOOT_CONTEXT);
+    const anchor = document.querySelector<HTMLElement>(USAGE_BAR_SHOWN) ?? contextAnchor();
     void showUsage(bridge, planUsage.latest() ? planUsage : measures, anchor, options.onNotice).then(focus);
   };
   foot.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
-    // A click does what the popup's key does, and nothing while its feature is off, as the key.
-    if (target?.closest(`.${FOOT_WORKERS}`) && isWorkersOn()) openWorkers();
     if (target?.closest(`.${FOOT_CONTEXT}`)) showContext();
     const setting = target ? footSetting(target.classList) : null;
     if (setting) showFootSetting(setting, commandScreen);
@@ -528,7 +506,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
         interrupt: () => bridge.chatInterrupt(slot), earlier: earlierPrompts, own: () => sentPrompts(transcript.entries),
       })) return;
       if (command === 'needs') needs.step();
-      if (command === 'workers') openWorkers();
+      if (command === 'workers') workers.open();
       if (command === 'context') showContext();
       if (command === 'usage') openUsage();
       if (command === 'refresh-usage') measures.refresh();

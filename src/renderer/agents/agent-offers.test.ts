@@ -26,6 +26,11 @@ describe('what an agent offers', () => {
     expect(bare.has('attachments') && bare.has('model')).toBe(true);
   });
 
+  it('has the workers popup and its withdraw key whatever the agent said', () => {
+    const bare = agentLacks({ abilities: null, options: [] });
+    expect(bare.has('workers') || bare.has('workers-withdraw')).toBe(false);
+  });
+
   it('refuses an image for an agent that takes none, and says so when it is not known yet', () => {
     expect(imageRefusal(ABILITIES)).toBeNull();
     expect(imageRefusal({ ...ABILITIES, images: false })).toBe('This agent takes no images.');

@@ -263,7 +263,8 @@ session's lines in the records (agents-decision-11). What is its own:
 - **What the agent does not offer is not there.** Its models and efforts are on
   the foot, in `/effort` and under the model key only when it has
   them, and images only when it takes them. The context and the limits are drawn once it gives
-  numbers. The help has an Agent section, and under it the keys this agent has
+  numbers. Main's foot also counts its workers, as [the Claude screen's](../chat/README.md) does,
+  with the same popup and key. The help has an Agent section, and under it the keys this agent has
   nothing for. Those keys are not heard. All of it is read from what the agent
   says of itself, never from its name.
 - **A message during a turn** goes at once to an agent that takes one. Otherwise
