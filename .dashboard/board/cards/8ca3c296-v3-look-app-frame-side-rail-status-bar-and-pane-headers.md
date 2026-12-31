@@ -11,7 +11,7 @@ pullRequest: 886
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-23T20:06:53.811Z
-updatedAt: 2026-12-31T15:11:33.559Z
+updatedAt: 2026-12-31T15:11:57.458Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -61,3 +61,17 @@ The points settled in the earlier spec check comment still stand. No files chang
 <!-- comment 2026-12-31T14:47:46.221Z -->
 
 Ship passed: The spec is ready to build. The person settled both open questions: the pane header keeps its dot and all buttons and gains the state word (no minutes, dropped first in a narrow pane), and the coloured pane borders stay. Build from the card plus its two spec check comments; where the mockup disagrees, the comments win.
+
+<!-- comment 2026-12-31T15:11:57.458Z -->
+
+Built and opened as https://github.com/naeemba/dashboard/pull/886 (commit 962823919). pnpm check passes on the branch; the branch is behind main but merges without conflicts.
+
+New styles: src/renderer/app/frame-v3.css, all under html.v3. The header's word: headerWord in src/renderer/panes/pane-state.ts, tested. Both spec check comments were followed: title row stays 36px, views and + stay in the title row, dot and buttons stay, red and green borders stay, the word goes first in a narrow pane.
+
+Setting off: panes, board, narrow and manager compared pixel by pixel, dark and light; only live data differed.
+
+Not seen in the running app, worth a look in review: a see-through window (rules only read), a zoomed pane, the green border of a finished worker.
+
+Left out, each has a card: manager section strip and foot (0100da78), open drawer panel (f45ec24a), terminal and changes panels (c165cec3). Dragging a tab over the open tab shows no drop line in either look; that was so before.
+
+Screenshots are on the branch screenshots/v3-look-app-frame-side-rail-status-bar-and, with the machine's name blanked out of the shell prompts.
