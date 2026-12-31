@@ -1,19 +1,19 @@
 # Ship
 
-Moving a card into Ship makes a branch and a worktree for it and starts an
-agent in one of the project's panes. The app starts no review of the pull
-request: a Review column's instruction does, when it has one
-([board](../board/README.md), ship-decision-12). Once the card is finished its worktree is removed.
+Shipping a card, with `dashboard board ship`, makes a branch and a worktree for it and starts an
+agent in one of the project's panes. No column ships a card for its name: to start an agent by
+moving a card, give the column an instruction, and to have pull requests move cards, say so on the
+columns ([how](../board/README.md#set-up-a-board-that-went-by-the-names), board-decision-39). The
+app starts no review of the pull request: a column's instruction does, when it has one
+(ship-decision-12). Once the card is finished its worktree is removed.
 The worktree list shows every git worktree of a project and removes them. Handing a card to its
-agent moves it into Doing with its branch on it, and from then its pull request moves it
-(board-decision-6).
+agent writes its branch on it and leaves it in its column.
 
 ## Files
 
 Folders: `src/main/ship/`, `src/shared/ship/`, `src/renderer/ship/`.
 
-- Ship: `ship.ts`, `ship-flow.ts`, `work-prompt.ts`, `card-brief.ts`, `ships-away.ts`,
-  `attach-pane.ts`
+- Ship: `ship.ts`, `ship-flow.ts`, `work-prompt.ts`, `card-brief.ts`, `attach-pane.ts`
 - A finished card's worktree: `finished-worktree.ts`, `finished-worktree-sweep.ts`;
   the forge, GitHub or GitLab: `src/main/app/forge.ts`
 - Worktrees: `worktree-store.ts`, `worktree-keeper.ts`, `worktree-channels.ts`, `git-worktrees.ts`,
@@ -21,8 +21,8 @@ Folders: `src/main/ship/`, `src/shared/ship/`, `src/renderer/ship/`.
   `worktree-removal.ts`, `worktrees.css`, `leftover-worktrees.ts`, `leftover-sweep.ts`. The
   manager's scan asks git nothing about a repository with no `.git/worktrees` folder: it has none
 
-Started by the card.ship action (docs/actions), which is what a move into Ship and
-`dashboard board ship` call. It starts through the pane pool's
+Started by the card.ship action (docs/actions), which `dashboard board ship` calls. A column's run
+makes its worktree the same way. It starts through the pane pool's
 pane.start: with `workers.cap` workers running in its project, or `workers.totalCap` in all, the
 ship is queued, and its worktree is made only when it starts (workers-decision-11). The agent itself
 is started by pane.dispatch: a Claude screen off Windows, Claude Code in the terminal
@@ -52,9 +52,9 @@ say on the card what stops it; and to wait on CI itself.
 
 After a blank line the prompt carries the card's brief, read at the ship
 (`card-brief.ts`): the card and each subtask as the `board show` command prints them, then every
-other card in progress with a branch and the files that branch changes off
-`<remote>/<base branch>` (the local branch, else the remote's; the first 15 named,
-the rest counted; a branch not fetched here points at its pull request). The agent reads them
+other card with a branch whose work is not over, in any column still on the board, and the files
+that branch changes off `<remote>/<base branch>` (the local branch, else the remote's; the first 15
+named, the rest counted; a branch not fetched here points at its pull request). The agent reads them
 there rather than asking the board and git. A brief past 12,000 characters ends at the last whole
 line that fits and names the commands that print the rest, each subtask's `board show`
 included: on Windows the prompt rides PowerShell's command line, which stops at 32,767.
@@ -81,26 +81,24 @@ A project whose base is none of those names it with `dashboard project set
 
 ## Scenarios
 
-- Given a card in Todo, when you move it into Ship, then a branch off origin's base and a worktree
-  are made and an agent starts in a free pane, on a Claude screen off Windows.
-- Given rules that name OpenCode for workers, when you move a card into Ship, then OpenCode starts
+- Given a card in Todo, when you ship it, then it stays there, a branch off origin's base and a
+  worktree are made and an agent starts in a free pane, on a Claude screen off Windows.
+- Given rules that name OpenCode for workers, when you ship a card, then OpenCode starts
   on it in the card's worktree and its sandbox, and its report reaches main (`ship-flow.test.ts`).
-- Given 4 of main's workers running, when you move a card into Ship, then the status bar says
-  `queued q7, 1st`, the card waits in Ship with no worktree, and the ship runs, from a fresh base,
+- Given 4 of main's workers running, when you ship a card, then the command answers
+  `queued q7, 1st`, the card has no worktree yet, and the ship runs, from a fresh base,
   once a worker is done.
-- Given a ship, when it is done, then on main's board the card is back in its own row, with a new
-  date and any edit made while the ship ran (`board.columns.test.ts`).
 - Given a shipped card whose recorded pane has exited, when another pane's agent stands in its
   worktree (one `pane run --in` put there, or opened through a symlink), then shipping it again is
   refused naming that pane, as `pane run --card` and `--in` are: one
   question, `agentAtWorkIn` (`src/main/panes/agent-in-worktree.ts`), compared on real paths and
   worded by `worktreeHeld` in `session-requests.ts` (`ship-flow.test.ts`, `slot-panes.test.ts`).
-- Given untracked files in the project's checkout, when you move a card into Ship, then it ships;
-  given a changed tracked file there, the status bar names it and the card stays
+- Given untracked files in the project's checkout, when you ship a card, then it ships;
+  given a changed tracked file there, the refusal names it
   (ship-decision-10, `ship-flow.test.ts`).
 - Given a project with a lockfile, when a worktree is made for it, then the frozen install its
   lockfile names has run there, and a failed one is logged with the worktree kept (`make.test.ts`).
-- Given a card moved into Ship, when its ship makes the branch, then the branch has no commit of its
+- Given a shipped card, when its ship makes the branch, then the branch has no commit of its
   own and its card file is origin's, so the merge never moves the card (ship-decision-3;
   `ship-flow.test.ts`).
 - Given a project whose `projects.yaml` entry has no `bumpVersion`, when a card ships, then its
@@ -108,7 +106,7 @@ A project whose base is none of those names it with `dashboard project set
 - Given a project whose only remote is `gitlab`, when a card ships or `pane run --worktree` runs,
   then the worktree is cut from `gitlab/<base>` rather than refused for having no origin
   (`ship-flow.test.ts`, `make.test.ts`).
-- Given a ship whose fetch of the base fails or stalls, when the card moves into Ship, then git is
+- Given a ship whose fetch of the base fails or stalls, then git is
   stopped after 60 seconds, as a throwaway's fetch is, and the ship stops before any worktree with
   the line naming why, so the project's queue is free for the next ship (`ship-flow.test.ts`).
 - Given a pull request of a shipped card, when it opens and its agent stops, then the app starts
@@ -130,7 +128,7 @@ A project whose base is none of those names it with `dashboard project set
   the sweep clears it, then the worktree is kept and the card's line names the files,
   `git restore` and `git clean -f` of `.dashboard/board` there, and the worktree list
   (ship-decision-7, `remove.test.ts`, `board-on-origin.test.ts`).
-- Given a card whose pull request merged, when it reaches Done and nothing stands in its worktree,
+- Given a card whose pull request merged, when nothing stands in its worktree,
   then the worktree is removed without a restart; a card moved back to work or cancelled keeps it
   (`finished-worktree-sweep.test.ts`).
 - Given a worktree under `<project>.worktrees/`, or the project's `worktrees` folder, that the app

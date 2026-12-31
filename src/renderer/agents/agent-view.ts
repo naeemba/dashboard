@@ -17,6 +17,7 @@ import { createFoot, footMeter, footSide, modelName, piece, redrawFoot, stateNam
 import { showJobLog } from '../chat/chat-job-view';
 import { changeTeller } from '../panes/pane-state';
 import { createLogView } from '../chat/chat-log-view';
+import { createNeedsStrip } from '../chat/chat-needs-strip';
 import { openTilePdf } from '../chat/chat-pdf';
 import { createChipStrip } from '../drawer/comment-chip-strip';
 import { createPromptEditor } from '../chat/chat-prompt-editor';
@@ -71,12 +72,17 @@ export function createAgentView(options: ChatViewOptions): ChatView {
   const activityText = document.createElement('span');
   activity.append(spinner, activityText);
   const queue = createQueueStrip(sendNow);
+  const needs = createNeedsStrip({ ...options, question: askedTitle, entries: () => shown.transcript.entries, showReply: log.selectEntry }, () => focus());
   const foot = createFoot(box.enter);
-  element.append(log.element, queue.element, activity, ask.element, box.menu, attachments.element, chips.element, prompt, foot);
+  element.append(needs.element, log.element, queue.element, activity, ask.element, box.menu, attachments.element, chips.element, prompt, foot);
 
   const sessionCommands = (): CommandRow[] => shown.commands.map(({ name, description }) => ({ name, description, argumentHint: '' }));
   const question = (): Question | null => shown.questions[0] ?? null;
   const titleOf = (asked: Question): string => questionTitle(asked, callAsked(asked, shown.transcript.entries));
+  function askedTitle(): string | null {
+    const asked = question();
+    return asked && titleOf(asked);
+  }
   const turnState = (): FootState => (question() ? 'waiting' : shown.transcript.busy ? 'working' : 'ready');
   const seen = () => document.hasFocus() && log.onShownPage();
   const holdsKeyboard = () => element.contains(document.activeElement);
@@ -146,6 +152,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     drawActivity();
     const placeholder = shown.abilities?.images === true ? WITH_IMAGES : PLACEHOLDER;
     if (prompt.placeholder !== placeholder) prompt.placeholder = placeholder;
+    needs.draw();
     queue.render(shown.transcript.queued);
     log.keepEnd();
   }
@@ -343,6 +350,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     open: read,
     shown: () => undefined,
     focus,
+    showNeeds: needs.give,
     say: (text) => { void toldAgent(bridge.agentSend(paneId, [{ type: 'text', text }]), 'Message not sent'); },
     receive: () => undefined,
     lacks: () => agentLacks(shown),
@@ -351,10 +359,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
       if (!(push.kind === 'state' ? reader.stands(push) : reader.take(push.session, push.lines))) return read();
       update();
     },
-    question() {
-      const asked = question();
-      return asked && titleOf(asked);
-    },
+    question: askedTitle,
     seen,
     questionLines() {
       const asked = question();
@@ -374,9 +379,10 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     lastEventAt: () => lastEventAt,
     runCommand(command) {
       if (runBoxCommand(command, {
-        log, box, attachments, chips, editor, notices: options, focus, suggestion: null, isAside: () => false,
+        log, box, attachments, chips, editor, notices: options, focus, suggestion: null, isAside: needs.holdsKeyboard,
         interrupt: cancel, earlier: () => bridge.agentPrompts(paneId), own: () => sentPrompts(shown.transcript.entries),
       })) return;
+      if (command === 'needs') needs.step();
       if (command === 'model') {
         const option = settingOf(shown.options, 'model');
         const next = option && nextChoice(option);

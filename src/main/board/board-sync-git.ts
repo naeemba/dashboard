@@ -143,7 +143,7 @@ async function checkoutPending(
 }
 
 // The checkout brought up to `target`, when checkoutStep says it may be. A step at a time, so the app
-// answers in between, and a save may land at any point (board-decision-39).
+// answers in between, and a save may land at any point (board-decision-40).
 //
 // No stash. The target's board, with the checkout's edits on it, is put in the checkout first (layBoard),
 // so a sync in another process finds newer cards over the old HEAD, never old ones over the new. The index

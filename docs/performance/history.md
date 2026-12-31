@@ -7,7 +7,7 @@ large. Findings are ranked by what you notice. Commands are in
 
 ## 2026-12-31: bringing the checkout up holds nothing for long
 
-`updateCheckout` was one blocking step (board-decision-39). `checkout-sync.mjs`, 860 cards, 40 of
+`updateCheckout` was one blocking step (board-decision-40). `checkout-sync.mjs`, 860 cards, 40 of
 them changed on the remote and one in the checkout, the two builds in turns, six updates a run, on
 16 threads with other work running:
 

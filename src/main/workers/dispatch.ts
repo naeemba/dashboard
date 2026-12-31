@@ -51,12 +51,10 @@ const BOARD_INSTRUCTIONS = [
     + ' its usage when run with nothing after it; an edit of the files under .dashboard/board/ is refused.',
   'Record what you found on a card with `board comment <id> "<text>"`; `board set --notes` replaces the'
     + ' card\'s description.',
-  'A card with a branch has its column moved by the app from its pull request: Doing when its agent starts,'
-    + ' Review when the pull request opens, Done when it merges, Doing again when it closes unmerged. Do not'
-    + ' move one yourself or record its pull request; the app finds it from the branch. When a column in'
-    + ' .dashboard/board/column-settings.json has pullRequestOpened, pullRequestMerged or pullRequestClosed,'
-    + ' a pull request moves its card to those columns alone. On a board without the'
-    + ' column one of these moves goes to, the app leaves the card where it is, and main makes that move, such'
+  'A card with a branch is moved by the app from its pull request, to the columns that have'
+    + ' pullRequestOpened, pullRequestMerged or pullRequestClosed in .dashboard/board/column-settings.json. Do not'
+    + ' make such a move yourself or record its pull request; the app finds it from the branch. On a board without a'
+    + ' column for one of these moves, the app leaves the card where it is, and main makes that move, such'
     + ' as into the finished column once the pull request has merged. A card with no'
     + ' branch, such as research, is moved by whoever works it; a move into a finished or'
     + ' cancelled column by main releases its worker\'s pane, and a worker\'s own move leaves its pane for'

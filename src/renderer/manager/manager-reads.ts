@@ -73,6 +73,12 @@ export type ManagerReads = {
   // `worktreePaths` are the recorded ones: a new one makes the scan old at once, and one the scan did
   // not find is one git could not answer for.
   refresh(projectPaths: readonly string[], worktreePaths: readonly string[]): void;
+  // Reads this project's board unless a read has landed: boardChanged keeps it fresh from then on. One
+  // that failed is tried again once it is old.
+  readBoardOnce(projectPath: string): void;
+  // The project closed. Changes to its board go unreported until it opens again, so what was read is
+  // dropped, and so is the answer to a read under way.
+  forgetBoard(projectPath: string): void;
   // Something wrote this project's board — the app or anything outside it: read it now, however
   // fresh the last read.
   boardChanged(projectPath: string): void;
@@ -83,7 +89,8 @@ export type ManagerReads = {
 export function createManagerReads(ports: ManagerReadsPorts): ManagerReads {
   const peeks = new Map<string, BoardPeek>();
   const readAt = new Map<string, number>();
-  const reading = new Set<string>();
+  // The read under way for each project. One that is no longer here when it lands was forgotten.
+  const reading = new Map<string, symbol>();
   // A change reported while a read of the same board was already running. That read may have got the
   // file from before the change, so one more is started when it lands.
   const readAgain = new Set<string>();
@@ -103,7 +110,9 @@ export function createManagerReads(ports: ManagerReadsPorts): ManagerReads {
       readAgain.add(projectPath);
       return;
     }
-    reading.add(projectPath);
+    const read = Symbol(projectPath);
+    const isForgotten = () => reading.get(projectPath) !== read;
+    reading.set(projectPath, read);
     // Whether the answer is worth a redraw. Most reads find the board as it was, and a redraw for
     // each of those would rebuild the whole list once per project every few seconds.
     let changed = false;
@@ -111,17 +120,25 @@ export function createManagerReads(ports: ManagerReadsPorts): ManagerReads {
       .then((answer) => {
         // Nothing to count keeps the last good answer rather than drawing the project as empty. The
         // board screen is where a broken or unreadable file is reported.
-        if (answer === null) return;
+        if (answer === null || isForgotten()) return;
         changed = JSON.stringify(answer) !== JSON.stringify(peeks.get(projectPath));
         peeks.set(projectPath, answer);
       })
       .catch(() => {})
       .finally(() => {
+        if (isForgotten()) return;
         reading.delete(projectPath);
         readAt.set(projectPath, ports.now());
         if (readAgain.delete(projectPath)) readBoard(projectPath);
         if (changed) ports.onRead();
       });
+  }
+
+  function forgetBoard(projectPath: string): void {
+    peeks.delete(projectPath);
+    readAt.delete(projectPath);
+    reading.delete(projectPath);
+    readAgain.delete(projectPath);
   }
 
   function checkDirtiness(projectPaths: readonly string[], worktreePaths: readonly string[], about: string): void {
@@ -183,9 +200,7 @@ export function createManagerReads(ports: ManagerReadsPorts): ManagerReads {
     refresh(projectPaths, worktreePaths) {
       if (ports.isRestoring()) return;
       for (const path of [...peeks.keys()]) {
-        if (projectPaths.includes(path)) continue;
-        peeks.delete(path);
-        readAt.delete(path);
+        if (!projectPaths.includes(path)) forgetBoard(path);
       }
       const now = ports.now();
       for (const path of projectPaths) {
@@ -197,6 +212,11 @@ export function createManagerReads(ports: ManagerReadsPorts): ManagerReads {
       const about = [...projectPaths, ...sorted].join('\n');
       if (about !== dirtyAbout || isStale(dirtyAt, now, DIRTY_STALE_MS)) checkDirtiness(projectPaths, sorted, about);
     },
+    readBoardOnce(projectPath) {
+      if (ports.isRestoring() || peeks.has(projectPath) || reading.has(projectPath)) return;
+      if (isStale(readAt.get(projectPath), ports.now(), BOARD_STALE_MS)) readBoard(projectPath);
+    },
+    forgetBoard,
     // Only a project already being read: a change to the board of one that is not open, or of the
     // manager's own, has no row here to draw.
     boardChanged(projectPath) {

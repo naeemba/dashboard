@@ -78,7 +78,7 @@ describe('a card that sits elsewhere while its run works', () => {
     made.runs.look();
     await made.settled();
     expect(columnOf(made)).toBe('Doing');
-    expect(made.runs.isOn('card')).toBe(false);
+    expect(made.runs.hasRun('card')).toBe(false);
     expect(made.seen.told).toEqual([
       expect.stringMatching(/ended without a result(?!.*stays in QA)/),
       expect.stringMatching(/"Fix login" is over, but the card is still in Doing.*back in QA: some board files do not parse/),
@@ -89,7 +89,7 @@ describe('a card that sits elsewhere while its run works', () => {
     const { runs, state, seen, column, marks } = await sitting();
     await expect(runs.endAtMerge('card', state.now)).resolves.toBe(true);
     expect(column()).toBe('Doing');
-    expect(runs.isOn('card')).toBe(false);
+    expect(runs.hasRun('card')).toBe(false);
     expect(seen.released).toEqual([PANE]);
     expect(marks()).toEqual({});
   });
@@ -105,7 +105,7 @@ describe('a card that sits elsewhere while its run works', () => {
     });
     await merging.begin();
     expect(columnOf(merging)).toBe('QA');
-    expect(merging.runs.isOn('card')).toBe(false);
+    expect(merging.runs.hasRun('card')).toBe(false);
   });
 
   it('has its agent told the column it goes back to on a result with no column', async () => {

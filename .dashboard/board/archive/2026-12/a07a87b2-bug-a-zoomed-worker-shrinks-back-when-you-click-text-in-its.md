@@ -1,16 +1,18 @@
 ---
 id: a07a87b2-995e-4927-b213-50d7ee411416
 title: "[Bug] A zoomed worker shrinks back when you click text in its conversation"
-column: Doing
-order: 0
+column: Done
+order: 852
 priority: high
 milestone: v3
 parent: null
 branch: bug-a-zoomed-worker-shrinks-back-when-you-c
+pullRequest: 876
 assignee: Naeem Baghi
-agent: terminal 6
+agent: terminal 4
 createdAt: 2026-12-31T10:29:18.919Z
-updatedAt: 2026-12-31T10:31:26.524Z
+updatedAt: 2026-12-31T11:20:05.295Z
+finishedAt: 2026-12-31T11:20:05.295Z
 ---
 
 **What happens:** a worker zoomed with Alt+F shrinks back to its place when you click text in its conversation. It should stay fullscreen until Alt+F, or until you choose another view, as today.
@@ -50,3 +52,31 @@ Also to change, not in Where: the comments in toggleZoom and above it, the one o
 <!-- comment 2026-12-31T10:31:07.619Z -->
 
 Ship passed: The spec can be built as written: its cause matches the code and nothing needs the person's answer. The comment lists four points the code already settles, and the comments and docs to update with the fix.
+
+<!-- comment 2026-12-31T10:52:03.461Z -->
+
+Fixed in pull request #876, two commits. The zoom now grows the worker page.focused names, by a current-worker class (markCurrentWorker in page-keyboard.ts), not the pane with the focus. The mark is set on zoom, when the keyboard moves, and in syncPanes when a pane is rebuilt.
+Seen in a demo instance on the first commit: selecting text or opening a dialog keeps the zoom (before, both shrank it), and the text stays selected; Alt+F, moving to another worker, moving to main and main's zoom work as before; closing the zoomed worker gives the normal layout. pnpm check passes on both commits. Docs and comments are updated.
+Not tried in the app: pressing the copy key on the selected text, and the second commit's case (a zoomed worker's agent exits while nothing in it has the focus). The installed app needs a rebuild and restart to have the fix.
+
+<!-- comment 2026-12-31T10:52:07.515Z -->
+
+Doing passed: A zoomed worker stays zoomed when you click its text or open a dialog over it; pull request #876 is open and pnpm check passes. Copying with the key, and a zoomed pane rebuilt when its agent exits, were not tried in the app.
+
+<!-- comment 2026-12-31T10:52:17.981Z -->
+
+Pull request #876 opened: [Fix] Keep a zoomed worker zoomed when you click its text https://github.com/naeemba/dashboard/pull/876
+
+<!-- comment 2026-12-31T11:18:54.586Z -->
+
+Review loop on #876: ready to merge, not merged. The review found no problem in the code. One Must fix, a missing line in docs/panes/history.md, is fixed in 9f0a5d547 (docs only). Nothing was turned down and no cards were made.
+All checks pass on 9f0a5d547. The windows check failed once, on a 5-second timeout in src/main/records/open-records.test.ts, which this change does not touch, and passed on a rerun. A local pnpm check also had 2 timeouts, in letter-keys.test.ts and card-file.test.ts, on a busy machine; both files pass alone.
+Still not tried in the app, by the author or the review: pressing the copy key on text selected in a zoomed worker, and a zoomed worker's pane rebuilt when its agent exits while nothing in it has the focus. The second rests on reading the code, and no test covers it.
+
+<!-- comment 2026-12-31T11:18:58.829Z -->
+
+Review passed: Pull request #876 is ready to merge: the review found no code problems, its one finding (a missing history line) is fixed, and all checks pass, windows on a rerun after an unrelated timeout. Copying with the key, and a zoomed pane rebuilt when its agent exits, are still not tried in the app.
+
+<!-- comment 2026-12-31T11:20:05.295Z -->
+
+Pull request #876 merged: [Fix] Keep a zoomed worker zoomed when you click its text https://github.com/naeemba/dashboard/pull/876

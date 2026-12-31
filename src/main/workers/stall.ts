@@ -3,7 +3,7 @@ import type { HookTold, ToolCall } from './session-cli';
 
 // Whether a worker at work has gone silent (workers-decision-13). Its sign of life is a hook: a
 // prompt going in, a tool starting or finishing, a stop. A worker hung on a test that never ends runs
-// no hook, so it sits in Doing holding its pool slot. Pane output is no sign: Claude Code's spinner
+// no hook, so it sits there holding its pool slot. Pane output is no sign: Claude Code's spinner
 // redraws its timer every second whatever the worker is stuck on. Stalled is only shown and told, once:
 // the worker keeps its pane and its slot, and the user or main decides what becomes of it.
 

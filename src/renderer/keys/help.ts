@@ -32,8 +32,8 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
     + 'pane here as a file in a tab of its own: a copy, so editing it changes nothing in the pane.',
   board: 'The kanban in .dashboard/board, saved on every change. Top row: '
     + 'milestone, search, sort, filter, Display. Finished cards show two weeks; '
-    + 'searches reach older. Click fields to edit, gears edit columns, + offers examples. Ship and agreed instructions start runs; moving one at work asks. '
-    + 'Pull requests move cards. Only dragging moves finished ones. Delete cancels open cards, deletes others.',
+    + 'searches reach older. Click fields to edit, gears edit columns, + offers examples. Agreed instructions start runs; moving one at work asks. '
+    + 'Pull requests move cards where set. Only dragging moves finished ones. Delete cancels open cards, deletes others.',
   notes: 'Two pages for what is not a card: free text in .dashboard/notes.md and handwriting in '
     + '.dashboard/notes-ink.svg, the project\'s own. The switch '
     + 'key turns between them. No save key: written a moment after you stop, read only when you '
@@ -55,7 +55,7 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
   claude: 'A row per turn: what you asked, its work folded, the last answer. '
     + 'The view key shows everything. The unfold key opens calls, reports and the live line. Paste keys '
     + 'copy a paste box. A link\'s button picks where it opens. A slash lists commands, @ files. '
-    + 'Task and workers keys open their panels. Caret keys edit the box.',
+    + 'Needs you, over main, lists what waits. Task and workers keys open panels.',
   agent: 'An agent in the runner, on the screen Claude has. A message sent during a turn may wait for its end: '
     + 'Enter in the empty box sends it now, Up takes it back. A message also starts an agent that '
     + 'is not running. A slash lists commands, @ files. /model goes on with another agent, in a new chat.',

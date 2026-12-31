@@ -20,7 +20,7 @@ const PATH = '/api';
 function fakePage(workers: number[]): Page {
   const panes = workers.map((index) => ({
     index, folded: false, typedName: null, fit: { fit: vi.fn() },
-    element: { style: { setProperty: vi.fn() }, querySelector: () => null },
+    element: { style: { setProperty: vi.fn() }, classList: { toggle: vi.fn() }, querySelector: () => null },
   }));
   return {
     slot: MANAGER_SLOT + 1, project: { path: PATH, missing: false }, mode: 'terminals', focused: MAIN_INDEX, side: 'main',

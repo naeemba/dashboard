@@ -152,13 +152,10 @@ export function cardActions(main: CardActionsMain): CardActions {
     read,
     board,
     // A move from the command is written plainly, so the watcher reports it as made outside the app, as
-    // it did when the command wrote the file itself. The rest are the app's own: the sweep's moves, and
-    // the undo of a drag to Ship that was refused.
+    // it did when the command wrote the file itself. The rest are the app's own.
     write: (projectPath, board, source) => writeAndSync(projectPath, board, source !== 'command'),
     published,
     projectBoard,
-    person: gitUserName,
-    ship: (input) => ship.call(input),
     run,
     holdsFromCommand: runs.holdsFromCommand,
     asking,
@@ -170,7 +167,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     board,
     person: gitUserName,
     slotOf: main.slotOf,
-    ship: ({ projectPath, id, title, first, after, returnTo, askedFrom, choice }) => main.startWork({ askedFrom, projectPath, cardId: id, after, first, returnTo, work: { kind: 'ship', title, choice } }),
+    ship: ({ projectPath, id, title, first, after, askedFrom, choice }) => main.startWork({ askedFrom, projectPath, cardId: id, after, first, returnTo: null, work: { kind: 'ship', title, choice } }),
   });
   // A column's instruction to run on a card, for a move into it or asked for again. What was said of its last
   // run goes as this one is asked for.
@@ -202,7 +199,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     main.log(logged);
     return result.ok ? { output: logged.message } : { refused: result.message };
   }
-  const start = bind(cardStart, { read, board, write: writeShown, person: gitUserName, stays: runs.isOn });
+  const start = bind(cardStart, { read, board, write: writeShown, person: gitUserName });
   const worktreeOf = (projectPath: string, id: string) => {
     const entry = entryForCard(main.worktrees(), id);
     return entry?.projectPath === projectPath ? entry : undefined;

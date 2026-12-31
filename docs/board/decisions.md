@@ -50,6 +50,8 @@ whatever column main's folder has it.
 
 ## board-decision-2: A move into Ship ships whatever made it
 
+Superseded on 2026-12-31 by board-decision-39: Ship starts nothing for its name.
+
 **Replaces the rule that a move into Ship had to come from a gesture**, which
 lived in `landsInShip` in `board.ts`: only Shift+Right or a drop shipped, never
 a move to the left and never `board move <id> Ship`, so a key that sent a card
@@ -135,6 +137,9 @@ the truth; the column's moves come sooner too, for one `gh` call per card in
 flight per minute.
 
 ## board-decision-6: A card's column follows its pull request, and the app says so
+
+Which columns these are is superseded on 2026-12-31 by board-decision-39: the settings say it, no
+name.
 
 **The app moves a shipped card: into Doing when its agent starts, into Review
 when its pull request opens, into Done when it merges, back to Doing when it
@@ -250,7 +255,7 @@ folder rather than a worktree record that blocks the next `git worktree add`.
 **The screen does not wait.** A sync is a fetch and a push, seconds on a slow
 network, and the board answers every keystroke; the write is on disk first and
 syncs behind it. Nor does the app stand still while the checkout is brought up
-(board-decision-39).
+(board-decision-40).
 
 **A change the command cannot get onto origin is refused in a worktree, not
 written there.** The fallback that writes the board in place is safe in the
@@ -285,6 +290,8 @@ branch's board at all (ship-decision-3).
 
 ## board-decision-7: A card with a pull request open sits in Review, and the app keeps it there
 
+Which columns these are is superseded on 2026-12-31 by board-decision-39: the settings say it, no
+name.
 
 **A card with a pull request open sits in `Review`, not `Done`, and the app
 puts it there** (board-decision-6). A column on `main` says what has been
@@ -536,6 +543,9 @@ notes read a ref's cards with one `git show` per card, 1.2 s for 635 cards in a 
 per release: left as it is.
 
 ## board-decision-12: A card names who works it, kept when it lands; another person's ship is refused
+
+The refusal of a move into Ship is superseded on 2026-12-31 by board-decision-39: such a move is
+made, and only `board ship` refuses.
 
 **A card carries `assignee`, the person whose Dashboard took it (the checkout's
 git `user.name`), and `agent`, the pane working it there, written when the app
@@ -962,6 +972,9 @@ check its own work.
 
 ## board-decision-28: Columns say where pull requests bring cards, and a run's own result wins
 
+A board with no setting is superseded on 2026-12-31 by board-decision-39: a pull request moves
+nothing.
+
 2026-12-30. The owner approved it ([spec](column-workflows-spec.md), requirements 6, 8 and 16 to
 19).
 
@@ -1181,6 +1194,9 @@ help.
 
 ## board-decision-34: A rename is told from the cards, and a column is changed in its form
 
+What it says of names that work and of ships on their way home is superseded on 2026-12-31 by
+board-decision-39: only Backlog still works by name, and a shipped card stays in its column.
+
 2026-12-30. The owner approved adding, renaming, moving and deleting columns in the app
 ([spec](column-workflows-spec.md), requirement 24).
 
@@ -1291,7 +1307,24 @@ otherwise run words you never saw.
 on every card after its own. It is told by its pane, or in the sandbox by its role. A command typed
 in a terminal outside the app is yours.
 
-## board-decision-39: The checkout is brought up a step at a time, its board first
+## board-decision-39: No column does anything for its name
+
+2026-12-31. **A card that enters a column with no instruction starts nothing, one named Ship or
+Review too, a pull request moves a card only to the columns set up for it, and starting an agent on
+a card leaves it in its column.** It replaces what board-decision-2, 6, 7, 12, 28 and 34 say
+of the names Ship, Review, Doing and Done: with them, a column named Ship for what has shipped would
+start an agent on every card put there. The settings do all the names did.
+
+**Nothing is written into a board of today.** Its columns get a type from their names and no rule,
+so until a person sets them up a merged card stays where it is. The app could have written the old
+rules in as settings, but the owner wanted none that nobody asked for (the spec's 29).
+
+**Backlog keeps its name's work**: a new card with no column waits there. It starts nothing.
+
+**A shipped card no longer walks home.** The screen moved it back out of Ship once the ship worked.
+A run's `working` column and its result place the card now.
+
+## board-decision-40: The checkout is brought up a step at a time, its board first
 
 2026-12-31. **The remote's board, with the checkout's own edits on it, is put in the checkout's
 files before the fast-forward, which then leaves those files alone.** It was one blocking step, so

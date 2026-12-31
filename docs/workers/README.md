@@ -34,8 +34,8 @@ worker does.
   ([agents](../agents/README.md)). Every switch closed for the agent that asks is closed for the
   worker. The permission level is not compared: it is the person's own choice for workers.
 - **Where it works.** With `--worktree`, in one made for it. With `--card <id>`, in the card's, made
-  when there is none, and the card goes to Doing with its branch. With neither it only reads, since
-  it would write beside whoever is in the project's folder.
+  when there is none. The card gets its branch and stays in its column. With neither it only reads,
+  since it would write beside whoever is in the project's folder.
 - **The app installs nothing in such a worktree and runs no git hook there.** Both would run what an
   agent wrote with the person's rights. The worker is told to install, and does it in its sandbox.
   The next agent in a card's worktree is told too, as the first may have ended before it did.
@@ -233,9 +233,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   task's notification starts its next turn a moment later, then its slot was
   never free and nothing queued started in it (workers-decision-11).
 - Given a queued ship whose card is moved into a finished or cancelled column,
-  deleted, or moved out of the Ship column its move queued it from, when the
+  deleted, or a run whose card has left the column that queued it, when the
   queue is next looked at, then the entry is dropped and its main told
-  `q7 dropped: card … is Done` (`is not on the board`, `left Ship`). Given
+  `q7 dropped: card … is Done` (`is not on the board`, `left QA`). Given
   `board ship B --after A`, then B waits, letting later entries go ahead, until A is
   finished or cancelled. Given a card file that does not parse (caught mid-write
   in a board sync), then the queued ship waits,
@@ -245,12 +245,12 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   when it starts, then the manager is told `q7 started: …`, and the manager's
   `pane unqueue q7` withdraws it. Given api's main queued `pane start --project
   crm` and api is closed, then the entry waits until api is open again.
-- Given main ran `board move <id> Ship` from Todo and the ship is queued as q7, when main runs
-  `pane unqueue q7`, then it answers `withdrew q7; card … back in Todo` and the card is in Todo.
-  D on q7 in main's workers popup does the same. D on its row in the manager's queues section
-  does too, for any project's entry, and main is told `q7 withdrawn by you on the manager`.
-- Given a card dragged on the board from Todo into Ship and the ship queued, when main withdraws
-  it, then the card is back in Todo, the same as a move made with the command.
+- Given main ran `board move <id> QA` from Todo, QA has an instruction and the run is queued as q7,
+  when main runs `pane unqueue q7`, then it answers `withdrew q7; card … back in Todo` and the card
+  is in Todo. D on q7 in main's workers popup does the same. D on its row in the manager's queues
+  section does too, for any project's entry, and main is told `q7 withdrawn by you on the manager`.
+- Given a card dragged on the board from Todo into such a column and the run queued, when main
+  withdraws it, then the card is back in Todo, the same as a move made with the command.
 - Given `board ship` or `pane start` queued as q12, when q12 starts, then main is
   told `q12 started: "<title>" shipped on <branch> in pane 0:3` (a run says
   `started a Claude screen in 0:3`), and `pane queue q12` answers that same line
@@ -449,7 +449,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   in that project as `<project>-terminal-<n>` and reports to the asker's main;
   any other project but the pane's own is refused it.
 - Given a project's main, when it runs `pane start` or `pane claim --project`
-  naming another project, or a `board ship` or a move into Ship on
+  naming another project, or a `board ship` or a move into a column with an instruction on
   another project's board, then it is refused and told to give that
   project's main the task with `message send`, after `project open <name>`
   prints that main's session name; its prompt says so, and that a message from
@@ -824,9 +824,10 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 
 - Given main on the runner and a card with no worktree, when it runs
   `pane start --card <id> "<task>"`, then a worktree is made, nothing is installed in it, the card
-  is in Doing, and the agent works in the sandbox.
+  stays in its column, and the agent works in the sandbox.
 - Given that worker, when it writes in the project's own folder, then it is refused by the system.
-- Given that card's pull request open, then the card goes to Review as any other.
+- Given that card's pull request open, then the card goes to the column with `pullRequestOpened`, or
+  stays when none has it ([board](../board/README.md#columns-pull-requests-bring-cards-to)).
 - Given that card, when an agent of the runner moves it into a column with an instruction, then it
   is refused (`agent-rights.test.ts`). A worker's own `board move` writes only its worktree's board,
   and starts nothing.

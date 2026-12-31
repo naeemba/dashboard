@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCard, setBranch, setNotes, setPullRequest, unlistedColumn, type Board } from '../../shared/board/board';
+import { addCard, addComment, setBranch, setNotes, setPullRequest, unlistedColumn, type Board } from '../../shared/board/board';
 import { formerBoard } from '../../shared/board/test-board';
 import { BRIEF_LIMIT, cardBrief, FILES_NAMED, inFlightBranches } from './card-brief';
 
@@ -25,7 +25,7 @@ function board(): Board {
 }
 
 describe('inFlightBranches', () => {
-  it('takes the cards in progress with a branch, whatever their column\'s name, never the shipped one', () => {
+  it('takes the cards with a branch whose work is not over, whatever their column\'s name, never the shipped one', () => {
     expect(inFlightBranches(board(), 'doing').map(({ card }) => card.id)).toEqual(['review']);
     expect(inFlightBranches(board(), 'card').map(({ column, branch }) => [column, branch])).toEqual([['Doing', 'doing-work'], ['Review', 'review-work']]);
     const renamed = { columns: board().columns.map((column) => (column.name === 'Doing' ? { ...column, name: 'Building' } : column)) };
@@ -35,6 +35,18 @@ describe('inFlightBranches', () => {
   it('leaves out the cards of an unlisted column', () => {
     const takenOff = { columns: board().columns.map((column) => (column.name === 'Doing' ? unlistedColumn('Doing', column.cards) : column)) };
     expect(inFlightBranches(takenOff, 'card').map(({ column }) => column)).toEqual(['Review']);
+  });
+
+  it('lists a started card still in Todo', () => {
+    const started = addCard(board(), { column: 1, card: 1 }, 'started', 'the started card').board;
+    const withBranch = setBranch(started, { column: 1, card: 1 }, 'started-work').board;
+    expect(inFlightBranches(withBranch, 'card').map(({ column, branch }) => [column, branch])).toContainEqual(['Todo', 'started-work']);
+  });
+
+  it('leaves out a merged card still in Review', () => {
+    const review = { column: REVIEW, card: 0 };
+    const merged = addComment(setPullRequest(board(), review, 530).board, review, 'Pull request #530 merged').board;
+    expect(inFlightBranches(merged, 'card').map(({ card }) => card.id)).toEqual(['doing']);
   });
 });
 
@@ -69,7 +81,7 @@ describe('cardBrief', () => {
   });
 
   it('says when nothing else is in flight, and gives no brief for a card gone from the board', () => {
-    expect(cardBrief(board(), 'card', base, [])).toMatch(/\nIn flight beside it: no other card in progress has a branch\.$/);
+    expect(cardBrief(board(), 'card', base, [])).toMatch(/\nIn flight beside it: no other card being worked has a branch\.$/);
     expect(cardBrief(board(), 'missing', base, [])).toBe('');
   });
 

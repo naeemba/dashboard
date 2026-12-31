@@ -1,4 +1,4 @@
-import { DOING_COLUMN, isBefore, listedColumn, moveCardById, selectionOf, setAgent, setAssignee, setBranch, type Board, type Card } from '../../../shared/board/board';
+import { selectionOf, setAgent, setAssignee, setBranch, type Board, type Card } from '../../../shared/board/board';
 import { brokenFilesRefusal } from '../../board/board-cli';
 import { action, isRefused, type CardIdPorts } from '../action';
 import { isFilledTextOrNull } from '../input';
@@ -15,21 +15,17 @@ type CardStartPorts = CardIdPorts & {
   write(projectPath: string, board: Board): void;
   // The project's `git config user.name`, or undefined when it has none.
   person(projectPath: string): Promise<string | undefined>;
-  // Whether the card is on a column's run, which alone moves it.
-  stays(id: string): boolean;
 };
 
 // The project's board with the card handed to an agent: its branch written when it has none, and the
-// card in Doing unless it is already there or past it (a card in Review re-shipped for a fix stays in
-// Review) or `stays`, and the worker on it when one is named. Null when nothing changes.
-export function startedBoard(board: Board, id: string, branch: string, worker: Worker | null = null, stays = false): Board | null {
+// worker on it when one is named. The card stays in its column: only a run's `working` setting moves it as
+// work starts (sit.ts). Null when nothing changes.
+export function startedBoard(board: Board, id: string, branch: string, worker: Worker | null = null): Board | null {
   const at = selectionOf(board, id);
   if (at === null) return null;
   const card = board.columns[at.column].cards[at.card];
   let next = card.branch === undefined ? setBranch(board, at, branch).board : board;
   if (worker !== null) next = withWorker(next, card, at, worker);
-  const doing = listedColumn(next, DOING_COLUMN);
-  if (!stays && doing !== -1 && isBefore(next, at.column, doing)) next = moveCardById(next, id, doing) ?? next;
   return next === board ? null : next;
 }
 
@@ -44,8 +40,7 @@ function withWorker(board: Board, card: Card, at: { column: number; card: number
 }
 
 // A card whose agent the app has just started, from every door that gives it a pane (`giveCardPane`
-// in core.ts: a ship, a column's run, `pane run --card`, a restore): into Doing with its
-// branch on it, so main's board says it is being worked without the agent being told to move it.
+// in core.ts: a ship, a column's run, `pane run --card`, a restore): its branch written on it.
 // `agent` is the pane's name, and with it the card's assignee is this Dashboard's person.
 export const cardStart = action<CardStartPorts, CardStartInput, { output: string }>('card.start', {
   words: ['id', 'branch', 'agent'],
@@ -62,7 +57,7 @@ export const cardStart = action<CardStartPorts, CardStartInput, { output: string
     const worker = agent === null ? null : { person: await ports.person(projectPath), agent };
     const { board, brokenFiles } = ports.read(projectPath);
     if (brokenFiles.length > 0) return { refused: brokenFilesRefusal(brokenFiles) };
-    const started = startedBoard(board, id, branch, worker, ports.stays(id));
+    const started = startedBoard(board, id, branch, worker);
     if (started !== null) ports.write(projectPath, started);
     if (started === null) return { output: `card ${id} is already under way` };
     const at = selectionOf(started, id)!;

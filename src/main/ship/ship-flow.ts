@@ -21,7 +21,7 @@ import { previewRecipe } from '../workers/project-brief';
 import type { Board } from '../../shared/board/board';
 import { fetchOnce, fetchFailure, type ShipWorktree, type ShipWorktreeRequest } from '../actions/worktree/make';
 
-// A card moved into Ship: the worktree, the branch and the pane. Out of main.ts because
+// A card shipped: the worktree, the branch and the pane. Out of main.ts because
 // main had reached its 600-line ceiling; what it needs from there is the records and the panes, handed
 // over as ports. The decisions inside are ship.ts's and are tested there.
 
@@ -111,8 +111,7 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
     // one the worktree list can show you and remove. An orphan worktree nothing knows about is the thing
     // that piles up unseen.
     //
-    // The branch gets no board commit. The card's columns are the remote's default branch's, moved by the app (Doing
-    // when the agent starts, then from the pull request); a card file on the branch rides the merge into
+    // The branch gets no board commit. The card's columns are the remote's default branch's; a card file on the branch rides the merge into
     // main and puts the card back in whatever column the branch said (ship-decision-3).
     const entry = ports.recordWorktree({
       cardId, title, projectPath, branch, worktreePath, pane: null, startedAt: new Date().toISOString(),

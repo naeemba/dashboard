@@ -20,7 +20,6 @@ describe('needsWorktree', () => {
     expect(needsWorktree(moveCardById(boardWithCard(), CARD, 5) as Board, CARD)).toBe(false);
   });
 
-  // A board that had Cancelled before Review: position alone would say the cancelled card still needs its worktree.
   it.each(['finished', 'cancelled'])('is false for a card in a %s column, whatever its name and wherever it sits', (type) => {
     const board = boardWithCard();
     const reordered = { columns: [board.columns[0], newColumn('Over', [], { type }), ...board.columns.slice(1)] };
@@ -32,14 +31,12 @@ describe('needsWorktree', () => {
     expect(needsWorktree(boardWithCard(), 'no-longer-on-the-board')).toBeNull();
   });
 
-  // No Review column is no column to be past.
-  it('is true on a board with no Review column', () => {
-    const board = { columns: [newColumn('Doing', [{ id: CARD, title: 'a', notes: '', priority: 'medium' as const, parent: null }])] };
-    expect(needsWorktree(board, CARD)).toBe(true);
+  it('is false for a card that merged and stayed where it is, no column being set for merged ones', () => {
+    const card = { id: CARD, title: 'a', notes: '', priority: 'medium' as const, parent: null, pullRequest: 12, comments: [{ body: 'Pull request #12 merged: a' }] };
+    expect(needsWorktree({ columns: [newColumn('Doing', []), newColumn('Review', [card])] }, CARD)).toBe(false);
   });
 });
 
-// It stands last, past Review, whatever the column was: read as past Review, the card's worktree would go.
 describe('a card in an unlisted column', () => {
   it('still needs its worktree, and its column is unclear', () => {
     const { columns } = boardWithCard();
@@ -67,34 +64,23 @@ describe('followedPullRequest', () => {
     return { columns: board.columns.map((each) => ({ ...each, cards: each.cards.map((card) => ({ ...card, pullRequest: 12 })) })) };
   }
 
-  // Done: card.follow moves a card there only after the merge, so the number is the one that merged.
-  it('is the number card.follow put on a card in Review or Done', () => {
-    expect(followedPullRequest(withNumber(4), CARD)).toBe(12);
-    expect(followedPullRequest(withNumber(5), CARD)).toBe(12);
+  it('is the number on a card in any column, whatever its name or place', () => {
+    for (const column of [3, 4, 5]) expect(followedPullRequest(withNumber(column), CARD)).toBe(12);
   });
 
-  it('is that number in a finished column in front of Review too', () => {
-    const [, todo, ...rest] = withNumber(1).columns;
-    expect(followedPullRequest({ columns: [newColumn('Shipped', todo.cards, { type: 'finished' }), ...rest] }, CARD)).toBe(12);
+  // The number stays on it, and new work has opened nothing yet.
+  it('is null once that pull request closed unmerged, until the card is finished', () => {
+    const closed = (column: number) => ({ columns: withNumber(column).columns.map((each) => ({
+      ...each, cards: each.cards.map((card) => ({ ...card, comments: [{ body: 'Pull request #12 closed without merging: Ship it' }] })),
+    })) });
+    expect(followedPullRequest(closed(3), CARD)).toBeNull();
+    expect(followedPullRequest(closed(5), CARD)).toBe(12);
   });
 
-  // Doing: its pull request closed unmerged, or a fresh ship of it has opened nothing yet.
-  it('is null before Review, in Cancelled, and without a number', () => {
-    expect(followedPullRequest(withNumber(3), CARD)).toBeNull();
+  it('is null in Cancelled, and without a number', () => {
     expect(followedPullRequest(withNumber(columnNamed(boardWithCard(), CANCELLED_COLUMN)), CARD)).toBeNull();
     expect(followedPullRequest(moveCardById(boardWithCard(), CARD, 4) as Board, CARD)).toBeNull();
     expect(followedPullRequest(withNumber(4), 'not-on-the-board')).toBeNull();
-  });
-
-  it('is null in an unlisted column on a board with Review', () => {
-    const [backlog, todo, ...rest] = withNumber(1).columns;
-    expect(followedPullRequest({ columns: [backlog, ...rest, unlistedColumn('Building', todo.cards)] }, CARD)).toBeNull();
-  });
-
-  it('is that number on a board with no Review column only once the card is finished', () => {
-    const card = { id: CARD, title: 'a', notes: '', priority: 'medium' as const, parent: null, pullRequest: 12 };
-    expect(followedPullRequest({ columns: [newColumn('Shipped', [card], { type: 'finished' })] }, CARD)).toBe(12);
-    expect(followedPullRequest({ columns: [newColumn('Building', [card])] }, CARD)).toBeNull();
   });
 });
 

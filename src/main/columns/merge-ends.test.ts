@@ -65,7 +65,7 @@ describe('a run whose card merged', () => {
     }, [made]);
     await starting.begin();
     expect(starting.seen.released).toEqual([PANE]);
-    expect(starting.runs.isOn('card')).toBe(false);
+    expect(starting.runs.hasRun('card')).toBe(false);
   });
 
   it('goes on when it began after the merge, as one the merge itself started does', async () => {
@@ -73,7 +73,7 @@ describe('a run whose card merged', () => {
     const mergedAt = state.now - 1;
     await begin();
     await expect(runs.endAtMerge('card', mergedAt)).resolves.toBe(false);
-    expect(runs.isOn('card')).toBe(true);
+    expect(runs.hasRun('card')).toBe(true);
     expect(seen.released).toEqual([]);
   });
 });

@@ -112,12 +112,13 @@ export function viewShowing(card: Card, view: MilestoneView, closed: readonly st
 }
 
 // What the status line says about a view. `total` leaves cancelled cards out: they will not be done.
-// `needsYou` counts the cards needingYou names. `next` is the first card of `nextFrom`, the last not
-// started column, undefined on a board with none.
+// `needsYou` counts the cards needingYou names. `next` is the first card with no branch in
+// `nextFrom`, the last not started column (undefined on a board with none): one with a branch is
+// already started, and can stay in that column.
 export type MilestoneStatus = { done: number; total: number; needsYou: number; next: Card | undefined; nextFrom: string | undefined };
 export type Waiting = { asking: ReadonlySet<string>; failing: ReadonlySet<string>; ended: ReadonlySet<string> };
 
-// The cards waiting on you, by id: in Review, worked by a pane asking you
+// The cards waiting on you, by id: in the column for open pull requests, worked by a pane asking you
 // something, with a pull request whose checks failed, or left in its column by a run that ended. The
 // status line counts them and the `needs me` filter keeps them.
 export function needingYou(board: Board, waiting: Waiting): Set<string> {
@@ -141,7 +142,7 @@ export function milestoneStatus(board: Board, view: MilestoneView, waiting: Wait
   const needing = needingYou(board, waiting);
   const needsYou = counted.filter((card) => needing.has(card.id)).length;
   const nextFrom = nextColumnIndex(board);
-  return { done, total: counted.length, needsYou, next: cardsInView(board, nextFrom, view)[0], nextFrom: board.columns[nextFrom]?.name };
+  return { done, total: counted.length, needsYou, next: cardsInView(board, nextFrom, view).find((card) => card.branch === undefined), nextFrom: board.columns[nextFrom]?.name };
 }
 
 // `3/12 done · 2 need you · next: <title>`, the title last so a narrow window cuts it first.
@@ -149,7 +150,7 @@ export function statusText(status: MilestoneStatus): string {
   return [
     `${status.done}/${status.total} done`,
     ...(status.needsYou === 0 ? [] : [`${status.needsYou} need${status.needsYou === 1 ? 's' : ''} you`]),
-    ...(status.nextFrom === undefined ? [] : [status.next === undefined ? `${status.nextFrom} is empty` : `next: ${status.next.title}`]),
+    ...(status.nextFrom === undefined ? [] : [status.next === undefined ? `no next card in ${status.nextFrom}` : `next: ${status.next.title}`]),
   ].join(' · ');
 }
 

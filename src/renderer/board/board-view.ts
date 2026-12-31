@@ -18,7 +18,6 @@ import {
   type Card,
   type Change,
 } from '../../shared/board/board';
-import { columnRenames } from '../../shared/board/column-changes';
 import { commentRefusal } from '../../shared/board/pull-request-line';
 import { baseName } from '../../shared/app/base-name';
 import type { Action } from '../../shared/keys/actions';
@@ -50,7 +49,6 @@ import { createBoardSaves } from './board-saves';
 import { readTakesLine, saveClearsLine, type LineHolds } from './last-line';
 import { cardEditor, MULTILINE, type EditableField } from './card-editor';
 import { putEditBack, takeEdit } from '../app/carried-edit';
-import { shipsAway } from '../ship/ships-away';
 import { failureText } from '../../shared/errors/failure';
 import { columnProblemLines, problemLines } from './board-problem';
 import { deleteKeyOutcome, deleteQuestion } from './card-delete';
@@ -128,8 +126,6 @@ export type BoardView = {
   // Draw again from what has not changed here: the record of what is in flight lives in the renderer,
   // and a card's badge comes from it.
   redraw(): void;
-  // The project closed and this view is being dropped: it stops hearing other views of the project.
-  close(): void;
 };
 
 // The card the keys are on. Exported because the manager's board, which stacks several of these in one
@@ -187,8 +183,6 @@ export function createBoardView(options: BoardOptions): BoardView {
     view: element,
     state: () => state,
     apply,
-    readAgain: () => readAgain(false),
-    editingCardId,
     redrawWindow: () => detail?.redraw(),
     underWay: () => cardMarks.underWay,
     say: sayInWindowToo,
@@ -214,7 +208,6 @@ export function createBoardView(options: BoardOptions): BoardView {
     board: () => state.board,
     save: (board, column) => apply(applyColumns(state, board, column)),
     isRunning: (column) => [...Object.values(cardMarks.underWay), ...Object.values(cardMarks.runs)].some((run) => isColumnNamed(run.column, column)),
-    isShipping: (column) => shipsAway.away(options.projectPath).some((home) => isColumnNamed(home.column, column)),
     selected: () => state.selection.column,
     focus: () => element.focus({ preventScroll: true }),
     refuses: () => {
@@ -279,11 +272,8 @@ export function createBoardView(options: BoardOptions): BoardView {
   // either way, on whatever board is already in memory, with the error in the status bar instead of a
   // fresh board. A control the keyboard can't reach is unfinished.
   //
-  // True when the read worked and is the one now on screen, which is what a ship coming home waits on.
-  // A read that a newer one overtook did not fail — the file read fine, by another call — so it answers
-  // with the newer one's answer rather than false. Otherwise a ship finishing just as you arrive on the
-  // manager, whose arrival reads every stacked board, stops short and leaves its card in Ship for good
-  // with nothing on screen saying why.
+  // True when the read worked. One that a newer read overtook did not fail, so it answers with the newer
+  // one's answer.
   function readAgain(fresh: boolean): Promise<boolean> {
     return reads.run(() => readOnce(fresh), landRead);
   }
@@ -317,11 +307,9 @@ export function createBoardView(options: BoardOptions): BoardView {
     if (fresh) editing = null;
     const wasEditing = editingCardId();
     const carried = editing === null ? null : takeEdit(editorInput());
-    const { board: shownBoard, showsTheFile: wasRead, selection: { column } } = state;
+    const { selection: { column } } = state;
     state = next;
     if (readWorked) saves.read(next.board);
-    // An arrival too: a rename can land while another screen is up. Nothing was shown before the first read.
-    if (readWorked && wasRead) shipsAway.renamed(options.projectPath, columnRenames(shownBoard, next.board));
     // The box only goes back on the card it was opened on. A write that drops that card leaves the
     // selection on the row it held, which is now the next card down — and a box drawn there would be
     // that card's box with your text in it, so pressing Enter renames a card you never opened.
@@ -374,7 +362,6 @@ export function createBoardView(options: BoardOptions): BoardView {
   function apply(next: BoardState): Promise<boolean> {
     let written = Promise.resolve(true);
     if (next !== state) {
-      shipsAway.renamed(options.projectPath, columnRenames(state.board, next.board));
       changedCardId = changedCardIdAfter(state.board, state.selection, next.board, next.selection);
       state = next;
       // Said once the write lands, since a write that lands clears the status bar.
@@ -734,9 +721,6 @@ export function createBoardView(options: BoardOptions): BoardView {
     });
   }
 
-  // Another view of this project put a ship home and wrote the file; see ShipsAway.cameHome.
-  const stopListening = shipsAway.listen(options.projectPath, element, () => void readAgain(false));
-
   const view: BoardView = {
     element,
     // Not under an open box, whose half-typed text would go: closing it draws the board anyway.
@@ -761,8 +745,6 @@ export function createBoardView(options: BoardOptions): BoardView {
       // readAgain carries the box across instead.
       void readAgain(false);
     },
-    // The project closed: stop hearing ships from the other view.
-    close: stopListening,
     statusLabel(): string {
       const column = state.board.columns[state.selection.column];
       if (!column) return '';
