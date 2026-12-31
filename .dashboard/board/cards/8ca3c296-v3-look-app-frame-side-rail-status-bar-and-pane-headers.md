@@ -11,7 +11,7 @@ pullRequest: 886
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-23T20:06:53.811Z
-updatedAt: 2026-12-31T15:12:24.601Z
+updatedAt: 2026-12-31T15:42:31.316Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -83,3 +83,19 @@ Doing passed: The app frame, rail, status bar and pane headers are in the v3 loo
 <!-- comment 2026-12-31T15:12:24.601Z -->
 
 Pull request #886 opened: App frame: draw the title row, rail, status bar and pane headers in v3 https://github.com/naeemba/dashboard/pull/886
+
+<!-- comment 2026-12-31T15:42:31.316Z -->
+
+Review loop on #886 finished: ready to merge, no must fix. Head is 581253019, all 7 CI checks pass, no conflicts, no open threads. `pnpm check`: 9595 passed, 3 skipped.
+
+Fixed, two suggestions:
+- `docs/drawer/README.md` names `frame-v3.css` for the rail in the v3 look (581253019).
+- The description says a waiting tab keeps its pulsing red dot, but its name is no longer yellow and bold. It also now says what was seen and what was not.
+
+See-through window, seen in a demo copy at opacity 0.7 over a test desktop on Linux, dark and light, panes and board. The desktop shows through in the same places as in the old look: panes, their headers and the gaps. Title row, side rail and status bar are solid in both looks. A zoomed pane is solid and covers the page. The finished worker's green border shows in dark and light; it was set by the app's own "done" mark on a plain terminal, not by a real worker finishing.
+
+Pictures, in /home/sharp/.cache/dashboard-review-886/ (they show the machine's name): v3-dark-see-through-panes-green-border.png, v3-light-see-through-panes-green-border.png, v3-dark-see-through-board.png, v3-light-see-through-board.png, v3-dark-see-through-zoomed-worker.png, v3-light-see-through-zoomed-worker.png. The same names starting with old- are the old look.
+
+Not checked: the person's own compositor and wallpaper, a mac or Windows window, the manager's three restyled new-pane buttons. The grey state word is faint over a bright desktop, about as faint as today's grey text.
+
+Cards made, both Backlog: a83778c9 (a web page's square corners stick out over the browser panel's rounded ones, in the old look too), e94b1867 (map the v3 colour names in one place once every screen has moved).
