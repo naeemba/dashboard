@@ -127,6 +127,9 @@ instance:
 | `measure.mjs bundle $D` | Minified renderer bytes per package, from a source-mapped build into `$D` |
 | `measure.mjs profile <file.cpuprofile> [n]` | Self time per function of a profile written by the others |
 
+`node scripts/performance/checkout-sync.mjs [cards] [runs]` needs no demo: it times bringing a
+checkout up to date with its remote, in a temporary repository with that many cards (860).
+
 All commands are run as `node scripts/performance/measure.mjs …` from the
 repository root.
 

@@ -1,15 +1,17 @@
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import type { Board } from '../../shared/board/board';
 import { rebaseBoardChange, sameBoard } from '../../shared/board/board-merge';
 import { failureText } from '../../shared/errors/failure';
 import { isManagerPath } from '../../shared/manager/manager';
-import { git, gitMessage, gitNow, NO_HOOKS } from '../app/git';
+import { git, gitMessage, NO_HOOKS } from '../app/git';
 import { baseBranch } from '../app/base-branch';
 import { realPath } from '../app/real-path';
 import { BROKEN_SUFFIX } from '../app/set-aside';
 import { readText } from '../app/missing-file';
-import { BOARD_FILE_PATH, BOARD_FOLDER_PATH, BOARD_PATHSPECS, SEEDED_FILES, peekBoard, readBoard, writeBoard } from './board-store';
+import { BOARD_FILE_PATH, BOARD_FOLDER_PATH, BOARD_PATHSPECS, SEEDED_FILES, boardTexts, moveBoardFiles, peekBoard, readBoard, writeBoard } from './board-store';
 import { fastForwardFailure } from '../ship/ship';
 import { fastForwardWords } from '../command/fast-forward-checkout';
 import { checkoutStep, damagedBoardRefusal, editsBase, publishesCheckout, syncCommitMessage, type CheckoutStep } from './board-sync';
@@ -141,23 +143,23 @@ async function checkoutPending(
   return { base, local, headBoard, gitDirectory };
 }
 
-// The checkout brought up to `target`, when checkoutStep says it may be. What git says of it is asked
-// first; the fast-forward itself is synchronous, so in the app no save from the screen lands between
-// putting the board's files back to HEAD and laying the checkout's own edits over the new one.
+// The checkout brought up to `target`, when checkoutStep says it may be. A step at a time, so the app
+// answers in between, and a save may land at any point (board-decision-39).
 //
-// No stash: the board's files are the only ones touched. They are put back as HEAD has them (restore,
-// and clean for a card file git does not know yet), the fast-forward then has nothing in its way, and
-// the edits the checkout had are replayed onto what it lands on. A fast-forward that fails anyway puts
-// the checkout's board back as it was. A tracked explanation file holding the app's text is put back
-// too: the app's read wrote it, and git refuses a fast-forward over a file changed on both sides even
-// when the two changes are the same. The target holds that text, so the fast-forward brings it back.
-// Any other text there is someone's edit, and is left to the fast-forward: carried through when the
-// target did not change the file, a failed fast-forward when it did.
+// No stash. The target's board, with the checkout's edits on it, is put in the checkout first (layBoard),
+// so a sync in another process finds newer cards over the old HEAD, never old ones over the new. The index
+// is then given the target's board, and the fast-forward leaves files that are already its own alone,
+// whatever a save has put in them since. One that fails puts the board back, under any such save.
+//
+// A tracked explanation file holding the app's text goes into the index the same way: the app's read
+// wrote it, and the target holds that text too. Any other text there is someone's edit, and is left to
+// the fast-forward: carried through when the target did not change the file, a failed fast-forward when
+// it did.
 //
 // `published` is the checkout's board as this sync published it, null when it did not: only an edit made
 // since is laid over the new HEAD. Measured from the old HEAD, a card this checkout moved long ago would
 // go back over the column origin has it in now.
-async function updateCheckout(
+export async function updateCheckout(
   checkout: string, branch: string, target: string, trackedSeeds: readonly string[], published: Board | null,
 ): Promise<CheckoutStep> {
   const [head, onBranch, porcelain, behind] = await Promise.all([
@@ -175,20 +177,64 @@ async function updateCheckout(
     porcelain: porcelain ?? '',
   });
   if (step !== 'fast-forward') return step;
-  const local = peekBoard(checkout);
-  if (local === null) return { stay: 'its board files do not parse' };
+  if (peekBoard(checkout) === null) return { stay: 'its board files do not parse' };
+  const gitDirectory = await git(['rev-parse', '--absolute-git-dir'], checkout);
+  // In git's folder, on the checkout's own disk, so layBoard can rename files out of it.
+  const scratch = mkdtempSync(join(gitDirectory, 'board-sync-'));
   try {
-    const written = trackedSeeds.filter((file) => readText(join(checkout, file)) === SEEDED_FILES[file]);
-    gitNow(['restore', '--source=HEAD', '--staged', '--worktree', '--', ...BOARD_PATHSPECS, ...written], checkout);
-    gitNow(['clean', '-f', '-q', '--', ...BOARD_PATHSPECS], checkout);
-    const base = published ?? peekBoard(checkout);
-    gitNow([...NO_HOOKS, ...fastForwardWords(target)], checkout);
-    const landed = peekBoard(checkout);
-    const merged = base === null || landed === null ? local : rebaseBoardChange(base, local, landed);
-    if (landed === null || !sameBoard(merged, landed)) writeBoard(checkout, merged);
+    const boardIn = async (ref: string): Promise<BoardFiles> => {
+      const at = await boardAt(gitDirectory, ref, join(scratch, ref));
+      const folder = at.scratch.work;
+      return { folder, board: 'board' in at ? at.board : peekBoard(folder) };
+    };
+    const landed = await boardIn(target);
+    if (landed.board === null) return { stay: `${branch} on origin has no board` };
+    const base = published ?? (await boardIn('HEAD')).board;
+    const laid = await layBoard(checkout, landed, base, landed.board);
+    const seeds = trackedSeeds.filter((file) => readText(join(checkout, file)) === SEEDED_FILES[file]);
+    const boardInIndexFrom = (ref: string) => git([...NO_HOOKS, 'restore', `--source=${ref}`, '--staged', '--', ...BOARD_PATHSPECS, ...seeds], checkout);
+    try {
+      await boardInIndexFrom(target);
+      // A user's merge.autoStash would take the board's files away under a save.
+      await git([...NO_HOOKS, '-c', 'merge.autoStash=false', ...fastForwardWords(target)], checkout);
+    } catch (error: unknown) {
+      await boardInIndexFrom('HEAD');
+      await layBoard(checkout, await boardIn('HEAD'), laid.after, laid.before);
+      return { stay: `the fast-forward failed: ${fastForwardFailure(gitMessage(error))}` };
+    }
     return step;
-  } catch (error: unknown) {
-    writeBoard(checkout, local);
-    return { stay: `the fast-forward failed: ${fastForwardFailure(gitMessage(error))}` };
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
+}
+
+// A board's files written out in a scratch folder, and the board in them.
+type BoardFiles = { folder: string; board: Board | null };
+
+// The checkout's edits since `base` put onto the board `onto`, and that board put in the checkout by moving
+// files out of `files`, the ones git has for it. Answers with the checkout's board before and after.
+//
+// A save made while the edits were worked out has changed a file about to be replaced, and they are worked
+// out again; the last look and the moves are one step, so no save from the screen lands between them.
+async function layBoard(checkout: string, files: BoardFiles, base: Board | null, onto: Board): Promise<{ before: Board; after: Board }> {
+  const { folder } = files;
+  let inFolder = files.board;
+  for (;;) {
+    await nextTurn();
+    const here = boardTexts(checkout);
+    const before = peekBoard(checkout);
+    if (before === null) throw new Error("the checkout's board files do not parse");
+    await nextTurn();
+    let after = before;
+    // A replay of no edits still joins the comments of both boards, which would leave a failed fast-forward's.
+    if (base !== null) after = sameBoard(base, before) ? onto : rebaseBoardChange(base, before, onto);
+    await nextTurn();
+    if (inFolder === null || !sameBoard(after, inFolder)) writeBoard(folder, after);
+    inFolder = after;
+    await nextTurn();
+    const wanted = boardTexts(folder);
+    const changed = [...new Set([...here.keys(), ...wanted.keys()])].filter((file) => here.get(file) !== wanted.get(file));
+    await nextTurn();
+    if (moveBoardFiles(folder, checkout, changed, here)) return { before, after };
   }
 }

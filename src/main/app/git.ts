@@ -84,7 +84,7 @@ export function gitFailure(error: unknown, timeout: number): string {
 }
 
 // The same, blocking: for the few local calls whose caller must not be interleaved with another write
-// in this process (the board sync's fast-forward). Never for anything that touches the network. On the
+// in this process. Never for anything that touches the network. On the
 // PATH the calls above last read, so one sync runs one git; the app's own before any was read.
 export function gitNow(gitArguments: string[], cwd: string): string {
   const env = programEnvironment(process.env, pathNow, undefined);

@@ -201,7 +201,7 @@ another refusal in the same output, git's own lines are kept, so none is dropped
 a test fails on a second: the ship's own copy had dropped git's output, so a ship left the checkout
 behind and nobody learned which file stopped it. A ship and `pr land` both call
 `fastForwardCheckout`, so a ship now fast-forwards whichever checkout is on the base branch, as a
-land does, without a second fetch; the board sync runs the same words through its blocking git,
+land does, without a second fetch; the board sync runs the same words through its own git,
 since it puts the board's files back around the merge. `ship.ts`, `ship-flow.ts`, `board-sync.ts`,
 `fast-forward-checkout.ts`. (2026-11-28)
 
