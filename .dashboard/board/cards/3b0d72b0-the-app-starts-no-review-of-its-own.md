@@ -1,13 +1,13 @@
 ---
 id: 3b0d72b0-7e40-4470-9a03-937774fa8fd8
 title: The app starts no review of its own
-column: Backlog
-order: 134
+column: Ship
+order: 0
 priority: high
 milestone: v3/column workflows
 parent: null
 createdAt: 2026-12-30T14:25:00.269Z
-updatedAt: 2026-12-30T14:25:00.270Z
+updatedAt: 2026-12-31T08:39:04.947Z
 ---
 
 Part 2 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: a review is a column's instruction, and the app has none of its own.
