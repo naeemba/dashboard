@@ -1,9 +1,10 @@
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BOARD_FOLDER_PATH, peekBoard, readBoard, writeBoard } from '../board/board-store';
-import { CANCELLED_COLUMN, columnNamed, moveCardById, newColumn, reviewColumnIndex, REVIEW_COLUMN, type Card } from '../../shared/board/board';
+import { allCards, CANCELLED_COLUMN, columnNamed, moveCardById, newColumn, reviewColumnIndex, REVIEW_COLUMN, type Card } from '../../shared/board/board';
 import { COLUMN_SETTINGS_FILE } from '../../shared/board/column-type';
+import { formerBoard } from '../../shared/board/test-board';
 import { CARD, boardWithCard, columnOfCard, flight, inDone, ports } from './finished-worktree-fixture';
 import { finishedWorktreeSweep } from './finished-worktree-sweep';
 
@@ -95,6 +96,35 @@ describe('finishedWorktreeSweep', () => {
     const { ports: made, log } = ports(entry);
     await finishedWorktreeSweep(made).run();
     expect(log.removed).toEqual([]);
+  });
+
+  it('removes the worktree of a card whose file was set aside on one tick and is back in Done on the next', async () => {
+    const { entry, projectPath } = flight(12);
+    const [first, ...rest] = inDone(12).columns;
+    writeBoard(projectPath, { columns: [{ ...first, cards: allCards(boardWithCard(null, 'another-card')) }, ...rest] });
+    const folder = join(projectPath, BOARD_FOLDER_PATH);
+    const name = readdirSync(folder, { recursive: true, encoding: 'utf8' }).find((path) => path.includes(CARD.slice(0, 8))) ?? '';
+    const file = join(folder, name);
+    const { ports: made, log } = ports(entry);
+    const sweep = finishedWorktreeSweep(made);
+    renameSync(file, `${file}.broken`);
+    await sweep.run();
+    expect(log.removed).toEqual([]);
+    renameSync(`${file}.broken`, file);
+    await sweep.run();
+    expect(log.removed).toEqual([entry.worktreePath]);
+  });
+
+  it('removes the worktree of a card in Done once a board that lost every card is back', async () => {
+    const { entry, projectPath } = flight(12);
+    writeBoard(projectPath, formerBoard());
+    const { ports: made, log } = ports(entry);
+    const sweep = finishedWorktreeSweep(made);
+    await sweep.run();
+    expect(log.removed).toEqual([]);
+    writeBoard(projectPath, inDone(12));
+    await sweep.run();
+    expect(log.removed).toEqual([entry.worktreePath]);
   });
 
   // Such an agent writes its worktree's board, so the number there is only what it says.
