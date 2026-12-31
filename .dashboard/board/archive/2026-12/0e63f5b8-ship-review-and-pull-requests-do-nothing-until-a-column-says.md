@@ -1,8 +1,8 @@
 ---
 id: 0e63f5b8-3b1f-4579-a7ce-8403e8d95770
 title: Ship, Review and pull requests do nothing until a column says so
-column: Review
-order: 5
+column: Done
+order: 853
 priority: high
 milestone: v3/column workflows
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 875
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-29T11:54:24.450Z
-updatedAt: 2026-12-31T11:23:03.361Z
+updatedAt: 2026-12-31T11:24:04.071Z
+finishedAt: 2026-12-31T11:24:04.071Z
 ---
 
 Part 3 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: if a column has no instruction, a card that enters it starts nothing, whatever the column is called.
@@ -119,3 +120,7 @@ For the person:
 <!-- comment 2026-12-31T11:23:03.361Z -->
 
 Review passed: #875 is ready to merge at a261cb43b: all 7 review comments fixed, main merged in, CI green. Before restarting onto it, add the pull request settings to the board's columns, or merged cards stay where they are.
+
+<!-- comment 2026-12-31T11:24:04.070Z -->
+
+Pull request #875 merged: [Feature] Start and move nothing until a column's settings say so https://github.com/naeemba/dashboard/pull/875
