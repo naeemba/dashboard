@@ -521,7 +521,7 @@ export function startCore(ports: CorePorts) {
   // screen and which project a slot holds.
   const workerScreens = screenWorkers({
     // The screen host runs their sessions, so they outlive this process too (workers-decision-6).
-    kept: kept.value('screen-workers'), changed: () => panesChanged(), newSession: sessionIndex.launched, ranAs: sessionIndex.ranAs, host: workerScreenHost(userData, buildFolder, home),
+    kept: kept.value('screen-workers'), changed: () => panesChanged(), newSession: sessionIndex.launched, ranAs: sessionIndex.ranAs, host: workerScreenHost(userData, buildFolder, home), screenScope: panes.screenScope,
     tell: mail.tell, owed: mail.owed, sessionLost: mail.sessionLost, forgetMail: mail.forgetPane, stop: (key) => chats.stop(key), start: (key) => { session.start.call({ slot: key, from: 'kept' }).catch(() => undefined); }, notify: (id, state, waiting, told) => workerAnswers.notify(id, state, waiting, told), ended: agentEndedAtWork, turnOver: (id) => workerAnswers.turnOver(id),
   });
   // Agents over ACP, each in the sandbox and in a process that outlives this one (docs/agents).

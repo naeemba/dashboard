@@ -60,6 +60,8 @@ export type ScreenPorts = {
   start(key: number): void;
   // Where the sessions run, and which ones it kept through the restart (screen-host-client.ts).
   host: ScreenHost;
+  // The scope a session the host kept runs in, for the pane's close to stop.
+  screenScope(id: string, unit: string): void;
   notify(id: string, state: WorkerState, waiting?: StopWaiting, told?: HookTold): void;
   // The worker's session ended at work with an error, which chat-sessions.ts has already said was
   // memory when the kernel killed it (session-requests.ts's ended).
@@ -253,6 +255,8 @@ export function screenWorkers(ports: ScreenPorts) {
         const id = terminalId(slot, saved.index);
         add(id, saved, true);
         const kept = ports.host.kept(saved.session);
+        // Now rather than once the session is taken up: the pane can be closed before then.
+        if (kept?.unit) ports.screenScope(id, kept.unit);
         if (kept === undefined) ports.sessionLost(screenKey(id));
         if (kept !== undefined || ports.owed(screenKey(id))) ports.start(screenKey(id));
         const turn: TurnBack = kept === undefined ? 'lost' : kept.busy ? 'going' : 'over';

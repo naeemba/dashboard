@@ -66,7 +66,9 @@ the list of sessions it kept, so a session taken up after a restart is known by
 the scope it started in, not the new one main asked for (`unit` on
 `KeptSession`). A host from an older build sends none, and that session's unit
 is unknown. Each worker screen's unit is also kept for its pane (`screenUnits`
-in `pane-shells.ts`) after the session ends, until the pane closes.
+in `pane-shells.ts`) after the session ends, until the pane closes. One the host
+kept through a restart is recorded as its pane comes back, before the session is
+taken up, so a close in between still stops it.
 
 ### Memory readout
 
