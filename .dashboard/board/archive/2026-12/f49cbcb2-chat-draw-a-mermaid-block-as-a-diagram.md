@@ -11,7 +11,7 @@ pullRequest: 884
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-31T12:24:34.272Z
-updatedAt: 2026-12-31T15:09:44.297Z
+updatedAt: 2026-12-31T15:10:05.208Z
 finishedAt: 2026-12-31T15:09:44.297Z
 ---
 
@@ -127,5 +127,9 @@ Still not seen on screen: the manager's screen, other agents, plans, unfolded re
 Review passed: #884 is ready to merge at d6589be33: the must fix and five suggestions are fixed, main is merged in, CI passes, and a diagram was seen drawn in a worker pane and a subagent's sheet. A diagram a subagent sends through its SubagentHandback tool is not drawn in its sheet; the person decides if that needs a card.
 
 <!-- comment 2026-12-31T15:09:34.603Z -->
+
+Pull request #884 merged: [Feature] Draw a mermaid block in the chat as a diagram https://github.com/naeemba/dashboard/pull/884
+
+<!-- comment 2026-12-31T15:10:05.208Z -->
 
 Pull request #884 merged: [Feature] Draw a mermaid block in the chat as a diagram https://github.com/naeemba/dashboard/pull/884
