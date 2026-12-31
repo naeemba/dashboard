@@ -15,7 +15,8 @@
       "type": "in progress"
     },
     "Review": {
-      "type": "in progress"
+      "type": "in progress",
+      "instruction": "/review-loop"
     },
     "Done": {
       "type": "finished"
