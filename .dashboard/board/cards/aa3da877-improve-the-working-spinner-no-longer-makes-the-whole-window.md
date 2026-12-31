@@ -1,7 +1,7 @@
 ---
 id: aa3da877-e962-4057-8b6c-246f9d501883
 title: "[Improve] The working spinner no longer makes the whole window redraw"
-column: Doing
+column: Review
 order: 0
 priority: medium
 milestone: v3
@@ -11,7 +11,7 @@ pullRequest: 887
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T15:08:31.925Z
-updatedAt: 2026-12-31T16:13:47.543Z
+updatedAt: 2026-12-31T16:13:52.198Z
 ---
 
 - **Now:** with agents working, about half of all the frames the window drew had no other cause than a `chat-spinner` turning: about 150 style recalculations a second over all spinners. Measured on 2026-12-31 in an hour of normal work with 3 to 5 workers on 3.0.0-alpha.4.
@@ -49,3 +49,7 @@ Change: every spinner, and the refresh button, turns in 16 steps from one shared
 Demo, four quiet agents, six spinners, 20 s a part, two runs each. Mouse moving: spinner-only frames 1151/1150 to 200/200; recalculations that restyled anything 1246/1258 to 244/245; main thread busy 93/90 to 45/39 ms a second. Left alone: spinner-only frames 33/34 to 32/26, no real change.
 
 To know: total frames did not drop, also not with the animation off; the work in each did. The turn is 10 steps a second and was seen only in still pictures, so look at it in motion. The listener line in renderer.ts has no test. The waiting tab's waiting-pulse dot was not changed or measured, and has no card. pnpm check passed (exit 0). Measuring scripts and pictures: ~/.cache/dashboard-spinner/.
+
+<!-- comment 2026-12-31T16:13:52.133Z -->
+
+Doing passed: PR #887: spinners turn in 16 shared steps, so spinner-only frames with the mouse moving fell from about 1,150 to 200 in 20 s in the demo. Total frames did not drop, only the work in each, and the stepped motion still needs a look by eye.
