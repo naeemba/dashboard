@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeTeller, paneState, type PaneReading } from './pane-state';
+import { changeTeller, headerWord, paneState, type PaneReading } from './pane-state';
 
 const read = (reading: Partial<PaneReading>) => {
   const { dot, word } = paneState({ turn: undefined, worker: undefined, isLimited: false, isRinging: false, ...reading });
@@ -41,6 +41,24 @@ describe('paneState', () => {
   it('is grey for a plain shell until it rings', () => {
     expect(read({})).toBe('idle: No agent running');
     expect(read({ isRinging: true })).toBe('asking: Needs an answer');
+  });
+});
+
+describe('headerWord', () => {
+  const wordOf = (reading: Partial<PaneReading>) =>
+    headerWord(paneState({ turn: undefined, worker: undefined, isLimited: false, isRinging: false, ...reading }));
+
+  it('says a pane waiting on you needs you, however it asks', () => {
+    expect(wordOf({ turn: 'waiting' })).toBe('Needs you');
+    expect(wordOf({ worker: 'blocked' })).toBe('Needs you');
+    expect(wordOf({ isRinging: true })).toBe('Needs you');
+  });
+
+  it('says every other state in its own word', () => {
+    expect(wordOf({ turn: 'working' })).toBe('Working');
+    expect(wordOf({ turn: 'ready' })).toBe('Ready');
+    expect(wordOf({ turn: 'ready', worker: 'limited' })).toBe('Waiting out the usage limit');
+    expect(wordOf({})).toBe('No agent running');
   });
 });
 
