@@ -7,10 +7,11 @@ priority: high
 milestone: v3/column workflows
 parent: null
 branch: ship-review-and-pull-requests-do-nothing-un
+pullRequest: 875
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-29T11:54:24.450Z
-updatedAt: 2026-12-31T10:50:33.971Z
+updatedAt: 2026-12-31T10:50:45.130Z
 ---
 
 Part 3 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: if a column has no instruction, a card that enters it starts nothing, whatever the column is called.
@@ -85,3 +86,7 @@ Known limit: with no column set for merged pull requests, a merged card shipped 
 <!-- comment 2026-12-31T10:50:33.821Z -->
 
 Ship passed: Built in pull request #875, checks pass, needs a human review. Before restarting onto it, add the pull request settings to this project's columns, or merged cards stay where they are.
+
+<!-- comment 2026-12-31T10:50:45.130Z -->
+
+Pull request #875 opened: [Feature] Start and move nothing until a column's settings say so https://github.com/naeemba/dashboard/pull/875
