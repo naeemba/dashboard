@@ -6,8 +6,11 @@ order: 1
 priority: medium
 milestone: v3
 parent: null
+branch: improve-the-chat-no-longer-works-out-the-wh
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-31T15:08:39.734Z
-updatedAt: 2026-12-31T15:43:45.849Z
+updatedAt: 2026-12-31T15:44:00.225Z
 ---
 
 - **Now:** about three quarters of the window's own script time is one function, the chat log's delayed paint. It paints, then reads the log's size and scroll place at once, which makes the browser lay the page out again there and then.
