@@ -795,8 +795,9 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   `src/main/actions/card/sit.ts` (a card put where it sits while its run works, and back),
   `src/renderer/board/run-line.ts` (what a card says of its run), `card-runs.ts` (the keys
   and clicks on it), `src/shared/board/column-run.ts` (a mark, and its line on the card)
-- A column's form: `src/renderer/board/column-form.ts` (its rows, what a save writes and what counts
-  as read by it), `column-form-view.ts` (its keys, clicks and boxes) and its stylesheet; the rows
+- A column's form: `src/shared/board/column-draft.ts` (what a save writes and refuses),
+  `src/renderer/board/column-form.ts` (its rows, and what a save counts as read),
+  `column-form-view.ts` (its keys, clicks and boxes) and its stylesheet; the rows
   are the settings screen's ([settings](../settings/README.md)); `column-setup.ts` (the gear and the
   +), `column-examples.ts` (what a new column can start from, and those texts),
   `column-work.ts` (what a column's name does, and a delete's words), and
