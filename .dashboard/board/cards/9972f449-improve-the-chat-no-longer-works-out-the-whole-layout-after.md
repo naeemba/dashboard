@@ -10,7 +10,7 @@ branch: improve-the-chat-no-longer-works-out-the-wh
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T15:08:39.734Z
-updatedAt: 2026-12-31T15:44:00.225Z
+updatedAt: 2026-12-31T15:45:27.690Z
 ---
 
 - **Now:** about three quarters of the window's own script time is one function, the chat log's delayed paint. It paints, then reads the log's size and scroll place at once, which makes the browser lay the page out again there and then.
@@ -21,3 +21,23 @@ updatedAt: 2026-12-31T15:44:00.225Z
 - **Where:** `src/renderer/chat/chat-log-view.ts`
 - **Done when:** a before and after recording in a demo app with several agents writing at once shows the drop in time per update, and the numbers are in the pull request.
 - **Related:** e6e296e5, covered workers still repaint while you type (same file).
+
+<!-- comment 2026-12-31T15:45:27.690Z -->
+
+Spec check, by reading the card against the code. Nothing was run or changed. No question for the person; the builder should settle these as written here.
+
+1. "Time per update" can be met without any gain. If the size read only moves from the paint to later in the frame, script time drops and the same layout is still paid. Report layout and style time and layout count for the whole window, beside the paint function's own time.
+
+2. The delayed paint is not the only reader. `reveal` in `chat-log-view.ts` writes and then calls `keepEnd` on every animation frame while text streams, and with several chats writing each one can force its own layout in the same frame. Fixing only `paint` leaves that. Treat a reveal frame as an update too.
+
+3. One paint reads at up to three places: `keepEnd` in `reveal`, `keepEnd` at the end of the screen's paint, then `reachTop('paint')`. The last one also reads when the reader has scrolled up and nothing follows the end. It cannot just go: a conversation too short to scroll sends no scroll event, so without it the earlier page is never loaded.
+
+4. "At most once" cannot hold when an earlier page comes in on top: `draw` reads the height before and after to keep the reader's place. Keep that as the exception.
+
+5. The card's "Where" misses the strip rows. They are built in `chat-task-strip.ts` and `chat-needs-strip.ts` and swapped in by `fill` in `chat-pick-strip.ts`. Both strips already skip a redraw when nothing changed. When one row changes, all are replaced. Likely cause, not measured: an agent's row detail holds its tools, tokens and seconds (`taskDetail`), so each progress message rebuilds every row. So build: only the changed row is touched. Keep the pick, the list's scroll place and the tooltip.
+
+6. The demo cannot show all of this yet. `measure.mjs day` runs several agents at once, but it records no renderer profile (only main's; `cpuWindow` gives layout and style shares), and its stand-in agents only write text and read files, so no task rows appear. `measure.mjs chat` streams into one screen only. The measurement needs a renderer recording, a long conversation among the chats, and task progress sent in for the rows. If a measurement is added or changed, `docs/performance/README.md` changes with it.
+
+7. If the read is put off, the screen can be hidden, cleared or closed, or the reader can scroll up, before it runs. Check again then that the log is still pinned, or the reader is pulled back to the end.
+
+8. Card aa3da877 (the spinner) is in work at the same time and also changes style and layout numbers. Take before and after from the same base, with only this change between them. e6e296e5 (covered panes) is related only: leave it out.
