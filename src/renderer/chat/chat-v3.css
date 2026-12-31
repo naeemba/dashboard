@@ -373,7 +373,7 @@ html.v3 .chat-tasks {
     padding: 0 var(--space-4) var(--space-4);
   }
 
-  /* In line with the first, which is outside the rows' own padding. */
+  /* In line with the task strip's, which is outside the rows' own padding. */
   .chat-tasks-rows > .chat-tasks-head {
     padding-inline: var(--space-8);
     border-top: none;

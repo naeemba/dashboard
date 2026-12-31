@@ -34,6 +34,8 @@ export function createNeedsStrip(actions: StripActions, back: () => void): Needs
   });
   const { element } = strip;
   element.classList.add('chat-needs');
+  // Every heading is in the list, where each takes the last one's place at the top as its rows scroll under it.
+  strip.head.hidden = true;
   let needs: readonly Need[] | null = null;
   let rows: NeedsRow[] = [];
   let built = '';
@@ -58,10 +60,8 @@ export function createNeedsStrip(actions: StripActions, back: () => void): Needs
     const shape = JSON.stringify(rows.map((row) => [row.key, row.said, row.text, row.label, paneAge(row.since)]));
     if (shape === built) return;
     built = shape;
-    // The first heading stays put over the rows; the others scroll with theirs.
-    strip.head.textContent = rows[0]?.heading ?? '';
     strip.fill(rows.flatMap((row, index) => [
-      ...(index > 0 && row.heading !== rows[index - 1].heading ? [piece('chat-tasks-head', row.heading)] : []),
+      ...(row.heading !== rows[index - 1]?.heading ? [piece('chat-tasks-head', row.heading)] : []),
       rowElement(row),
     ]));
   }
