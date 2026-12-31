@@ -5,8 +5,7 @@
       "type": "not started"
     },
     "Todo": {
-      "type": "not started",
-      "pass": "Doing"
+      "type": "not started"
     },
     "Ship": {
       "type": "in progress",
