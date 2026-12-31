@@ -1,15 +1,16 @@
 ---
 id: bae98679-6614-41f2-8843-6ff5c9d7cdcd
 title: "Research (v3): agent runtimes behind one interface, so Codex, Gemini or a custom model can run main and workers"
-column: Backlog
-order: -1
+column: Done
+order: 846
 priority: high
 milestone: v3
 parent: null
 branch: research-v3-agent-runtimes-behind-one-inter
 pullRequest: 628
 createdAt: 2026-12-10T17:19:51.427Z
-updatedAt: 2026-12-31T08:42:07.084Z
+updatedAt: 2026-12-31T08:42:13.670Z
+finishedAt: 2026-12-31T08:42:13.670Z
 ---
 
 Research only: no code changes. Part of the next major version, with the feature-toggles card 4b19fc41 and the column-workflows research.
