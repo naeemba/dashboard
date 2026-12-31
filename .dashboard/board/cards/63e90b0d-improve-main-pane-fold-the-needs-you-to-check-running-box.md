@@ -1,7 +1,7 @@
 ---
 id: 63e90b0d-5fa1-4f49-980e-25bed7efef56
 title: "[Improve] Main pane: fold the \"Needs you / To check / Running\" box, and leave workers' failed jobs out of it"
-column: Doing
+column: Review
 order: 3
 priority: high
 milestone: v3
@@ -10,7 +10,7 @@ branch: improve-main-pane-fold-the-needs-you-to-che
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-31T14:25:44.074Z
-updatedAt: 2026-12-31T14:45:05.472Z
+updatedAt: 2026-12-31T14:45:10.893Z
 ---
 
 - Now: with five workers busy, the box above main's chat takes a large part of the pane. In one real case it showed one question and five "job failed" rows of workers' own jobs (`pnpm check`, `pnpm run package`). A worker sees its own job fail and deals with it, so the person has nothing to do there, and the rows stay after the worker has fixed it.
@@ -60,3 +60,7 @@ All of the spec check's defaults were built. The pull request lists for the pers
 Seen: pnpm check passes (9599 tests, 3 skipped). New unit tests cover the rows, the folded line and the light, and failed when the behaviour was broken on purpose. In the demo app: clicking, both keys, where the keyboard goes, and the fold surviving a window reload.
 
 Not checked in the app: a full restart, the notice in a too-short pane, a folded line with several parts, a real failed job from a worker, and main as another agent (wired the same way, not run). The strip itself has no automated test, as the project has no DOM tests.
+
+<!-- comment 2026-12-31T14:45:10.860Z -->
+
+Doing passed: The box over main folds to one line by Alt+Shift+Z or a click, remembers it per project, lights up for something new, and leaves out workers' failed jobs. pnpm check passes and pull request #885 is open; a full app restart, a too-short pane, a several-part line, a worker's real failed job and main as another agent were not tried in the app.
