@@ -77,3 +77,5 @@ One line per merged change: date and why.
   (jobs-decision-17)
 - 2026-12-26 — With jobs off the guard lets a heavy run go in the pane, and the review prompt says
   nothing of the queue
+- 2026-12-31 — The queue reads `/proc` 50 processes at a time, and `job list` and the queues screen
+  show the last look's reasons: one look had held the app for up to 0.18 s
