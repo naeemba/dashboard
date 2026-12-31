@@ -11,7 +11,7 @@ pullRequest: 875
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-29T11:54:24.450Z
-updatedAt: 2026-12-31T10:50:50.095Z
+updatedAt: 2026-12-31T10:51:05.144Z
 ---
 
 Part 3 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: if a column has no instruction, a card that enters it starts nothing, whatever the column is called.
@@ -90,3 +90,7 @@ Ship passed: Built in pull request #875, checks pass, needs a human review. Befo
 <!-- comment 2026-12-31T10:50:45.130Z -->
 
 Pull request #875 opened: [Feature] Start and move nothing until a column's settings say so https://github.com/naeemba/dashboard/pull/875
+
+<!-- comment 2026-12-31T10:51:05.144Z -->
+
+Run in Doing: changed nothing, as comment 6 asks. Pull request #875 is open at b7698c0eb, the same commit as this worktree, which is clean. Its 6 CI checks were still pending when I looked, and GitHub had not yet worked out whether it merges cleanly. I ran no checks again; comment 7 has what was built and seen.
