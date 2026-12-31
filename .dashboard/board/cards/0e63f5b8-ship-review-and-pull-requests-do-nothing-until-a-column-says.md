@@ -10,7 +10,7 @@ branch: ship-review-and-pull-requests-do-nothing-un
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-29T11:54:24.450Z
-updatedAt: 2026-12-31T10:19:04.387Z
+updatedAt: 2026-12-31T10:48:59.511Z
 ---
 
 Part 3 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: if a column has no instruction, a card that enters it starts nothing, whatever the column is called.
@@ -65,3 +65,7 @@ Ship failed: Too big for one pull request, so nothing was built. Split it into t
 <!-- comment 2026-12-30T14:25:18.869Z -->
 
 Split into three cards, agreed by the person on 2026-12-30, who said yes to all three questions of the run. This card is now part 3 alone: its description is the current one, and the earlier comments are about the whole.
+
+<!-- comment 2026-12-31T10:48:59.510Z -->
+
+For the run in Doing: this card was built by its run in Ship, from before the columns were changed on 2026-12-31. If its pull request is open when you start, change nothing and report pass at once, so it goes on to Review.
