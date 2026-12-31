@@ -32,6 +32,9 @@ export function highlightCode(code: string, language: string | undefined): strin
   return known ? hljs.highlight(code, { language: known }).value : escapeHtml(code);
 }
 
+// On the code of a mermaid block, which a finished message shows as its diagram (chat-diagram-view.ts).
+export const MERMAID_CODE = 'language-mermaid';
+
 const marked = new Marked({
   gfm: true,
   renderer: {
@@ -47,7 +50,8 @@ const marked = new Marked({
           + `<div class="chat-paste-body" dir="${direction}">${renderMarkdown(text, {}, direction)}</div></div>`;
       }
       const language = lang?.split(/\s/)[0];
-      return `<pre class="chat-code"><code class="hljs">${highlightCode(text, language)}</code></pre>`;
+      const mark = language === 'mermaid' ? ` ${MERMAID_CODE}` : '';
+      return `<pre class="chat-code"><code class="hljs${mark}">${highlightCode(text, language)}</code></pre>`;
     },
     link({ href, title, tokens }: Tokens.Link) {
       const inner = this.parser.parseInline(tokens);

@@ -43,6 +43,9 @@ export function callDone(entry: DrawnEntry['entry'] | undefined): boolean {
   return entry?.kind === 'tool' && entry.result !== null;
 }
 
+// Text left alone: a link's own, and a diagram's, where the browser draws no HTML link and the label would go.
+const UNREAD = 'a, svg';
+
 type Found = { node: Text; links: FileLink[] };
 type Group = { folder: string | null; recheck: boolean; found: Found[] };
 
@@ -74,7 +77,7 @@ export function watchFileLinks(log: HTMLElement, find: FindFiles, entries: () =>
     const groups = new Map<string, Group>();
     for (const record of records) {
       for (const added of record.addedNodes) {
-        if ((added instanceof Element ? added : added.parentElement)?.closest('a')) continue;
+        if ((added instanceof Element ? added : added.parentElement)?.closest(UNREAD)) continue;
         const texts = added instanceof Text ? [added] : added instanceof Element ? textsIn(added) : [];
         const found = texts.flatMap((node) => {
           const links = fileLinksIn(node.data);
@@ -99,7 +102,7 @@ export function watchFileLinks(log: HTMLElement, find: FindFiles, entries: () =>
 
 function textsIn(element: Element): Text[] {
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
-    acceptNode: (node) => (node.parentElement?.closest('a') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    acceptNode: (node) => (node.parentElement?.closest(UNREAD) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
   });
   const found: Text[] = [];
   for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) found.push(node as Text);

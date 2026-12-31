@@ -53,9 +53,9 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
     + 'panes), oldest first; snooze key hides one awhile. Projects, away line; beside, the selected '
     + 'line\'s detail, where the open key walks a project\'s terminals and worktrees.',
   claude: 'A row per turn: what you asked, its work folded, the last answer. '
-    + 'The view key shows everything. The unfold key opens calls, reports and the live line. Paste keys '
-    + 'copy a paste box. A link\'s button picks where it opens. A slash lists commands, @ files. '
-    + 'Over main: needs you, to check, running. Task and workers keys open panels.',
+    + 'The view key shows everything. The unfold key opens calls, reports and the live line. A mermaid '
+    + 'block is drawn as a diagram. Paste keys copy a paste box. A link\'s button picks where. '
+    + 'A slash lists commands, @ files. Over main: needs you, to check, running.',
   agent: 'An agent in the runner, on the screen Claude has. A message sent during a turn may wait for its end: '
     + 'Enter in the empty box sends it now, Up takes it back. A message also starts an agent that '
     + 'is not running. A slash lists commands, @ files. /model goes on with another agent, in a new chat.',

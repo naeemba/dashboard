@@ -1,0 +1,36 @@
+/* A diagram in place of its code (chat-diagram-view.ts). Pele's SVG carries its own size, shrinks to the
+   width it is given, and takes its colours from these, so a change of theme recolours what is drawn. */
+.chat-diagram {
+  --pele-bg: var(--background);
+  --pele-fg: var(--text);
+  --pele-muted: var(--muted);
+  --pele-line: var(--muted);
+  --pele-surface: var(--surface-raised);
+  --pele-surface-alt: var(--surface-sunken);
+  --pele-border: var(--muted);
+  --pele-accent: var(--blue);
+  --pele-critical: var(--red);
+  --pele-series-1: var(--blue);
+  --pele-series-2: var(--green);
+  --pele-series-3: var(--yellow);
+  --pele-series-4: var(--magenta);
+  --pele-series-5: var(--cyan);
+  --pele-series-6: var(--red);
+  --pele-series-7: var(--brightBlue);
+  --pele-series-8: var(--brightGreen);
+  --pele-font-mono: var(--mono-font);
+
+  margin: 6px 0;
+}
+
+.chat-diagram svg {
+  display: block;
+}
+
+/* Why it was not drawn, under its code. A mistake is pointed at with a caret under its column. */
+.chat-diagram-refused {
+  margin: 6px 0;
+  color: var(--red);
+  font: 12.5px/1.5 var(--mono-font);
+  white-space: pre-wrap;
+}
