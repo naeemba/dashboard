@@ -10,7 +10,7 @@ pullRequest: 883
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T15:38:47.359Z
-updatedAt: 2026-12-31T14:20:33.810Z
+updatedAt: 2026-12-31T14:20:40.869Z
 ---
 
 - What happens: you press `n` and start typing a card's title. While you type, something else writes the board (an agent runs `board move`). The box closes, and the blank card and what you typed are gone. The box should stay open with your text in it.
@@ -35,3 +35,10 @@ Check: reloadBoard can be tested in board-state.test.ts (card kept and selected,
 <!-- comment 2026-12-31T14:07:19.461Z -->
 
 Ship passed: The card is right about the cause and clear enough to build, with no question for the person. Three gaps are in the comment for the builder: undo must not bring back a blank row, the card should be kept in reloadBoard before its sameBoard check, and its column may be gone.
+
+<!-- comment 2026-12-31T14:20:40.869Z -->
+
+Built in commit 5d58d3afd, pull request https://github.com/naeemba/dashboard/pull/883.
+- Change: reloadBoard (src/renderer/board/board-state.ts) puts the untitled card back at the foot of its column before the sameBoard check. Column gone: Backlog, or the first not-started column. Undo after naming takes the whole card away, never leaving a blank one. An arrival still drops it. docs/board/README.md updated.
+- Checked: pnpm check passes; four new tests, two failed before the fix. Demo app, cards added by the board command mid-typing: before, box closed and text gone; after, text, caret and focus survived two re-reads, Enter saved, u removed the card. Same run again under Catppuccin Mocha.
+- Not covered by a test: a column renamed while you type. CI on the pull request was not waited for. The installed app needs a rebuild and restart to get the fix.
