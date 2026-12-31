@@ -149,4 +149,7 @@
 /* Half for the question and 30% for each strip is more than any pane has, however tall. */
 @container (height > 1200px) {
   .chat > .chat-tasks:has(~ .chat-ask:not([hidden])) { max-height: 15%; }
+
+  /* The queued messages stand there too: a floor holds whatever is stacked around the conversation. */
+  .chat > .chat-log:has(~ .chat-ask:not([hidden])) { min-height: 10%; }
 }

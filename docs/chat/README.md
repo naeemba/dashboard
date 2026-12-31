@@ -54,8 +54,9 @@ reply, or where the manager's row leads), and Escape goes back to the box. With 
 there is no strip, and a worker's screen never has one. So the conversation keeps its room, the
 strip is not drawn in a pane up to 520px tall with the task strip shown, nor in one up to 1200px
 while a question is open; in a taller one, an open question holds it and the task strip to 15% of
-the pane each, and their rows scroll. A finished card's worktree with files left uncommitted is
-listed as the manager last saw it, since the strip asks git nothing.
+the pane each, their rows scrolling, and leaves the conversation 10% at least. A finished card's
+worktree with files left uncommitted is listed as the manager last saw it, since the strip asks git
+nothing.
 
 A Claude Code conversation drawn as a page rather than a terminal: tables as tables, code
 highlighted with a copy button in each block's corner (the copy key copies the selected entry's
