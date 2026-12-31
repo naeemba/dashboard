@@ -101,6 +101,13 @@ describe('board column set', () => {
     expect(run(withQa(), ...words)).toEqual({ ok: false, message: expect.stringContaining(message) });
   });
 
+  it.each([
+    ['to rename a column the board does not have', ['reveiw', '--name', 'Checks'], 'no column called reveiw to rename'],
+    ['a name of two words without its quotes', ['code', 'review', '--instruction', '/qa'], 'usage: board column set "<column>"'],
+  ])('refuses %s, and adds no column', (_what, words, message) => {
+    expect(run(withQa(), ...words)).toEqual({ ok: false, message: expect.stringContaining(message) });
+  });
+
   // The usage line is held against the board_column_set tool by mcp-tools.test.ts.
   it('takes exactly the flags its usage line names', () => {
     const line = USAGE.split('\n').find((each) => each.startsWith('  board column set ')) ?? '';
