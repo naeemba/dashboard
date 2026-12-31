@@ -12,8 +12,8 @@ const onCard = (kind: 'review' | 'failed', cardId: string, pullRequest?: Need['p
   target: kind === 'review' ? { kind: 'card', cardId } : { kind: 'pull-request', cardId, url: `https://github.com/o/r/pull/${cardId}`, pane: null },
 });
 
-const failedJob = (id: string, isMains: boolean): Need =>
-  ({ ...need(2, 'pnpm test'), kind: 'job', isMains, target: { kind: 'job', id, log: `/logs/${id}.log`, pane: null } });
+const failedJob = (id: string, isWorkers: boolean): Need =>
+  ({ ...need(2, 'pnpm test'), kind: 'job', isWorkers, target: { kind: 'job', id, log: `/logs/${id}.log`, pane: null } });
 
 const DECIDE = said('Both work.\n\n**Decision:** merge now or wait?\n- now\n- wait');
 const texts = (entries: ChatEntry[]) => needsRows(null, entries, []).map((row) => row.text);
@@ -75,7 +75,7 @@ describe('needsRows', () => {
     const redChecks = { ...onCard('failed', 'red'), since: 400 };
     const ready = onCard('review', 'ready', 'mergeable');
     const unknown = onCard('review', 'unknown');
-    const job = failedJob('j1', true);
+    const job = failedJob('j1', false);
     const doing = onCard('failed', 'doing');
     expect(needsRows(null, [], [redChecks, red, ready, unknown, job, doing]).map((row) => [row.heading, row.text, row.label, row.since, row.target])).toEqual([
       ['Needs you', 'doing', 'checks failed', 100, doing],
@@ -86,9 +86,9 @@ describe('needsRows', () => {
     ]);
   });
 
-  it('leaves out a failed job of a worker\'s and keeps main\'s own', () => {
-    const mains = failedJob('mains', true);
-    expect(needsRows(null, [], [failedJob('workers', false), mains]).map((row) => row.target)).toEqual([mains]);
+  it('leaves out a failed job of a worker\'s and keeps any other', () => {
+    const others = failedJob('others', false);
+    expect(needsRows(null, [], [failedJob('workers', true), others]).map((row) => row.target)).toEqual([others]);
   });
 
   it('ends with the count of workers, only while there is another row', () => {

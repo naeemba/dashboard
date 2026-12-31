@@ -46,15 +46,16 @@ screen out of view is not repainted by either.
 Over main's conversation, whichever agent main is, a strip headed Needs you lists what waits on you
 in this project, a row each with what it wants and for how long: the question main has open, the
 decision its last reply asks for, then the project's items as the manager's Needs you has them,
-oldest first, the snoozed left out. The project's cards in Review and main's own failed jobs go
-under a second heading, To check, in this strip only. A worker's failed job is on the manager's list
-alone: the worker sees it fail and deals with it, or asks, which is under Needs you. A card says
-how its pull request stands (`checks running`, `ready to merge`), or `in Review` when that is not
-known, and one whose checks failed is one row, with the age of the manager's red row and its Enter
-going where that one's does. A heading stays at the top while its rows scroll under it, and a long
-title is cut before what the row wants. Under either, Running is one row with the foot's count of
-workers and queued starts, whose Enter opens the workers popup; workers alone never bring the strip
-up, and tasks are left to their own strip. The decision is a line of the reply starting `Decision:`,
+oldest first, the snoozed left out. The project's cards in Review and its failed jobs, main's own or
+run from the terminal panel, go under a second heading, To check, in this strip only. A job only
+workers ran is on the manager's list alone: the worker sees it fail and deals with it, or asks,
+which is under Needs you. A card says how its pull request stands (`checks running`, `ready to
+merge`), or `in Review` when that is not known, and one whose checks failed is one row, with the age
+of the manager's red row and its Enter going where that one's does. A heading stays at the top while
+its rows scroll under it, and a long title is cut before what the row wants. Under either, Running
+is one row with the foot's count of workers and queued starts, whose Enter opens the workers popup;
+workers alone never bring the strip up, and tasks are left to their own strip. The decision is a
+line of the reply starting `Decision:`,
 which only an agent told to write one does; it goes once you send a message or main replies again.
 The needs key (Alt+Shift+Y) takes the keyboard into the strip and picks the next row, letting go
 after the last; there the arrows walk, Enter or a click goes to the picked row (the question's box,
@@ -821,6 +822,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
 - Given a pane too short for the strip, when you press Alt+Shift+Z, then a notice says so and
   nothing folds.
 - Given a worker's `pnpm check` failed, when main is on screen, then the strip has no row for it and
-  the manager's Needs you does; a job main ran itself is under To check.
+  the manager's Needs you does; a job main ran itself, or you ran from the terminal panel, is under
+  To check.
 - Given main 1300px tall, a background task and twenty things that need you, when main asks a long
   question, then Needs you scrolls and the conversation still shows over the question.

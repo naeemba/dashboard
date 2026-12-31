@@ -5,7 +5,8 @@ import { MAIN_INDEX } from '../../shared/panes/terminals';
 
 // What the strip over main's conversation lists: main's open question, the last decision its last
 // reply asks for, then the project's Needs you items as the manager has them, oldest first. Its Review
-// cards and main's failed jobs go under a heading of their own, and what runs is one row at the end.
+// cards and failed jobs, but a worker's, go under a heading of their own, and what runs is one row at
+// the end.
 
 export type NeedsRow = {
   key: string;
@@ -51,7 +52,7 @@ const cardOf = ({ target }: Need) => ('cardId' in target ? target.cardId : null)
 // conversation, so it has a row only under others.
 export function needsRows(question: string | null, entries: readonly ChatEntry[], items: readonly Need[], workers = ''): NeedsRow[] {
   // A worker sees its own job fail and deals with it, or asks. The manager's list still has it.
-  const needs = items.filter((need) => need.kind !== 'job' || need.isMains);
+  const needs = items.filter((need) => !need.isWorkers);
   const since = needs.find(isMainAsking)?.since ?? 0;
   const asked: NeedsRow[] = question === null ? [] : [{ key: 'question', heading: 'Needs you', text: question, label: 'main asks', since, said: question, target: 'question' }];
   const reviewed = new Set(needs.filter((need) => need.kind === 'review').map(cardOf));
