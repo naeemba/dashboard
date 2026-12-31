@@ -6,11 +6,9 @@ order: 135
 priority: high
 milestone: v3/column workflows
 parent: null
-branch: the-app-has-no-process-of-its-own-for-a-col
 assignee: Naeem Baghi
-agent: terminal 5
 createdAt: 2026-12-29T11:54:24.450Z
-updatedAt: 2026-12-30T14:25:27.948Z
+updatedAt: 2026-12-31T10:18:48.012Z
 ---
 
 Part 3 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: if a column has no instruction, a card that enters it starts nothing, whatever the column is called.
