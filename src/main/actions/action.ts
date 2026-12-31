@@ -121,8 +121,7 @@ export function isRefused(value: unknown): value is Refused {
 }
 
 // A start refused because it is no longer needed, which `needless` marks where the refusal is decided
-// (column-runs.ts): nothing was lost, so the friction log leaves it out (queue.ts). 9 of the first day's 9
-// `start-failed` errors were these (2026-12-04).
+// (column-runs.ts): nothing was lost, so the friction log leaves it out (queue.ts).
 export const needless = (refused: string) => ({ refused, needless: true as const });
 export const isNeedless = (value: Refused): boolean => 'needless' in value;
 

@@ -113,8 +113,8 @@ export function slotPanes(sources: SlotPaneSources) {
   // The question the finished worktree sweep asks, which is `agentRunsIn` with "and has not finished" on the end. A ship
   // is a keystroke and refuses on the weaker answer: you pressed it, and the status bar you are already
   // looking at says why. The sweep runs on a five-second timer with nobody to tell, so an answer that
-  // only goes false when you close the pane by hand would keep the worktree until then. A worker paused on its own checks has ended its turn but not its work:
-  // taking its worktree then killed it mid-gates, once with fix commits not yet pushed.
+  // only goes false when you close the pane by hand would keep the worktree until then. A
+  // worker paused on its own checks has ended its turn but not its work.
   function agentWorksIn(slot: number, pane: number | null): boolean {
     if (pane === null || !agentRunsIn(slot, pane)) return false;
     const id = terminalId(slot, pane);
