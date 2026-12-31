@@ -1,4 +1,3 @@
-import { MERMAID_CODE } from './chat-markdown';
 import { PANE_LINK_PREFIX, splitAtPaneLinks } from '../../shared/workers/pane-link';
 
 // Every pane address in an element's text, `pane run`'s output and main's replies alike, made a link
@@ -12,8 +11,6 @@ export function linkPanes(element: HTMLElement): void {
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
   const found: Text[] = [];
   for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-    // A link's words would stand in for the address in a diagram's text, which is drawn and copied as written.
-    if (node.parentElement?.closest(`.${MERMAID_CODE}`)) continue;
     if (node.textContent?.includes(PANE_LINK_PREFIX)) found.push(node as Text);
   }
   for (const node of found) {

@@ -79,13 +79,12 @@ export function pdfTileState(tile: HTMLElement, refused: string | null): void {
 // scrolls sideways, and a button inside would scroll away with a long line. A block already in the
 // page is swapped for its wrapper in place.
 function withCopy(pre: HTMLElement): HTMLElement {
+  // Read now, not on the click: links put in the text later change its words.
+  const text = ((pre.querySelector('code') ?? pre).textContent ?? '').replace(/\n$/, '');
   const wrapper = document.createElement('div');
   wrapper.className = 'chat-block';
   pre.replaceWith(wrapper);
-  const button = copyButton('chat-copy', 'Copy', () => icon('copy'), () => {
-    const text = (pre.querySelector('code') ?? pre).textContent ?? '';
-    return navigator.clipboard.writeText(text.replace(/\n$/, ''));
-  });
+  const button = copyButton('chat-copy', 'Copy', () => icon('copy'), () => navigator.clipboard.writeText(text));
   wrapper.append(pre, button);
   return wrapper;
 }
@@ -129,12 +128,13 @@ export function withPasteCopy(box: HTMLElement): void {
 // diagram, and each paste box with its two buttons.
 function markdownInto(element: HTMLElement, text: string): void {
   element.innerHTML = renderMarkdown(text);
-  linkPanes(element);
   element.querySelectorAll('a[href^="http"]').forEach((link) => link.after(linkMenuButton()));
   element.querySelectorAll('pre').forEach((pre) => {
     withCopy(pre);
     showDiagram(pre);
   });
+  // After the code blocks, whose copy buttons and diagrams take the text as written.
+  linkPanes(element);
   element.querySelectorAll<HTMLElement>('.chat-paste').forEach(withPasteCopy);
 }
 
