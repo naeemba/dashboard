@@ -106,6 +106,3 @@ person's way of working, the second a command of theirs the app does not install
 anything to an agent that is not Claude. So `/start-task` left the app, and what a worker or an
 agent on a conflicting branch is told is the work itself. How to work comes from the project's own
 rules, and an instruction the person wrote is passed on as written, skill names included.
-
-The app's own review still runs `/pr-loop` and `/mr-loop`; that goes with the review
-(`docs/board/column-workflows-spec.md`).

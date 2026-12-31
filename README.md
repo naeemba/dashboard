@@ -52,13 +52,12 @@ right](docs/screenshots/terminals.png)
   it does, or its command in a few words, with its exit code once it ends and its command line over
   its output. The ✕ at a running row's end, or Alt+X on the picked row, stops it; an agent or a
   workflow asks first. It runs with the project's own CLAUDE.md, settings, skills, hooks and MCP
-  servers. A notice that only says something began or waits (a review started or held, a queued
-  start started) wakes no turn of its own: main reads it with the next report, result or message you
-  type. Text written for pasting elsewhere, a ticket's Summary or a QA guide, is a box of its own
-  with Copy (rich text, pastes formatted into Jira) and MD (markdown, for Notion and Slack) on top,
-  which Alt+Shift+C and Alt+Shift+M press on the selected message. A Persian, Arabic or Hebrew
-  paragraph reads right to left, and such a box (```rtl) is drawn and copied that way.
-  [Chat](docs/chat/README.md)
+  servers. A notice that only says something began or waits (a queued start started) wakes no turn
+  of its own: main reads it with the next report, result or message you type. Text written for
+  pasting elsewhere, a ticket's Summary or a QA guide, is a box of its own with Copy (rich text,
+  pastes formatted into Jira) and MD (markdown, for Notion and Slack) on top, which Alt+Shift+C and
+  Alt+Shift+M press on the selected message. A Persian, Arabic or Hebrew paragraph reads right to
+  left, and such a box (```rtl) is drawn and copied that way. [Chat](docs/chat/README.md)
 - **Workers.** Main hands tasks to workers with `node "$DASHBOARD_COMMAND" pane start "<task>"`,
   each in a pane of its own, and hears back when one is done: the worker's report, a long one cut to
   its start and end, and `pane report <id>` prints the whole of it, also after a release. A pool
@@ -71,7 +70,7 @@ right](docs/screenshots/terminals.png)
   (`workers.model` and `workers.effort` are the defaults, set by
   `dashboard workers --model fable --effort high` with no restart, and `none`, typed or written in
   the file by hand, is Claude Code's own); `dashboard workers --every-model fable` puts every
-  worker, review round, resume and subagent on one model from the next start, and
+  worker, resume and subagent on one model from the next start, and
   `--every-model none` hands each stage its own default back (a worker started under it resumes on
   it; `pane model` switches one). `pane model <id> <name>` (the `pane_model` tool) moves a running
   worker onto another model without losing its conversation; a restart puts it back on the model it
@@ -461,8 +460,8 @@ never to run). It is read at each start, so an edit reaches the next worker.
 
 A `.dashboard/preview.md` you write says how the project's app runs in a worktree: the files to
 copy in, the start command on the pane's `$PORT`, how to get a signed-in tab. A shipped card's
-worker and its review are handed it in their prompts, and the worker checks a change to what the
-app shows in a browser by it before opening the pull request.
+worker is handed it in its prompt, and checks a change to what the app shows
+in a browser by it before opening the pull request.
 
 Every pane the app opens carries `DASHBOARD_BOARD`, the path to a command that edits the board of
 the project you are in through the same code the app does. `node "$DASHBOARD_COMMAND" board

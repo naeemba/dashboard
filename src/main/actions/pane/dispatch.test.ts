@@ -36,7 +36,7 @@ function started(platform = 'linux', shell: PaneShell = { directory: '/work/api'
 }
 
 describe('paneKind', () => {
-  // Each caller's case: pane run, a ship or review loop, a resume after a restart, New Claude.
+  // Each caller's case: pane run, a ship or a column's run, a resume after a restart, New Claude.
   it('picks a screen off Windows, a terminal on it, and whatever pane run asked for either way', () => {
     expect(paneKind(SHIP, 'linux')).toBe('screen');
     expect(paneKind(SHIP, 'darwin')).toBe('screen');

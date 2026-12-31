@@ -19,7 +19,7 @@ what goes and what stays, and turns it off or on in every project at once. A pro
 ### The settings screen
 
 A list of sections stands on the left: Appearance (Theme first), Features, Keys, Terminals and
-shell, Workers and jobs, Review, Explorer, Budget, Updates and Advanced (notices, weather, host,
+shell, Workers and jobs, Explorer, Budget, Updates and Advanced (notices, weather, host,
 reset everything). The open one is on the right, its rows in groups with a divider between them. The
 structure and the keys are the same with `appearance.v3` on or off; `settings-look.ts` says what a
 look draws, `settings-classic.ts` and `settings-v3.ts` are the two.

@@ -21,7 +21,7 @@ now.
 
 | Verb | Where | Doors | Bypass |
 |---|---|---|---|
-| dispatch | pane.dispatch, `actions/pane/dispatch.ts`, bound in `pane-actions.ts` | ship and review (`attachPane`), `pane run` (`startWorker`), pane.open, pane.restore | no |
+| dispatch | pane.dispatch, `actions/pane/dispatch.ts`, bound in `pane-actions.ts` | ship and a column's run (`attachPane`), `pane run` (`startWorker`), pane.open, pane.restore | no |
 | resume as a shell | pane.restore, then pane.dispatch | restart | no: Claude Code is the pane's process (actions-decision-5) |
 | resume from the drawer | pane.open with `resume`, then pane.dispatch | IPC `sessions:resume`, `drawer/drawer-ipc.ts` | no |
 | come back as a screen | pane.restore, `actions/pane/restore.ts` | restart | no |

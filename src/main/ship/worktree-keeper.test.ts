@@ -96,7 +96,7 @@ describe('remove', () => {
       expect(existsSync(worktreePath)).toBe(true);
     });
 
-    // A review's swap removes the worker's worktree seconds after its last message: its report is told
+    // A removal can take the worker's worktree seconds after its last message: its report is told
     // while the pane still holds it, not after the kill clears the pane (workers-decision-18).
     it('lets go of the panes in the folder while their agent is still there, before killing them', async () => {
       const { project, worktreePath } = boardOnlyWorktree();

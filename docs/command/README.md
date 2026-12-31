@@ -27,8 +27,7 @@ its own verbs; this feature only picks the program.
 `agent` is a noun left out of the usage: a way to try agents over ACP while they have no screen
 ([agents](../agents/README.md#trying-it)).
 
-`pr land <number|url|branch>` lands a pull request; a review worker with merging
-on runs it to land its own (ship-decision-1). It notes the head commit, waits on
+`pr land <number|url|branch>` lands a pull request. It notes the head commit, waits on
 `gh pr checks --watch`, then reads the head again: the watch follows the pull request's head, so
 a push during it would end the wait on the new commit's checks under the old commit's name. A
 moved head is waited on from the start, after a line `the head moved from <old> to <new> during
@@ -210,7 +209,7 @@ from any build (updates-decision-2).
 
 ## When it starts the app
 
-`pane ...`, `board ship`, `review` and `result`, a `board move` into Ship, Review
+`pane ...`, `board ship` and `result`, a `board move` into Ship
 or a column with an instruction, and
 `project open`, `close` and `focus` need the running app. They
 ask the app the pane belongs to (`DASHBOARD_SOCKET`), else the one whose socket

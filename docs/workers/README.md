@@ -131,7 +131,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `../actions/pane/ci-wait.ts` (asked by `pr wait` and `pr land` around their
   wait on the checks, `../command/pull-request-cli.ts`), built and drained by
   `session-requests.ts`
-  (`pane start`, tested in `session-requests-pool.test.ts`); a ship and a review
+  (`pane start`, tested in `session-requests-pool.test.ts`); a ship and a column's run
   start through it from `../actions/card/card-actions.ts`
   (workers-decision-11)
 - A worker gone silent, shown stalled and told to main once: `stall.ts`, its
@@ -265,8 +265,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   project with one held is told once, with the budget's verdict line (the usage,
   the cap and what lets it go) and what is held, and the status bar keeps that line; a main whose
   start is queued later while it holds is told then. When it lets go, each main told hears so and
-  the bar says it in passing. A worker whose card's review waits behind it ends its done notice's
-  row in `review queued behind the usage cap` (`budget-hold.ts`).
+  the bar says it in passing.
 - Given a worker whose turn ends on `You've hit your 5-hour limit · resets
   4:40pm (Asia/Tehran)`, when its StopFailure hook runs `session failed`, then
   `pane list`, `pane status`, Alt+W and the pane's frame, main's included,
@@ -290,12 +289,11 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   as well, and nothing more: that pane keeps its state, its main is told
   nothing, and it gets no `continue`.
 - Given a worker stopped on the usage limit, when the reset is a minute past,
-  then the app sends it `continue`, saying a workflow the limit stopped, a
-  review loop among them, is resumed from its run id, not started again; the
-  bar's words go and the queue starts again. A turn it began meanwhile, the
-  CLI's own wait or a prompt you typed, is never typed `continue`; it ends well
-  and is forgotten, or on the limit again. One woken too early, a clock ahead,
-  is woken again 2, then 4, then 8 minutes later, telling main nothing new
+  then the app sends it `continue`, saying a workflow the limit stopped
+  is resumed from its run id, not started again; the bar's words go and the
+  queue starts again. A turn it began meanwhile, the CLI's own wait or a prompt you typed, is never
+  typed `continue`; it ends well and is forgotten, or on the limit again. One woken too early, a
+  clock ahead, is woken again 2, then 4, then 8 minutes later, telling main nothing new
   (workers-decision-25).
 - Given a turn that ends on `rate_limit` with no limit line, a server limiting
   requests, then it is logged and not resumed, as before (workers-decision-14).
@@ -374,7 +372,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   its own ends `Its last message: ` and 600 on one line, cut the same way.
   `pane report <id>` prints the pane's line from `pane list` and the whole
   message, uncut, kept while the worker works again. When the pane is run
-  again, a review's start included, it prints the earlier worker's message
+  again, it prints the earlier worker's message
   after `It has not ended a turn since it was started.` until the new one ends
   a turn; a release drops it (workers-decision-1, workers-decision-18,
   workers-decision-21). Once the pane is
@@ -382,10 +380,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `<id> was released at <time> by <session>; <worker>'s last message:` and
   that message (`released-panes.ts`, workers-decision-19).
 - Given a worker finished with nothing left running and its notice is still in
-  the 10-second settle or held for main's turn, when its pane is released, run
-  again or given to a review, then the notice is told at once rather than
-  dropped, even when the review's worktree swap killed the worker and its
-  pane's death let go of it first (workers-decision-18).
+  the 10-second settle or held for main's turn, when its pane is released or
+  run again, then the notice is told at once rather than dropped
+  (workers-decision-18).
 - Given main's worker in a pane, when main is told it stopped, paused or
   stalled, then the notice carries the worker's `pane status` line without its
   report: its id, label, state and folder, and for a card's pane the card,
@@ -452,7 +449,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   in that project as `<project>-terminal-<n>` and reports to the asker's main;
   any other project but the pane's own is refused it.
 - Given a project's main, when it runs `pane start` or `pane claim --project`
-  naming another project, or a `board ship`, `review` or move into either on
+  naming another project, or a `board ship` or a move into Ship on
   another project's board, then it is refused and told to give that
   project's main the task with `message send`, after `project open <name>`
   prints that main's session name; its prompt says so, and that a message from
@@ -469,13 +466,6 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Given a worker in pane 2:3, when `pane send 2:3 "run the tests"` runs, then
   the text is typed into the pane and Enter pressed a moment after, and it
   prints `typed into 2:3`; main's pane and a closed one are refused.
-- Given a card's review is starting in pane 2:3 (the worktree swapped, the new
-  agent not yet started), when `pane send 2:3` runs, then nothing is typed and
-  it is refused with `nothing typed into 2:3: the review of "<title>" is
-  replacing its session; send it again in a moment: ...`, which holds whether
-  the start goes ahead or stops (a dirty worktree, a refusal), when the pane
-  takes text again; a job's result or the browser's question for that pane is
-  dropped the same way, never typed into its hidden shell.
 - Given an agent in a pane that no main dispatched (a Claude screen you opened,
   a card's agent), when a main runs `pane send` into it, then the text ends with
   the line telling it to end its turn with its report to that main, the pane is that main's worker

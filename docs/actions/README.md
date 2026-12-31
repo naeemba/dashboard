@@ -92,10 +92,10 @@ Neither door holds any of the logic; each only asks.
   starting a pane's shell over): the shell started again unless one runs, and
   the old shell's scope stopped.
 
-- **worktree.make** (a ship, a review, `pane run --worktree`): a card's branch off origin's base, a
-  reviewed card's branch checked out again, or a throwaway named after its prompt, each made only
+- **worktree.make** (a ship, `pane run --worktree`): a card's branch off origin's base, or a
+  throwaway named after its prompt, each made only
   there. Only the throwaway takes the project's queue and fetches, twice, then from the
-  remote-tracking ref with a warning; the ship and the review hold the queue already, and it is
+  remote-tracking ref with a warning; the ship holds the queue already, and it is
   not re-entrant. A throwaway with `--from <ref>` is `git worktree add` at that ref after a fetch of
   the base's remote: on that branch, fast-forwarded to its upstream, or detached at a commit, a
   tag or `origin/x`. Each then gets its project's `worktreeSetup` (projects.yaml), else the frozen
@@ -103,11 +103,11 @@ Neither door holds any of the logic; each only asks.
 - **worktree.sweep** (launch, after pane.reap): every throwaway worktree on disk, found by its
   marker, given back to a pane standing in it, otherwise removed unless it holds work no remote
   has; one log line says each.
-- **worktree.remove** (`worktree:remove`, `pane release`, a throwaway's pane closed, the sweep, the
-  review, the leftover sweep):
+- **worktree.remove** (`worktree:remove`, `pane release`, a throwaway's pane closed, the sweep, a
+  finished card's, the leftover sweep):
   `removalOf` says, per door, whether it is forced (only the dialog's, after
-  you said yes), queued on the project (all but the review's, which holds it)
-  and logged (all but the review's, which writes on the card). The keeper does
+  you said yes), queued on the project (all but a finished card's, which holds it)
+  and logged (all but a finished card's, which writes on the card). The keeper does
   the rest: refused once with changes, shells killed and screens closed.
 
 - **project.open** (`projects:open`, `project open`, `pane claim --project`):
@@ -227,7 +227,7 @@ with the shell rather than the action's result. The pane and project actions ans
 and commands that were there before (`pane:add`, `pane:close`, `sessions:resume`, `projects:open`,
 `projects:close`, `pane claim`, `send`, `release`, `run`, `project open`, `close`, `focus`), and so
 do the session actions (`chat:reset`, `chat:resume`, `chat:branch`, `chat:rewind`, `chat:rename`,
-`chat:configure`, `sessions:rename`); a screen that needs ship or review registers its channel in
+`chat:configure`, `sessions:rename`); a screen that needs ship registers its channel in
 the same change.
 
 The board asks card.move only for a move that changed the column

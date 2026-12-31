@@ -61,7 +61,7 @@ aside), and when the `docs/**/history.md` line of `.gitattributes` is not.
 
 A worker is started on a card in plain words, never on a skill (skills-decision-7): `workPrompt` in
 `ship/work-prompt.ts` ([ship](../ship/README.md)). No other text the app gives an agent names a
-skill the app does not install, but for the app's own review.
+skill the app does not install.
 
 Each launch removes the `/start-task` and `/work-card` skills an earlier build wrote, and their
 folders when nothing else is in them. `/start-task` goes only while its text is the one the app last

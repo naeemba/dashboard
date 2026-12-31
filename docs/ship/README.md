@@ -62,7 +62,7 @@ After the brief comes the project's preview recipe, `.dashboard/preview.md` read
 when it has one
 (`previewRecipe` in `../workers/project-brief.ts`, ship-decision-11). Just before it the agent is
 told to look at a change to what the app shows by it before opening the pull request, and to leave
-what it copied in for the review (`LOOK_BY_RECIPE`). A recipe past 6,000
+what it copied in for another agent (`LOOK_BY_RECIPE`). A recipe past 6,000
 characters ends at its last whole line that fits and names the file that holds the rest. It is read
 as the [worker brief](../workers/README.md) is: the same links are not
 followed, and the agent is told of a file that is there and was not read.

@@ -104,8 +104,8 @@ describe('screenWorkers', () => {
     expect(screens.working('2:1')).toBe(true);
   });
 
-  // Stop does not run for an interrupted turn or a session that dies; left working, the review sweep
-  // would never start that card's review.
+  // Stop does not run for an interrupted turn or a session that dies; left working, the finished
+  // worktree sweep would never remove that card's worktree.
   it('ends the turn on the session result or its end, without telling main', async () => {
     const { screens, said, over } = workers();
     screens.start('2:1', '/work/api', '/work/api', START, null, '/work/api');
@@ -210,7 +210,8 @@ describe('screenWorkers', () => {
   });
 
   // The screen host kept the session through the restart: a turn still under way is counted working,
-  // so the review sweep leaves its worktree alone, and the session is taken up at once to hear it.
+  // so the finished worktree sweep leaves its worktree alone, and the session is taken up at
+  // once to hear it.
   it('takes up at once a worker the screen host kept, working while its turn goes on', () => {
     const before = workers();
     before.screens.start('2:3', '/work/api', '/work/api', START, null, '/work/api');

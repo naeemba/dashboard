@@ -82,7 +82,7 @@ Now:
 - **Only a project with a check the queue knows is told the queue**
   (`known-checks.ts`): a `package.json`, `Cargo.toml`, `go.mod`, Maven or
   Gradle file, pytest setting or requirement or compose file at the top or one folder down.
-  Elsewhere main, workers, the review and subagents are told their checks run
+  Elsewhere main, workers and subagents are told their checks run
   in their own call (jobs-decision-14).
 - **A lone whole run is registered by the guard itself**: when the refused
   line is the run and the checks beside it, and nothing else (`pnpm check`,

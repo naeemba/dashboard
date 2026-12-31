@@ -40,8 +40,7 @@ in its window, and after the branch in `board list` and `board show`. The board
 is shared through the repository, so this is how one person sees which cards the
 other's agents have. Handing a card to an agent (a ship, `pane run --card`, a
 restore) writes the checkout's git `user.name` as the person, cleared when git
-has none, and the pane's name as the agent; a review's pane does not, since a
-reviewer is not who the card belongs to. a edits the person on the board;
+has none, and the pane's name as the agent. a edits the person on the board;
 `board set <id> --assignee <person> --agent <name>` sets either, an empty one
 clears it, and an agent of main's own work writes `--agent main`. The name stays
 when the card lands, so Done says who did it. A ship of a card another person's
@@ -163,8 +162,8 @@ as you type it.
 
 A mistake in one column, such as `"type": "finishd"`, is written in red over that column with the
 file and the field, and the column keeps the type its name says. A card moved into it stays there
-and starts nothing, a move into Ship or Review saying why, until the entry is mended. Until then the
-app does not follow its cards' pull requests, start their reviews or remove their worktrees. When
+and starts nothing, a move into Ship saying why, until the entry is mended. Until then the
+app does not follow its cards' pull requests or remove their worktrees. When
 this file or `columns.json` cannot be read at all, one line above the columns says so, and no column
 starts anything. Neither is ever written over in that state, and the `board` command refuses to
 change the board.
@@ -221,7 +220,7 @@ takes one. Escape adds nothing.
 - An example sets nothing else. Say in the form where a pass and a fail send the card. Without that
   it stays, and is in what needs you, unless its pull request opened during the run and the board
   has [a column for those](#columns-pull-requests-bring-cards-to), such as Review: the card then
-  goes there once the run ends, and a review can start. A card from Building does. One whose pull
+  goes there once the run ends. A card from Building does. One whose pull
   request was open before the run stays, as a card in QA usually does: name a pass column there.
 
 #### Rename, move and delete a column
@@ -283,9 +282,9 @@ run of its own. What the agent writes in a message moves nothing.
   git, so on a shared board only the app the move was made in starts one.
 - A run counts towards the worker limits and waits in the queue like any start
   ([workers](../workers/README.md)).
-- Ship and Review run their instruction when they have one, in place of what their names start.
+- Ship runs its instruction when it has one, in place of the ship its name starts.
   A pull request that opens still moves its card to Review, once no run is on the card.
-- A start from Ship, from the review or by `pane start --card` moves the card to Doing without
+- A start from Ship or by `pane start --card` moves the card to Doing without
   running Doing's instruction: an agent is on the card already.
 
 Three more fields say how the column's runs work, each optional too (board-decision-32):
@@ -438,8 +437,8 @@ the files, if the project has a tracked file changed outside .dashboard/ (an unt
 matter, ship-decision-10), fetches and branches off the project's base branch, makes a worktree in a
 folder beside the project, and starts an agent in a worker that is sitting at a prompt with nothing
 running in it, or in a new worker when none is. The agent is a Claude screen in that pane, as a
-worker main dispatches is, except on Windows, where it is Claude Code in the terminal; the review
-pane below is the same (workers-decision-8). Main is never taken. A pane still standing in an
+worker main dispatches is, except on Windows, where it is Claude Code in the terminal
+(workers-decision-8). Main is never taken. A pane still standing in an
 earlier card's worktree is taken last, since its transcript is still on screen.
 
 Only what is in the foreground counts as running, and the pane it takes is
@@ -632,8 +631,8 @@ DASHBOARD_BOARD, the older path to the same program, with no word in front. It i
 working a card moves its own. `board list` leaves out the finished and cancelled columns, most of an
 old board, and says in a last line how many cards that hid; `--all` lists them, `--column <name>`
 one column. Wherever a verb takes an id, any start of one that a single card's id begins with stands
-for it, such as its first eight characters; a start two cards share is refused, naming both. A ship,
-a review or a move the app answers goes as typed, and the app makes it whole against the project's
+for it, such as its first eight characters; a start two cards share is refused, naming both. A ship
+or a move the app answers goes as typed, and the app makes it whole against the project's
 board, as it does every card id that reaches one of its actions from any door: the screen, the
 command, an MCP tool, a sweep, and `pane start`, `pane run` and `pane landed` with `--card` or
 `--after` (`wholeCardIds` in `actions/action.ts`, which runs `wholeId` from `board-cli.ts`). The
@@ -784,8 +783,8 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   agrees), `after-move.ts` (when the text opens by itself)
 - Milestones: `src/shared/board/milestones.ts` (the name, the switcher, the status line),
   `milestone-lists.ts` (the two lists' rows), `milestone-row.ts` (the top row and its storage),
-  `card-item.ts` (one card as the board draws it), `waiting-cards.ts` (which cards are reviewed
-  here, asking, failing or ended), `src/renderer/app/asking-panes.ts` (which panes ask, and when the
+  `card-item.ts` (one card as the board draws it), `waiting-cards.ts` (which cards are
+  asking, failing or ended), `src/renderer/app/asking-panes.ts` (which panes ask, and when the
   board in front is drawn again for one), the keys in `src/shared/keys/board-actions.ts`
 - The column from the pull request: `pull-request-column.ts` (its decisions),
   `src/shared/board/pull-request-line.ts` (the lines it says on a card, and what they mean),
@@ -1002,7 +1001,7 @@ board there does not parse, and when it cannot tell which branch on the remote i
   closes as it does after any other (`run-steps.test.ts`).
 - Given a run that passed its card to Ship, when its agent is still in the turn it reported in, then
   the ship waits for the run to be over (`column-runs.test.ts`).
-- Given a run still starting, when its card is moved on to Ship or Review, then the ship or review
+- Given a run still starting, when its card is moved on to Ship, then the ship
   is queued behind that start, not refused (`queue.test.ts`).
 - Given a card whose run is starting, at work, or waits for a place or for its files, when the board
   is read, then the card says which, and of which column (`column-runs.test.ts`,
@@ -1059,8 +1058,8 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given a branch an agent in the sandbox worked on, when a run starts on it, then it is in the
   sandbox; when the sandbox can't hold it, it waits until a person moves the card in again
   (`column-runs.test.ts`, `move.test.ts`, `start-choice.test.ts`).
-- Given Ship or Review with an instruction, when a card enters it, then that runs in place of a ship
-  or a review (`column-entry.test.ts`).
+- Given Ship with an instruction, when a card enters it, then that runs in place of a ship
+  (`column-entry.test.ts`).
 - Given a board without a Review column, when a card's pull request opens, then the card stays where
   it is and carries the number and the line (`pull-request-column.test.ts`).
 - Given the board's first read failed, when you press a key, then the board refuses it instead of
