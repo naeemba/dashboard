@@ -93,6 +93,8 @@ describe('endOlderHost', () => {
       accepted.push(socket);
       socket.setEncoding('utf8');
       socket.on('data', (text: string) => { if (text.includes('"kill"')) killed.push(text); });
+      // The client can hang up before the late write lands: its EPIPE is what this test sets up.
+      socket.on('error', () => undefined);
       socket.on('close', () => { hungUp = true; });
       setTimeout(() => {
         if (!socket.destroyed) socket.write(`${JSON.stringify({ type: 'panes', panes: [{ key: paneKey('/work', 1) }] })}\n`);
