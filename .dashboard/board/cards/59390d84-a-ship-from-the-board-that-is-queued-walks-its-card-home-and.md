@@ -5,8 +5,11 @@ column: Ship
 order: 1
 priority: high
 parent: null
+branch: a-ship-from-the-board-that-is-queued-walks
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-29T22:01:17.256Z
-updatedAt: 2026-12-31T14:05:59.759Z
+updatedAt: 2026-12-31T14:06:14.585Z
 ---
 
 A ship from the board that is queued walks its card home at once, and is then dropped, so it never happens.
