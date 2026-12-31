@@ -10,7 +10,7 @@ branch: bug-closing-a-worker-s-pane-leaves-programs
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T08:57:29.887Z
-updatedAt: 2026-12-31T09:07:29.342Z
+updatedAt: 2026-12-31T09:07:32.956Z
 ---
 
 - What happens: `pane release` closed a pane whose agent had been killed for memory. A script that agent had started ignored a normal kill, stayed in the pane's scope, and went on starting test runs beside the replacement worker. Nothing said it was left.
@@ -34,3 +34,7 @@ Now: each pane keeps the scope of every screen session it ran, also after the se
 Checked: pnpm check passes; a test with a real scope ignoring SIGTERM was still stopping before the fix and is gone after. Not tried by hand in the running app, which needs a rebuild and restart first.
 
 Still open: if a worker's CLI dies and the app restarts before the release, its scope is no longer known and the leftovers survive (open question in docs/processes/README.md, no card yet). Workers started before the update keep the 90-second limit: release says after 10 seconds that the scope was not stopped, and systemd kills it later.
+
+<!-- comment 2026-12-31T09:07:32.956Z -->
+
+Ship passed: PR #869 is open: closing or releasing a pane, or closing a project, now ends everything the workers left running and names any scope it could not stop. pnpm check passes; not tried in the running app, and the PR needs a human review.
