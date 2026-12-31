@@ -1,13 +1,13 @@
 ---
 id: a02805d6-3e84-45b5-b5a8-3a8b9ccaa325
 title: "[Improve] The job queue's look at the machine no longer holds the app"
-column: Backlog
-order: 139
+column: Ship
+order: 1
 priority: low
 milestone: v3
 parent: null
 createdAt: 2026-12-31T09:56:48.382Z
-updatedAt: 2026-12-31T09:56:48.382Z
+updatedAt: 2026-12-31T09:57:05.878Z
 ---
 
 - Now: each look of the job queue reads `/proc` synchronously, and the app stops meanwhile. In one hour of real use the queue's `drain` calling `readMachine` took 12.0 s of the main process's busy time, 15% of what main did, and once held it for 0.18 s. Nearly all of it is `procProcesses`, which reads the `cmdline` and `comm` of every process one after the other.
