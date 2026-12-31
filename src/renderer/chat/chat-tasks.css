@@ -1,5 +1,5 @@
-/* The task panel (chat-task-strip.ts): a card of its own over the working line and the box, a row
-   a task, the clocks lined up on the right. */
+/* Every pick strip (chat-pick-strip.ts), the task panel and Needs you: a card of its own, a row an
+   item, the clocks lined up on the right. */
 .chat-tasks {
   display: flex;
   flex-direction: column;

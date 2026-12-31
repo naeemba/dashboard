@@ -11,7 +11,7 @@ export type PickStrip = {
   list: HTMLElement;
   // The rows there are now, by key, and the one picked; with no rows the strip is hidden.
   show(keys: readonly string[], picked: string | null): void;
-  // Each row element carries its key in data-key.
+  // Each row element carries its key in data-key; the ones marked when picked have the class chat-task.
   fill(rows: readonly HTMLElement[]): void;
   picked(): string | null;
   // Picks the next row and takes the keyboard, or gives it back after the last.
