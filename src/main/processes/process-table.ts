@@ -1,20 +1,20 @@
 import { readdirSync, readFileSync, readlinkSync } from 'node:fs';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import { runningProcess, type RunningProcess } from '../workflow/running-app-guard';
 
 // The machine's processes as /proc shows them, for the guards a hook runs (guard-program.ts) and the
 // job queue's gate (jobs/job-gate.ts). Each reading answers null, or leaves a process out, where /proc
 // has nothing to say: a mac has no /proc, and a process can end while it is read.
 
-// Every process /proc shows, or null where there is no /proc (a mac).
-// ponytail: a mac has no /proc, so there a kill is judged by the names it carries, and the job gate
-// counts only its own jobs.
-export function procProcesses(): RunningProcess[] | null {
-  let pids: string[];
+function processIds(): string[] | null {
   try {
-    pids = readdirSync('/proc').filter((name) => /^\d+$/.test(name));
+    return readdirSync('/proc').filter((name) => /^\d+$/.test(name));
   } catch {
     return null;
   }
+}
+
+function processesOf(pids: readonly string[]): RunningProcess[] {
   return pids.flatMap((pid) => {
     try {
       const argv = readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0').filter(Boolean);
@@ -23,6 +23,29 @@ export function procProcesses(): RunningProcess[] | null {
       return [];
     }
   });
+}
+
+// Every process /proc shows, or null where there is no /proc (a mac).
+// ponytail: a mac has no /proc, so there a kill is judged by the names it carries, and the job gate
+// counts only its own jobs.
+export function procProcesses(): RunningProcess[] | null {
+  const pids = processIds();
+  return pids === null ? null : processesOf(pids);
+}
+
+const PROCESSES_PER_TURN = 50;
+
+// procProcesses for the app's main process, which goes on between turns. Reading each file with a
+// promise instead held it longer: hundreds of answers came back at once.
+export async function procProcessesInTurns(): Promise<RunningProcess[] | null> {
+  const pids = processIds();
+  if (pids === null) return null;
+  const processes: RunningProcess[] = [];
+  for (let at = 0; at < pids.length; at += PROCESSES_PER_TURN) {
+    await nextTurn();
+    processes.push(...processesOf(pids.slice(at, at + PROCESSES_PER_TURN)));
+  }
+  return processes;
 }
 
 // The terminal a process reads its input from (`/dev/pts/3`), or null for none or where /proc hides it.

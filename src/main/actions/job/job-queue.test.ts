@@ -27,7 +27,7 @@ function queueWith(saved: SavedJobs = { next: 1, jobs: [] }, overrides: Partial<
     save: (next) => { latest = next; },
     changed: () => { changes += 1; },
     settings: () => DEFAULT_JOB_SETTINGS,
-    machine: () => idle,
+    machine: async () => idle,
     worktreeOf: (folder) => folder.replace(/\/packages\/.*$/, ''),
     worktreeRoots: (projectPath) => [`${projectPath}.worktrees`],
     exists: (folder) => basename(folder) !== 'missing',
@@ -58,6 +58,7 @@ describe('job.run', () => {
     expect(await run('pnpm check')).toEqual({ output: expect.stringMatching(/^registered job j1, queued 1st\. End your turn now/) });
     expect(spawned).toEqual([]);
     queue.ready(new Set(), () => null);
+    await settle();
     expect(spawned).toEqual(['j1']);
   });
 
@@ -76,6 +77,30 @@ describe('job.run', () => {
     await run('pnpm check');
     expect(await run('pnpm build')).toEqual({ output: expect.stringContaining('queued 1st, waiting: j1 runs in this worktree') });
     queue.ended('j1', 0);
+    await settle();
+    expect(spawned).toEqual(['j1', 'j2']);
+  });
+
+  it('does not look at the machine while the only queued job\'s worktree is busy', async () => {
+    const machine = vi.fn(async () => idle);
+    const { queue, run } = queueWith(undefined, { machine });
+    queue.ready(new Set(), () => null);
+    await run('pnpm check');
+    machine.mockClear();
+    await run('pnpm build');
+    expect(machine).not.toHaveBeenCalled();
+  });
+
+  it('looks at the machine once at a time, and starts no more jobs than the slots, when registrations overlap', async () => {
+    const answers: (() => void)[] = [];
+    const { queue, run, spawned } = queueWith(undefined, { machine: () => new Promise((resolve) => { answers.push(() => { resolve(idle); }); }) });
+    queue.ready(new Set(), () => null);
+    const registered = ['/work/a', '/work/b', '/work/c'].map((folder) => run('pnpm check', '1:2', folder));
+    for (await settle(); answers.length > 0; await settle()) {
+      expect(answers).toHaveLength(1);
+      answers.pop()?.();
+    }
+    await Promise.all(registered);
     expect(spawned).toEqual(['j1', 'j2']);
   });
 
@@ -370,14 +395,14 @@ describe('a restart', () => {
 
 describe('job.list', () => {
   it('lists the queue with why each job waits', async () => {
-    const { queue, run } = queueWith(undefined, { machine: () => ({ ...idle, outside: [{ pid: 9, command: 'pnpm test' }, { pid: 10, command: 'tsc' }] }) });
+    const { queue, run } = queueWith(undefined, { machine: async () => ({ ...idle, outside: [{ pid: 9, command: 'pnpm test' }, { pid: 10, command: 'tsc' }] }) });
     queue.ready(new Set(), () => null);
     await run('pnpm check');
     expect(await queue.list.call({})).toEqual({ output: 'j1 queued 1st, pane 1:2 in /work/app: pnpm check (waits: all 2 slots taken: pid 9 outside the queue (pnpm test), pid 10 outside the queue (tsc))' });
   });
 
   it('numbers each queued job for the queues screen, with why it waits', async () => {
-    const { queue, run } = queueWith(undefined, { machine: () => ({ ...idle, outside: [{ pid: 9, command: 'pnpm test' }] }) });
+    const { queue, run } = queueWith(undefined, { machine: async () => ({ ...idle, outside: [{ pid: 9, command: 'pnpm test' }] }) });
     queue.ready(new Set(), () => null);
     await run('pnpm check');
     await run('pnpm build');
@@ -403,14 +428,16 @@ describe('job.list', () => {
     vi.useFakeTimers({ toFake: ['setInterval'] });
     try {
       let outside = [{ pid: 9, command: 'pnpm test' }, { pid: 10, command: 'tsc' }];
-      const { queue, run, changes } = queueWith(undefined, { machine: () => ({ ...idle, outside }) });
+      const { queue, run, changes } = queueWith(undefined, { machine: async () => ({ ...idle, outside }) });
       queue.ready(new Set(), () => null);
       await run('pnpm check');
       const before = changes();
       vi.advanceTimersByTime(5_000);
+      await settle();
       expect(changes()).toBe(before);
       outside = [{ pid: 9, command: 'pnpm test' }, { pid: 11, command: 'eslint' }];
       vi.advanceTimersByTime(5_000);
+      await settle();
       expect(changes()).toBe(before + 1);
     } finally {
       vi.useRealTimers();

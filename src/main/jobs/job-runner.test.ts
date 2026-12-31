@@ -40,7 +40,7 @@ function runner(kept: { survivor: Survivor; shell: PaneShell }[] = [], userData 
   const main: JobRunnerMain = {
     userData,
     settings: () => DEFAULT_JOB_SETTINGS,
-    machine: () => ({ cores: 16, load: 0, availableGigabytes: 20, outside: [] }),
+    machine: async () => ({ cores: 16, load: 0, availableGigabytes: 20, outside: [] }),
     host: {
       spawn(request) {
         const shell = fakeShell(100 + spawned.length, request.args[4]);
