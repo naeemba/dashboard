@@ -6,8 +6,11 @@ order: 4
 priority: high
 milestone: v3
 parent: null
+branch: v3-look-app-frame-side-rail-status-bar-and
+assignee: Naeem Baghi
+agent: terminal 6
 createdAt: 2026-12-23T20:06:53.811Z
-updatedAt: 2026-12-31T14:06:45.173Z
+updatedAt: 2026-12-31T14:06:59.914Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.

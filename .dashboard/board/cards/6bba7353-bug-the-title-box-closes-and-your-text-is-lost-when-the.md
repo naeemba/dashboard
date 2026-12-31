@@ -9,7 +9,7 @@ branch: bug-the-title-box-closes-and-your-text-is-l
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-29T15:38:47.359Z
-updatedAt: 2026-12-31T14:06:29.825Z
+updatedAt: 2026-12-31T14:07:15.481Z
 ---
 
 - What happens: you press `n` and start typing a card's title. While you type, something else writes the board (an agent runs `board move`). The box closes, and the blank card and what you typed are gone. The box should stay open with your text in it.
@@ -19,3 +19,14 @@ updatedAt: 2026-12-31T14:06:29.825Z
 - Cause: `landRead` puts the re-read board on screen. `parseCard` in `src/main/board/board-store.ts` drops a card with no title, so the blank card is not on that board. `reloadBoard` in `src/renderer/board/board-state.ts` then has no card to follow, and `landRead` sets `editing` to null.
 - Likely fix: keep the open untitled card through a re-read. Not tried yet.
 - Found in: work on card ab730c34 (a card added with `n` is lost when you press Enter on its title).
+
+<!-- comment 2026-12-31T14:07:15.481Z -->
+
+Spec check, from reading the code only: nothing was run or changed. The cause is as the card says: parseCard drops the untitled card, reloadBoard then has no card to follow, and landRead closes the box. The "Also" line is right too: board:write answers with a board when the merge differs, and save() then reads again. No question for the person.
+
+Three things the card leaves out, for the builder:
+1. Undo. reloadBoard goes through loadBoard, which sets previous to null and nextChangeIsAutomatic to false. If only the card is kept, typing the title becomes an undo step of its own, and pressing u afterwards brings back a blank, untitled row. After a re-read, u must never leave a blank card (the rule the addBlankCard test in board-state.test.ts states).
+2. Where to keep it. Put the untitled card back on the read board in reloadBoard, before its sameBoard check. Then a re-read that changed only a run or pull request mark still counts as the same board and keeps the undo step. Keep the whole card (id, milestone), and only through a re-read: an arrival (fresh) still closes the box. The merge in main already ignores an untitled card in the base (withoutUntitled), so saves.read may be given the board with it.
+3. The column can be gone. If the other write removed or renamed the column the card was in, the card still needs a column on the new board, or the text is lost the same way.
+
+Check: reloadBoard can be tested in board-state.test.ts (card kept and selected, undo after the title, column gone). The box, text and caret staying need a hand check, as there are no DOM tests.
