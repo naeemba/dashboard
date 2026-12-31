@@ -182,7 +182,7 @@ export function openIndices(page: Page): number[] {
 }
 
 // The worker a zoom grows: the one the page names, not the one focused (index.css says why).
-function markCurrentWorker(page: Page): void {
+export function markCurrentWorker(page: Page): void {
   for (const pane of page.panes) pane.element.classList.toggle('current-worker', pane.index === page.focused);
 }
 
