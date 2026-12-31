@@ -10,7 +10,7 @@ branch: improve-the-job-queue-s-look-at-the-machine
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-31T09:56:48.382Z
-updatedAt: 2026-12-31T09:57:27.780Z
+updatedAt: 2026-12-31T10:13:45.339Z
 ---
 
 - Now: each look of the job queue reads `/proc` synchronously, and the app stops meanwhile. In one hour of real use the queue's `drain` calling `readMachine` took 12.0 s of the main process's busy time, 15% of what main did, and once held it for 0.18 s. Nearly all of it is `procProcesses`, which reads the `cmdline` and `comm` of every process one after the other.
@@ -30,3 +30,11 @@ updatedAt: 2026-12-31T09:57:27.780Z
 - If we leave it: while a job waits, the app looks every 5 s and stops for each look, up to 0.18 s in the recording.
 - Where: `src/main/processes/process-table.ts` (`procProcesses`), `src/main/jobs/job-gate.ts` (`readMachine`), `src/main/jobs/jobs.ts` (`nextJob`, `machineHold`), `src/main/actions/job/job-queue.ts` (`drain`, `look`)
 - Found in: a one-hour recording of real use at v3 alpha 3, on 2026-12-31. From the same recording: 73e5c9e9.
+
+<!-- comment 2026-12-31T10:13:45.339Z -->
+
+Pull request #873 (https://github.com/naeemba/dashboard/pull/873), commit 5ab6b7085, not merged; CI not waited for.
+Fix: the queue reads /proc 50 processes at a time and lets the app run in between (procProcessesInTurns), one look at a time (drain in job-queue.ts). Reading each file with a promise was tried and held main longer.
+Side effect: job list, the answer to job run and the queues screen show why a job waits from the last look, up to about 5 s old.
+Measured, longest hold per look with 500 processes, load 15-25, 3 runs of 100 looks: before median 13.9-25.4 ms, p95 20.8-80.7, worst 30.7-152.5; after median 3.7-4.7, p95 7.1-10.0, worst 9.9-30.9. So not every look is under 10 ms on a busy machine: the worst in two of three runs were 11.0 and 30.9 ms. Measured before the one-look-at-a-time rule was added; that rule does not change how one look reads.
+Kept: the count of outside heavy runs, the job limit when looks overlap (tested), and procProcesses for the guards and watchdog. pnpm check passes. Not tried in the installed app, which needs a rebuild and restart.
