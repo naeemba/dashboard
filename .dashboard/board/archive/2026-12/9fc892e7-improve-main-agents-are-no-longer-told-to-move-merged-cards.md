@@ -1,8 +1,8 @@
 ---
 id: 9fc892e7-faa9-4684-96e0-b2ea6b4bdeb5
 title: "[Improve] Main agents are no longer told to move merged cards to Done"
-column: Review
-order: 8
+column: Done
+order: 855
 priority: medium
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 879
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T11:31:13.337Z
-updatedAt: 2026-12-31T11:50:24.769Z
+updatedAt: 2026-12-31T11:51:04.206Z
+finishedAt: 2026-12-31T11:51:04.206Z
 ---
 
 - Now: since #875 the app does nothing with a card when its pull request merges, unless a column has a pull request setting. But the instructions given to main still say that on a board without such a column main makes that move itself. So on a board nobody set up, a merged card can still land in Done.
@@ -71,3 +72,7 @@ Review loop on https://github.com/naeemba/dashboard/pull/879: ready to merge.
 <!-- comment 2026-12-31T11:50:24.769Z -->
 
 Review passed: Pull request #879 is ready to merge: the review found two docs wording problems, both fixed in 7a39ed9a5, and all CI checks pass.
+
+<!-- comment 2026-12-31T11:51:04.206Z -->
+
+Pull request #879 merged: [Improve] Stop telling agents to move cards for their pull requests https://github.com/naeemba/dashboard/pull/879
