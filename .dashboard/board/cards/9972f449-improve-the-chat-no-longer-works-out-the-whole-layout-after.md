@@ -1,13 +1,13 @@
 ---
 id: 9972f449-2ac9-43a2-9c0f-a7dca6f9d214
 title: "[Improve] The chat no longer works out the whole layout after every update"
-column: Backlog
-order: 151
+column: Ship
+order: 1
 priority: medium
 milestone: v3
 parent: null
 createdAt: 2026-12-31T15:08:39.734Z
-updatedAt: 2026-12-31T15:08:39.734Z
+updatedAt: 2026-12-31T15:43:45.849Z
 ---
 
 - **Now:** about three quarters of the window's own script time is one function, the chat log's delayed paint. It paints, then reads the log's size and scroll place at once, which makes the browser lay the page out again there and then.
