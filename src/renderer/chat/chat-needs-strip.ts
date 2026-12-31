@@ -78,6 +78,9 @@ export function createNeedsStrip(actions: StripActions, back: () => void): Needs
     draw,
     step() {
       if (element.hidden) return actions.onNotice('Nothing here needs you.');
+      if (strip.isSquashed() && actions.question() !== null) {
+        return actions.onNotice('This pane is too short to show what needs you over an open question. Answer it first, or make the pane taller.');
+      }
       // The pick is kept while a sheet or another window has the keyboard; a walk from the box starts over.
       if (!strip.holdsKeyboard()) strip.show(keys(), null);
       strip.step();
