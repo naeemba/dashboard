@@ -3,29 +3,36 @@ import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { evenLayout } from '../../shared/panes/pane-arrangement';
 import { MAIN_INDEX } from '../../shared/panes/terminals';
 import type { Page } from './page';
-import { endZoom, enterPane, keyboardSide, landCollapsedOnWorker, setMainCollapsed, takeSide, toggleFold, viewLostKeyboard } from './page-keyboard';
+import { endZoom, enterPane, keyboardSide, landCollapsedOnWorker, setMainCollapsed, takeSide, toggleFold, toggleZoom, viewLostKeyboard } from './page-keyboard';
+
+function fakeClassList(classes = new Set<string>()) {
+  return {
+    contains: (name: string) => classes.has(name),
+    add: (name: string) => { classes.add(name); },
+    remove: (...names: string[]) => names.forEach((name) => classes.delete(name)),
+    toggle: (name: string, isOn = !classes.has(name)) => {
+      if (isOn) classes.add(name); else classes.delete(name);
+      return isOn;
+    },
+  };
+}
 
 // No DOM here, so the elements are stand-ins with only what these read. `focused` is what took the keyboard.
 function fakePage(state: object = {}, frameClasses: string[] = []) {
   const classes = new Set(frameClasses);
-  const classList = {
-    contains: (name: string) => classes.has(name),
-    remove: (...names: string[]) => names.forEach((name) => classes.delete(name)),
-    toggle: (name: string, isOn: boolean) => { if (isOn) classes.add(name); else classes.delete(name); },
-  };
   const refitted: number[] = [];
   const focused: number[] = [];
   const shown = vi.fn();
   const style = { setProperty: vi.fn() };
   const pane = (index: number) => ({
     index, folded: false, fit: { fit: () => refitted.push(index) }, terminal: { focus: () => focused.push(index) },
-    element: { style, classList: { toggle: vi.fn() }, querySelector: () => null },
+    element: { style, classList: fakeClassList(), querySelector: () => null },
   });
   const views = { terminals: { hidden: false }, board: { hidden: false } };
   const page = {
     slot: MANAGER_SLOT + 1, mode: 'terminals', focused: MAIN_INDEX, side: 'main', isMainCollapsed: false, lastWorker: 0,
     chat: { shown, focus: () => focused.push(MAIN_INDEX) }, element: { hidden: false }, layout: evenLayout(),
-    panes: [pane(1), pane(2)], views, sides: { frame: { classList, style }, main: { hidden: false } }, ...state,
+    panes: [pane(1), pane(2)], views, sides: { frame: { classList: fakeClassList(classes), style }, main: { hidden: false } }, ...state,
   } as unknown as Page;
   return { page, classes, views, refitted, focused, shown };
 }
@@ -138,6 +145,16 @@ describe('a zoom', () => {
   it('stays when the keyboard moves between two workers', () => {
     const { page, classes } = fakePage({ focused: 1, side: 'view' }, ['zoom']);
     enterPane(page, 2);
+    expect([...classes]).toEqual(['zoom']);
+  });
+
+  it('marks the worker the page names, and the mark follows the keyboard to another', () => {
+    const { page, classes } = fakePage({ focused: 1, side: 'view' });
+    const marked = () => page.panes.filter((pane) => pane.element.classList.contains('current-worker')).map((pane) => pane.index);
+    toggleZoom(page);
+    expect(marked()).toEqual([1]);
+    enterPane(page, 2);
+    expect(marked()).toEqual([2]);
     expect([...classes]).toEqual(['zoom']);
   });
 
