@@ -7,10 +7,11 @@ priority: medium
 milestone: v3
 parent: null
 branch: bug-the-worker-count-is-missing-when-main-i
+pullRequest: 880
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T11:31:22.428Z
-updatedAt: 2026-12-31T11:54:25.837Z
+updatedAt: 2026-12-31T12:06:02.479Z
 ---
 
 - What happens: the line at the foot of main has no worker count when main is an agent other than Claude Code. The Running row in the strip over main takes its count from there, so it does not show either. Example: with Gemini as main and three workers running, the person sees To check but never "3 running".
