@@ -1,8 +1,8 @@
 ---
 id: 9fc892e7-faa9-4684-96e0-b2ea6b4bdeb5
 title: "[Improve] Main agents are no longer told to move merged cards to Done"
-column: Ship
-order: 0
+column: Doing
+order: 2
 priority: medium
 milestone: v3
 parent: null
@@ -10,7 +10,7 @@ branch: improve-main-agents-are-no-longer-told-to-m
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T11:31:13.337Z
-updatedAt: 2026-12-31T11:32:46.972Z
+updatedAt: 2026-12-31T11:32:51.050Z
 ---
 
 - Now: since #875 the app does nothing with a card when its pull request merges, unless a column has a pull request setting. But the instructions given to main still say that on a board without such a column main makes that move itself. So on a board nobody set up, a merged card can still land in Done.
@@ -35,3 +35,7 @@ For the builder:
 3. The comment in pull-request-column.ts is about a card with no branch, which the app never asks about. Not moving merged cards does not make it wrong. But "main moves it" is narrower than the rule the card keeps, "whoever works it". docs/board/README.md, The column follows the pull request, says the same ("A card with no branch, a research card, is never asked about; main moves it as before") and is not in the card's list: change both or neither.
 4. No other instruction to move a card for its merge found in the guides, dispatch.ts, board-usage.ts, the MCP tool texts or the column run prompt. board-decision-39 already says a merged card stays.
 5. No test holds this wording: a search of dispatch.test.ts for moves finds nothing.
+
+<!-- comment 2026-12-31T11:32:51.007Z -->
+
+Ship passed: The spec can be built as written and needs no answer from the person. Drop main's move for opened and closed pull requests as well as merged ones, and keep the exception for when the person asks in both texts; details are in the comment.
