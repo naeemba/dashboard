@@ -10,7 +10,7 @@ pullRequest: 882
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:12:57.950Z
-updatedAt: 2026-12-31T14:40:05.079Z
+updatedAt: 2026-12-31T14:40:23.335Z
 finishedAt: 2026-12-31T14:40:05.079Z
 ---
 
@@ -69,5 +69,9 @@ Review loop on #882 finished at ef2a09674: ready to merge.
 Review passed: Ready to merge: the review found no bugs, its two suggestions (a stronger test, a docs line) are fixed, and all CI checks pass on ef2a09674. The memory itself was not measured with a heap snapshot. https://github.com/naeemba/dashboard/pull/882
 
 <!-- comment 2026-12-31T14:39:54.398Z -->
+
+Pull request #882 merged: [Fix] Let go of a conversation closed while its agent works https://github.com/naeemba/dashboard/pull/882
+
+<!-- comment 2026-12-31T14:40:23.335Z -->
 
 Pull request #882 merged: [Fix] Let go of a conversation closed while its agent works https://github.com/naeemba/dashboard/pull/882
