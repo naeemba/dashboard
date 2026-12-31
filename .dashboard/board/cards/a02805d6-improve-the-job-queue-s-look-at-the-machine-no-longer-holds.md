@@ -1,16 +1,17 @@
 ---
 id: a02805d6-3e84-45b5-b5a8-3a8b9ccaa325
 title: "[Improve] The job queue's look at the machine no longer holds the app"
-column: Ship
-order: 1
+column: Review
+order: 4
 priority: low
 milestone: v3
 parent: null
 branch: improve-the-job-queue-s-look-at-the-machine
+pullRequest: 873
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-31T09:56:48.382Z
-updatedAt: 2026-12-31T10:13:49.309Z
+updatedAt: 2026-12-31T10:14:04.590Z
 ---
 
 - Now: each look of the job queue reads `/proc` synchronously, and the app stops meanwhile. In one hour of real use the queue's `drain` calling `readMachine` took 12.0 s of the main process's busy time, 15% of what main did, and once held it for 0.18 s. Nearly all of it is `procProcesses`, which reads the `cmdline` and `comm` of every process one after the other.
@@ -42,3 +43,7 @@ Kept: the count of outside heavy runs, the job limit when looks overlap (tested)
 <!-- comment 2026-12-31T10:13:49.309Z -->
 
 Ship passed: PR #873 is open: a look now holds main for about 4-5 ms (median) with 500 processes, down from 14-25 ms. Rare looks on a busy machine still pass 10 ms (worst 30.9 ms). Needs human review; CI not waited for.
+
+<!-- comment 2026-12-31T10:14:04.416Z -->
+
+Pull request #873 opened: [Improve] Keep the app going while the job queue looks at the machine https://github.com/naeemba/dashboard/pull/873
