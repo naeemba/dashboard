@@ -100,6 +100,7 @@ import { editFocusedBox } from './chat/chat-line-editing';
 import { allWorkers } from './chat/chat-workers-view';
 import { followJobs, showJobLog } from './chat/chat-job-view';
 import { redrawJobCards } from './chat/chat-entries';
+import { stepSpinner } from './chat/spinner-steps';
 
 // Pane and terminal building left here for page.ts when this file reached the 600-line ceiling, which
 // is the seam it had named for itself. What is left is plumbing: which page is in front, what the
@@ -737,6 +738,7 @@ window.addEventListener('dragover', (event) => event.preventDefault());
 window.addEventListener('drop', (event) => event.preventDefault());
 
 window.addEventListener('resize', fitAllPages);
+document.addEventListener('animationstart', stepSpinner);
 
 // Clicking the banner, or a pane link on the Claude screen, lands you on the pane. The page has to be
 // put on the right view and told which pane is focused before it is shown, because showPage lands on

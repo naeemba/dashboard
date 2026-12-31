@@ -5,6 +5,32 @@ number, where in the code, what you notice, and a fix sized small, medium or
 large. Findings are ranked by what you notice. Commands are in
 [README.md](README.md).
 
+## 2026-12-31: a turning spinner no longer restyles every frame
+
+An hour's recording of the installed app had about half its frames with no invalidation but a
+`chat-spinner`'s. The spinners did not ask for those frames: they already turn on the compositor. A
+mouse move or a timer did, and each such frame worked out every spinner's style again, as its
+progress had changed. The spinners now turn in 16 steps, all at the same moment
+(`spinner-steps.ts`), so a frame between two steps finds nothing changed. The failure code 131072 in
+those recordings is Chromium's `kAnimationHasNoVisibleChange`, an animation nobody can see, and was
+not the cause.
+
+The day demo, four agents mid-turn with a model that has stopped writing, six spinners, 60 Hz. 20 s
+left alone, then 20 s with the mouse moving; two runs of each build:
+
+| | Before | After |
+|---|---|---|
+| Mouse moving: frames with only the spinner changed | 1,151, 1,150 | 200, 200 |
+| Mouse moving: recalculations that restyled anything | 1,246, 1,258 | 244, 245 |
+| Mouse moving: time in style | 397, 382 ms | 97, 88 ms |
+| Mouse moving: main thread busy, a second | 93, 90 ms | 45, 39 ms |
+| Left alone: frames with only the spinner changed | 33, 34 | 32, 26 |
+
+- **The number of frames is the same**, about 1,170 to 1,200 with the mouse moving, and as many with
+  the spinner's animation off: the mouse asks for them.
+- Left alone the window drew about 4 frames a second before and after, also with the animation off.
+- Not changed or measured: the waiting tab's dot (`waiting-pulse`) still fades without steps.
+
 ## 2026-12-31: bringing the checkout up holds nothing for long
 
 `updateCheckout` was one blocking step (board-decision-40). `checkout-sync.mjs`, 860 cards, 40 of
