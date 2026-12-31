@@ -11,7 +11,7 @@ pullRequest: 879
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T11:31:13.337Z
-updatedAt: 2026-12-31T11:50:20.820Z
+updatedAt: 2026-12-31T11:50:24.769Z
 ---
 
 - Now: since #875 the app does nothing with a card when its pull request merges, unless a column has a pull request setting. But the instructions given to main still say that on a board without such a column main makes that move itself. So on a board nobody set up, a merged card can still land in Done.
@@ -67,3 +67,7 @@ Review loop on https://github.com/naeemba/dashboard/pull/879: ready to merge.
 - The instruction texts needed no change, and no other instruction to move a card for its pull request was found.
 - All 7 CI checks pass on 7a39ed9a5, no conflicts with main, both threads resolved, marked ready for review.
 - No cards made, nothing for the person to decide. The installed app needs a rebuild and restart to give out the new text.
+
+<!-- comment 2026-12-31T11:50:24.769Z -->
+
+Review passed: Pull request #879 is ready to merge: the review found two docs wording problems, both fixed in 7a39ed9a5, and all CI checks pass.
