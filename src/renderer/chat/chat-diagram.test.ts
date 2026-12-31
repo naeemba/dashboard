@@ -30,6 +30,10 @@ describe('drawDiagram', () => {
     expect(refusalOf('flowchart TB\n  A --> B\n  C[Open --> D')).toMatch(/line 3\b/i);
   });
 
+  it('names the line of a mistake whose message does not', () => {
+    expect(refusalOf('agentflow-beta\n  A@{shape: nosuch}')).toBe('Line 2: No such shape: nosuch.');
+  });
+
   it('refuses a kind it does not know, and text over the limit, with the reason', () => {
     expect(refusalOf('nosuchdiagram\n  a')).toContain('No diagram type');
     expect(refusalOf(`flowchart TB\n  A --> B\n%% ${'x'.repeat(60_000)}`)).toContain('limit');
