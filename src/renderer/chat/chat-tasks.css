@@ -135,3 +135,8 @@
 .chat-task-more[hidden] {
   display: none;
 }
+
+/* Two strips leave a pane this short no room for the conversation, so only the lower one is drawn. */
+@container (max-height: 520px) {
+  .chat > .chat-tasks:has(~ .chat-tasks:not([hidden])) { display: none; }
+}
