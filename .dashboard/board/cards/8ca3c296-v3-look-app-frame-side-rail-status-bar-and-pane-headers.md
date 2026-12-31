@@ -1,13 +1,13 @@
 ---
 id: 8ca3c296-ffe9-4048-a322-bb911a4e67cc
 title: "v3 look: app frame, side rail, status bar and pane headers"
-column: Backlog
-order: 39
+column: Ship
+order: 4
 priority: high
 milestone: v3
 parent: null
 createdAt: 2026-12-23T20:06:53.811Z
-updatedAt: 2026-12-24T10:16:11.419Z
+updatedAt: 2026-12-31T14:06:45.173Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
