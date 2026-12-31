@@ -1,8 +1,8 @@
 ---
 id: c3dcd4c0-39b3-40e6-9c84-c26294216d9f
 title: "[Bug] The worker count is missing when main is an agent other than Claude Code"
-column: Review
-order: 0
+column: Done
+order: 859
 priority: medium
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 880
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T11:31:22.428Z
-updatedAt: 2026-12-31T12:26:46.726Z
+updatedAt: 2026-12-31T12:28:02.360Z
+finishedAt: 2026-12-31T12:28:02.360Z
 ---
 
 - What happens: the line at the foot of main has no worker count when main is an agent other than Claude Code. The Running row in the strip over main takes its count from there, so it does not show either. Example: with Gemini as main and three workers running, the person sees To check but never "3 running".
@@ -75,3 +76,7 @@ Not checked: memory in the real app (no heap snapshot), a real agent as main wit
 <!-- comment 2026-12-31T12:26:46.726Z -->
 
 Review passed: #880 is ready to merge: the closed-pane leak had one shared cause in createFootWorkers and is fixed for both screens, and all checks pass. Panes closed while their agent is working still stay in memory through an older timer, card ff364dc5; memory was not measured in the app.
+
+<!-- comment 2026-12-31T12:28:02.360Z -->
+
+Pull request #880 merged: [Fix] Count main's workers whichever agent main is https://github.com/naeemba/dashboard/pull/880
