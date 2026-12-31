@@ -9,7 +9,7 @@ branch: main-pane-to-check-and-running-rows-join-th
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-22T11:21:18.960Z
-updatedAt: 2026-12-31T11:02:00.909Z
+updatedAt: 2026-12-31T11:17:22.016Z
 ---
 
 Part of the main-pane summary view (research comment on card b5bdf4ea: concepts, mockups, sources). The user decided 2026-12-22: the summary view is the default, the choice remembered per screen. Step 5, builds on the Needs you strip. 'To check': this project's cards in Review with their pull request state, and failed jobs. 'Running': workers, queued starts and tasks, from what the screen already counts. Each row walkable, Enter goes to it. Rule in a module with a test. Docs: docs/chat/README.md.
@@ -46,3 +46,16 @@ What follows: queued starts need no row or Enter target of their own, they are o
 <!-- comment 2026-12-31T11:02:00.870Z -->
 
 Ship passed: The spec can be built: the person answered all three questions, and the answers are in the last comment. Main's strip only: Review cards and failed jobs move under To check, one row each; Running is one row of the foot's counts, Enter opens the workers popup, never shown alone; tasks stay out.
+
+<!-- comment 2026-12-31T11:17:22.015Z -->
+
+Built as comment 2 settled it, commit b4b325d13, pull request https://github.com/naeemba/dashboard/pull/878.
+
+- To check: Review cards and failed jobs, one row each, in main's strip only. A card says how its pull request stands, or 'in Review' when unknown. A Review card with failed checks is one row, and Enter goes where the manager's red row goes; if only that red row is snoozed, Enter opens the card.
+- Running: one row with the foot's worker count, Enter opens the workers popup, only under other rows. Not there when main is not Claude Code: that foot has no count and no popup.
+- The heading is the first group's. 'Nothing here needs you' shows only when the strip is hidden. The manager's rows are unchanged.
+- The rule is in src/renderer/chat/chat-needs.ts, tests in chat-needs.test.ts and needs-you.test.ts. Docs and help updated.
+
+Tested: pnpm check passes (9643 tests, typecheck, lint, readme). In a demo app: a Review card, a failed job, Enter on Running.
+Not seen on screen: a Review card with failed checks and where its Enter goes; tests only, the demo has no real pull request.
+Two of the four screenshots (after-enter, after-today) were taken before a last tidy-up of how the headings are drawn; none is in Catppuccin Mocha. The installed app needs a rebuild and restart to show this.
