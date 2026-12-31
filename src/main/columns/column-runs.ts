@@ -610,8 +610,6 @@ export function columnRuns(ports: ColumnRunPorts) {
     },
     // Whether a run is on the card, or waits in the queue: what its pull request does waits for it.
     hasRun: (cardId: string): boolean => runs.has(cardId) || queuedRuns().some((each) => each.cardId === cardId),
-    // Whether the card has a run started or starting: nothing else moves it on for having an agent.
-    isOn: (cardId: string): boolean => runs.has(cardId),
     // The run a result may be reported of, or why there is none.
     reporting(cardId: string): ColumnRun | Refused {
       const run = runs.get(cardId);
