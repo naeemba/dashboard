@@ -1,5 +1,42 @@
 # Changelog
 
+## v3.0.0-alpha.4 (2026-12-31)
+
+### What's new
+
+- Research (v3): agent runtimes behind one interface, so Codex, Gemini or a custom model can run main and workers
+- [Bug] Closing a worker's pane leaves programs it started running
+- The app starts no review of its own
+- [Feature] Main can set up a board's columns by command and MCP tool
+- [Improve] The job queue's look at the machine no longer holds the app
+- Main pane: a pinned 'Needs you' strip at the top of the Claude screen
+- [Bug] A zoomed worker shrinks back when you click text in its conversation
+- Ship, Review and pull requests do nothing until a column says so
+- [Improve] Bringing the checkout up to date with the remote no longer holds the app still
+- [Improve] Main agents are no longer told to move merged cards to Done
+- Main pane: 'To check' and 'Running' rows join the pinned strip
+- [Bug] The Windows CI check fails at random and blocks merges
+- Research: let agents draw diagrams in the app
+- [Bug] The worker count is missing when main is an agent other than Claude Code
+
+### What's Changed
+* [Fix] End everything a worker left running when its pane closes by @naeemba in https://github.com/naeemba/dashboard/pull/869
+* [Feature] Start no review of the app's own by @naeemba in https://github.com/naeemba/dashboard/pull/868
+* [Feature] Main can set up a board's columns by command and MCP tool by @naeemba in https://github.com/naeemba/dashboard/pull/871
+* [Improve] Keep the app going while the job queue looks at the machine by @naeemba in https://github.com/naeemba/dashboard/pull/873
+* [Feature] List what needs you in a strip over main's conversation by @naeemba in https://github.com/naeemba/dashboard/pull/872
+* [Fix] Keep a zoomed worker zoomed when you click its text by @naeemba in https://github.com/naeemba/dashboard/pull/876
+* [Feature] Start and move nothing until a column's settings say so by @naeemba in https://github.com/naeemba/dashboard/pull/875
+* [Improve] Keep the app going while the checkout is brought up to date by @naeemba in https://github.com/naeemba/dashboard/pull/874
+* [Improve] Stop telling agents to move cards for their pull requests by @naeemba in https://github.com/naeemba/dashboard/pull/879
+* [Feature] Add To check and Running to the strip over main by @naeemba in https://github.com/naeemba/dashboard/pull/878
+* [Fix] Stop slow tests and a late write failing Windows CI at random by @naeemba in https://github.com/naeemba/dashboard/pull/877
+* [Fix] Count main's workers whichever agent main is by @naeemba in https://github.com/naeemba/dashboard/pull/880
+* [Docs] Add the approved spec for diagrams in the chat by @naeemba in https://github.com/naeemba/dashboard/pull/881
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v3.0.0-alpha.3...v3.0.0-alpha.4
+
 ## v3.0.0-alpha.3 (2026-12-30)
 
 ### What's new
