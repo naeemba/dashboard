@@ -24,6 +24,12 @@ describe('renderMarkdown', () => {
     expect(renderMarkdown('```ts\nmermaid\n```')).not.toContain('language-mermaid');
   });
 
+  it('leaves a mermaid block whose fence is not closed unmarked', () => {
+    const html = renderMarkdown('```mermaid\nflowchart TB\n  A --');
+    expect(html).toContain('flowchart TB');
+    expect(html).not.toContain('language-mermaid');
+  });
+
   it('escapes a block in a language it does not know', () => {
     expect(renderMarkdown('```nosuch\n<b>\n```')).toContain('&#60;b&#62;');
   });
