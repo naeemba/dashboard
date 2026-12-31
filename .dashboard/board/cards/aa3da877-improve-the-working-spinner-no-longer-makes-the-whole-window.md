@@ -11,7 +11,7 @@ pullRequest: 887
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T15:08:31.925Z
-updatedAt: 2026-12-31T16:14:01.539Z
+updatedAt: 2026-12-31T16:23:18.531Z
 ---
 
 - **Now:** with agents working, about half of all the frames the window drew had no other cause than a `chat-spinner` turning: about 150 style recalculations a second over all spinners. Measured on 2026-12-31 in an hour of normal work with 3 to 5 workers on 3.0.0-alpha.4.
@@ -57,3 +57,13 @@ Doing passed: PR #887: spinners turn in 16 shared steps, so spinner-only frames 
 <!-- comment 2026-12-31T16:14:01.539Z -->
 
 Pull request #887 opened: [Improve] Turn the working spinners in steps so most frames restyle nothing https://github.com/naeemba/dashboard/pull/887
+
+<!-- comment 2026-12-31T16:23:18.531Z -->
+
+Review of PR #887 at 2de80d3bb: no problem found in the code, no commit added. All 7 CI checks pass, no conflict with main, marked ready for review.
+
+One suggestion was posted and is resolved, by editing the description only: it now names the follow-up card for the waiting tab's dot (d5fa4e96-2ac8-4309-8f24-892f9cfbd1b4, Backlog, low). The same edit corrects the step rates: spinners 10 steps a second, the refresh button 16.
+
+Seen in review: a small page in Electron 45.5.0 showed that CSS steps(16) alone saves nothing (240 recalculations in 4 s, same as linear), and this change gives 40, so the script is needed. The demo measurements were not run again.
+
+Left for the person: look at a spinner in motion once. The mark has six spokes, so 16 steps may look like a jitter. If it does, set STEPS = 32 in src/renderer/chat/spinner-steps.ts and its test; by arithmetic, not measured, that is about 400 spinner-only frames in the 20 s mouse test, against 200 now and 1,150 before. The animationstart line in renderer.ts has no automated test, since the project has no DOM test environment.
