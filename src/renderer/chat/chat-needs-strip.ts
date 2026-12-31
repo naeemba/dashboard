@@ -100,8 +100,9 @@ export function createNeedsStrip(actions: StripActions, back: () => void): Needs
     else localStorage.removeItem(storageKey);
     strip.show(keys(), null);
     draw();
-    // Its rows are out of sight, where the arrows would still walk them.
-    if (isFolded && strip.holdsKeyboard()) back();
+    // A click on it took the keyboard from the box, and folded, its rows are out of sight, where the
+    // arrows would still walk them.
+    if (strip.holdsKeyboard()) back();
   }
 
   element.addEventListener('click', (event) => {

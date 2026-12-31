@@ -811,6 +811,8 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
 - Given a card in Review and main's question open, when you press Alt+Shift+Z or click a heading,
   then the strip is one line, `1 needs you · 1 to check`; after a restart it still is, and the key
   or a click on the line opens it.
+- Given the strip folded and the keyboard in the box, when you click the line and go on typing, then
+  the strip is open and the letters land in the box.
 - Given the strip folded and nothing lit, when main asks something new, then it stays folded and `1
   needs you` lights up; once you open it and fold it again, the line is dark. A new To check row
   lights nothing.
