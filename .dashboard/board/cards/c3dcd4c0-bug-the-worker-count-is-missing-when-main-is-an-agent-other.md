@@ -1,7 +1,7 @@
 ---
 id: c3dcd4c0-39b3-40e6-9c84-c26294216d9f
 title: "[Bug] The worker count is missing when main is an agent other than Claude Code"
-column: Ship
+column: Doing
 order: 0
 priority: medium
 milestone: v3
@@ -10,7 +10,7 @@ branch: bug-the-worker-count-is-missing-when-main-i
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T11:31:22.428Z
-updatedAt: 2026-12-31T11:54:22.076Z
+updatedAt: 2026-12-31T11:54:25.837Z
 ---
 
 - What happens: the line at the foot of main has no worker count when main is an agent other than Claude Code. The Running row in the strip over main takes its count from there, so it does not show either. Example: with Gemini as main and three workers running, the person sees To check but never "3 running".
@@ -36,3 +36,7 @@ What the card leaves out or has wrong:
 6. Docs: besides docs/chat/README.md (the paragraph on the strip, "a main that is not Claude Code ... has no such row"), docs/agents/README.md "The screen" says what is on this foot. The comment on `workers?` in chat-needs-strip.ts goes stale too, and the field need not be optional any more.
 
 There is no DOM test environment, so the foot, the popup and Enter on the row need a look by hand or through scripts/performance/screenshot.mjs, never the running app.
+
+<!-- comment 2026-12-31T11:54:25.789Z -->
+
+Ship passed: Ready to build: the cause is confirmed in the code and nothing needs the person's answer. The card misses that the workers key (Alt+W) is also turned off for other agents in agent-offers.ts; that and five smaller notes are in the comment.
