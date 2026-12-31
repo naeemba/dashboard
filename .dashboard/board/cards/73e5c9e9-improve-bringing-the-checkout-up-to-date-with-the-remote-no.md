@@ -11,7 +11,7 @@ pullRequest: 874
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T09:51:39.155Z
-updatedAt: 2026-12-31T11:46:12.715Z
+updatedAt: 2026-12-31T11:46:16.673Z
 ---
 
 - Now: when the board syncs, bringing the checkout up to date with the remote stops the app. `updateCheckout` was in three of the six longest freezes of the main process: 0.35, 0.29 and 0.28 s, and in another of 0.22 s. About half of each is `git restore`, `git clean` and the fast-forward, run through `gitNow` (synchronous). The rest is reading, merging and writing the board.
@@ -66,3 +66,7 @@ Timing after the fixes, checkout-sync.mjs with 860 cards at load 23-29: longest 
 Card made: 9a379b49 (autoStash off for a ship and pr land).
 
 For the person: one small gap is left. If a board command and the app update the checkout at the same moment and the app's update fails, the old board can land over the newer one, so a card just moved to Done could show in Todo again and be pushed that way. Closing it needs a lock between the two processes; no card made. The installed app needs a rebuild and restart.
+
+<!-- comment 2026-12-31T11:46:16.673Z -->
+
+Review passed: PR #874 is ready to merge: all 4 must-fixes and 2 suggestions are fixed, all checks pass including Windows, and the longest hold is 32-40 ms on 860 cards. The person decides whether the small gap left when two processes update the checkout at once needs a follow-up card.
