@@ -1,16 +1,17 @@
 ---
 id: f49cbcb2-a87d-4bcd-a728-18a3d32f794b
 title: "Chat: draw a mermaid block as a diagram"
-column: Doing
+column: Review
 order: 2
 priority: medium
 milestone: Chat diagrams
 parent: null
 branch: chat-draw-a-mermaid-block-as-a-diagram
+pullRequest: 884
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-31T12:24:34.272Z
-updatedAt: 2026-12-31T14:31:33.331Z
+updatedAt: 2026-12-31T14:33:39.522Z
 ---
 
 **What:** A `mermaid` code block in a finished chat message is drawn as a diagram with Pele (MIT, 1.13.0), its links and images turned off. Only one module of ours knows Pele, so it can be replaced by Mermaid 13. When a diagram cannot be drawn, its code stays with the reason under it.
@@ -73,3 +74,11 @@ Not seen on screen, only read in the code: worker and manager screens, other age
 
 Also: "Task and workers keys open panels." left the chat's help blurb for its word limit. Older bug, not fixed: copying an ordinary code block with dashboard://pane/2:1 gives "pane 2:1".
 The installed app needs a rebuild and restart to show this.
+
+<!-- comment 2026-12-31T14:31:37.237Z -->
+
+Doing passed: Mermaid blocks in finished chat messages are drawn as diagrams with Pele 1.13.0; pull request #884 is open and pnpm check passes. Seen working on main's screen in a demo app; worker and manager screens, other agents, plans, reports and the subagent sheet share the code but were not seen on screen.
+
+<!-- comment 2026-12-31T14:33:39.522Z -->
+
+Pull request #884 opened: [Feature] Draw a mermaid block in the chat as a diagram https://github.com/naeemba/dashboard/pull/884
