@@ -1,8 +1,8 @@
 ---
 id: 6bba7353-cf18-474e-88a6-5b1b37d5fb9d
 title: "[Bug] The title box closes and your text is lost when the board changes while you type a new card's title"
-column: Review
-order: 1
+column: Done
+order: 861
 priority: medium
 parent: null
 branch: bug-the-title-box-closes-and-your-text-is-l
@@ -10,7 +10,8 @@ pullRequest: 883
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-29T15:38:47.359Z
-updatedAt: 2026-12-31T14:20:52.245Z
+updatedAt: 2026-12-31T14:36:37.276Z
+finishedAt: 2026-12-31T14:36:27.321Z
 ---
 
 - What happens: you press `n` and start typing a card's title. While you type, something else writes the board (an agent runs `board move`). The box closes, and the blank card and what you typed are gone. The box should stay open with your text in it.
@@ -50,3 +51,24 @@ Doing passed: The title box now stays open with its text when the board is re-re
 <!-- comment 2026-12-31T14:20:52.245Z -->
 
 Pull request #883 opened: [Fix] Keep a new card's title box open when the board changes https://github.com/naeemba/dashboard/pull/883
+
+<!-- comment 2026-12-31T14:35:48.124Z -->
+
+Review loop on pull request #883: ready to merge at 55a11d00a. No bug found in the code.
+- Fixed: the undo test passed even when undo did nothing. It now compares the whole board, and was seen to fail with the undo step taken out. No app code changed in the review.
+- Turned down: rebuilding reloadBoard on addBlankCard (u would lose the row you were on, and the card's created time would reset). Tests for a column renamed or removed while typing (a reviewer ran both cases and they were right; the tests would still pass if they broke).
+- Turned down, but worth knowing: if the column is taken away while you type, the card goes to Backlog when the re-read comes before Enter, but stays in its old column, shown as unlisted, when Enter comes first. board-decision-22 describes the second. The text is kept either way.
+- Checked: all CI jobs pass on 55a11d00a, tests included; pnpm check passes locally. The review did not open the app: that the box, text and caret stay rests on the demo run in comment #3.
+- No cards made. The installed app needs a rebuild and restart to get the fix.
+
+<!-- comment 2026-12-31T14:35:52.493Z -->
+
+Review passed: Pull request #883 is ready to merge: the review found no bug in the code, its one suggestion (a weak undo test) is fixed in 55a11d00a, and all CI checks pass. The review did not open the app itself.
+
+<!-- comment 2026-12-31T14:36:27.320Z -->
+
+Pull request #883 merged: [Fix] Keep a new card's title box open when the board changes https://github.com/naeemba/dashboard/pull/883
+
+<!-- comment 2026-12-31T14:36:37.276Z -->
+
+Pull request #883 merged: [Fix] Keep a new card's title box open when the board changes https://github.com/naeemba/dashboard/pull/883

@@ -20,6 +20,7 @@ import { registeredBy, screenEntries } from '../../shared/chat/chat-job-results'
 import { JOB_MARKS, registeredCard, resultCard, type JobCard } from './chat-job';
 import { listedJobs } from './chat-job-view';
 import { copyPaste, type PasteCopy } from './chat-paste-copy';
+import { showDiagram } from './chat-diagram-view';
 import '@fontsource/vazirmatn/arabic-400.css';
 import '@fontsource/vazirmatn/arabic-600.css';
 import '@fontsource/vazirmatn/arabic-700.css';
@@ -78,13 +79,12 @@ export function pdfTileState(tile: HTMLElement, refused: string | null): void {
 // scrolls sideways, and a button inside would scroll away with a long line. A block already in the
 // page is swapped for its wrapper in place.
 function withCopy(pre: HTMLElement): HTMLElement {
+  // Read now, not on the click: links put in the text later change its words.
+  const text = ((pre.querySelector('code') ?? pre).textContent ?? '').replace(/\n$/, '');
   const wrapper = document.createElement('div');
   wrapper.className = 'chat-block';
   pre.replaceWith(wrapper);
-  const button = copyButton('chat-copy', 'Copy', () => icon('copy'), () => {
-    const text = (pre.querySelector('code') ?? pre).textContent ?? '';
-    return navigator.clipboard.writeText(text.replace(/\n$/, ''));
-  });
+  const button = copyButton('chat-copy', 'Copy', () => icon('copy'), () => navigator.clipboard.writeText(text));
   wrapper.append(pre, button);
   return wrapper;
 }
@@ -124,12 +124,17 @@ export function withPasteCopy(box: HTMLElement): void {
     copyButton(className, title, () => document.createTextNode(face), () => copyPaste(source, as as PasteCopy, direction))));
 }
 
-// Markdown drawn into an element, each code block with its copy button and each paste box with its two.
+// Finished markdown drawn into an element, each code block with its copy button, a mermaid one as its
+// diagram, and each paste box with its two buttons.
 function markdownInto(element: HTMLElement, text: string): void {
   element.innerHTML = renderMarkdown(text);
-  linkPanes(element);
   element.querySelectorAll('a[href^="http"]').forEach((link) => link.after(linkMenuButton()));
-  element.querySelectorAll('pre').forEach(withCopy);
+  element.querySelectorAll('pre').forEach((pre) => {
+    withCopy(pre);
+    showDiagram(pre);
+  });
+  // After the code blocks, whose copy buttons and diagrams take the text as written.
+  linkPanes(element);
   element.querySelectorAll<HTMLElement>('.chat-paste').forEach(withPasteCopy);
 }
 

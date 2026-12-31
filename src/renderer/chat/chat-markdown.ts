@@ -32,12 +32,14 @@ export function highlightCode(code: string, language: string | undefined): strin
   return known ? hljs.highlight(code, { language: known }).value : escapeHtml(code);
 }
 
+export const MERMAID_CODE = 'language-mermaid';
+
 const marked = new Marked({
   gfm: true,
   renderer: {
     html: ({ text, block }: Tokens.HTML | Tokens.Tag) => (block && MARKER_LINE.test(text.trimEnd())
       ? `<p class="card-comment-marker">${escapeHtml(text.trim())}</p>` : escapeHtml(text)),
-    code: ({ text, lang }: Tokens.Code) => {
+    code: ({ text, lang, raw }: Tokens.Code) => {
       // A paste block is a box of drawn markdown, its source kept for its copy buttons (chat-decision-20).
       const paste = pasteBlock(lang);
       if (paste !== null) {
@@ -47,7 +49,10 @@ const marked = new Marked({
           + `<div class="chat-paste-body" dir="${direction}">${renderMarkdown(text, {}, direction)}</div></div>`;
       }
       const language = lang?.split(/\s/)[0];
-      return `<pre class="chat-code"><code class="hljs">${highlightCode(text, language)}</code></pre>`;
+      // An unclosed fence is a code block to marked too, and a diagram still being written is not drawn yet.
+      const isClosed = /\n *(`{3,}|~{3,})\s*$/.test(raw);
+      const mark = language === 'mermaid' && isClosed ? ` ${MERMAID_CODE}` : '';
+      return `<pre class="chat-code"><code class="hljs${mark}">${highlightCode(text, language)}</code></pre>`;
     },
     link({ href, title, tokens }: Tokens.Link) {
       const inner = this.parser.parseInline(tokens);

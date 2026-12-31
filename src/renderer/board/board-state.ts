@@ -1,8 +1,10 @@
 import {
   addCard,
   addComment,
+  backlogColumnIndex,
   branchFrom,
   cardAt,
+  columnNamed,
   isTitle,
   selectionOf,
   deleteCard,
@@ -22,7 +24,7 @@ import {
   type Change,
   type Selection,
 } from '../../shared/board/board';
-import { sameBoard } from '../../shared/board/board-merge';
+import { placedBefore, sameBoard } from '../../shared/board/board-merge';
 import { commentRefusal } from '../../shared/board/pull-request-line';
 import { stampedChanges } from '../../shared/board/stamped-changes';
 import { clampIndex } from '../../shared/app/clamp-index';
@@ -198,12 +200,29 @@ export function loadBoard(state: BoardState, board: Board): BoardState {
 // A card that is no longer on the board leaves the selection where it was sitting, clamped, which is
 // the same place the next card up has moved into.
 export function reloadBoard(state: BoardState, board: Board): BoardState {
+  // Put on before the comparison, or the file, which never holds a card without a title, always looks changed.
+  const next = withCardBeingNamed(state, board);
   // A read can find what is on screen already: only a mark changed, or this board's own save came back, with
   // the types the write filled in.
-  if (sameBoard(withWrittenSettings(state.board), withWrittenSettings(board))) return { ...state, board, showsTheFile: true };
+  if (sameBoard(withWrittenSettings(state.board), withWrittenSettings(next))) return { ...state, board: next, showsTheFile: true };
   // Everything but the selection is an arrival's ruling, including losing the undo step: the board in
   // front of you is not the one that step was taken from any more.
-  return { ...loadBoard(state, board), selection: keptSelection(state, board) };
+  const loaded = { ...loadBoard(state, next), selection: keptSelection(state, next) };
+  if (next === board) return loaded;
+  // A new card's step is taken again from the board as read, so undo takes the card off whole and never
+  // stops at it without a title.
+  return { ...loaded, previous: { board, selection: keptSelection(state, board) }, nextChangeIsAutomatic: true };
+}
+
+// The board as read with the card `n` just added put back at the foot of its column, or the same board when no
+// card is waiting for its title. The column may have another name by now; if it is gone, the card goes where one
+// nobody placed does.
+function withCardBeingNamed(state: BoardState, board: Board): Board {
+  const card = cardAt(state.board, state.selection);
+  if (card === undefined || isTitle(card.title)) return board;
+  const sameColumn = columnNamed(board, placedBefore(state.board, board).get(card.id)?.column ?? '');
+  const column = sameColumn === -1 ? backlogColumnIndex(board) : sameColumn;
+  return { ...board, columns: board.columns.map((each, index) => (index === column ? { ...each, cards: [...each.cards, card] } : each)) };
 }
 
 // The selected card's place on another board, or the nearest there is to where the selection stood.

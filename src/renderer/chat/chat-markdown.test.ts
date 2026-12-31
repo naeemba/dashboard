@@ -18,6 +18,18 @@ describe('renderMarkdown', () => {
     expect(renderMarkdown('```ts\nconst x = 1;\n```')).toContain('hljs-keyword');
   });
 
+  it('marks a mermaid block, and no other, with its text kept as written', () => {
+    expect(renderMarkdown('```mermaid\nflowchart TB\n\tA[a  b] --> B\n```'))
+      .toContain('<code class="hljs language-mermaid">flowchart TB\n\tA[a  b] --&#62; B</code>');
+    expect(renderMarkdown('```ts\nmermaid\n```')).not.toContain('language-mermaid');
+  });
+
+  it('leaves a mermaid block whose fence is not closed unmarked', () => {
+    const html = renderMarkdown('```mermaid\nflowchart TB\n  A --');
+    expect(html).toContain('flowchart TB');
+    expect(html).not.toContain('language-mermaid');
+  });
+
   it('escapes a block in a language it does not know', () => {
     expect(renderMarkdown('```nosuch\n<b>\n```')).toContain('&#60;b&#62;');
   });

@@ -63,6 +63,9 @@ importers:
       node-pty:
         specifier: ^1.1.0
         version: 1.1.0(patch_hash=076da1f645500717d40d144354af49bf6e68e9f3a0d3ff2e70ae4527ba50405f)
+      pele:
+        specifier: 1.13.0
+        version: 1.13.0
       vega:
         specifier: ^6.4.3
         version: 6.4.3
@@ -1964,6 +1967,10 @@ packages:
   pe-library@1.0.1:
     resolution: {integrity: sha512-nh39Mo1eGWmZS7y+mK/dQIqg7S1lp38DpRxkyoHf0ZcUs/HDc+yyTjuOtTvSMZHmfSLuSQaX945u05Y2Q6UWZg==}
     engines: {node: '>=14', npm: '>=7'}
+
+  pele@1.13.0:
+    resolution: {integrity: sha512-Ie8UKY9x00MsuR3jO6AzUwzK2Z6MIV3Tf4EDdITiuk8Uaz8K7g0R082WqsqNaSU8DdgkrRvZThzhit83mi/uiw==}
+    engines: {node: '>=20'}
 
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
@@ -4415,6 +4422,8 @@ snapshots:
   path-to-regexp@8.4.2: {}
 
   pe-library@1.0.1: {}
+
+  pele@1.13.0: {}
 
   picocolors@1.1.1: {}
 
