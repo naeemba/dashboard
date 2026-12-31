@@ -264,6 +264,8 @@ when one is written as a range, and a new exact hold below adds its name there.
   changelog: the chat code reaches SDK methods its types leave out
   (`cancelAsyncMessage`, `askSideQuestion`), so a caret range would let a
   release that drops them in with tests still green.
+- `pele` stays on 1.13.0 exactly: it draws text an agent wrote, so a bump reads its changelog and
+  reruns the hostile diagrams in `src/renderer/chat/chat-diagram.test.ts` (chat-decision-26).
 - `@agentclientprotocol/sdk` stays on 2.15.0 exactly, the version the tested
   Claude adapter is built with. Its version 2 of ACP is a preview, and any
   release of the kit may change it (agents-rule-2). A bump runs the tests in

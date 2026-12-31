@@ -430,19 +430,21 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
 - What is drawn: `chat-view.ts`, `chat-log-view.ts` (the conversation, which
   [an agent's screen](../agents/README.md#the-screen) holds too), `chat-conversation.ts` (what of
   the conversation the screen has read, and when it reads more), `chat-earlier.ts` (a page put on
-  top of what is there), `chat-entries.ts`, `chat-markdown.ts`, `chat-tools.ts`, `chat-diff.ts`,
-  `chat-events.ts`, `chat-fold.ts`, `chat-tags.ts`, `chat-reveal.ts`, `chat-paint-gate.ts`,
-  `chat-live-view.ts`, `chat-live-cut.ts`, `chat-stamp.ts`, `chat-screen-click.ts`,
-  `chat-screen-links.ts`, `chat-link-menu.ts`, `chat-turns.ts` (the conversation split into turns
-  for the summary view: what opened each, the work counted, main's last message, then each open
-  question; and which notices arrived together), `chat-summary.ts` (the summary view's rows and its
-  worked and notices rows' words), `chat-summary-view.ts` (the rows laid over the drawn log, the
-  view kept per screen), `chat-live-line.ts` (what the summary view's live line names, and whether
-  anything is still going), `chat-live-line-view.ts` (the line drawn at the log's end and what
-  opening it does), `chat-second-clock.ts` (the one-second tick of that line and the task strip,
-  which ends when its screen closes), `chat-needs.ts` (what the Needs you strip lists),
-  `chat-needs-strip.ts` (the strip drawn over main's log, and its keys), `chat-selection.ts` (the
-  selected entry or worked row, and the copy, paste and link keys' walks)
+  top of what is there), `chat-entries.ts`, `chat-markdown.ts`, `chat-diagram-view.ts` (a mermaid
+  block put on the page as its diagram, or the reason under its code), `chat-diagram.ts` (Mermaid
+  text as an SVG, the only file that knows Pele), `chat-tools.ts`, `chat-diff.ts`, `chat-events.ts`,
+  `chat-fold.ts`, `chat-tags.ts`, `chat-reveal.ts`, `chat-paint-gate.ts`, `chat-live-view.ts`,
+  `chat-live-cut.ts`, `chat-stamp.ts`, `chat-screen-click.ts`, `chat-screen-links.ts`,
+  `chat-link-menu.ts`, `chat-turns.ts` (the conversation split into turns for the summary view: what
+  opened each, the work counted, main's last message, then each open question; and which notices
+  arrived together), `chat-summary.ts` (the summary view's rows and its worked and notices rows'
+  words), `chat-summary-view.ts` (the rows laid over the drawn log, the view kept per screen),
+  `chat-live-line.ts` (what the summary view's live line names, and whether anything is still
+  going), `chat-live-line-view.ts` (the line drawn at the log's end and what opening it does),
+  `chat-second-clock.ts` (the one-second tick of that line and the task strip, which ends when its
+  screen closes), `chat-needs.ts` (what the Needs you strip lists), `chat-needs-strip.ts` (the strip
+  drawn over main's log, and its keys), `chat-selection.ts` (the selected entry or worked row, and
+  the copy, paste and link keys' walks)
 - Around the box: `chat-prompt-view.ts` (the box itself), `chat-box-commands.ts` (its keys),
   `chat-prompt-editor.ts`, `chat-ask-view.ts`, `chat-ask-rows.ts`, `chat-pdf.ts`,
   `chat-menu-view.ts`, `chat-foot-view.ts`, `foot-choices.ts`, `chat-status.ts`, `chat-history.ts`,
@@ -460,10 +462,11 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `chat-measure-refresh.ts` (with `src/renderer/app/single-flight.ts`), `chat-first-show.ts`,
   `chat-cache-clock.ts` (the rule is `src/shared/usage/cache-warmth.ts`); the popup it opens is
   `src/renderer/app/anchored-popup.ts` with `popup-placement.ts`
-- Styles: `chat.css`; the foot row and its context and usage popups in
-  `chat-foot.css`; the question box in `chat-ask.css`; a link's menu button in `chat-link-menu.css`;
-  the task strip in `chat-tasks.css`. The v3 look over them all is `chat-v3.css`, the popups and
-  sheets it opens `chat-dialogs-v3.css`, and its searches `src/renderer/app/dialogs-v3.css`
+- Styles: `chat.css`; a diagram's colours in `chat-diagram.css`; the foot row and its context and
+  usage popups in `chat-foot.css`; the question box in `chat-ask.css`; a link's menu button in
+  `chat-link-menu.css`; the task strip in `chat-tasks.css`. The v3 look over them all is
+  `chat-v3.css`, the popups and sheets it opens `chat-dialogs-v3.css`, and its searches
+  `src/renderer/app/dialogs-v3.css`
 
 ## Scenarios
 
@@ -725,6 +728,15 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   full stop on the left; a ```rtl Summary block is a box laid out right to left
   even where a line opens on a Latin word, and its Copy pastes right to left
   into Google Docs.
+- Given an agent's finished message, a plan or an unfolded report has a ```mermaid block, when it is
+  drawn, then the diagram stands in the code's place in the theme's colours, shrunk to the message's
+  width and never enlarged, and a log that was at its end still is; hovering shows its copy button,
+  which with Alt+C copies the Mermaid text as written. While the message is still being written, and
+  in a paste box, the block is code (chat-decision-26).
+- Given a ```mermaid block with a mistake, over Pele's limits or of a kind it does not know, when it
+  is drawn, then the code stays with the reason under it, its line named when known, and the rest of
+  the message is drawn as ever. When the library itself did not load, the reason says restarting the
+  app may help.
 - Given Claude is streaming a long reply with tables, code blocks and links,
   when it finishes, then it is drawn exactly as a reply that arrived at once;
   while it streams, only the text after the last paragraph break outside a code

@@ -611,3 +611,25 @@ Every open project's conversation was read whole at launch. With eight long ones
   left out. What a session says as it starts reads nothing, or every worker started at launch would.
 - **A conversation a /rewind left cut is read whole**: the cut can be anywhere in it, and it lasts
   only until the next prompt.
+
+## chat-decision-26: A mermaid block is drawn as a diagram with Pele
+
+A finished message's `mermaid` block is shown as its diagram, in every place the chat draws an
+agent's finished markdown (`markdownInto` in `chat-entries.ts`). The person chose Pele on
+2026-12-31; the requirements are in `diagrams-spec.md`, the measurements on card
+`164202cf-ba40-4734-a7ca-66d2b6381d34`.
+
+- **Pele over Mermaid 13.** Its text stays bigger in a narrow chat (8.4 px against 5.2 px for one
+  diagram at 680 px wide) and it is a third of the size. It is a second implementation: it follows
+  Mermaid 12.1, so newer syntax can fail, and GitHub draws the same text differently. Only
+  `chat-diagram.ts` knows it, so Mermaid 13, which reads the same text, can take its place.
+- **Nothing in it runs, loads or links.** Links and images are off whatever the text asks for, and
+  the window's Content-Security-Policy stands behind that unchanged. `chat-diagram.test.ts` holds
+  it with a hostile diagram of each kind.
+- **The code stays in the page, hidden.** The copy button and the copy key copy it, and it is what
+  you see, with the reason under it, when the text has a mistake or the library did not load.
+- **A path or a pane address in a diagram is not a link.** The browser draws no HTML inside an SVG
+  label, so a box named `src/cart.ts` would come out empty.
+- **Loaded with the first diagram**, as a page's chart is, so a window without one never reads it.
+- **Elsewhere it stays code**: a message still being written, a paste box, whose text is meant for
+  somewhere else, the /btw sheet, board cards, the Files view and the manager's pages.
