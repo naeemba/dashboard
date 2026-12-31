@@ -125,3 +125,5 @@ One line per merged change: date and why.
 - 2026-12-30 — A shipped card's agent is told the work in plain words, not started on `/start-task`
   (skills-decision-7)
 - 2026-12-31 — The app starts no review of its own; a column's instruction does (ship-decision-12)
+- 2026-12-31 — A card moved into Ship starts nothing unless the column has an instruction;
+  `board ship` still ships one (board-decision-39)

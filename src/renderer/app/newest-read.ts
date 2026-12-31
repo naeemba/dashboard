@@ -2,8 +2,7 @@
 //
 // Ctrl+B Ctrl+T Ctrl+B can leave two reads of one board running at once, and the older one can land
 // last. Only the newest is landed; an older one throws its result away. It does not answer "failed",
-// though: the file read fine, by another call. So it answers with the newest read's answer. Answering
-// false is what left a ship's card in Ship for good when it finished just as you arrived on the manager.
+// though: the file read fine, by another call. So it answers with the newest read's answer.
 export type NewestRead<Outcome, Answer> = {
   // Starts a read. `land` runs only if no newer read was started by the time this one settles, and
   // what it returns is the answer — for this read and for every older one still waiting.

@@ -36,7 +36,7 @@ describe('card.ship', () => {
   it('hands the card to the pane pool with its title and its place in the queue', async () => {
     const { call, asked } = ship();
     await expect(call({ projectPath: '/work/api', id: 'card', first: true, after: 'other', source: 'command' })).resolves.toEqual({ output: 'queued q1, 1st' });
-    expect(asked).toEqual([{ projectPath: '/work/api', id: 'card', first: true, after: 'other', returnTo: null, askedFrom: null, title: 'Fix login', choice: NO_CHOICE }]);
+    expect(asked).toEqual([{ projectPath: '/work/api', id: 'card', first: true, after: 'other', askedFrom: null, title: 'Fix login', choice: NO_CHOICE }]);
   });
 
   it('hands on the model, effort and mode its agent runs on, refusing an effort not in the set', async () => {
@@ -59,13 +59,9 @@ describe('card.ship', () => {
     await expect(ship({ board: worked(' benyamin ') }).call({ projectPath: '/work/api', id: 'card' })).resolves.toHaveProperty('output');
     const done = formerBoard().columns.findIndex((column) => column.name === 'Done');
     await expect(ship({ board: worked('naeemba', done) }).call({ projectPath: '/work/api', id: 'card' })).resolves.toHaveProperty('output');
-    // A move's ship is judged by the column the card left: a reopened card was in Done, a taken one in Doing.
-    const inShip = formerBoard().columns.findIndex((column) => column.name === 'Ship');
-    await expect(ship({ board: worked('naeemba', inShip) }).call({ projectPath: '/work/api', id: 'card', returnTo: { from: 'Done', into: 'Ship' } })).resolves.toHaveProperty('output');
-    await expect(ship({ board: worked('naeemba', inShip) }).call({ projectPath: '/work/api', id: 'card', returnTo: { from: 'Doing', into: 'Ship' } })).resolves.toHaveProperty('refused');
   });
 
-  it('takes a move\'s ship as last in line, holding for nobody', async () => {
+  it('puts a ship with neither flag last in line, holding for nobody', async () => {
     const { call, asked } = ship();
     await call({ projectPath: '/work/api', id: 'card', source: 'user' });
     expect(asked).toMatchObject([{ first: false, after: null }]);

@@ -103,16 +103,13 @@ describe('a column\'s name and place', () => {
 });
 
 describe('deleteRefusal', () => {
-  const idle = { isRunning: false, isShipping: false };
-
-  it('refuses a column with cards, one with a run or a ship that is not over, and the last one', () => {
+  it('refuses a column with cards, one with a run that is not over, and the last one', () => {
     const full = cardsIn(['a', 'b'], ['c'], []);
-    expect(deleteRefusal(full, 'Column 0', idle)).toContain('Column 0 has 2 cards');
-    expect(deleteRefusal(full, 'Column 1', idle)).toContain('Column 1 has a card');
-    expect(deleteRefusal(full, 'Column 2', { ...idle, isRunning: true })).toContain('A run of Column 2 is not over');
-    expect(deleteRefusal(full, 'Column 2', { ...idle, isShipping: true })).toContain('A ship from Column 2 is not back yet');
-    expect(deleteRefusal(full, 'Column 2', idle)).toBeNull();
-    expect(deleteRefusal({ columns: [newColumn('Todo', []), unlistedColumn('Old', [])] }, 'Todo', idle)).toBe('A board needs at least one column');
+    expect(deleteRefusal(full, 'Column 0', false)).toContain('Column 0 has 2 cards');
+    expect(deleteRefusal(full, 'Column 1', false)).toContain('Column 1 has a card');
+    expect(deleteRefusal(full, 'Column 2', true)).toContain('A run of Column 2 is not over');
+    expect(deleteRefusal(full, 'Column 2', false)).toBeNull();
+    expect(deleteRefusal({ columns: [newColumn('Todo', []), unlistedColumn('Old', [])] }, 'Todo', false)).toBe('A board needs at least one column');
   });
 });
 
@@ -196,7 +193,7 @@ describe('formGroups', () => {
     expect(drawn(board, draftWith({ agent: 'opencode', model: 'big/one' }), agents).model).not.toHaveProperty('about');
   });
 
-  it('says that pull requests go by the columns\' names only while no column has a setting', () => {
+  it('says that a pull request moves no card only while no column has a setting', () => {
     const notes = (on: Board) => formGroups(on, 'QA', qa, qa, []).flatMap(({ note }) => note ?? []);
     expect(notes(board)).toEqual([]);
     expect(notes(boardOf({ QA: { type: 'in progress' } }))).toHaveLength(1);

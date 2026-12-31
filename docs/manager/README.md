@@ -30,37 +30,37 @@ expanded line says why.
 
 At the top, Needs you is everything across the open projects that is waiting on
 you, the longest-waiting first: a pane asking a question, a pane that has died,
-an agent working a card that main calls stalled, a card in Review, a card whose column's run ended
-without moving it on, or waits for you to start (board-decision-23) or because it keeps failing, a
-question a run's agent asks you, which Enter takes you to answer (board-decision-25), a card's pull
-request whose checks failed, a job that failed in the last hour, a pane near its memory cap, and a
-finished, cancelled or merged card whose worktree git would not remove because it holds uncommitted
-work. A failed pull request is read from what the pull request sweep last heard (board-decision-9),
-with no `gh` call of its own, aged from when the app first saw it red since it started, and it
-leaves once the checks pass or run again or the pull request closes. One ready to merge is not
-listed: main lands those. A failed job is any that ended other than with exit 0, a cancel excepted
-(a cancel is somebody's choice), listed under the project of the pane that registered it with its
-command and that pane, aged from when it ended, and gone an hour after (the queue keeps it that long
-past its newest 20 finished jobs); the queue is read as the queues section reads it, and a project
-not open lists none. A pane near its memory cap is the one whose memory figure names its cap (80 %
-of its MemoryMax, docs/processes), aged from when main's memory sweep first found it so, and it
-leaves once the figure drops below; one that climbs back is new again. Stalled is main's own word
-for its worker, the one `pane list` and the workers popup say (workers-decision-13): no hook for
-`workers.stallMinutes`, or 30 minutes while a tool call runs, aged from its last hook, whatever its
-pane still prints. An agent no main dispatched runs none of the app's hooks, so it is never listed
-stalled, nor is a worker resumed after a restart until a hook of its runs. Enter on one goes there —
-the pane, or the card on its project's board; for a failed pull request, the pane working its card,
-else the pull request's page; for a failed job, the pane that ran it while it is open, else its log
-— and the remove key works on a leftover worktree. Typing a character on a question answers it, as
-it does on the pane's own row. The next-thing key goes to the oldest of them from any page, and each
-press after goes on to the next one, skipping any it cannot land on; while the title row's needs-you
-notice names a pane asking, it goes there first (docs/panes). Z snoozes the selected one: it is
-hidden, from the list, the next-thing key and the Needs you strip over its project's main
-(docs/chat/README.md), until it changes (its pane prints, its question changes, its checks run and
-fail again) or an hour passes, and stays snoozed across a restart unless it is a pane's
-(manager-decision-4). Under the list, `N snoozed` counts the hidden ones, and Shift+Z shows them all
-again. Z is the list's own key, so a waiting shell cannot be sent a z from here: go to it with
-Enter.
+an agent working a card that main calls stalled, a card in the column for open pull requests, a card
+whose column's run ended without moving it on, or waits for you to start (board-decision-23) or
+because it keeps failing, a question a run's agent asks you, which Enter takes you to answer
+(board-decision-25), a card's pull request whose checks failed, a job that failed in the last hour,
+a pane near its memory cap, and a finished, cancelled or merged card whose worktree git would not
+remove because it holds uncommitted work. A failed pull request is read from what the pull request
+sweep last heard (board-decision-9), with no `gh` call of its own, aged from when the app first saw
+it red since it started, and it leaves once the checks pass or run again or the pull request closes.
+One ready to merge is not listed: main lands those. A failed job is any that ended other than with
+exit 0, a cancel excepted (a cancel is somebody's choice), listed under the project of the pane that
+registered it with its command and that pane, aged from when it ended, and gone an hour after (the
+queue keeps it that long past its newest 20 finished jobs); the queue is read as the queues section
+reads it, and a project not open lists none. A pane near its memory cap is the one whose memory
+figure names its cap (80 % of its MemoryMax, docs/processes), aged from when main's memory sweep
+first found it so, and it leaves once the figure drops below; one that climbs back is new again.
+Stalled is main's own word for its worker, the one `pane list` and the workers popup say
+(workers-decision-13): no hook for `workers.stallMinutes`, or 30 minutes while a tool call runs,
+aged from its last hook, whatever its pane still prints. An agent no main dispatched runs none of
+the app's hooks, so it is never listed stalled, nor is a worker resumed after a restart until a hook
+of its runs. Enter on one goes there — the pane, or the card on its project's board; for a failed
+pull request, the pane working its card, else the pull request's page; for a failed job, the pane
+that ran it while it is open, else its log — and the remove key works on a leftover worktree. Typing
+a character on a question answers it, as it does on the pane's own row. The next-thing key goes to
+the oldest of them from any page, and each press after goes on to the next one, skipping any it
+cannot land on; while the title row's needs-you notice names a pane asking, it goes there first
+(docs/panes). Z snoozes the selected one: it is hidden, from the list, the next-thing key and the
+Needs you strip over its project's main (docs/chat/README.md), until it changes (its pane prints,
+its question changes, its checks run and fail again) or an hour passes, and stays snoozed across a
+restart unless it is a pane's (manager-decision-4). Under the list, `N snoozed` counts the hidden
+ones, and Shift+Z shows them all again. Z is the list's own key, so a waiting shell cannot be sent a
+z from here: go to it with Enter.
 
 Under it the list shows every open project and what its panes want from you —
 one asking a question, one that has died and needs starting again. A project's

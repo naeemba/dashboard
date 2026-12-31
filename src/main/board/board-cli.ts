@@ -29,7 +29,6 @@ import {
   type Card,
   type Selection,
 } from '../../shared/board/board';
-import { columnEntry } from '../../shared/board/column-entry';
 import { inMilestone, milestoneFrom } from '../../shared/board/milestones';
 import { readFlagList, readFlagMap } from '../command/flags';
 import { USAGE } from './board-usage';
@@ -60,18 +59,15 @@ export const APP_VERBS: readonly string[] = ['move', 'ship', 'result'];
 export const HELD_VERB = 'held';
 
 // Whether the command asks the app or edits the files itself. ship and result are the app's alone; a
-// move only when entering its column can start something (column-entry.ts), so a move into Doing or
-// Done stays a file edit that works with the app closed, over SSH, or against an older running app.
-// A column with an instruction starts its run whoever moves the card (board-decision-23), so `runs`, which
-// says whether the project's own board has one there, is asked wherever the command ran.
-// On a worktree's board, or a checkout's run from one of its worktrees (onProjectBoard false), any other
-// move is a file edit and asks the app nothing: the app has no ship to start for the
-// agent's working copy.
-export function asksApp(commandArguments: readonly string[], projectBoard: boolean, runs: (column: string) => boolean = () => false): boolean {
+// move only into a column with an instruction, so any other stays a file edit that works with the app
+// closed, over SSH, or against an older running app. Such a column starts its run whoever moves the card
+// (board-decision-23), so `runs`, which says whether the project's own board has one there, is asked
+// wherever the command ran.
+export function asksApp(commandArguments: readonly string[], runs: (column: string) => boolean = () => false): boolean {
   const [verb, , column] = commandArguments;
   if (verb === undefined || !APP_VERBS.includes(verb)) return false;
   if (verb !== 'move' || column === undefined) return true;
-  return columnEntry({ column: { name: column }, projectBoard }) !== 'nothing' || runs(column);
+  return runs(column);
 }
 
 // Why a board with a card file that does not parse is not written. Both writers refuse it: the command

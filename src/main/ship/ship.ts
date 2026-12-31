@@ -86,8 +86,8 @@ export function changedFiles(porcelain: string): string[] {
 // research workers' report and screenshots in the checkout.
 //
 // .dashboard/ is the one exemption among tracked files, the whole folder. The app rewrites the board's
-// files on every keystroke — the Ship move that started this very ship is in it — so counting it would
-// mean the ship always refuses itself. The rest of the folder is the app's own
+// files on every keystroke — the move that started a column's run is in it — so counting it would
+// mean the run always refuses itself. The rest of the folder is the app's own
 // explanation files. The checkout is touched only by a fast-forward, which refuses rather than write
 // over a .dashboard/ edit (and a board sync puts the board's files back to HEAD first), so the
 // exemption costs at most a fast-forward that stays behind, never lost work.
@@ -147,7 +147,7 @@ export function removalChanges(porcelain: string, force: boolean): { dirty: stri
 //
 // The key a ship uses is the project. git locks the repository's index for the whole of `worktree add`,
 // so two ships of different cards in one project end with the second dying
-// on .git/index.lock in git's own words — with its card already sitting in Ship on the board. Both are
+// on .git/index.lock in git's own words. Both are
 // wanted, so the second waits instead of being refused: refusing it is the same lost ship with a retry
 // bolted on. Two ships of the *same* card are a different thing and are still refused outright, by the
 // caller, before they reach here.

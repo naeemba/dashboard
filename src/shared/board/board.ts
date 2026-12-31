@@ -143,15 +143,10 @@ export function selectionOf(board: Board, id: string): Selection | null {
   return null;
 }
 
-// The column you move a card into to start it: the app makes a worktree, takes a pane you have not
-// been typing in, and starts an agent there. Named rather than positioned, because an index moves the
-// moment somebody adds a column and the name is what board.json actually carries.
+// Many boards have these from before a column's settings said what it does. Neither starts anything by its name
+// (board-decision-39).
 export const SHIP_COLUMN = 'Ship';
 
-// Where a card goes when the agent that was working it has opened a pull request and nothing has
-// checked it yet. The one column on this board the app moves a card into by itself: everywhere else
-// a column is somebody's decision, and here the decision was already made by the pull request
-// existing. Named rather than positioned, for the reason SHIP_COLUMN is.
 export const REVIEW_COLUMN = 'Review';
 
 // Where work waits before anybody has chosen it. Todo is what has been picked; this is everything
@@ -161,12 +156,8 @@ export const BACKLOG_COLUMN = 'Backlog';
 // What has been picked to work on next.
 export const TODO_COLUMN = 'Todo';
 
-// Where a card is while its agent works it. The app moves a card here when it hands it to an agent, and
-// back here when its pull request closes unmerged (pull-request-column.ts).
 export const DOING_COLUMN = 'Doing';
 
-// Where a merged pull request sends its card (pull-request-column.ts). Whether a card is finished is
-// its column's type, never this name.
 export const DONE_COLUMN = 'Done';
 
 export const CANCELLED_COLUMN = 'Cancelled';
@@ -209,8 +200,7 @@ export function spelledIn(names: readonly string[], name: string): string {
   return names.includes(name) ? name : names.find((each) => isColumnNamed(each, name)) ?? name;
 }
 
-// The column the app itself looks for by name, or -1. Never an unlisted one: a card still in a Review
-// somebody took off the board does not make it the place open pull requests go.
+// The board's own column of that name, or -1. Never an unlisted one, which only a card names.
 export function listedColumn(board: Board, name: string): number {
   return board.columns.findIndex((column) => column.unlisted !== true && isColumnNamed(column.name, name));
 }
@@ -241,25 +231,14 @@ export function shipColumnIndex(board: Board): number {
   return listedColumn(board, SHIP_COLUMN);
 }
 
-// Where a pull request sends its card on a board whose columns say nothing of pull requests.
-const PULL_REQUEST_COLUMNS: Record<PullRequestSetting, string> = {
-  pullRequestOpened: REVIEW_COLUMN, pullRequestMerged: DONE_COLUMN, pullRequestClosed: DOING_COLUMN,
-};
-
-// Whether any column says that pull requests bring cards to it: the names above are then not asked
-// (board-decision-28).
-export function hasPullRequestSettings(board: Board): boolean {
-  return board.columns.some((column) => PULL_REQUEST_SETTINGS.some((setting) => column[setting]));
-}
-
 // The column a card goes to when its pull request does that, or -1 for none.
 export function pullRequestColumnIndex(board: Board, setting: PullRequestSetting): number {
-  return hasPullRequestSettings(board) ? board.columns.findIndex((column) => column[setting]) : listedColumn(board, PULL_REQUEST_COLUMNS[setting]);
+  return board.columns.findIndex((column) => column[setting]);
 }
 
 // Whether the board's files leave open where a pull request sends its card: they cannot be read, two
 // columns have one setting, or one is neither true nor false. Its cards then wait for the file to be mended,
-// since a state moves its card once and going by the names meanwhile would spend it.
+// since a state moves its card once and would be spent meanwhile.
 export function isPullRequestUnclear(board: Board): boolean {
   return board.problem !== undefined
     || PULL_REQUEST_SETTINGS.some((setting) => board.columns.filter((column) => column[setting]).length > 1)
@@ -282,7 +261,7 @@ export function nextColumnIndex(board: Board): number {
   return board.columns.findLastIndex((column) => column.type === 'not started');
 }
 
-// The manager's board has nothing to ship from, so it has no Ship column to move a card into. Only an
+// An older app saved the manager's board with a Ship column, which was never of use there. Only an
 // empty one goes: a Ship column somebody wrote into the file by hand with cards in it stays, because
 // taking the column would take the cards with it.
 export function withoutEmptyShipColumn(board: Board): Board {
@@ -642,8 +621,7 @@ export function moveCardById(board: Board, cardId: string, target: number): Boar
 }
 
 // Straight to a column, wherever the card is now. dropCard lands a card on the row a key or a drag
-// names, which is not what a ship means: the worktree's board has the card wherever the last
-// merge left it, and the ship has to put it in Ship in one go from any of them.
+// names, which is not what a move by name means.
 //
 // It lands last in the column it arrives at rather than keeping its row, because the caller is not a
 // cursor and has no row to keep.
@@ -653,30 +631,6 @@ export function moveCardToColumn(board: Board, selection: Selection, target: num
     return { board, selection };
   }
   return relocateCard(board, selection, card, target, board.columns[target].cards.length);
-}
-
-// Where a shipped card came from: its column, its row, and the order of that column as it stood
-// before any card still out on a ship left it. The row alone is not enough: a second ship from the
-// same column shifts every row under the first. The cards around it alone are not enough either: the
-// second card leaves a column the first has already left, so it knows nothing about the first, and
-// one of the two finish orders puts them back swapped.
-//
-// The column is its name, not its index: an unlisted column goes with its last card, and the index is
-// then the next column's.
-export type ShipHome = { column: string; card: number; id: string; order: string[] };
-
-// Taken at the moment of the move, before the card leaves its column. `inFlight` is every ship not
-// yet back; the ones from this column are put back into the order where they stood, so every card
-// shipped from one column shares one picture of it.
-export function shipHome(board: Board, selection: Selection, inFlight: ShipHome[] = []): ShipHome {
-  const column = board.columns[selection.column]?.name ?? '';
-  const cards = board.columns[selection.column]?.cards ?? [];
-  const order = cards.map((entry) => entry.id);
-  for (const away of inFlight) {
-    if (away.column !== column || order.includes(away.id)) continue;
-    order.splice(homeRow(order, away) ?? clampIndex(away.card, order.length), 0, away.id);
-  }
-  return { column, card: selection.card, id: cards[selection.card]?.id ?? '', order };
 }
 
 // The row card `id` goes to in a column holding `ids`, given the column `order` it stood in: after the
@@ -693,36 +647,6 @@ export function neighbourRow(ids: string[], order: readonly string[], id: string
     if (row !== -1) return row;
   }
   return undefined;
-}
-
-function homeRow(ids: string[], home: ShipHome): number | undefined {
-  return neighbourRow(ids, home.order, home.id);
-}
-
-// A ship that worked, undone on main's board: the card goes back to where it was shipped from. A column on
-// main says what has been merged, and the ship is recorded on the worktree's board.
-//
-// It goes back beside its old neighbours in the column's home order, so ships from one column come back
-// in their own order whichever finishes first. Only when none of those neighbours is left does it fall
-// back to the row number, clamped to the column as it is now.
-//
-// The card has a new date, and any edit made while the ship ran: with its old date, the git sync of a
-// checkout it cannot move takes the card for one git put back, and leaves it in Ship on origin (editsBase).
-//
-// A column that went with the card is shown again, unlisted.
-//
-// Null when there is nothing to do: the card has gone, or is already back in its column because you
-// put it there yourself while git ran.
-export function returnFromShip(board: Board, home: ShipHome): Change | null {
-  const at = selectionOf(board, home.id);
-  const named = columnNamed(board, home.column);
-  if (!at || at.column === named) return null;
-  const into = named === -1 ? withColumns(board, [...board.columns, unlistedColumn(home.column, [])]) : board;
-  const column = named === -1 ? board.columns.length : named;
-  const current = board.columns[at.column].cards[at.card];
-  const cards = into.columns[column].cards;
-  const row = homeRow(cards.map((entry) => entry.id), home) ?? clampIndex(home.card, cards.length);
-  return relocateCard(into, at, current, column, row);
 }
 
 // Where a pointer puts a card: a column, and a row in that column. A keystroke never needs to say the

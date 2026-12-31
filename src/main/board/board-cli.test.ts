@@ -136,7 +136,7 @@ describe('an id prefix', () => {
   // make the id whole: findCard takes the prefix, and the card a move finished is released by its
   // whole id.
   it('moves and sets by it where the command writes the board itself, releasing the whole id', () => {
-    expect(asksApp(['move', 'ab12', 'Done'], true)).toBe(false);
+    expect(asksApp(['move', 'ab12', 'Done'])).toBe(false);
     const moved = runBoardCommand(board, ['move', 'ab12', 'Done']);
     expect(finishedByMove(['move', 'ab12', 'Done'], moved)).toBe('ab12-first');
     expect(cardById(boardAfter(board, 'set', 'ab34', '--priority', 'high'), 'ab34-second')?.priority).toBe('high');
@@ -551,28 +551,17 @@ describe('homeDirectoryRefusal', () => {
 });
 
 describe('asksApp', () => {
-  it('asks the app for ship and a move into Ship, in any case', () => {
-    expect(asksApp(['ship', 'card'], true)).toBe(true);
-    expect(asksApp(['move', 'card', 'ship'], true)).toBe(true);
+  it('asks the app for a ship, a result, and a move into a column with an instruction', () => {
+    expect(asksApp(['ship', 'card'])).toBe(true);
+    expect(asksApp(['result', 'card', 'pass', 'it works'])).toBe(true);
+    expect(asksApp(['move', 'card', 'QA'], (column) => column === 'QA')).toBe(true);
   });
 
-  it('edits the files for every move on a worktree\'s board, Ship among them', () => {
-    expect(asksApp(['move', 'card', 'Ship'], false)).toBe(false);
-  });
-
-  it('asks the app for a result, and for a move into a column with an instruction from any folder', () => {
-    expect(asksApp(['result', 'card', 'pass', 'it works'], false)).toBe(true);
-    expect(asksApp(['move', 'card', 'QA'], false, (column) => column === 'QA')).toBe(true);
-    expect(asksApp(['move', 'card', 'Doing'], true, (column) => column === 'QA')).toBe(false);
-  });
-
-  it('edits the files for a move that starts nothing, and for every other verb', () => {
-    expect(asksApp(['move', 'card', 'Doing'], true)).toBe(false);
-    expect(asksApp(['move', 'card', 'Review'], true)).toBe(false);
-    expect(asksApp(['move', 'card', 'Done'], true)).toBe(false);
-    expect(asksApp(['set', 'card', '--priority', 'high'], true)).toBe(false);
-    expect(asksApp(['review', 'card'], true)).toBe(false);
-    expect(asksApp([], true)).toBe(false);
+  it('edits the files for a move into any other column, Ship among them, and for every other verb', () => {
+    for (const column of ['Ship', 'Doing', 'Review', 'Done']) expect(asksApp(['move', 'card', column], (each) => each === 'QA')).toBe(false);
+    expect(asksApp(['set', 'card', '--priority', 'high'])).toBe(false);
+    expect(asksApp(['review', 'card'])).toBe(false);
+    expect(asksApp([])).toBe(false);
   });
 });
 

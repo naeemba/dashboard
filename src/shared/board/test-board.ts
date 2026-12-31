@@ -9,9 +9,20 @@ export function board(...columns: string[][]): Board {
   };
 }
 
-// An empty board with the columns many boards have today, those that do something by their name among them.
+// An empty board with the columns many boards have today. None has a setting but its type.
 export function formerBoard(): Board {
   return { columns: FORMER_COLUMNS.map((name) => newColumn(name, [])) };
+}
+
+const PULL_REQUESTS_TO: Record<string, object> = {
+  Review: { pullRequestOpened: true }, Done: { pullRequestMerged: true }, Doing: { pullRequestClosed: true },
+};
+
+// The board once its columns say where pull requests go: Review when opened, Done when merged, Doing when closed.
+export function withPullRequests(board: Board): Board {
+  return { columns: board.columns.map((column) => (column.name in PULL_REQUESTS_TO
+    ? newColumn(column.name, column.cards, { type: column.type, ...PULL_REQUESTS_TO[column.name] })
+    : column)) };
 }
 
 // Such a board, with these cards in the column named. Each id is also its card's title.

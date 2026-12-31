@@ -11,14 +11,12 @@ Neither door holds any of the logic; each only asks.
   `src/shared/board/column-entry.ts` what entering that column starts, and runs
   it. The table:
   - into a column with an instruction, from another column, whoever moved it: a
-    run of it, through the pane pool (board-decision-23). Ship and Review too
-  - into Ship: card.ship
+    run of it, through the pane pool (board-decision-23)
   - anything else, and any move on a worktree's or the manager's board: nothing
 
-  A move into the column the card is already in writes nothing and still runs
-  the entry, but for an instruction's: the board has written its own move already when it asks, and
-  it is how a ship that stopped part way is picked up. The board's
-  ask never moves the card: one a later keystroke has moved on starts nothing. A refused ship
+  A move into the column the card is already in writes and starts nothing, unless it names another
+  column the card came from: the board has written its own move already when it asks. The board's
+  ask never moves the card: one a later keystroke has moved on starts nothing. A refused run
   leaves the move written and answers why.
 - **card.result** (`dashboard board result <id> <pass|fail|question> "<reason>"`): the
   end of a column's run. Writes the reason as a comment, then moves the card
@@ -43,7 +41,7 @@ Neither door holds any of the logic; each only asks.
 - **card.ship** (`dashboard board ship <id>`): `shipFlow` in `ship-flow.ts`, for
   a card on a project open in the app.
 - **card.start**: a card whose agent has just been given its pane: its branch
-  written and the card into Doing, unless it is there or past it. No door of
+  and worker written on it, in the column it is in. No door of
   its own; every door that gives a card's agent a pane (`giveCardPane` in
   core.ts: a ship, `pane run --card`, a restore) calls it.
 - **card.comment**: a comment from a worker in the sandbox, on the card its worktree was made for.
@@ -233,7 +231,7 @@ the same change.
 The board asks card.move only for a move that changed the column
 (`screenMoveEntry` in `column-entry.ts`), in either direction, as the agreed
 design has it. A card in Done cannot be moved by key at all, only dragged
-(board-decision-3), so a finished card is never walked back into a ship by
+(board-decision-3), so a finished card is never walked back into a run by
 mistake.
 
 A move carries its source: `user` from the screen, `command` from the command,
@@ -298,16 +296,12 @@ Folder: `src/main/actions/`.
 
 ## Scenarios
 
-- Given a card in Todo, when `dashboard board move <id> Ship` runs, then the
-  card is written into Ship and shipped, exactly as a drag into Ship does
-  (`move.test.ts`).
-- Given a Review column with no instruction, when a card enters it, whoever moved it, then nothing
-  starts; given one with an instruction, then it runs (`move.test.ts`, `column-entry.test.ts`).
+- Given a column with no instruction, Ship and Review among them, when a card enters it, whoever
+  moved it, then nothing starts; given one with an instruction, then it runs (`move.test.ts`,
+  `column-entry.test.ts`).
 - Given an agent moving its card on its worktree's board, when the move lands,
   then nothing starts (`column-entry.test.ts`), and `board move <id> Review`
-  there is a file edit that exits 0 without asking the app (`board-cli.test.ts`,
-  `linked-worktree.test.ts`). So is the same move run in a worktree with no `.dashboard`, on its
-  checkout's board (`onProjectBoard` in `linked-worktree.test.ts`).
+  there is a file edit that exits 0 without asking the app (`board-cli.test.ts`).
 - Given a conversation on the Claude screen, when you `/rename` it, then the
   drawer lists it by that name too; renamed in the drawer, `/resume` lists it by
   the drawer's name (`rename.test.ts`).
@@ -335,16 +329,12 @@ Folder: `src/main/actions/`.
 
 ## Known limits
 
-- A card shipped from the command stays in the Ship column on the project's
-  board. Walking a shipped card back to the column it came from is still the
-  board view's (`bringHome` in `ships-away.ts`), so only a ship from the screen
-  goes home.
-- `ship` and a `move` into Ship or a column with an instruction need the running app, of the
+- `ship` and a `move` into a column with an instruction need the running app, of the
   same build as the command; a rebuilt command against an older app is refused
   until the app is restarted. Every other move, and every move on a worktree's
   board (a folder in `<project>.worktrees/`, or its `worktrees` folder, whose
   `.git` points back into that project, `linked-worktree.ts`; a bare
-  repository's checkout is a project and keeps Ship), is
+  repository's checkout is a project), is
   a file edit (`asksApp` in `board-cli.ts`) and works with the app closed. An open app is asked
   first whether a run is on the card (card.held).
 - Shift+Right through a column with an instruction, slowly enough that each save lands before

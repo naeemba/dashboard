@@ -1,4 +1,5 @@
 import { childrenOf, pullRequestLabel, workParts, type Board, type Card } from '../../shared/board/board';
+import { isWorkOver } from '../../shared/board/pull-request-line';
 import { runBoardCommand } from '../board/board-cli';
 import type { BaseBranch } from '../app/base-branch';
 import { cutAtLastLine } from '../workers/project-brief';
@@ -20,13 +21,12 @@ export const BRIEF_LIMIT = 12_000;
 
 export type InFlight = { column: string; card: Card; branch: string };
 
-// The other cards in progress with a branch: the ones whose files can conflict with the one being
-// shipped. Not an unlisted column's: that can be a whole Done taken off the board. A card with no branch
-// has no files yet.
+// The other cards with a branch whose work is not over: the ones whose files can conflict with the one
+// being shipped. Whatever their column's type: a started card can stay in Todo, and a merged one in
+// Review. Not an unlisted column's: that can be a whole Done taken off the board.
 export function inFlightBranches(board: Board, cardId: string): InFlight[] {
-  return board.columns
-    .filter(({ type, unlisted }) => type === 'in progress' && unlisted !== true)
-    .flatMap(({ name, cards }) => cards.flatMap((card) => (card.id === cardId || card.branch === undefined ? [] : [{ column: name, card, branch: card.branch }])));
+  return board.columns.flatMap(({ name, cards, unlisted }, index) => (unlisted === true ? [] : cards.flatMap((card) =>
+    (card.id === cardId || card.branch === undefined || isWorkOver(board, index, card) ? [] : [{ column: name, card, branch: card.branch }]))));
 }
 
 // The text after the command. Each in-flight card carries its files off the base, or null for a branch
@@ -44,7 +44,7 @@ export function cardBrief(board: Board, cardId: string, base: BaseBranch, inFlig
     card,
     '',
     others.length === 0
-      ? 'In flight beside it: no other card in progress has a branch.'
+      ? 'In flight beside it: no other card being worked has a branch.'
       : `In flight beside it, with the files each branch changes off ${base.remote}/${base.branch}:`,
     ...others,
   ].join('\n'));

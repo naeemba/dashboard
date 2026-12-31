@@ -2,7 +2,7 @@ import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { temporaryFolder } from '../testing/temporary-folder';
-import { isLinkedWorktree, onProjectBoard, recordedCheckoutOf, worktreeCheckoutOf } from './linked-worktree';
+import { isLinkedWorktree, recordedCheckoutOf, worktreeCheckoutOf } from './linked-worktree';
 import { projectRoot } from './board-store';
 import { worktreeRoots } from '../ship/worktree-roots';
 
@@ -96,27 +96,5 @@ describe('recordedCheckoutOf', () => {
       expect(projectRoot(folder, recordedCheckoutOf), folder).toBe(folder);
     }
     expect(projectRoot(card, recordedCheckoutOf)).toBe(checkout);
-  });
-});
-
-describe('onProjectBoard', () => {
-  it('is the checkout run from itself, not from one of its worktrees, and never a worktree\'s own board', () => {
-    const work = temporaryFolder('linked-worktree-');
-    const checkout = folderWithGit(null, join(work, 'api'));
-    const worktree = folderWithGit(`gitdir: ${join(checkout, '.git', 'worktrees', 'card-1')}\n`, join(work, 'api.worktrees', 'card-1'));
-    mkdirSync(join(worktree, 'src'));
-    expect(onProjectBoard(checkout, checkout)).toBe(true);
-    expect(onProjectBoard(checkout, join(worktree, 'src'))).toBe(false);
-    expect(onProjectBoard(worktree, worktree)).toBe(false);
-  });
-
-  it('is not the checkout named with a trailing slash or through a symlink, run from its worktree', () => {
-    const work = temporaryFolder('linked-worktree-');
-    const checkout = folderWithGit(null, join(work, 'api'));
-    const worktree = folderWithGit(`gitdir: ${join(checkout, '.git', 'worktrees', 'card-1')}\n`, join(work, 'api.worktrees', 'card-1'));
-    const linked = join(temporaryFolder('linked-worktree-'), 'work');
-    symlinkSync(work, linked);
-    expect(onProjectBoard(`${checkout}/`, worktree)).toBe(false);
-    expect(onProjectBoard(join(linked, 'api'), worktree)).toBe(false);
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cardById, columnNamed, newColumn, type Board, type Card } from '../../../shared/board/board';
-import { formerBoard } from '../../../shared/board/test-board';
+import { withoutColumn } from '../../../shared/board/column-changes';
+import { formerBoard, withPullRequests } from '../../../shared/board/test-board';
 import { findCard } from '../../board/board-cli';
 import type { PullRequest } from '../../board/pull-request-column';
 import { cardFollow, type CardFollowPorts } from './follow';
@@ -9,7 +10,7 @@ import type { CardMoveInput } from './move';
 function boardWith(column: string, fields: Partial<Card> = {}): Board {
   const board = formerBoard();
   board.columns[columnNamed(board, column)].cards.push({ id: 'card', title: 'Fix login', notes: '', priority: 'medium', parent: null, ...fields });
-  return board;
+  return withPullRequests(board);
 }
 
 const OPEN: PullRequest = { number: 12, state: 'OPEN', title: 'Fix the login race', url: 'https://github.com/o/r/pull/12' };
@@ -108,7 +109,7 @@ describe('card.follow', () => {
   it('lets the wait for another app start over at each check that leaves it nothing', async () => {
     const taken: string[] = [];
     const over = { taken: (id: string) => { taken.push(id); } };
-    const { columns } = boardWith('Doing', { branch: 'fix-login' });
+    const { columns } = withoutColumn(boardWith('Doing', { branch: 'fix-login' }), 'Review');
     const left = { columns: [...columns, newColumn('QA', [], { type: 'in progress', instruction: '/qa', pullRequestOpened: true })] };
     await cardFollow.run(fakePorts(left, over).ports, input);
     expect(taken).toEqual([]);
@@ -119,8 +120,7 @@ describe('card.follow', () => {
 
   it('follows nothing while two columns have the same pull request setting', async () => {
     const { columns } = boardWith('Doing', { branch: 'fix-login' });
-    const twice = ['Checking', 'QA'].map((name) => newColumn(name, [], { type: 'in progress', pullRequestOpened: true }));
-    const start = { columns: [...columns, ...twice] };
+    const start = { columns: [...columns, newColumn('QA', [], { type: 'in progress', pullRequestOpened: true })] };
     const { ports, seen, board } = fakePorts(start);
     await expect(cardFollow.run(ports, input)).resolves.toEqual({ output: '"Fix login" is not followed' });
     expect(seen.moves).toEqual([]);
@@ -128,7 +128,7 @@ describe('card.follow', () => {
   });
 
   it('leaves a move that starts a run to the app with the card\'s worktree', async () => {
-    const { columns } = boardWith('Doing', { branch: 'fix-login' });
+    const { columns } = withoutColumn(boardWith('Doing', { branch: 'fix-login' }), 'Review');
     const start = { columns: [...columns, newColumn('QA', [], { type: 'in progress', instruction: '/qa', pullRequestOpened: true })] };
     const without = fakePorts(start);
     const having = fakePorts(start, { worktreeBranch: () => 'fix-login' });

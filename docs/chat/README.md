@@ -770,8 +770,8 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   when it is drawn, then the foot is whole and the reason scrolls.
 - Given the v3 look is off, when a Claude screen is drawn, then there is no send button and the foot
   is a row of its own under the box.
-- Given a card in Review, when its project's main is on screen, then Needs
-  you over the conversation lists it; Alt+Shift+Y picks it and Enter lands on it on the board.
+- Given a card in the column for open pull requests, when its project's main is on screen, then
+  Needs you over the conversation lists it; Alt+Shift+Y picks it and Enter lands on it on the board.
 - Given main's last reply ends on `Decision: land now, or wait?`, when you pick that row, then the
   reply is selected and the box has the keyboard; the row goes once you send your answer.
 - Given the keyboard in the Needs you strip, when its last item goes, then the strip goes and the

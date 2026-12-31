@@ -34,8 +34,8 @@ and agent (the pane); a ship of a card someone else's name is on is refused unle
 a finished or cancelled column. Every command takes --project <name|aka> to work on that project's
 board, from ~/.dashboard/projects.yaml, instead of the board of the folder you are in.
 
-ship and a move into Ship ask the running app, starting it when none answers: either ships the card to
-an agent in a worktree. An agent in the sandbox can run neither. A start answers only once the project's
+ship and a move into a column with an instruction ask the running app, starting it when none answers. ship
+gives the card to an agent in a worktree. An agent in the sandbox can run neither. A start answers only once the project's
 packages are installed in the card's worktree, which can take minutes: give those Bash calls the longest timeout (${LONGEST_BASH_MS} ms). With the worker cap
 full (settings workers.cap, ${DEFAULT_WORKER_CAP} in a project, or workers.totalCap, ${DEFAULT_TOTAL_WORKER_CAP} in all, by default) each is
 queued instead, answering \`queued <queue id>, <position>: <why it waits>\` at once, and the project's
@@ -43,13 +43,11 @@ main is told when it starts, and in which pane; \`pane queue <queue id>\` says w
 that starts answers with its branch and pane: \`"<title>" shipped on <branch> in pane <id>\`.
 ship --first puts it at the head of the queue; --after holds it, letting
 later ones go ahead, until that card is finished, cancelled or merged. --model, --effort and --mode are what the
-card's agent runs on, as \`pane start\` takes them (\`pane\` prints the values). On a worktree's board
-a move into Ship is only a move.
+card's agent runs on, as \`pane start\` takes them (\`pane\` prints the values).
 
 A column can have an instruction, in the board's column-settings.json: a card that enters it, moved by
 anyone and from any folder, gets a new agent on that instruction, in the card's worktree, queued as a ship
-is; the run waits until the person has read an instruction that is new on this computer. In a column named
-Ship it runs in place of the ship. That agent ends its run with result, once: the
+is; the run waits until the person has read an instruction that is new on this computer. That agent ends its run with result, once: the
 reason goes on the card, and the card to the column named for pass or for fail, or nowhere when none is.
 A question is shown to the person, whose answer goes to the same agent, and ends nothing. A card's second
 fail in a column keeps it there for the person, and so does a seventh run, until they move it.
@@ -68,10 +66,9 @@ remote, else the one the local main, then master, tracks), from the project or a
 the project's checkout is brought up to it. Offline, it is written here, with a warning. So no git
 pull, commit or push is needed before or after a board command: it does its own.
 
-A pull request moves its card to Review when it opens, Done when it merges and Doing when it is closed
-unmerged. When any column has pullRequestOpened, pullRequestMerged or pullRequestClosed in
-column-settings.json, it moves the card to those columns alone. On any board, a merge ends the
-card's run.
+A pull request moves its card to the column with pullRequestOpened in column-settings.json when it opens,
+pullRequestMerged when it merges and pullRequestClosed when it is closed unmerged, and nowhere when no
+column has that. On any board, a merge ends the card's run.
 
 A move is refused while a column's run is on the card: the run's result moves it, or the person does.
 

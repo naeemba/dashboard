@@ -70,9 +70,9 @@ export function createCardDragging(ports: CardDraggingPorts): CardDragging {
     ports.ended();
   }
 
-  // Letting go. The same move Shift+Arrow makes, including the one into Ship that hands the card to an
-  // agent: a column means the same thing however the card got there, and a drag that quietly skipped
-  // the ship would be a second, silent set of rules for the mouse.
+  // Letting go. The same move Shift+Arrow makes, including the one that hands the card to an agent:
+  // a column means the same thing however the card got there, and a drag that quietly skipped the run
+  // would be a second, silent set of rules for the mouse.
   function dropOnColumn(event: DragEvent, columnIndex: number, list: HTMLElement): void {
     event.preventDefault();
     // Before the row is read, so the line is gone whether or not this board has the card.

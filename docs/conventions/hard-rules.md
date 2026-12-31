@@ -20,7 +20,7 @@ stays on `api` while the keyboard is on `web`.
 
 **A mouse gesture that reaches one of the manager's boards makes that board
 active first.** Otherwise you click a card on `api`, press Shift+Right, and a
-card in `web` moves — into Ship if it was in Todo, which makes a worktree and
+card in `web` moves — into a column with an instruction, say, which makes a worktree and
 starts an agent on the project you were not looking at. An inactive board's
 outline is off in the CSS, so nothing on screen says where the keyboard went.
 

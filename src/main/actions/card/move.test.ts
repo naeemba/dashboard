@@ -39,8 +39,6 @@ function fakePorts(over: Partial<CardMovePorts> = {}, start = boardWithCard()): 
       write: (_projectPath, next, source) => { board = next; seen.writes.push({ board: next, source }); },
       published: async () => { seen.ran.push('published'); },
       projectBoard: () => true,
-      person: async () => 'Benyamin',
-      ship: async () => { seen.ran.push('ship'); return { output: 'shipped on fix-login' }; },
       run: async () => { seen.ran.push('run'); return { output: 'QA runs' }; },
       holdsFromCommand: () => null,
       asking: new Set(),
@@ -61,12 +59,11 @@ async function move(ports: CardMovePorts, column: string, source: MoveSource = '
 
 describe('card.move', () => {
   // So that withdrawing the start from the pane pool's queue can put the card back.
-  it('hands the ship and the run the move that started them', async () => {
+  it('hands the run the move that started it', async () => {
     const asked: unknown[] = [];
     const { ports } = fakePorts({
-      ship: async (input) => { asked.push(input.returnTo); return { output: '' }; },
       run: async (input) => { asked.push(input.returnTo); return { output: '' }; },
-    }, withInstruction(boardWithCard(), 'Review'));
+    }, withInstruction(withInstruction(boardWithCard(), 'Ship'), 'Review'));
     await move(ports, 'Ship');
     await move(ports, 'Review');
     // The screen has saved its own move before it asks: the card is already there, and only the
@@ -90,17 +87,17 @@ describe('card.move', () => {
     expect(cardMove.input({ projectPath: PROJECT, id: 'card', column: 'Ship', source: 'user', from: 3 })).toEqual({ refused: 'a move\'s from must be a column name' });
   });
 
-  it('writes the move, then ships a card entering Ship', async () => {
-    const { ports, seen } = fakePorts();
-    await expect(move(ports, 'Ship')).resolves.toEqual({ output: 'Fix login  →  Ship\nshipped on fix-login', ran: 'ship', started: 'shipped on fix-login' });
+  it('writes the move, then runs the instruction of the column', async () => {
+    const { ports, seen } = fakePorts({}, withInstruction(boardWithCard(), 'Ship'));
+    await expect(move(ports, 'Ship')).resolves.toEqual({ output: 'Fix login  →  Ship\nQA runs', ran: 'run', started: 'QA runs' });
     expect(seen.writes.map(({ board, source }) => [columnOf(board), source])).toEqual([['Ship', 'command']]);
-    expect(seen.ran).toEqual(['published', 'ship']);
+    expect(seen.ran).toEqual(['published', 'run']);
   });
 
-  it('asks the ship it starts about the whole id a short one named', async () => {
+  it('asks the run it starts about the whole id a short one named', async () => {
     const asked: string[] = [];
-    const { ports } = fakePorts({ ship: async (input) => { asked.push(input.id); return { output: '' }; } });
-    await expect(bind(cardMove, ports).call({ projectPath: PROJECT, id: 'ca', column: 'Ship', source: 'command' })).resolves.toMatchObject({ ran: 'ship' });
+    const { ports } = fakePorts({ run: async (input) => { asked.push(input.id); return { output: '' }; } }, withInstruction(boardWithCard(), 'Ship'));
+    await expect(bind(cardMove, ports).call({ projectPath: PROJECT, id: 'ca', column: 'Ship', source: 'command' })).resolves.toMatchObject({ ran: 'run' });
     expect(asked).toEqual(['card']);
   });
 
@@ -113,13 +110,15 @@ describe('card.move', () => {
     expect(seen.ran).toEqual([]);
   });
 
-  it.each(['command', 'user', 'automatic'] as const)('only moves a card into Review with no instruction, from %s', async (source) => {
-    const { ports, seen } = fakePorts();
-    // The screen has saved its own move before it asks.
-    if (source === 'user') await move(ports, 'Review');
-    await expect(move(ports, 'Review', source)).resolves.toMatchObject({ ran: 'nothing', started: '' });
-    expect(seen.ran).toEqual([]);
-    expect(seen.writes.map(({ board }) => columnOf(board))).toEqual(['Review']);
+  it.each(['Ship', 'Review'])('only moves a card into %s with no instruction, whoever moves it', async (column) => {
+    for (const source of ['command', 'user', 'automatic'] as const) {
+      const { ports, seen } = fakePorts();
+      // The screen has saved its own move before it asks.
+      if (source === 'user') await move(ports, column);
+      await expect(move(ports, column, source, 'Todo')).resolves.toMatchObject({ ran: 'nothing', started: '' });
+      expect(seen.ran).toEqual([]);
+      expect(seen.writes.map(({ board }) => columnOf(board))).toEqual([column]);
+    }
   });
 
   it.each(['command', 'automatic'] as const)('runs the instruction of a Review column that has one, from %s', async (source) => {
@@ -129,21 +128,21 @@ describe('card.move', () => {
   });
 
   it('starts nothing on a board that is not a project\'s own', async () => {
-    const { ports, seen } = fakePorts({ projectBoard: () => false });
+    const { ports, seen } = fakePorts({ projectBoard: () => false }, withInstruction(boardWithCard(), 'Ship'));
     await expect(move(ports, 'Ship')).resolves.toMatchObject({ ran: 'nothing' });
     expect(seen.ran).toEqual([]);
   });
 
   it('starts nothing in a column whose settings have a mistake, keeping the move and saying where the mistake is', async () => {
     const start = boardWithCard();
-    const wrong = { columns: start.columns.map((column) => (column.name === 'Ship' ? newColumn('Ship', [], { type: 'shipping' }) : column)) };
+    const wrong = { columns: start.columns.map((column) => (column.name === 'Ship' ? newColumn('Ship', [], { type: 'shipping', instruction: '/build' }) : column)) };
     const { ports, seen } = fakePorts({}, wrong);
     await expect(move(ports, 'Ship')).resolves.toEqual({ refused: expect.stringMatching(/^Fix login {2}→ {2}Ship; nothing started: .*columns\.Ship\.type/) });
     expect(seen.writes.map(({ board }) => columnOf(board))).toEqual(['Ship']);
     expect(seen.ran).toEqual([]);
   });
 
-  it('starts a run for a card entering a column with an instruction, whoever moved it, and in place of a ship', async () => {
+  it('starts a run for a card entering a column with an instruction, whoever moved it', async () => {
     const start = boardWithCard();
     const board = { columns: start.columns.map((column) => (column.name === 'Ship' ? newColumn('Ship', [], { type: 'in progress', instruction: '/build' }) : column)) };
     // The screen has saved its own move before it asks.
@@ -154,53 +153,17 @@ describe('card.move', () => {
       await expect(move(ports, 'ship', source, 'Todo')).resolves.toMatchObject({ ran: 'run', started: 'Ship runs' });
       expect(asked).toEqual([{ projectPath: PROJECT, id: 'card', column: 'Ship', returnTo: { from: 'Todo', into: 'Ship' }, askedFrom: null, source }]);
       expect(seen.ran).toEqual(['published']);
+      expect(seen.writes).toHaveLength(source === 'user' ? 0 : 1);
       // Only a card that came from another column has entered it.
       await expect(move(ports, 'Ship', source)).resolves.toMatchObject({ ran: 'nothing' });
       expect(asked).toHaveLength(1);
     }
   });
 
-  it('writes nothing for a card already there and still runs the entry', async () => {
-    const { ports, seen } = fakePorts();
-    await move(ports, 'Ship');
-    await expect(move(ports, 'Ship', 'user')).resolves.toEqual({ output: 'Fix login is already in Ship\nshipped on fix-login', ran: 'ship', started: 'shipped on fix-login' });
-    expect(seen.writes).toHaveLength(1);
-    expect(seen.ran).toEqual(['published', 'ship', 'published', 'ship']);
-  });
-
-  it('keeps the move and answers the refusal when the ship is refused', async () => {
-    const { ports, seen } = fakePorts({ ship: async () => ({ refused: '"Fix login" is already shipped on fix-login' }) });
-    await expect(move(ports, 'Ship')).resolves.toEqual({ refused: 'Fix login  →  Ship; "Fix login" is already shipped on fix-login' });
+  it('keeps the move and answers the refusal when the run is refused', async () => {
+    const { ports, seen } = fakePorts({ run: async () => ({ refused: 'card card is already queued as q1' }) }, withInstruction(boardWithCard(), 'Ship'));
+    await expect(move(ports, 'Ship')).resolves.toEqual({ refused: 'Fix login  →  Ship; card card is already queued as q1' });
     expect(columnOf(seen.writes[0].board)).toBe('Ship');
-  });
-
-  it('refuses another person\'s unfinished card before the move is written, and ships a finished one', async () => {
-    const theirs = (column: string) => {
-      const board = formerBoard();
-      board.columns[columnNamed(board, column)].cards.push({ id: 'card', title: 'Fix login', notes: '', priority: 'medium', parent: null, assignee: 'naeemba', agent: 'terminal 3' });
-      return board;
-    };
-    const refused = { refused: '"Fix login" is worked by naeemba on terminal 3: ask them, or clear its assignee (a on the board, `board set card --assignee ""`) and ship it again' };
-    const doing = fakePorts({}, theirs('Doing'));
-    await expect(move(doing.ports, 'Ship')).resolves.toEqual(refused);
-    expect(doing.seen.writes).toEqual([]);
-    expect(doing.seen.ran).toEqual([]);
-    // The screen saved its own move to Ship before it asked: that move is undone.
-    const dragged = fakePorts({}, theirs('Ship'));
-    await expect(move(dragged.ports, 'Ship', 'user', 'Doing')).resolves.toEqual(refused);
-    expect(dragged.seen.writes.map(({ board }) => columnOf(board))).toEqual(['Doing']);
-    const lastOfOld = fakePorts({}, theirs('Ship'));
-    await expect(move(lastOfOld.ports, 'Ship', 'user', 'Old')).resolves.toEqual(refused);
-    expect(lastOfOld.seen.writes.map(({ board }) => board.columns.at(-1))).toMatchObject([{ name: 'Old', unlisted: true, cards: [{ id: 'card' }] }]);
-    // A reopened card: its name only says who did it.
-    const done = fakePorts({}, theirs('Done'));
-    await expect(move(done.ports, 'Ship')).resolves.toMatchObject({ ran: 'ship' });
-    const doneDragged = fakePorts({}, theirs('Ship'));
-    await expect(move(doneDragged.ports, 'Ship', 'user', 'Done')).resolves.toMatchObject({ ran: 'ship' });
-    // Reopened into Todo first, it is open work again under that name (board-decision-12).
-    const reopened = fakePorts({}, theirs('Done'));
-    await move(reopened.ports, 'Todo');
-    await expect(move(reopened.ports, 'Ship')).resolves.toEqual(refused);
   });
 
   it('refuses an unknown card, an unknown column and a board that does not parse, writing nothing', async () => {
@@ -225,23 +188,20 @@ describe('card.move', () => {
 describe('card.move as card-actions.ts writes it', () => {
   useGitTestEnvironment();
 
-  it('logs the undo of a refused drag to Ship as the app\'s own, and leaves the command\'s move to the watcher', async () => {
+  it('logs the app\'s own move, and leaves the command\'s to the watcher', async () => {
     const projectPath = temporaryFolder('dashboard-card-move-');
     git(projectPath, 'init', '--quiet');
-    git(projectPath, 'config', 'user.name', 'Benyamin');
-    const board = formerBoard();
-    board.columns[columnNamed(board, 'Ship')].cards.push({ id: 'card', title: 'Fix login', notes: '', priority: 'medium', parent: null, assignee: 'naeemba' });
-    writeBoard(projectPath, board);
+    writeBoard(projectPath, boardWithCard());
     const logged: (string | undefined)[] = [];
     const { actions } = cardActions({
       table: channels(), columns: { kept: keptInMemory(), keptSeen: keptInMemory(), keptCounts: keptInMemory(), keptMoves: keptInMemory() }, worktrees: () => [], boardSync: { sync: async () => undefined },
       boardLog: { wrote: (_projectPath: string, next: Board, write: () => void) => { write(); logged.push(columnOf(next)); } },
     } as unknown as CardActionsMain);
     const { call } = actions.find((each) => each.name === 'card.move')!;
-    await expect(call({ projectPath, id: 'card', column: 'Ship', from: 'Todo', source: 'user' })).resolves.toHaveProperty('refused');
-    expect(logged).toEqual(['Todo']);
-    await expect(call({ projectPath, id: 'card', column: 'Doing', source: 'command' })).resolves.toMatchObject({ ran: 'nothing' });
-    expect(logged).toEqual(['Todo']);
+    await call({ projectPath, id: 'card', column: 'Review', source: 'automatic' });
+    await call({ projectPath, id: 'card', column: 'Doing', source: 'command' });
+    expect(logged).toEqual(['Review']);
+    expect(columnOf(readBoard(projectPath, false).board)).toBe('Doing');
   });
 
   // A project whose card enters QA, a column with an instruction.
@@ -336,10 +296,9 @@ describe('card.move as card-actions.ts writes it', () => {
       boardSync: { sync: () => pushes[synced++].promise },
       startWork: async () => ({ output: 'queued q1, 1st' }),
     } as Partial<CardActionsMain>);
-    // Either may reach its push first: each asks git who the person is before it.
     const moves = [enter(), enter()];
     pushes[0].resolve(undefined);
-    await Promise.race(moves);
+    await moves[0];
     await expect(runAgain()).resolves.toEqual({ refused: 'the card\'s column is being started on it already' });
     pushes[1].resolve(undefined);
     await Promise.all(moves);

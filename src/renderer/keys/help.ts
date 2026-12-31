@@ -32,8 +32,8 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
     + 'pane here as a file in a tab of its own: a copy, so editing it changes nothing in the pane.',
   board: 'The kanban in .dashboard/board, saved on every change. Top row: '
     + 'milestone, search, sort, filter, Display. Finished cards show two weeks; '
-    + 'searches reach older. Click fields to edit, gears edit columns, + offers examples. Ship and agreed instructions start runs; moving one at work asks. '
-    + 'Pull requests move cards. Only dragging moves finished ones. Delete cancels open cards, deletes others.',
+    + 'searches reach older. Click fields to edit, gears edit columns, + offers examples. Agreed instructions start runs; moving one at work asks. '
+    + 'Pull requests move cards where set. Only dragging moves finished ones. Delete cancels open cards, deletes others.',
   notes: 'Two pages for what is not a card: free text in .dashboard/notes.md and handwriting in '
     + '.dashboard/notes-ink.svg, the project\'s own. The switch '
     + 'key turns between them. No save key: written a moment after you stop, read only when you '
