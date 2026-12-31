@@ -5,8 +5,11 @@ column: Ship
 order: 0
 priority: high
 parent: null
+branch: bug-a-pane-closed-while-its-agent-is-workin
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-31T12:12:57.950Z
-updatedAt: 2026-12-31T14:05:47.094Z
+updatedAt: 2026-12-31T14:05:59.514Z
 ---
 
 - What happens: you close a worker pane in the middle of a turn, or while a job or task it waits on still runs. Its whole conversation stays in memory until the window reloads. The same happens when you see a worker working, go to another project, it finishes there, and its pane closes before you look at it again. What should happen: a closed pane's conversation is let go.

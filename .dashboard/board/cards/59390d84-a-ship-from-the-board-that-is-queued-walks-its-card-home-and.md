@@ -1,12 +1,12 @@
 ---
 id: 59390d84-c4db-4a39-9e49-755bcdf61171
 title: A ship from the board that is queued walks its card home and is dropped
-column: Backlog
-order: 130
+column: Ship
+order: 1
 priority: high
 parent: null
 createdAt: 2026-12-29T22:01:17.256Z
-updatedAt: 2026-12-29T22:01:40.394Z
+updatedAt: 2026-12-31T14:05:59.759Z
 ---
 
 A ship from the board that is queued walks its card home at once, and is then dropped, so it never happens.
