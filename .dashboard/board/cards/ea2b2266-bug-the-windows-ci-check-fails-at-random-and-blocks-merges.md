@@ -1,8 +1,8 @@
 ---
 id: ea2b2266-6bd6-41f3-9a46-e5169eaf690e
 title: "[Bug] The Windows CI check fails at random and blocks merges"
-column: Doing
-order: 1
+column: Review
+order: 0
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,7 @@ pullRequest: 877
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2026-12-31T11:03:02.756Z
-updatedAt: 2026-12-31T11:54:00.205Z
+updatedAt: 2026-12-31T11:54:04.134Z
 ---
 
 - What happens: the windows job of CI fails at random and blocks merges although nothing is broken. In main's last eight failed runs (2026-12-30 and 31) only the windows job failed. It should fail only when something is broken.
@@ -61,3 +61,7 @@ Built in 2247425fe, pull request #877 (https://github.com/naeemba/dashboard/pull
 Seen: pnpm check passes on Linux (9640 passed, 3 skipped). The windows job passed 5 times in a row (run 52954429295, attempts 1 to 5). A temporary hanging test and hook, not committed, both failed at 60000ms; that was on Linux with the config's condition switched to linux, not on a Windows machine.
 Not reproduced: the EPIPE itself; the cause comes from the failed runs' stack.
 Left alone: limits written on a test still win on Windows (10 s in remote-client.test.ts, 15 s in pane-host.test.ts and launch-scopes.test.ts). #874's board-sync-git.test.ts time-out at 60 s is its own.
+
+<!-- comment 2026-12-31T11:54:04.091Z -->
+
+Doing passed: Pull request #877 gives tests and hooks 60 s on Windows only and handles the EPIPE in pane-host-older.test.ts. The windows job passed 5 times in a row, and a hanging test still fails.
