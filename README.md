@@ -481,12 +481,12 @@ the project you are in through the same code the app does. `node "$DASHBOARD_COM
     node "$DASHBOARD_BOARD" column set "code-review" --instruction "/review-pull-request" --pass QA
 
 Run it with no arguments for the whole usage, or `<command> --help` for one command's. It is the
-only way an agent changes the board: a hook refuses a hand edit of the files. A shipped card's
-column follows its pull request and the app moves it. A worktree with no `.dashboard/` of its own
-works on its checkout's board. A card may name a milestone, `v3/beta` under `v3`, and the board's
-top row shows one milestone's cards at a time with how it goes: M walks them, Shift+M picks. An edit
-of a file in another worktree is refused too, naming the agent at work there, if one is, to hand the
-change to with `pane send`. [Board](docs/board/README.md) has the rest.
+only way an agent changes the board: a hook refuses a hand edit of the files. The app
+moves a card for its pull request only where a column says so. A worktree with no `.dashboard/` of
+its own works on its checkout's board. A card may name a milestone, `v3/beta` under `v3`, and the
+board's top row shows one milestone's cards at a time with how it goes: M walks them, Shift+M picks.
+An edit of a file in another worktree is refused too, naming the agent at work there, if one is, to
+hand the change to with `pane send`. [Board](docs/board/README.md) has the rest.
 
 The same command carries the rest of what an agent asks the app: `pane`, `message send <session>
 "<text>"`, which writes to any other session, of this project or another, `pr` (`create`, `wait`,

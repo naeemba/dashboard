@@ -118,8 +118,8 @@ the screen you can, and it then stays until that card has moved too.
 No column starts or moves anything for its name, Ship and Review among them (board-decision-39). A
 card that enters one starts an agent only when the column has
 [an instruction](#a-column-with-an-instruction), and a pull request moves its card only to the
-columns that [say so](#columns-pull-requests-bring-cards-to). Where none does, the app leaves the
-card, every agent is told so, and main moves it once it has merged.
+columns that [say so](#columns-pull-requests-bring-cards-to). Where none does, the card
+stays where it is, and every agent is told to leave it there unless you ask main to move it.
 
 #### Set up a board that went by the names
 
@@ -143,7 +143,7 @@ whose pull request opened, merged or closed before its column was set.
 
 Until a column has its setting:
 
-- The app moves no card for a pull request, a merged one too. Main moves the merged ones.
+- The app moves no card for a pull request, a merged one too. Move it yourself, or ask main to.
 - With no column for open ones, a card whose pull request is open is not in Needs you for that, nor
   under the `needs me` filter or in the milestone's count of cards that need you.
 - With no column for merged ones, a merged card counts as done in every column, also after you move
@@ -540,7 +540,7 @@ is not, so its tracked card files stay clean. An open pull request is preferred 
 one on the same branch, so a second pull request after a closed first is followed. Asked about: a
 card with a branch, on its card or its worktree's record, that is not in Cancelled, whose merge is
 not on it yet, and that, if it is in Done, changed in the last day. A card with no branch, a
-research card, is never asked about; main moves it as before. After the number the card shows one
+research card, is never asked about; whoever works it moves it. After the number the card shows one
 glyph from the same answer (board-decision-9): ◌ checks running, ✗ a check failed, ✓ approved, ●
 mergeable, ◆ merged, in that order of what wins. An open pull request conflicting or waiting on a
 review shows none. The glyph is held in memory with the pull request's address, which the card's
@@ -757,9 +757,9 @@ adds it to `~/.claude/settings.json` when it is not there, so a Claude in a
 terminal of your own gets it too; nothing else in that file is touched, and a
 file it cannot read as settings is left alone with a warning in the log (board-decision-8). The
 app's own sessions are told what to know about the board in their system prompt, not in a
-`CLAUDE.md`: the command, `board comment` for a finding, and that the app moves a shipped card and
-finds its pull request, so an agent does neither. A person editing the files in an editor is not
-stopped.
+`CLAUDE.md`: the command, `board comment` for a finding, and that the app finds a card's pull
+request and moves the card only to the columns set up for it, so an agent does neither unless you
+ask main to move one. A person editing the files in an editor is not stopped.
 
 Main on the runner writes the board by the same command, in its own project. A worker there cannot
 write the project's board from its worktree: `board comment` on its own card is asked of the app,
