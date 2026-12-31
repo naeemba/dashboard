@@ -1,13 +1,13 @@
 ---
 id: 185ac1ea-0e81-4da5-85d2-5a2538d85007
 title: "[Feature] Main can set up a board's columns by command and MCP tool"
-column: Backlog
-order: 132
+column: Ship
+order: 3
 priority: medium
 milestone: v3/column workflows
 parent: null
 createdAt: 2026-12-30T13:48:36.239Z
-updatedAt: 2026-12-30T13:48:36.240Z
+updatedAt: 2026-12-31T09:05:40.154Z
 ---
 
 - Who wants it, and why: the person wants to tell main "add /review-pull-request to the code-review column" and have it done. Today a column's instruction, its type and where pass and fail go can be set only in the form on the board (`O`).
