@@ -11,7 +11,7 @@ pullRequest: 875
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-29T11:54:24.450Z
-updatedAt: 2026-12-31T10:51:09.170Z
+updatedAt: 2026-12-31T11:22:59.359Z
 ---
 
 Part 3 of 3 of "the app has no process of its own", split on 2026-12-30. The person decided: if a column has no instruction, a card that enters it starts nothing, whatever the column is called.
@@ -98,3 +98,20 @@ Run in Doing: changed nothing, as comment 6 asks. Pull request #875 is open at b
 <!-- comment 2026-12-31T10:51:09.134Z -->
 
 Doing passed: Already built in pull request #875, which is open at b7698c0eb; nothing changed in this run. Its CI was still pending, so Review should check it.
+
+<!-- comment 2026-12-31T11:22:59.359Z -->
+
+Review loop on #875: ready to merge at a261cb43b, not merged. CI is green and pnpm check passes on that commit (9577 tests). Not tried by hand in the app.
+
+Fixed, 7 of 7 comments, none turned down:
+- After board ship A, then board ship B, B's agent was told nobody else was working, because A now stays in Todo. The brief now lists every card with a branch whose work isn't over, and a milestone's next: skips cards that have a branch.
+- The board README's setup section says what a board loses until it is set up. Old decisions, rules and comments no longer state the old behaviour.
+- The worktree sweep reads only the card's own column, and its two weak tests now guard it. An unused isOn is gone. The description is right about working.
+- Main was merged in: conflicts in docs/manager/README.md and a comment in page-sync.ts. Two lines main had just added about 'a card in Review' were corrected in the same merge. Nobody reviewed that merge.
+
+Card made: e25da295, the starts and cards measurements put no card in flight.
+
+For the person:
+- Before restarting onto a build with this, add pullRequestOpened, pullRequestMerged and pullRequestClosed to this project's columns (none has them on main today) and to other boards that went by names. Cards don't catch up: one merged an hour before Done gets its setting stays put until moved by hand.
+- On a board with no column for merged pull requests, agents are still told that main moves the merged card to the finished column. If merged cards should really stay put, drop that sentence in src/main/workers/dispatch.ts and guides.ts.
+- Known limit, in the docs: on such a board a merged card shipped again can lose its new worktree once its pane closes. Uncommitted files and the branch are kept.
