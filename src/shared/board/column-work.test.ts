@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { newColumn, type Board } from '../../shared/board/board';
-import { formerBoard } from '../../shared/board/test-board';
-import { withColumnAdded, withColumnRenamed } from '../../shared/board/column-changes';
+import { newColumn, type Board } from './board';
+import { formerBoard } from './test-board';
+import { withColumnAdded, withColumnRenamed } from './column-changes';
 import { columnDeletedNotice, deleteColumnQuestion, nameNote } from './column-work';
 
 const board = formerBoard();

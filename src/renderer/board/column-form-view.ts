@@ -20,7 +20,7 @@ import { sendAgreement } from './instruction-dialog';
 import { withExample, type ColumnExample } from './column-examples';
 import { addRefusal, columnSpelled, draftOf, formRefusal, isChanged, modelRefusal, newColumnDraft, NO_NAME, withDraft, withField, type ColumnDraft, type FormField } from '../../shared/board/column-draft';
 import { agentRows, deleteRefusal, formGroups, modelRows, modelsNote, placeRows, readBySaving, targetRows, type FormRow } from './column-form';
-import { columnDeletedNotice, deleteColumnQuestion } from './column-work';
+import { columnDeletedNotice, deleteColumnQuestion } from '../../shared/board/column-work';
 
 export type ColumnFormPorts = {
   projectPath: string;

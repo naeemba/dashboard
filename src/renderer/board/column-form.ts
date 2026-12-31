@@ -5,7 +5,7 @@ import type { WelcomeAgent } from '../../shared/welcome/welcome';
 import { markedRows, type SearchRow } from '../../shared/app/fuzzy';
 import { agentNote } from '../agents/agent-menu';
 import type { RowDrawing } from '../settings/settings-look';
-import { nameNote, TARGET_LABELS } from './column-work';
+import { nameNote, TARGET_LABELS } from '../../shared/board/column-work';
 import { shownInstruction } from './shown-instruction';
 
 // What a column's form says and saves (board-decision-33); column-draft.ts is what a save

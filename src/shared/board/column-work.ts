@@ -1,7 +1,7 @@
-import { BACKLOG_COLUMN, backlogColumnIndex, DOING_COLUMN, hasPullRequestSettings, listedColumn, pullRequestColumnIndex, type Board } from '../../shared/board/board';
-import { settingsPointingAt } from '../../shared/board/column-changes';
-import { columnEntry } from '../../shared/board/column-entry';
-import { PULL_REQUEST_SETTINGS, type ColumnTarget, type PullRequestSetting } from '../../shared/board/column-type';
+import { BACKLOG_COLUMN, backlogColumnIndex, DOING_COLUMN, hasPullRequestSettings, listedColumn, pullRequestColumnIndex, type Board } from './board';
+import { settingsPointingAt } from './column-changes';
+import { columnEntry } from './column-entry';
+import { PULL_REQUEST_SETTINGS, type ColumnTarget, type PullRequestSetting } from './column-type';
 
 // What a column does that another name, or taking it off, ends (board-decision-34), as its form says it before.
 

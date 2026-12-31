@@ -817,7 +817,7 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   `column-form-view.ts` (its keys, clicks and boxes) and its stylesheet; the rows
   are the settings screen's ([settings](../settings/README.md)); `column-setup.ts` (the gear and the
   +), `column-examples.ts` (what a new column can start from, and those texts),
-  `column-work.ts` (what a column's name does, and a delete's words), and
+  `src/shared/board/column-work.ts` (what a column's name does, and a delete's words), and
   `src/shared/board/column-changes.ts` (a column added, renamed, moved or deleted, and how a rename
   is told from two boards)
 - An instruction read before it runs: `src/main/columns/seen-instructions.ts` (what was read),
