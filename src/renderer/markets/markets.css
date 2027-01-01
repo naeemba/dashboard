@@ -56,14 +56,18 @@
   display: none;
 }
 
-/* The weather's place name is the one piece that gives way on a narrow window, so the prices stay whole. */
+/* On a narrow window the version gives way first, then the weather's place name, so the prices stay whole.
+   Narrower still, a piece of the weather that does not fit wraps out of sight: cut in place, 12° reads 1. */
 .markets-weather {
   flex: 0 1 auto;
+  flex-wrap: wrap;
+  height: var(--type-small-line);
   min-width: 0;
   overflow: hidden;
 }
 
 .markets-place {
+  flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -98,9 +102,13 @@
   opacity: 0.5;
 }
 
+/* No width of its own, only what the rest leaves: that is what makes it the first to give way. */
 .markets-version {
-  flex: none;
-  margin-left: auto;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
 }
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
