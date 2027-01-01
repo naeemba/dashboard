@@ -11,7 +11,7 @@ pullRequest: 893
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T20:07:02.350Z
-updatedAt: 2027-01-01T14:03:20.021Z
+updatedAt: 2027-01-01T14:03:25.335Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -97,3 +97,7 @@ Fixed:
 Turned down by the review: a shorter type for baseIconButton (taste), and a longer Not seen list in the description (its states are listed here instead). No cards made.
 
 Still not seen in the app: pull request status glyphs and colours on a card, the new yellow included; shipped and run lines from a real run; a mouse drag; the + button's last 2px nudge; a filter that is on, with its count and reset, and a filter switch turned on; the milestone and age chips; a card with an agent and no person. The Manager's boards pictures in the pull request still show the old / key.
+
+<!-- comment 2027-01-01T14:03:25.335Z -->
+
+Review passed: #893 is ready to merge: the review found no blockers, its four suggestions are fixed, and every check is green on 8ea31a614. Not seen in the app: pull request status glyphs on a card, real shipped and run lines, and a mouse drag.
