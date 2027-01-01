@@ -7,7 +7,7 @@ priority: low
 milestone: v3
 parent: null
 createdAt: 2026-12-25T10:59:19.305Z
-updatedAt: 2026-12-25T20:07:12.014Z
+updatedAt: 2027-01-01T17:06:32.547Z
 ---
 
 Left open in the review of #772, forge-outside.ts:67. The push remote's path is taken to be on the base project's host, also when origin is on another forge. Example: origin is codeberg.org/me/project and upstream is on gitlab.com. If a stranger owns me on gitlab.com and has a merge request open from a branch of the same name, glab mr close with no number closes theirs, and mr merge would merge it where merging is allowed. Setting remote.pushDefault to the GitLab remote avoids it.
@@ -17,3 +17,7 @@ Refusing whenever the two hosts look unrelated would also refuse a company GitLa
 <!-- comment 2026-12-25T20:07:12.014Z -->
 
 Not needed now, decided 2026-12-25: it takes two different forges, a matching username and a matching branch name. Do not start it without being asked.
+
+<!-- comment 2027-01-01T17:06:32.547Z -->
+
+Cancelled on the person's word, 2027-01-01, after judging every open bug against main. True, but it needs two forges, the same username and the same branch name, and the obvious fix would refuse valid company GitLabs.
