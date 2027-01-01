@@ -11,7 +11,7 @@ pullRequest: 888
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T15:08:39.734Z
-updatedAt: 2027-01-01T12:56:10.361Z
+updatedAt: 2027-01-01T12:56:36.826Z
 finishedAt: 2027-01-01T12:56:10.361Z
 ---
 
@@ -94,5 +94,9 @@ No follow-up cards were made.
 Review passed: Pull request #888 is ready to merge after your review of the scrolling: the loop found 5 things, all are fixed, and every check passes. To decide: a worker scrolled up and zoomed until its end shows now stays at the end when you zoom back out.
 
 <!-- comment 2027-01-01T12:56:07.797Z -->
+
+Pull request #888 merged: [Improve] Lay the page out once a frame, not at every chat update https://github.com/naeemba/dashboard/pull/888
+
+<!-- comment 2027-01-01T12:56:36.825Z -->
 
 Pull request #888 merged: [Improve] Lay the page out once a frame, not at every chat update https://github.com/naeemba/dashboard/pull/888
