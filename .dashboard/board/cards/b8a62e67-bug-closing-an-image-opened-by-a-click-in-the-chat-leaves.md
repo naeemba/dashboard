@@ -10,7 +10,7 @@ pullRequest: 895
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2027-01-01T13:51:18.055Z
-updatedAt: 2027-01-01T14:32:20.632Z
+updatedAt: 2027-01-01T14:51:38.792Z
 ---
 
 - **What happens:** you click an image in the chat while the keyboard is in the Claude prompt, then press Escape. The image closes, but the keyboard is not back in the prompt, and what you type next is lost. It should be back in the prompt.
@@ -59,3 +59,16 @@ Doing passed: Closing an image, diagram or PDF opened by a click in the chat giv
 <!-- comment 2027-01-01T14:32:20.632Z -->
 
 Pull request #895 opened: [Fix] Give the keyboard back after closing a clicked image or PDF https://github.com/naeemba/dashboard/pull/895
+
+<!-- comment 2027-01-01T14:51:38.792Z -->
+
+Review loop on #895: ready to merge at 9e27a67c7. All CI checks pass, pnpm check passes (9661 tests), no conflicts with main.
+
+Fixed:
+- Must fix (8e3793586): with the first fix, clicking a diagram in a plan waiting for approval and pressing Escape left the keyboard on the plan's box, so a reason being typed there was lost. Now every clicked image, diagram or PDF tile gives the keyboard back to what had it at the press, except an attached thumbnail, which keeps it.
+- Suggestion (e0094410e): a test that a click on plain text leaves the prompt alone.
+- Suggestion (9e27a67c7): docs/chat/README.md no longer says images and PDFs open the same way as a diagram.
+
+Turned down: none of the posted comments. Cards made: none.
+
+Not tried in the app: a diagram in a waiting plan (stand-in tests only), closing a PDF, the keyboard in a worker, an attached thumbnail. To check the plan case: type in 'No, keep planning', click a diagram in the plan, press Escape, keep typing. The installed app needs a rebuild and restart first.
