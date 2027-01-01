@@ -7,10 +7,11 @@ priority: low
 milestone: v3
 parent: null
 branch: bug-a-pdf-has-a-bright-white-scrollbar-in-a
+pullRequest: 908
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2027-01-01T17:24:46.405Z
-updatedAt: 2027-01-01T21:59:03.816Z
+updatedAt: 2027-01-01T21:59:11.307Z
 ---
 
 - What happens: in a dark theme, a PDF is shown with a bright white scrollbar. It should be dark, to fit the theme.
@@ -44,3 +45,7 @@ Built, pull request https://github.com/naeemba/dashboard/pull/908, three commits
 <!-- comment 2027-01-01T21:59:03.768Z -->
 
 Doing passed: Both PDF scrollbars, pages and thumbnails, are dark under a dark theme and unchanged under a light one, seen in the demo app on Linux; https://github.com/naeemba/dashboard/pull/908 has before and after pictures and pnpm check passes. Not tested on macOS or Windows.
+
+<!-- comment 2027-01-01T21:59:11.307Z -->
+
+Pull request #908 opened: [Fix] Darken a PDF's scrollbars under a dark theme https://github.com/naeemba/dashboard/pull/908
