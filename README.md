@@ -62,7 +62,8 @@ right](docs/screenshots/terminals.png)
   (markdown, for Notion and Slack) on top, which Alt+Shift+C and
   Alt+Shift+M press on the selected message. A `mermaid` block in a finished message is drawn as a
   diagram, which a click or Alt+I opens large, and stays code with the reason under it when it
-  cannot be. A Persian, Arabic or Hebrew paragraph reads right to left, and such a box (```rtl) is
+  cannot be. Alt+I and Alt+C, the copy key, also step through a subagent's conversation opened from
+  Alt+A. A Persian, Arabic or Hebrew paragraph reads right to left, and such a box (```rtl) is
   drawn and copied that way. [Chat](docs/chat/README.md)
 - **Workers.** Main hands tasks to workers with `node "$DASHBOARD_COMMAND" pane start "<task>"`,
   each in a pane of its own, and hears back when one is done: the worker's report, a long one cut to

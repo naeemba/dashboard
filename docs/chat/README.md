@@ -302,8 +302,12 @@ session's notification names, since the notification carries none of it.
 Typing narrows the list, the arrows walk
 it, and Enter opens that agent's whole conversation over the screen, its prompt,
 thinking, tool calls and their output, drawn like the main one and kept up while
-it runs. Up and Down walk its entries, Enter unfolds the one picked, and Escape
-goes back to the list; the list's Escape gives the keyboard back to the box. A
+it runs. Up and Down walk its entries, Enter unfolds the one picked, and the
+image and copy keys step through the picked one's pictures or code blocks, as on
+the screen. With none picked they step through all the conversation shows, from
+the top, diagrams and images before PDFs. Neither key picks an entry, a copied
+block is scrolled into view, and a key with nothing to press says so under the
+title. Escape goes back to the list; the list's Escape gives the keyboard back to the box. A
 click beside any sheet opened from the list or the task panel closes it and opens
 nothing, the keyboard back in the box (`afterSheet`), as a click beside the
 context popup closes every level (chat-decision-14). A
@@ -457,7 +461,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `chat-second-clock.ts` (the one-second tick of that line and the task strip, which ends when its
   screen closes), `chat-needs.ts` (what the Needs you strip lists), `chat-needs-strip.ts` (the strip
   drawn over main's log, and its keys), `chat-selection.ts` (the selected entry or worked row, and
-  the copy, paste, link and image keys' walks)
+  the copy, paste, link and image keys' walks, a subagent's sheet's too)
 - Around the box: `chat-prompt-view.ts` (the box itself), `chat-box-commands.ts` (its keys),
   `chat-prompt-editor.ts`, `chat-ask-view.ts`, `chat-ask-rows.ts`, `chat-pdf.ts`,
   `chat-menu-view.ts`, `chat-foot-view.ts`, `foot-choices.ts`, `chat-status.ts`, `chat-history.ts`,
@@ -706,6 +710,10 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `completed`, their count and the first line of their report; Enter opens its
   conversation, which grows as the agent works, Escape goes back to the list,
   and a click on its panel row opens the same view (chat-decision-15).
+- Given a subagent's conversation is open with no message selected, when you press
+  Alt+C or Alt+I again and again, then each press takes the next code block or
+  picture of the whole conversation, from the top, and starts over after the last;
+  once Up, Down or a click selects a message, they take only that message's.
 - Given a background shell command or a Monitor is running or has finished this
   conversation, when you press Alt+A and Enter on it, then its output shows over
   the screen and grows while it runs, the last lines in view, under its command

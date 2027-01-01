@@ -4,18 +4,21 @@ import { taskName, type ChatTask, type ChatTasks } from '../../shared/chat/chat-
 import type { ChatEntry, Transcript } from '../../shared/chat/chat-transcript';
 import { clampIndex } from '../../shared/app/clamp-index';
 import { foldOf, redrawEntries, type DrawnEntry } from './chat-entries';
+import { createSheetWalk, type SheetCommand } from './chat-selection';
 import { screenClick } from './chat-screen-click';
 import { watchFileLinks } from './chat-file-links';
 import { openLinkMenu } from './chat-link-menu';
 import { nearBottom } from './chat-scroll';
 import type { ChatViewOptions } from './chat-view';
 import { searchOverlay, viewerOverlay, type ClosedBy } from '../app/overlay';
+import { matchesBinding } from '../../shared/keys/binding';
 import { isModified } from '../keys/shortcuts';
 import { showJobLog } from './chat-job-view';
 
 // The agents key's list of what ran this conversation, running first, then finished, and one agent's
 // whole conversation over the screen, drawn like the main one and kept up while it runs. Up and Down
-// walk its entries, Enter unfolds the one picked, and Escape goes back to the list, whose own Escape
+// walk its entries, Enter unfolds the one picked, the image and copy keys step through the picked one's
+// pictures or blocks, or the whole sheet's with none picked, and Escape goes back to the list, whose own Escape
 // gives the keyboard back to the box; a click beside any of these sheets closes it outright
 // (afterSheet). A click on a strip row opens its agent the same way; a workflow's
 // opens its phases, and a shell command's or a Monitor's its output (chat-task-output-view.ts).
@@ -26,7 +29,10 @@ export type AgentsView = {
   update(): void;
 };
 
-type Say = Pick<ChatViewOptions, 'bridge' | 'slot' | 'onNotice' | 'onError' | 'goToPane' | 'openFile' | 'projectPath' | 'editFile' | 'openInBrowser' | 'hasEditor' | 'isAway'> & { openPdf(tile: HTMLElement): void; openWorkflow(task: ChatTask, closed: (by: ClosedBy) => void): void };
+type Say = Pick<ChatViewOptions, 'bridge' | 'slot' | 'onNotice' | 'onError' | 'goToPane' | 'openFile' | 'projectPath' | 'editFile' | 'openInBrowser' | 'hasEditor' | 'isAway' | 'binding'> & { openPdf(tile: HTMLElement): void; openWorkflow(task: ChatTask, closed: (by: ClosedBy) => void): void };
+
+// The app's own key lookup passes over a dialog, so the sheet matches these itself.
+const SHEET_KEYS: [string, SheetCommand][] = [['claude-image', 'image'], ['claude-copy', 'copy']];
 
 export function createAgentsView(transcript: () => Transcript, say: Say, back: () => void): AgentsView {
   let listChanged: (() => void) | null = null;
@@ -78,14 +84,23 @@ export function createAgentsView(transcript: () => Transcript, say: Say, back: (
     const title = document.createElement('div');
     title.className = 'chat-agent-title';
     title.textContent = `${taskName(task)} · ${task.kind}`;
+    const note = document.createElement('p');
+    note.className = 'chat-agent-note';
+    note.setAttribute('role', 'status');
+    const head = document.createElement('div');
+    head.append(title, note);
+    const walk = createSheetWalk((message) => { note.textContent = message; });
     let drawn: DrawnEntry[] = [];
     watchFileLinks(log, (paths, folder) => say.bridge.findChatFiles(say.slot, paths, folder), () => drawn);
     let drawnList: ChatEntry[] = [];
     let selected: number | null = null;
 
     function select(index: number): void {
+      const before = selected;
       drawn[selected ?? -1]?.element.classList.remove('selected');
       selected = clampIndex(index, drawn.length - 1);
+      if (selected !== before) walk.restart();
+      note.textContent = '';
       drawn[selected]?.element.classList.add('selected');
       drawn[selected]?.element.scrollIntoView({ block: 'nearest' });
     }
@@ -114,7 +129,8 @@ export function createAgentsView(transcript: () => Transcript, say: Say, back: (
     log.addEventListener('click', (event) => {
       const clicked = event.target instanceof Element ? event.target : null;
       const index = drawn.findIndex((entry) => entry.element.contains(clicked));
-      if (index !== -1) select(index);
+      // A key's own press is a click too, and one that selected would keep the next press in that entry.
+      if (index !== -1 && event.isTrusted) select(index);
       screenClick(event, {
         openPdf: say.openPdf,
         openFile: (file, line) => { leave(); say.openFile(file, line); },
@@ -135,18 +151,25 @@ export function createAgentsView(transcript: () => Transcript, say: Say, back: (
     drawConversation = draw;
     const close = viewerOverlay('chat-agent', log, {
       size: 'large',
-      head: title,
+      head,
       closed: (by) => {
         drawConversation = null;
         drawn = [];
         if (!leaving) sheetClosed(by);
       },
       enter: () => {
+        note.textContent = '';
         const current = drawn[selected ?? -1];
         const fold = current ? foldOf(current.element) : null;
         if (fold) fold.open = !fold.open;
       },
       keys: (event) => {
+        const command = SHEET_KEYS.find(([name]) => matchesBinding(event, say.binding(name)))?.[1];
+        if (command) {
+          event.preventDefault();
+          note.textContent = '';
+          return walk.press(command, log, drawn[selected ?? -1]?.element ?? null);
+        }
         if (isModified(event) || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
         event.preventDefault();
         if (event.key === 'ArrowUp') select(selected === null ? drawn.length - 1 : selected - 1);

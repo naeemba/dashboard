@@ -177,7 +177,8 @@
   border-radius: var(--radius);
 }
 
-/* A copy button in a code block's top right corner, shown while the pointer is over the block. It sits
+/* A copy button in a code block's top right corner, shown while the pointer is over the block,
+   and with its tick, which is all the copy key shows. It sits
    in a wrapper around the block, so it stays put when the block scrolls sideways. */
 .chat-block {
   position: relative;
@@ -204,6 +205,7 @@
 }
 
 .chat-block:hover .chat-copy,
+.chat-copy.copied,
 .chat-copy:focus-visible {
   opacity: 1;
 }
@@ -605,8 +607,14 @@
 }
 
 /* The viewer's title row (viewerOverlay's head). */
-.chat-agent-title {
+.chat-agent-title,
+.chat-agent-note {
   color: var(--muted);
+}
+
+/* What a key found nothing for: the status line lies blurred under the sheet. */
+.chat-agent-note {
+  margin: 0;
 }
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
