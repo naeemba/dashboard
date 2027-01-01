@@ -11,7 +11,7 @@ pullRequest: 903
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-26T23:46:05.651Z
-updatedAt: 2027-01-01T17:00:14.252Z
+updatedAt: 2027-01-01T17:00:36.436Z
 finishedAt: 2027-01-01T17:00:14.252Z
 ---
 
@@ -69,3 +69,7 @@ Review loop on PR #903 at 8f7686fcc: ready to merge, no code changed.
 <!-- comment 2027-01-01T16:59:47.853Z -->
 
 Review passed: PR #903 is ready to merge: the review found nothing to fix and all 7 checks pass. Three real failures sent as plain notices lose their red dot until card b1b460cb is done.
+
+<!-- comment 2027-01-01T17:00:36.436Z -->
+
+Pull request #903 merged: [Fix] Mute the status bar's dot for a line that is not an error https://github.com/naeemba/dashboard/pull/903
