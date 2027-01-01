@@ -20,7 +20,7 @@ export function exchanges({ store, limit, nameOf, tellPerson }: ExchangePorts) {
       if (most === 0) return null;
       const { sent, senders } = store.exchange(from, to);
       if (sent < most || senders < 2) return null;
-      tellPerson(`${nameOf(from)} and ${nameOf(to)} were stopped at the limit of ${most} messages to each other: write to either one to let them go on, or change the limit in the settings, under Workers and jobs`);
+      tellPerson(`${nameOf(from)} and ${nameOf(to)} stopped after ${sent} messages (limit ${most}): write to either, or change the limit in Settings, Workers and jobs`);
       return `not sent: you and ${nameOf(to)} are at the limit of ${most} messages to each other with no word from the person and no finished task`
         + ' in between. The person has been told. Do not try again or by another way: go on with what you can do alone, or end your turn.';
     },

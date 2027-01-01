@@ -32,17 +32,18 @@ describe('two sessions answering each other', () => {
     answerEachOther(API, WEB);
     expect(say(API, WEB)).toContain('not sent: you and main-web are at the limit of 4 messages to each other');
     expect(say(WEB, API)).toContain('not sent: you and main-api are at the limit of 4 messages');
-    expect(told[0]).toBe('main-api and main-web were stopped at the limit of 4 messages to each other: write to either one to let them go on, or change the limit in the settings, under Workers and jobs');
+    expect(told[0]).toBe('main-api and main-web stopped after 4 messages (limit 4): write to either, or change the limit in Settings, Workers and jobs');
   });
 
   it('follow a changed limit at the next message', () => {
-    const { say, answerEachOther, setLimit } = talk(4);
+    const { say, answerEachOther, told, setLimit } = talk(4);
     answerEachOther(API, WEB);
     setLimit(6);
     answerEachOther(API, WEB, 2);
     expect(say(API, WEB)).toContain('the limit of 6 messages');
     setLimit(2);
     expect(say(API, WEB)).toContain('the limit of 2 messages');
+    expect(told.at(-1)).toContain('stopped after 6 messages (limit 2)');
   });
 
   it('are never stopped with a limit of 0', () => {
