@@ -7,10 +7,11 @@ priority: high
 milestone: v3
 parent: null
 branch: v3-look-the-terminal-panel-and-the-changes
+pullRequest: 890
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T14:50:00.885Z
-updatedAt: 2027-01-01T12:01:26.402Z
+updatedAt: 2027-01-01T12:01:33.911Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`, matching the app frame and pane headers of 8ca3c296. With the setting off they look exactly as today.
@@ -84,3 +85,7 @@ To judge by eye: a zoomed worker's top and bottom edges sit one gap outside the 
 <!-- comment 2027-01-01T12:01:26.336Z -->
 
 Doing passed: Both panels are in the v3 look in #890, styles only, with pnpm check passing and before and after pictures in dark and light. Not checked: a long diff scrolled in a see-through window.
+
+<!-- comment 2027-01-01T12:01:33.911Z -->
+
+Pull request #890 opened: [Feature] Draw the changes and terminal panels in the v3 look https://github.com/naeemba/dashboard/pull/890
