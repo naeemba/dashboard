@@ -6,7 +6,7 @@ order: 99
 priority: medium
 parent: null
 createdAt: 2026-12-26T23:52:53.276Z
-updatedAt: 2026-12-26T23:52:53.276Z
+updatedAt: 2027-01-01T14:48:08.407Z
 ---
 
 **A short worker pane cuts its foot off while a turn runs or the task strip is open** (`src/renderer/chat/chat.css`, the `max-height: 118px` rule, and `chat-tasks.css`)
@@ -17,3 +17,7 @@ Let the task strip and the queued messages shrink (`min-height: 0`), drop the pa
 
 Issue: https://github.com/naeemba/dashboard/issues/824
 Review: https://github.com/naeemba/dashboard/pull/820#discussion_r5063541184
+
+<!-- comment 2027-01-01T14:48:08.404Z -->
+
+Closed on the person's word, 2027-01-01. The bug was measured in the old look, which is gone. In src/renderer/chat/chat-v3.css the new look counts the working line (a pane under 139px hides the foot on purpose), hides the task strip under 250px and the queue under 165px, so the foot is no longer pushed out. Read in the code, not tried in the app.
