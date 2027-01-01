@@ -10,7 +10,7 @@ branch: v3-look-the-manager
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-23T20:07:32.861Z
-updatedAt: 2027-01-01T14:25:32.055Z
+updatedAt: 2027-01-01T14:58:24.746Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -67,3 +67,17 @@ Spec check. I read the card, a8c7f3db, d9a14654 and the three look cards already
 <!-- comment 2027-01-01T14:25:32.007Z -->
 
 Ship passed: The spec is ready to build from the card plus its spec check comment; nothing needs the person first. What the manager shows today stays where the older mockup leaves it out, the week bar keeps its colours, the strip and foot sit on the frame with each view a panel, and the section strip and More list are part of this card.
+
+<!-- comment 2027-01-01T14:58:24.746Z -->
+
+Built, commit da57df0bf, pull request #896 into main (open, no conflicts).
+
+**Done:** the section strip, overview, log, queues, feedback, pages and charts, More, foot line and token figures are drawn with the base parts and tokens, following points 1 to 16 of the spec check. Keys and behaviour are unchanged. The manager's rules left index.css for manager-page.css and log.css. New: need-glyphs.ts with a test, card rows in preview.ts, manager-decision-12. The choices the person can overrule are listed in the pull request, with one to notice: market changes lose their green and red, the sign says up or down.
+
+**Checked:** the full `pnpm check` on the final commit passes: 9659 tests, 3 skipped, typecheck, lint and readme. In the demo app, changing a card's priority changes its glyph and the preview, and a see-through window paints no ground under the strip, the foot or the overview.
+
+**Not seen with real data, worth a look in review:** workers, pull request status glyphs and the away line (styling checked only with markup put in by hand); failed checks in the preview (a test only). At 860px wide the foot's weather is cut away, where before it ran over the Bitcoin price.
+
+**Pictures:** 16 states, before and after, dark and light, in the pull request, from the branch screenshots/v3-look-the-manager. In the narrow ones, before has a project selected and after has the card. They were taken with a temporary script on the demo tooling, not with screenshot.mjs itself.
+
+The installed app needs a rebuild and restart to show this.
