@@ -11,7 +11,7 @@ pullRequest: 889
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T15:22:19.574Z
-updatedAt: 2027-01-01T11:25:19.990Z
+updatedAt: 2027-01-01T11:25:23.880Z
 ---
 
 Decided by the person on 2026-12-31: "it should be on and there is no setting, the old look should be dropped". This replaces conventions-decision-1 (the switch, off as shipped, with every moved screen keeping its old drawing beside the new one).
@@ -137,3 +137,7 @@ Review loop on #889: ready to merge after a human review. CI passes on f4dd0d7a5
 **Not tried:** macOS, a real see-through window. A worker and the column form were not looked at in the light theme.
 
 **For the person:** the human review, and the order with #888, which also changes chat.css: whichever lands second merges the other.
+
+<!-- comment 2027-01-01T11:25:23.880Z -->
+
+Review passed: #889 is ready to merge after a human review: 1 must fix and 2 suggestions were all fixed, and CI passes on f4dd0d7a5. Not tried: macOS and a real see-through window; whichever of #888 and #889 lands second merges the other.
