@@ -10,7 +10,7 @@ branch: agents-are-told-that-the-chat-draws-mermaid
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-31T12:24:48.513Z
-updatedAt: 2027-01-01T13:20:04.112Z
+updatedAt: 2027-01-01T13:30:07.001Z
 ---
 
 **What:** Agents only use diagrams well if they know the chat draws them. Each one whose conversation is drawn as a chat gets a sentence or two saying so, with advice on size, direction and colours.
@@ -43,3 +43,11 @@ For the builder, where the obvious way breaks a requirement:
 <!-- comment 2027-01-01T13:20:04.063Z -->
 
 Ship passed: The spec can be built as written: nothing needs an answer from the person and no requirements conflict. The main trap, in the card's comment: Claude workers on a screen and in a terminal share one text (workerInstructions), so adding the sentence there would tell terminal workers too, against requirement 15.
+
+<!-- comment 2027-01-01T13:30:07.000Z -->
+
+Built in ab480e97c, pull request #891. One text, DIAGRAM_RULE (src/main/chat/diagram-rule.ts), goes to main, the manager and screen workers (dispatch.ts) and to the other agents in a pane (agent-instructions.ts). workerInstructions now requires 'screen' or 'terminal'; terminal workers are not told, on start or resume. Docs updated in docs/chat, docs/agents and docs/workers; the help dialog needed no change. pnpm check passes, and both new tests fail when the behaviour is broken.
+For the reviewer:
+- Against the spec check's advice, the other agents' text is tied to reachesApp, so a session from 'dashboard agent start' (no pane, no chat) is not told. The cost: if the app could open no local address for its line (it reports that as an error), an agent in a pane is not told either.
+- Not tested: that chat-sessions.ts passes 'screen' (wiring, workflow-rule-2).
+- Not tried in the running app, which needs a rebuild and restart first.
