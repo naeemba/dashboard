@@ -11,7 +11,7 @@ pullRequest: 908
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2027-01-01T17:24:46.405Z
-updatedAt: 2027-01-01T22:09:22.285Z
+updatedAt: 2027-01-01T22:09:36.073Z
 finishedAt: 2027-01-01T22:09:22.285Z
 ---
 
@@ -58,3 +58,7 @@ Review loop on #908 at 903f6c437: ready to merge, no code changed. Four review p
 <!-- comment 2027-01-01T22:08:39.818Z -->
 
 Review passed: #908 is ready to merge: the review found nothing to fix and all checks pass, Windows included. For the person: a look at the two edited door tests, and the scrollbars were not seen on macOS or Windows.
+
+<!-- comment 2027-01-01T22:09:36.073Z -->
+
+Pull request #908 merged: [Fix] Darken a PDF's scrollbars under a dark theme https://github.com/naeemba/dashboard/pull/908
