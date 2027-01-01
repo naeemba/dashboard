@@ -64,8 +64,9 @@ shipped shows its default beside its name; the keys line names
 the selected row's line in the file and its default either way. Each section ends with a row that
 resets it whole, and it and Reset everything ask first. A key that another action holds is asked
 about before it moves, `r` on a key row included. The host token has no default and no reset touches
-it. Colours have one only in a map of your own; a built-in theme's are the theme's, and Theme's own
-reset brings back the look's.
+it. Colours have one only under a Custom theme: the colour of the built-in that more than half of
+the map still matches, else Default's. A built-in theme's are the theme's, and Theme's own reset
+brings back the look's.
 
 ### Keys, the file and the host
 
