@@ -1,13 +1,13 @@
 ---
 id: d9a14654-ce8a-458f-a829-1f59828a350c
 title: "v3 look: the new look is the only look, with no setting and no old look"
-column: Backlog
-order: 152
+column: Ship
+order: 0
 priority: high
 milestone: v3
 parent: null
 createdAt: 2026-12-31T15:22:19.574Z
-updatedAt: 2026-12-31T15:22:19.574Z
+updatedAt: 2027-01-01T09:42:20.128Z
 ---
 
 Decided by the person on 2026-12-31: "it should be on and there is no setting, the old look should be dropped". This replaces conventions-decision-1 (the switch, off as shipped, with every moved screen keeping its old drawing beside the new one).
