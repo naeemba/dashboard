@@ -31,6 +31,15 @@ export function frameNavigation(
   return isOpenableLink(url) ? 'browser' : 'refuse';
 }
 
+const PDF_VIEWER = 'chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/';
+
+// Whether a frame is one of the two Chromium's PDF viewer scrolls: its own page, with the thumbnails,
+// and the one inside it with the PDF's pages, whose address is the PDF's, so only its parent tells it
+// from a web page's frame.
+export function isPdfViewerFrame(url: string, parentUrl: string | undefined): boolean {
+  return url.startsWith(PDF_VIEWER) || (parentUrl?.startsWith(PDF_VIEWER) ?? false);
+}
+
 // Whether the window's own frame may go to `url`. Never in a packaged app: a stray link followed there
 // would replace every page and pane on screen. Under `pnpm start` the dev server's client reloads the
 // page itself, once at launch when it has bundled dependencies and again after an edit; refused, the

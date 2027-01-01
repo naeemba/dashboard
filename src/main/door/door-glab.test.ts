@@ -68,7 +68,7 @@ describeInSandbox('glab from the sandbox', () => {
 
   it('gets a sign-in kept in a variable, which the agent does not have', async () => {
     const { run } = await agentShell(makeGlabWorld(), helper, 'worker', { more: { environment: { GITLAB_TOKEN: 'the-token', OAUTH_TOKEN: 'another-token', GITLAB_HOST: 'elsewhere.test', GLAB_SEND_TELEMETRY: 'false' } } });
-    const { output } = await run('glab mr view 7; env | grep -e -token | sed "s/^/in-agent-environment /"');
+    const { output } = await run('glab mr view 7; env | grep -e the-token -e another-token | sed "s/^/in-agent-environment /"');
     expect(output).toContain('env GITLAB_TOKEN=the-token\n');
     expect(output).toContain('env GLAB_SEND_TELEMETRY=false\n');
     expect(output).toContain('host forge.test\n');
