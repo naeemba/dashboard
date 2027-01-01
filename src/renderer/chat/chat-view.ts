@@ -269,7 +269,6 @@ export function createChatView(options: ChatViewOptions): ChatView {
     needs.draw();
     tasks.render(transcript.tasks, transcript.finished);
     queue.render(transcript.queued);
-    log.keepEnd();
   }
 
   function showAsk(): void {

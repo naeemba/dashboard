@@ -1,5 +1,6 @@
 import './chat-tasks.css';
 import { piece } from './chat-foot-view';
+import { patchRows } from './chat-strip-rows';
 import { movedRow, nextRow } from './chat-task-panel';
 import { caselessKey, isModified } from '../keys/shortcuts';
 
@@ -12,6 +13,7 @@ export type PickStrip = {
   // The rows there are now, by key, and the one picked; with no rows the strip is hidden.
   show(keys: readonly string[], picked: string | null): void;
   // Each row element carries its key in data-key; the ones marked when picked have the class chat-task.
+  // A row that is there already is kept, and only what changed in it is written (chat-strip-rows.ts).
   fill(rows: readonly HTMLElement[]): void;
   picked(): string | null;
   // Picks the next row and takes the keyboard, or gives it back after the last.
@@ -50,15 +52,17 @@ export function createPickStrip(options: PickStripOptions): PickStrip {
   const holdsKeyboard = () => element.contains(document.activeElement);
   const isSquashed = () => !element.hidden && !element.checkVisibility();
 
-  function mark(): void {
-    for (const row of list.querySelectorAll<HTMLElement>('.chat-task')) row.classList.toggle('selected', row.dataset.key === selected);
-    list.querySelector('.chat-task.selected')?.scrollIntoView({ block: 'nearest' });
+  function mark(rows: Iterable<Element>): void {
+    for (const row of rows) if (row.classList.contains('chat-task')) row.classList.toggle('selected', row.getAttribute('data-key') === selected);
   }
+
+  const showPicked = () => list.querySelector('.chat-task.selected')?.scrollIntoView({ block: 'nearest' });
 
   function pick(key: string | null): void {
     options.picking?.(key);
     selected = key;
-    mark();
+    mark(list.children);
+    showPicked();
   }
 
   element.addEventListener('click', (event) => {
@@ -107,8 +111,8 @@ export function createPickStrip(options: PickStripOptions): PickStrip {
       if (element.hidden && held) options.back();
     },
     fill(rows) {
-      list.replaceChildren(...rows);
-      mark();
+      mark(rows);
+      if (patchRows(list, rows)) showPicked();
     },
     picked: () => selected,
     step() {

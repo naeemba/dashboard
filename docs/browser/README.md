@@ -394,7 +394,8 @@ Folders: `src/main/browser/`, `src/main/actions/browser/`, `src/renderer/browser
 - `browser-actions.ts`: the actions bound and their `browser:<verb>` channels
 - `browser-view.ts`, `browser.css`: the screen, and the one place the page is put
   on the window or taken off it
-- `browser-placement.ts`: where the page goes, and what counts as floating over it
+- `browser-placement.ts`: where the page goes, what counts as floating over it, and which writes of
+  `hidden` place it again
 - `browser-holds.ts`: who may act on a tab, claim it or have it taken back
 - `tab-idle.ts`: which tabs a main or a worker is asked about and when, and the
   notice when a pane is let go of still holding tabs

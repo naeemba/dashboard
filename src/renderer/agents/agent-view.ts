@@ -157,7 +157,6 @@ export function createAgentView(options: ChatViewOptions): ChatView {
     if (prompt.placeholder !== placeholder) prompt.placeholder = placeholder;
     needs.draw();
     queue.render(shown.transcript.queued);
-    log.keepEnd();
   }
 
   // The question at once, on screen or not, and the rest at the next paint.

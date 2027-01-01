@@ -7,8 +7,8 @@ const ignored = () => undefined;
 
 // No DOM here, so the elements are stand-ins with only what the two views use.
 const fakeElement = () => ({
-  isConnected: false, hidden: false, textContent: '', style: {}, dataset: {},
-  append: ignored, replaceChildren: ignored, addEventListener: ignored,
+  isConnected: false, hidden: false, textContent: '', style: {}, dataset: {}, children: [], classList: { contains: () => false },
+  append: ignored, insertBefore: ignored, replaceChildren: ignored, addEventListener: ignored,
   contains: () => false, checkVisibility: () => true, querySelector: () => null, querySelectorAll: () => [],
 });
 

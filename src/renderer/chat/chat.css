@@ -29,6 +29,12 @@
   padding: 12px 0;
 }
 
+/* Its size is what the screen leaves it, never its entries'. Without this the browser measures every entry
+   again at each streamed line to find that out (docs/performance/history.md). */
+.chat > .chat-log {
+  contain: size;
+}
+
 /* What is off screen is not laid out. The size is a guess the browser replaces with the real one once
    the entry has been drawn, so the scroll bar settles as the conversation is read. */
 .chat-entry {

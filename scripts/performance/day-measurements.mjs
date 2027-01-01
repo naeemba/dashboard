@@ -4,7 +4,7 @@
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { callTotals } from './calculations.mjs';
+import { callTotals, spread } from './calculations.mjs';
 import { arrival, connectMain, cpuWindow, keys, memory, openWorkers, press, privateMemory, programs, run, saveProfile, wait, withInstance } from './demo-instance.mjs';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
@@ -85,6 +85,47 @@ const COUNT_WORK = `(() => {
   return true;
 })()`;
 const TAKE_WORK = '(() => { const work = globalThis.__work; const taken = { spawns: work.spawns, files: work.files, holds: work.holds }; work.spawns = []; work.files = {}; work.holds = []; return taken; })()';
+
+// Main's side of a long reply written into alpha's own screen, 600 characters a second in messages of 4,000, and of
+// six agents listed over its box, one of which says how far it is every 150 ms. No model is asked.
+const WRITE_TO_MAIN = `(() => {
+  const { BrowserWindow } = process.mainModule.require('electron');
+  const { webContents } = BrowserWindow.getAllWindows()[0];
+  const send = (message) => webContents.send('chat:receive', 0, { kind: 'message', message });
+  const streamed = (event) => send({ type: 'stream_event', event });
+  const text = 'The rows are built **once** and then \`patched\`, so a row that did not change stays.\\n\\n- one row a card\\n- the column last\\n\\n'.repeat(40).slice(0, 4000);
+  for (let index = 0; index < 6; index++) send({ type: 'system', subtype: 'task_started', task_id: 'measured-' + index, task_type: 'local_agent', subagent_type: 'reader', description: 'Read part ' + index });
+  let at = 0; let written = 0; let steps = 0;
+  setInterval(() => {
+    if (at === 0) streamed({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } });
+    streamed({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: text.slice(at, at + 12) } });
+    at += 12;
+    if (at < text.length) return;
+    at = 0; written++;
+    send({ type: 'assistant', uuid: 'measured-reply-' + written, message: { id: 'measured-' + written, role: 'assistant', content: [{ type: 'text', text }] } });
+  }, 20);
+  setInterval(() => { steps++; send({ type: 'system', subtype: 'task_progress', task_id: 'measured-' + steps % 6, usage: { total_tokens: 1000 * steps, tool_uses: steps, duration_ms: 150 * steps } }); }, 150);
+  return true;
+})()`;
+
+// What the window's updates cost, counted from inside it: how long each of a chat log's delayed paints held it
+// (each is a timer of 80 ms, PAINT_MS, and the frame it asks for: a build may paint in either), and the strip rows
+// put on the page.
+const COUNT_UPDATES = `(() => {
+  const seen = window.__updates = { paints: [], rowsAdded: 0 };
+  const setTimer = window.setTimeout; const askFrame = window.requestAnimationFrame;
+  let paint = null;
+  const timed = (index, callback, ...values) => { const start = performance.now(); callback(...values); seen.paints[index] += performance.now() - start; };
+  window.requestAnimationFrame = (callback) => { const index = paint; return askFrame(index === null ? callback : (at) => timed(index, callback, at)); };
+  window.setTimeout = (callback, delay, ...rest) => setTimer(delay !== 80 ? callback : () => {
+    paint = seen.paints.push(0) - 1;
+    timed(paint, callback, ...rest);
+    paint = null;
+  }, delay, ...rest);
+  new MutationObserver((records) => { for (const { addedNodes } of records) for (const node of addedNodes) if (node.classList?.contains('chat-task')) seen.rowsAdded++; }).observe(document.getElementById('pages'), { childList: true, subtree: true });
+  return true;
+})()`;
+const LOGS_SHOWN = `[...document.querySelectorAll('.page:not([hidden]) .chat-log')].filter((log) => log.clientHeight > 0)`;
 
 export function dayMeasurements(demo, print) {
   const projects = path.join(demo, 'home', 'projects');
@@ -173,6 +214,25 @@ export function dayMeasurements(demo, print) {
     main.close();
     for (const chord of ['Ctrl+2', 'Ctrl+5', 'Ctrl+2', 'Ctrl+6', 'Ctrl+1', 'Ctrl+2']) print('switch-while-working', { chord, ...(await arrival(page, chord, 800)) });
   }, agent),
+
+  // Several chats writing at once: <agents> workers beside a main with a long conversation that gets a reply and
+  // task progress too. Layout and style are the whole window's, as a read moved out of the paint would only move
+  // them; `fromEnd` is how far each log on screen stands from its end, 0 for one that followed it. The window's
+  // profile goes into updates-renderer.
+  updates: (agents = '4', seconds = '30') => onDayWithModel(demo, { settle: 8000 }, async ({ page }) => {
+    await startAgents(page, agents);
+    const main = await connectMain();
+    await main.evaluate(WRITE_TO_MAIN);
+    await wait(3000);
+    await page.evaluate(COUNT_UPDATES);
+    const { renderer } = await cpuWindow(Number(seconds));
+    const { paints, rowsAdded } = await page.evaluate('window.__updates');
+    print('updates', { seconds: Number(seconds), paints: { totalMs: Math.round(paints.reduce((sum, ms) => sum + ms, 0)), ...spread(paints.map((ms) => +ms.toFixed(2))) }, rowsAdded, ...renderer, fromEnd: await page.evaluate(`${LOGS_SHOWN}.map((log) => Math.round(log.scrollHeight - log.scrollTop - log.clientHeight))`) });
+    await page.send('Profiler.enable'); await page.send('Profiler.start');
+    await wait(8000);
+    await saveProfile(page, demo, 'updates-renderer');
+    main.close();
+  }),
 
   // What main does, counted: idle on a project, on the manager twice, whose first window also
   // measures every worktree's folder, then on a project while agents work there.
