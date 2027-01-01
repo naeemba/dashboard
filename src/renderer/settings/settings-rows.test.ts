@@ -4,7 +4,8 @@ import {
 } from './settings-rows';
 import { rowsOf, settingsSections } from './settings-sections';
 import { THEME } from '../../shared/app/theme';
-import { bindKey, DEFAULT_FONT, DEFAULT_WEATHER_PLACE, defaultSettings, isOn, parseSettings, type Settings } from '../../shared/settings/settings';
+import { bindKey, DEFAULT_FONT, DEFAULT_WEATHER_PLACE, defaultSettings, isOn, parseSettings, withoutShipped, type Settings } from '../../shared/settings/settings';
+import { namedThemeColours, storedTheme } from '../../shared/settings/theme-choice';
 
 const rowsListed = (from: Settings, platform: string): SettingsRow[] => rowsOf(settingsSections(from, platform));
 const settings = defaultSettings(true);
@@ -201,6 +202,20 @@ describe('resetRow', () => {
     expect(canReset(mocha, rowAt(mocha, 'theme.red'))).toBe(false);
     const own = parseSettings({ theme: { red: '#123456', blue: '#abcdef' } }, true);
     expect(resetRow(own, rowAt(own, 'theme.red'), true).theme).toEqual({ ...THEME, blue: '#abcdef' });
+  });
+
+  it.each(['near-black', 'catppuccin-mocha'])('gives an edited %s its own colour back', (id) => {
+    const theme = namedThemeColours(id)!;
+    const edited = { ...settings, theme: { ...theme, red: '#123456' } };
+    expect(resetRow(edited, rowAt(edited, 'theme.red'), true).theme).toEqual(theme);
+  });
+
+  it('leaves the other edited colour of a theme, after a save and a reopen too', () => {
+    const edited = { ...settings, theme: { ...settings.theme, red: '#123456', blue: '#abcdef' } };
+    const reopened = parseSettings(withoutShipped({ ...edited, theme: storedTheme(edited.theme) }, true), true);
+    for (const from of [edited, reopened]) {
+      expect(resetRow(from, rowAt(from, 'theme.red'), true).theme).toEqual({ ...settings.theme, blue: '#abcdef' });
+    }
   });
 
   it('leaves the host token, and has nothing to put back on a row that only does something', () => {

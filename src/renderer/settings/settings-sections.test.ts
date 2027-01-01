@@ -3,6 +3,7 @@ import { THEME } from '../../shared/app/theme';
 import { SWITCHED_FEATURES } from '../../shared/features/feature-switches';
 import { ACTIONS } from '../../shared/keys/actions';
 import { bindKey, defaultSettings, parseSettings, type Settings } from '../../shared/settings/settings';
+import { namedThemeColours } from '../../shared/settings/theme-choice';
 import { off } from '../../shared/testing/features-off';
 import { editedSettings, settingKey, type SettingsRow } from './settings-rows';
 import { changedFrom, resetSection, rowsOf, SECTION_TITLES, settingsSections, shippedValues } from './settings-sections';
@@ -163,6 +164,13 @@ describe('changedFrom', () => {
       const shipped = shippedValues(fresh, platform);
       expect(rowsOf(settingsSections(fresh, platform)).filter((row) => changedFrom(row, shipped) !== null)).toEqual([]);
     }
+  });
+
+  it.each([['near-black', '#eb5757'], ['catppuccin-mocha', '#f38ba8']])('marks only the edited colour of %s, with that theme\'s own beside it', (id, red) => {
+    const edited = { ...settings, theme: { ...namedThemeColours(id)!, red: '#123456' } };
+    const shipped = shippedValues(edited, 'darwin');
+    const changed = rowsListed(edited, 'darwin').filter((row) => row.kind === 'color' && changedFrom(row, shipped) !== null);
+    expect(changed.map((row) => [settingKey(row), changedFrom(row, shipped)])).toEqual([['theme.red', red]]);
   });
 
   it('is the default of a row that is not as shipped, and null beside it', () => {

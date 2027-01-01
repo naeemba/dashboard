@@ -1,3 +1,4 @@
+import { THEME } from '../app/theme';
 import { NEAR_BLACK, THEMES, type BuiltInTheme } from '../app/themes';
 
 // settings.json names a built-in theme by its id (`"theme": "catppuccin-mocha"`) or holds a colour map
@@ -11,10 +12,22 @@ export function namedThemeColours(id: string): Record<string, string> | undefine
   return THEMES.find((theme) => theme.id === id)?.colours;
 }
 
+function shareMatching(theme: BuiltInTheme, colours: Record<string, string>): number {
+  const entries = Object.entries(theme.colours);
+  return entries.filter(([name, value]) => colours[name]?.toLowerCase() === value).length / entries.length;
+}
+
 // The built-in theme these colours are, every one of them; undefined for any other map, which the
 // settings screen calls Custom.
 export function builtInThemeOf(colours: Record<string, string>): BuiltInTheme | undefined {
-  return THEMES.find((theme) => Object.entries(theme.colours).every(([name, value]) => colours[name]?.toLowerCase() === value));
+  return THEMES.find((theme) => shareMatching(theme, colours) === 1);
+}
+
+// The colours an edited map goes back to. The file does not name the theme a map started from, so it is the
+// built-in most of the colours still match. More than half, or a map of your own that shares one
+// `#ffffff` with a theme would be taken for it.
+export function startingColours(colours: Record<string, string>): Record<string, string> {
+  return THEMES.find((theme) => shareMatching(theme, colours) > 0.5)?.colours ?? THEME;
 }
 
 export type ThemeChoice = { name: string; colours: Record<string, string> };

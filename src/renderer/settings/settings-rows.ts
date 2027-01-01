@@ -3,8 +3,7 @@ import {
   isHexColor, isOn, isPort, TOGGLES, workerCap, type Settings, type ToggleName,
 } from '../../shared/settings/settings';
 import { DEFAULT_JOB_SETTINGS, JOB_SETTING_TAKES, jobSetting, type JobSettingField } from '../../shared/settings/job-settings';
-import { THEME, type ThemeColour } from '../../shared/app/theme';
-import { builtInThemeOf } from '../../shared/settings/theme-choice';
+import { builtInThemeOf, startingColours } from '../../shared/settings/theme-choice';
 import type { RowControl, RowDrawing } from './settings-look';
 import type { SectionTitle } from './settings-sections';
 import { AGENT_CAP_TAKES, agentCap, DEFAULT_AGENT_CAPS, type AgentCapField } from '../../shared/settings/agent-caps';
@@ -205,7 +204,7 @@ export function drawingOf(row: SettingsRow): RowDrawing {
 
 // Whether a row has a shipped value to go back to. The host token has none: it is made once and pairs
 // this app with another, as resetAll's keeping it says. A built-in theme's colours are the theme's, so a
-// colour has one only in a map of your own, which is laid over Default.
+// colour has one only once the theme is edited: startingColours'.
 export function canReset(settings: Settings, row: SettingsRow): boolean {
   if (row.kind === 'color') return builtInThemeOf(settings.theme) === undefined;
   return settingKey(row) !== null && row.kind !== 'host-token';
@@ -217,8 +216,7 @@ export function resetRow(settings: Settings, row: SettingsRow, isMac: boolean): 
   if (!canReset(settings, row)) return settings;
   if (row.kind === 'key') return bindKey(settings, row.name, shipped.keys[row.name]);
   if (row.kind === 'toggle') return isOn(settings, row.name) === isOn(shipped, row.name) ? settings : toggled(settings, row.name);
-  // A map of your own is laid over Default.
-  if (row.kind === 'color') return { ...settings, theme: { ...settings.theme, [row.name]: THEME[row.name as ThemeColour] } };
+  if (row.kind === 'color') return { ...settings, theme: { ...settings.theme, [row.name]: startingColours(settings.theme)[row.name] } };
   const [section, field] = settingKey(row)!.split('.') as [keyof Settings, string?];
   if (field === undefined) return { ...settings, [section]: shipped[section] };
   const group = (from: Settings) => from[section] as Record<string, unknown>;
