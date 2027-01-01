@@ -1,7 +1,7 @@
 ---
 id: d9a14654-ce8a-458f-a829-1f59828a350c
 title: "v3 look: the new look is the only look, with no setting and no old look"
-column: Ship
+column: Doing
 order: 0
 priority: high
 milestone: v3
@@ -10,7 +10,7 @@ branch: v3-look-the-new-look-is-the-only-look-with
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T15:22:19.574Z
-updatedAt: 2027-01-01T09:45:24.936Z
+updatedAt: 2027-01-01T09:45:32.136Z
 ---
 
 Decided by the person on 2026-12-31: "it should be on and there is no setting, the old look should be dropped". This replaces conventions-decision-1 (the switch, off as shipped, with every moved screen keeping its old drawing beside the new one).
@@ -87,3 +87,7 @@ Spec check. I read the card, the cards it blocks, the settings code, every place
 12. #888 is open and changes `chat.css`, `chat-view.ts` and `agent-view.ts`. Whichever lands second has to merge the other.
 
 The parts demo is the builder's choice, as the card says. Its settings row without the condition is the smallest change.
+
+<!-- comment 2027-01-01T09:45:32.096Z -->
+
+Ship passed: The spec is ready to build and nothing needs the person. Build from the card plus the spec check comment: people who had Default with the look off open in Near Black (no migration), 'appearance' stays in the settings schema as no longer used, and html.v3 rules get weaker without their prefix, so the old declarations they replace go with it.
