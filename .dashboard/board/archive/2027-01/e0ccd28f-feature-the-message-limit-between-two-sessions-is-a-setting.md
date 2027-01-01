@@ -1,8 +1,8 @@
 ---
 id: e0ccd28f-a723-4695-b094-38aa827e74aa
 title: "[Feature] The message limit between two sessions is a setting"
-column: Review
-order: 1
+column: Done
+order: 879
 priority: medium
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 900
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2027-01-01T14:47:53.491Z
-updatedAt: 2027-01-01T16:14:48.706Z
+updatedAt: 2027-01-01T16:33:24.057Z
+finishedAt: 2027-01-01T16:33:24.057Z
 ---
 
 **Who wants it, and why:** the person, decided 2027-01-01. A project's main could not send its answer to another project's main in the middle of real work, and there was no way to raise the limit.
