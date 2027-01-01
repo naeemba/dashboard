@@ -135,3 +135,5 @@ One line per merged change: date and why.
   it on what is hidden already at each paint, and each such write had the whole window laid out
 - 2027-01-01 — The v3 look: back, forward and reload are base buttons; the tabs are only styled, as
   a tab made a button would be a Tab stop of its own
+- 2027-01-01 — The browser's panel has square bottom corners, in a project and in the manager: no
+  CSS radius clips the web page, so it covered the border's round ones
