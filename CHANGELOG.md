@@ -1,5 +1,58 @@
 # Changelog
 
+## v3.0.0-alpha.6 (2027-01-01)
+
+### What's new
+
+- v3 look: the new look is the only look, with no setting and no old look
+- [Improve] The chat no longer works out the whole layout after every update
+- v3 look: the terminal panel and the changes panel
+- Agents are told that the chat draws mermaid blocks
+- [Bug] Resetting one colour of an edited theme gives Default's colour, not that theme's
+- Chat: open a diagram large, and step through a message's pictures with the image key
+- v3 look: the board and its filter dialog
+- A short worker pane cuts its foot off while a turn runs or the task strip is open
+- [Bug] Closing an image opened by a click in the chat leaves the keyboard nowhere
+- Links in an agent's sheet are the browser's dark blue
+- Chat: draw a diagram in the answer a subagent hands back
+- v3 look: the manager
+- A file link in an agent's conversation opens the file behind the sheet
+- [Feature] The message limit between two sessions is a setting
+- Chat: the image and copy keys work in a subagent's sheet
+- v3 look: drawer, browser, notes and nvim frame
+- v3 look: a plain status bar notice has the red dot of an error
+- [Bug] A web page's square bottom corners stick out over the browser panel's rounded corners
+- [Bug] The empty worktree list's text does not line up with its heading
+- [Bug] A web page's square bottom corners stick out over the round corners of the manager's Browser tab
+- [Improve] The manager's Terminal tab has the project's one + button and empty hint
+- [Bug] A PDF has a bright white scrollbar in a dark theme
+
+### What's Changed
+* [Feature] Make the v3 look the only look, with no setting by @naeemba in https://github.com/naeemba/dashboard/pull/889
+* [Improve] Lay the page out once a frame, not at every chat update by @naeemba in https://github.com/naeemba/dashboard/pull/888
+* [Feature] Draw the changes and terminal panels in the v3 look by @naeemba in https://github.com/naeemba/dashboard/pull/890
+* [Feature] Tell agents that the chat draws mermaid blocks by @naeemba in https://github.com/naeemba/dashboard/pull/891
+* [Fix] Reset a colour of an edited theme to that theme's own by @naeemba in https://github.com/naeemba/dashboard/pull/892
+* [Feat] Open chat diagrams large and step through pictures by key by @naeemba in https://github.com/naeemba/dashboard/pull/894
+* [Feature] Draw the board and its filter dialog in the v3 look by @naeemba in https://github.com/naeemba/dashboard/pull/893
+* [Fix] Give the keyboard back after closing a clicked image or PDF by @naeemba in https://github.com/naeemba/dashboard/pull/895
+* [Fix] Show links in an agent's sheet in the theme's blue by @naeemba in https://github.com/naeemba/dashboard/pull/898
+* [Feature] Show a subagent's handed-back answer as a message by @naeemba in https://github.com/naeemba/dashboard/pull/897
+* [Feature] Draw the manager in the v3 look by @naeemba in https://github.com/naeemba/dashboard/pull/896
+* [Fix] Close an agent's conversation before opening its file link by @naeemba in https://github.com/naeemba/dashboard/pull/899
+* [Feature] Make the message limit between two sessions a setting by @naeemba in https://github.com/naeemba/dashboard/pull/900
+* [Feat] Step the image and copy keys through a subagent's sheet by @naeemba in https://github.com/naeemba/dashboard/pull/901
+* [Feature] Draw the drawer, files, browser and notes in the v3 look by @naeemba in https://github.com/naeemba/dashboard/pull/902
+* [Fix] Mute the status bar's dot for a line that is not an error by @naeemba in https://github.com/naeemba/dashboard/pull/903
+* [Fix] Keep the browser panel's border whole under a web page by @naeemba in https://github.com/naeemba/dashboard/pull/904
+* [Fix] Line the empty worktree list's text up with its heading by @naeemba in https://github.com/naeemba/dashboard/pull/905
+* [Fix] Keep the manager's Browser tab border whole under a web page by @naeemba in https://github.com/naeemba/dashboard/pull/906
+* [Feature] Give the manager's Terminal tab the one + button by @naeemba in https://github.com/naeemba/dashboard/pull/907
+* [Fix] Darken a PDF's scrollbars under a dark theme by @naeemba in https://github.com/naeemba/dashboard/pull/908
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v3.0.0-alpha.5...v3.0.0-alpha.6
+
 ## v3.0.0-alpha.5 (2026-12-31)
 
 ### What's new
