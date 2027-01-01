@@ -1,15 +1,15 @@
 ---
 id: b483e66e-5808-4b0d-8d3f-c24d3c72ff99
 title: A file link in an agent's conversation opens the file behind the sheet
-column: Doing
-order: 2
+column: Review
+order: 0
 priority: medium
 parent: null
 branch: a-file-link-in-an-agent-s-conversation-open
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-30T14:44:09.759Z
-updatedAt: 2027-01-01T15:52:02.375Z
+updatedAt: 2027-01-01T15:52:08.231Z
 ---
 
 A plain click on a file link in an agent's conversation switches the page to its Files view under the sheet, so nothing seems to happen until the sheet is closed. In src/renderer/chat/chat-agents-view.ts, openFile does not close the sheet first, as a pane link in the same handler does. It was like this before #860.
@@ -40,3 +40,7 @@ Built: https://github.com/naeemba/dashboard/pull/899, commit aed183f71.
 - Seen in a demo app with a real mouse click on src/cart.ts:4: before, the sheet stayed over the file; after, the sheet goes, the file shows and the keyboard is in the Files view. Screenshots, both themes, are in the pull request.
 - Not checked by hand: VS Code chosen, and Files turned off.
 - /simplify skipped: the code change is one line. CI had not finished when this was written. The installed app needs a rebuild and restart to get the fix.
+
+<!-- comment 2027-01-01T15:52:08.137Z -->
+
+Doing passed: A file link click in an agent's conversation now closes the sheet before opening the file: https://github.com/naeemba/dashboard/pull/899. Checks and a new test pass, and it was seen working in a demo app; VS Code and Files-off were not checked by hand.
