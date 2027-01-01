@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { fillReachesEnd, followsEnd, nearBottom } from './chat-scroll';
+import { fillReachesEnd, followsEnd, nearBottom, wasResized } from './chat-scroll';
 
-const box = (scrollHeight: number, scrollTop: number, clientHeight: number): HTMLElement =>
-  ({ scrollHeight, scrollTop, clientHeight }) as HTMLElement;
+const box = (scrollHeight: number, scrollTop: number, clientHeight: number, clientWidth = 800): HTMLElement =>
+  ({ scrollHeight, scrollTop, clientHeight, clientWidth }) as HTMLElement;
 
 describe('nearBottom', () => {
   it('counts a box at its end, or within a line of it, as at the bottom', () => {
@@ -31,6 +31,26 @@ describe('followsEnd', () => {
 
   it('stays let go when shorter content moves the log up to its new end', () => {
     expect(followsEnd(false, box(2200, 1900, 300), 2000)).toBe(false);
+  });
+});
+
+describe('wasResized', () => {
+  const last = box(3000, 2000, 300);
+
+  it('counts a taller window as another size', () => {
+    expect(wasResized(box(3000, 2000, 600), last)).toBe(true);
+  });
+
+  it('counts a zoomed pane as another size', () => {
+    expect(wasResized(box(2200, 1600, 600, 1600), last)).toBe(true);
+  });
+
+  it('does not count a log that was hidden', () => {
+    expect(wasResized(box(0, 0, 0, 0), last)).toBe(false);
+  });
+
+  it('does not count a log its own text made shorter, though the foot gave it a line as the turn ended', () => {
+    expect(wasResized(box(2200, 1870, 330), last)).toBe(false);
   });
 });
 

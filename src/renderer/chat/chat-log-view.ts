@@ -8,7 +8,7 @@ import { createLiveBlock } from './chat-live-view';
 import { createLiveLineView } from './chat-live-line-view';
 import { createPaintGate } from './chat-paint-gate';
 import { revealed } from './chat-reveal';
-import { fillReachesEnd, followsEnd, nearBottom, nearTop } from './chat-scroll';
+import { fillReachesEnd, followsEnd, nearBottom, nearTop, wasResized } from './chat-scroll';
 import { createSelection, isPressCommand } from './chat-selection';
 import { createSummaryView } from './chat-summary-view';
 
@@ -126,7 +126,14 @@ export function createLogView(options: LogViewOptions): LogView {
     // Keeping the end in view scrolls too, only down.
     reachTop(log.scrollTop < scrolledTo ? 'reader' : 'paint');
     scrolledTo = log.scrollTop;
+    rememberSize();
   }, { passive: true });
+  // At a scroll too: the height of entries not drawn yet is a guess, put right as they come near.
+  let size = { clientWidth: 0, clientHeight: 0, scrollHeight: 0 };
+  function rememberSize(): void {
+    const { clientWidth, clientHeight, scrollHeight } = log;
+    if (clientHeight > 0) size = { clientWidth, clientHeight, scrollHeight };
+  }
   function reachTop(asker: 'reader' | 'paint'): void {
     if (options.onTop && inView && log.clientHeight > 0 && nearTop(log)) options.onTop(asker);
   }
@@ -143,7 +150,23 @@ export function createLogView(options: LogViewOptions): LogView {
     paints.back();
     if (inView) options.onView?.();
   }).observe(options.screen);
+  // What the reader just folded or unfolded, and whether the next settle looks where they left the log.
+  let folding: Element | null = null;
+  let lookForEnd = false;
+  // A redraw opens a fold again too, which is not the reader's doing. Heard before the fold's own listener,
+  // which may fold more, and looked at after the layout that follows both.
+  log.addEventListener('toggle', (event) => {
+    if (event.target !== folding) return;
+    folding = null;
+    if (pinned) return;
+    lookForEnd = true;
+    keepEnd();
+  }, { capture: true });
   function settle(): void {
+    // Either can leave the log at its very end with no scroll down to take it up again.
+    if (lookForEnd || wasResized(log, size)) pinned ||= nearBottom(log);
+    lookForEnd = false;
+    rememberSize();
     if (pinned) log.scrollTop = log.scrollHeight;
     // A page too short to scroll sends no scroll event.
     reachTop('paint');
@@ -184,6 +207,7 @@ export function createLogView(options: LogViewOptions): LogView {
   log.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest('a')) return;
+    folding = target?.closest('summary')?.parentElement ?? null;
     const row = summary.rows().find((each) => each.contains(target));
     if (row) selection.pick(row);
   });
@@ -251,13 +275,15 @@ export function createLogView(options: LogViewOptions): LogView {
         const stand = summary.toggle(selection.row(), !pinned);
         if (stand) selection.pick(stand);
         // The other view can be short enough to show its end.
-        pinned ||= nearBottom(log);
+        lookForEnd = true;
         settle();
       } else if (command === 'unfold') {
         const chosen = selection.row();
         const fold = chosen ? foldOf(chosen) : null;
-        if (fold) fold.open = !fold.open;
-        else if (chosen === liveLine.element) liveLine.open();
+        if (fold) {
+          folding = fold;
+          fold.open = !fold.open;
+        } else if (chosen === liveLine.element) liveLine.open();
       } else if (command === 'image') showImage(attachments);
       else if (isPressCommand(command)) selection.press(command);
       else return false;

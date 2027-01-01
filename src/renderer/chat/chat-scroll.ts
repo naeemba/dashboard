@@ -11,6 +11,16 @@ export function followsEnd(wasFollowing: boolean, box: HTMLElement, lastTop: num
   return nearBottom(box) && (wasFollowing || box.scrollTop >= lastTop);
 }
 
+type Size = Pick<HTMLElement, 'clientWidth' | 'clientHeight' | 'scrollHeight'>;
+
+// Whether a box that shows its end now may do so because it was given another size, by a taller window or a
+// zoomed pane, which sends no scroll down. Text that got shorter at the same width is no such thing, even as
+// the box grows with it: a turn's end takes a line off the foot under it. Nor is a hidden box, which has no size.
+export function wasResized(box: Size, last: Size): boolean {
+  if (box.clientHeight === 0) return false;
+  return box.clientWidth !== last.clientWidth || (box.clientHeight !== last.clientHeight && box.scrollHeight >= last.scrollHeight);
+}
+
 // Whether the reader is near the top of what is drawn, so what comes before it is read and drawn by the
 // time they are there. A box with nothing to scroll is at its top.
 export function nearTop(box: Pick<HTMLElement, 'scrollTop'>): boolean {
