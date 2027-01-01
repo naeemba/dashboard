@@ -11,7 +11,7 @@ pullRequest: 903
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-26T23:46:05.651Z
-updatedAt: 2027-01-01T16:59:43.967Z
+updatedAt: 2027-01-01T16:59:47.853Z
 ---
 
 Found in the review of #819. In the v3 look a harmless notice in the status bar gets the same red dot as a failure. Give a plain notice a muted dot: src/renderer/errors/status-error.ts and src/renderer/app/chrome.css.
@@ -64,3 +64,7 @@ Review loop on PR #903 at 8f7686fcc: ready to merge, no code changed.
 - Card made: b1b460cb-6ec3-4dbd-8c1a-6d6be01bf36e (Backlog, low). Three real failures are sent as plain notices, so they lose the red dot once this merges: a failed host connection (connect-flow.ts:72), a failed withdraw of a queued worker (chat-workers-view.ts:179), a refused reconnect (remote-client.ts:122 through renderer.ts:535).
 - Turned down: moving five tests beside status-error.ts (taste); a test on the order of the two CSS rules (the order is right today, but moving the muted rule above the red one would turn every dot red with the tests still passing).
 - Not looked at: an error's red dot in the running app. It is covered by tests only.
+
+<!-- comment 2027-01-01T16:59:47.853Z -->
+
+Review passed: PR #903 is ready to merge: the review found nothing to fix and all 7 checks pass. Three real failures sent as plain notices lose their red dot until card b1b460cb is done.
