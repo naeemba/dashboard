@@ -158,6 +158,7 @@ export function createAgentsView(transcript: () => Transcript, say: Say, back: (
         if (!leaving) sheetClosed(by);
       },
       enter: () => {
+        note.textContent = '';
         const current = drawn[selected ?? -1];
         const fold = current ? foldOf(current.element) : null;
         if (fold) fold.open = !fold.open;
