@@ -1,21 +1,34 @@
 /* The manager's pages (docs/manager/README.md#pages): a Markdoc page drawn as a document. Every colour
    is a theme token, so the default theme and Catppuccin both read. */
 .view-pages {
-  padding: 20px 24px;
-  overflow-y: auto;
-  background: var(--layer-background);
+  padding: var(--space-24) var(--space-32);
 }
 
 .page-body {
   max-width: 880px;
-  line-height: 1.5;
+  font-size: var(--type-reading);
+  line-height: var(--type-reading-line);
 }
 
 .page-body h1,
 .page-body h2,
 .page-body h3 {
-  color: var(--text-strong);
   margin: 1.2em 0 0.5em;
+  color: var(--text-strong);
+  font-weight: var(--weight-heavy);
+}
+
+.page-body h1 {
+  font-size: var(--type-title);
+  line-height: var(--type-title-line);
+}
+
+.page-body h2 {
+  font-size: 18px;
+}
+
+.page-body h3 {
+  font-size: var(--type-reading);
 }
 
 .page-body h1:first-child {
@@ -34,7 +47,7 @@
 .page-body th,
 .page-body td {
   border: 1px solid var(--line);
-  padding: 4px 10px;
+  padding: var(--space-6) var(--space-12);
 }
 
 .page-body a {
@@ -51,20 +64,20 @@
 }
 
 .page-body .highlighted {
-  background: color-mix(in srgb, var(--blue) 18%, transparent);
-  box-shadow: inset 2px 0 0 var(--blue);
+  border-radius: var(--radius-key);
+  background: var(--base-selected);
 }
 
 .page-body .page-button.highlighted {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 1px var(--blue);
+  border-radius: var(--radius-round);
+  outline: 1.5px solid var(--blue);
 }
 
 .page-task {
   list-style: none;
   margin-left: -1.2em;
-  padding: 1px 4px;
-  border-radius: 3px;
+  padding: 1px var(--space-4);
+  border-radius: var(--radius-key);
 }
 
 .page-box {
@@ -87,21 +100,15 @@
 }
 
 .page-button {
-  margin: 4px 8px 4px 0;
-  padding: 4px 12px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--surface-raised);
-  color: var(--text);
-  font: inherit;
+  margin: var(--space-4) var(--space-8) var(--space-4) 0;
 }
 
 .page-progress {
   display: grid;
   grid-template-columns: minmax(6rem, max-content) minmax(8rem, 24rem) max-content;
   align-items: center;
-  gap: 10px;
-  margin: 6px 0;
+  gap: var(--space-12);
+  margin: var(--space-6) 0;
 }
 
 .page-progress progress {
@@ -120,51 +127,50 @@
   display: inline-flex;
   flex-direction: column;
   min-width: 7rem;
-  margin: 6px 16px 6px 0;
+  margin: var(--space-6) var(--space-16) var(--space-6) 0;
 }
 
 .page-stat-value {
-  font-size: 1.6em;
-  font-weight: 600;
   color: var(--text-strong);
+  font: var(--weight-heavy) var(--type-title)/var(--type-title-line) var(--ui-font);
 }
 
 .page-stat-label {
   color: var(--muted);
+  font-size: var(--type-row);
 }
 
 .page-live {
-  margin: 8px 0;
+  margin: var(--space-8) 0;
 }
 
 .page-live-list {
-  margin: 4px 0;
+  margin: var(--space-4) 0;
 }
 
 .page-callout,
 .page-reminder,
 .page-errors {
-  margin: 10px 0;
-  padding: 8px 12px;
-  border-left: 3px solid var(--blue);
-  background: color-mix(in srgb, var(--blue) 8%, transparent);
+  --tone: var(--blue);
+  margin: var(--space-12) 0;
+  padding: var(--space-8) var(--space-16);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--tone) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 30%, transparent);
 }
 
 .page-callout-tip {
-  border-color: var(--green);
-  background: color-mix(in srgb, var(--green) 8%, transparent);
+  --tone: var(--green);
 }
 
 .page-callout-warning,
 .page-reminder {
-  border-color: var(--yellow);
-  background: color-mix(in srgb, var(--yellow) 10%, transparent);
+  --tone: var(--yellow);
 }
 
 .page-callout-danger,
 .page-errors {
-  border-color: var(--red);
-  background: color-mix(in srgb, var(--red) 10%, transparent);
+  --tone: var(--red);
 }
 
 .page-errors p {
@@ -176,11 +182,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-12);
 }
 
 .page-chart {
-  margin: 10px 0;
+  margin: var(--space-12) 0;
 }
 
 /* The pages part of the manager strip: its names sit in the strip as if they were the strip's own. */

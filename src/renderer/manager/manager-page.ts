@@ -1,3 +1,4 @@
+import './manager-page.css';
 import { cardsProjects, type CardsPage } from './cards';
 import { createCardsView } from './cards-view';
 import type { DashboardBridge, WorktreeEntry } from '../../shared/app/bridge';
@@ -81,7 +82,7 @@ export type ManagerPageOptions = {
 
 export function createManagerPage(options: ManagerPageOptions): Page {
   const element = document.createElement('section');
-  // The modifier is what index.css uses to push this page's views down below the section strip —
+  // The modifier is what manager-page.css uses to push this page's views down below the section strip —
   // a project's page has no strip, so it keeps the plain .page rule and needs none of that.
   element.className = 'page page-manager';
   // Every open project's board and the worktrees' dirtiness, read for the list's counts, its

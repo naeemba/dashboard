@@ -1,0 +1,77 @@
+/* The manager page's frame: the strip of names above its screens, the foot line (markets.css) under them,
+   both on the app's ground, and each screen a panel between the two. */
+
+/* Above the views rather than inside one (section-strip.ts). Positioned, or the views, which are, would
+   paint over it. */
+.section-strip {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: var(--section-strip-height);
+  padding: 0 var(--space-12);
+  box-sizing: border-box;
+}
+
+.section-strip .section-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--base-muted);
+  text-transform: capitalize;
+}
+
+.section-strip .section-name:hover {
+  color: var(--base-strong);
+}
+
+.section-strip .section-name.current {
+  background: var(--base-raised-hover);
+  color: var(--base-strong);
+}
+
+/* Only the manager page has a strip and a foot line, so only there do the views start below the one and
+   end above the other. */
+.page-manager > :is(.sides, .view) {
+  top: var(--section-strip-height);
+  bottom: var(--page-bottom-inset);
+}
+
+/* So that main's and the workers' cards start and end where every other tab's panel does. */
+.page-manager > .sides {
+  padding-block: 0;
+}
+
+.page-manager > .view {
+  right: var(--frame-gap);
+  left: var(--frame-gap);
+  box-sizing: border-box;
+  border: 1px solid var(--frame-line);
+  border-radius: var(--frame-radius);
+  background: var(--layer-background);
+}
+
+:is(.view-manager, .view-log, .view-queues, .view-feedback, .view-pages, .view-more) {
+  overflow-y: auto;
+  color: var(--base-text);
+  font: var(--weight-normal) var(--type-row)/var(--type-row-line) var(--ui-font);
+}
+
+:is(.view-log, .view-queues, .view-feedback, .view-more) {
+  padding: var(--space-16) var(--space-20);
+}
+
+/* After the font above, which resets it. */
+.view-manager {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The strip marks where the keyboard is. */
+:is(.view-manager, .view-log, .view-queues, .view-feedback, .view-pages, .view-more):focus {
+  outline: none;
+}
+
+/* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
+.section-strip[hidden] {
+  display: none;
+}

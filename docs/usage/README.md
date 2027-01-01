@@ -8,7 +8,7 @@ logs: this five-hour window, this week and all time.
 Folders: `src/main/usage/`, `src/shared/usage/`, `src/renderer/usage/`.
 
 - `usage.ts`, `usage-store.ts`, `usage-sweep.ts`, `usage-thread.ts`,
-  `usage-worker.ts`, `usage-counts.ts`, `usage.css`
+  `usage-worker.ts`, `usage-counts.ts`
 - The plan's meters on the status bar (chat-decision-24): `usage-bar.ts`, `usage-bar.css`, and
   `plan-usage.ts`, the newest reading of any Claude screen
 - Whether a prompt cache is warm: `cache-warmth.ts` (chat-decision-12)

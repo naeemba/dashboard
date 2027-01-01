@@ -1,4 +1,5 @@
-import { iconButton, MODE_GLYPHS } from '../app/icons';
+import { MODE_GLYPHS } from '../app/icons';
+import { baseButton } from '../parts/button';
 import { isOnManager, moreSection, TABS, tabOf } from '../../shared/manager/manager-sections';
 import type { Mode } from '../../shared/keys/modes';
 import { MODE_NAMES } from '../keys/help';
@@ -27,7 +28,8 @@ export function createSectionStrip(onPick: (mode: Mode) => void, pages: StripPag
   // name that held focus would be one more place a bare Enter has to be
   // told apart from the section's own Enter.
   const name = (mode: Mode, title: string, pick: () => void): HTMLButtonElement => {
-    const item = iconButton('section-name', MODE_GLYPHS[mode], title, pick);
+    const item = baseButton({ text: title, glyph: MODE_GLYPHS[mode], onPress: pick });
+    item.classList.add('section-name');
     item.tabIndex = -1;
     return item;
   };

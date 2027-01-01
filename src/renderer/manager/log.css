@@ -1,0 +1,96 @@
+/* The manager's log section (log-view.ts): a flex column, so the list scrolls under a filter box that
+   stays put. */
+.view-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.view-log .log-filter {
+  flex: none;
+}
+
+.log-file {
+  margin: 0;
+  padding: 0 10px;
+  color: var(--base-muted);
+  font-size: var(--type-small);
+}
+
+/* min-height: 0 lets the list shrink below its rows and scroll, rather than pushing the column taller
+   than the page. */
+.log-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-family: var(--mono-font);
+  font-size: var(--type-small);
+}
+
+/* One line each, so a long message does not push the rest of the page off screen; Enter or a click
+   opens the whole entry in a popup. The text is a block inside the flex row, since an ellipsis needs
+   a block, with the copy button at the row's end. */
+.log-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-4) 10px;
+  border-radius: var(--radius-row);
+  cursor: pointer;
+}
+
+.log-row:hover {
+  background: var(--base-hover);
+}
+
+.log-row.highlighted {
+  background: var(--base-selected);
+}
+
+.log-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Faint until the row is pointed at or selected, so a page of them does not read as a column of icons. */
+.log-copy {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--base-muted);
+  cursor: pointer;
+  opacity: 0.3;
+}
+
+.log-copy .icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.log-row:is(:hover, .highlighted) .log-copy {
+  opacity: 1;
+}
+
+.log-row.level-error {
+  color: var(--red);
+}
+
+.log-row.level-warn {
+  color: var(--yellow);
+}
+
+/* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
+.view-log[hidden],
+.log-row[hidden],
+.log-copy[hidden] {
+  display: none;
+}

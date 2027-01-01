@@ -148,7 +148,7 @@ describe('renderPage', () => {
 
   it('draws buttons with their action', () => {
     const html = renderPage('{% button ask="Draft notes" %}Draft{% /button %} {% button open="project:dashboard" %}Open{% /button %}', live);
-    expect(html).toContain('<button type="button" class="page-button" data-action="ask" data-ask="Draft notes">Draft</button>');
+    expect(html).toContain('<button type="button" class="base-button page-button" data-action="ask" data-ask="Draft notes">Draft</button>');
     expect(html).toContain('data-action="open" data-open="project:dashboard">Open</button>');
   });
 });
