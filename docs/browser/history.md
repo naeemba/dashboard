@@ -131,3 +131,5 @@ One line per merged change: date and why.
 - 2026-12-25 — Agents of the runner use their project's browser over the app's line, with no file of
   this machine and no tab of another project (command-decision-19)
 - 2026-12-30 — A tab opens a PDF named by its path
+- 2027-01-01 — The page is placed again only when `hidden` showed or hid something: the chats write
+  it on what is hidden already at each paint, and each such write had the whole window laid out
