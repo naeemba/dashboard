@@ -10,7 +10,7 @@ pullRequest: 898
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-26T23:41:22.802Z
-updatedAt: 2027-01-01T15:12:58.936Z
+updatedAt: 2027-01-01T15:13:38.103Z
 finishedAt: 2027-01-01T15:12:58.936Z
 ---
 
@@ -66,3 +66,7 @@ Reviewed pull request #898 at c3e07694c: ready to merge. No review comments were
 <!-- comment 2027-01-01T15:12:31.929Z -->
 
 Review passed: Pull request #898 is ready to merge: the review found nothing to fix, all 7 checks pass and it has no conflict with main. The hover colour and links in the agent's prompt or a notice were not looked at by eye.
+
+<!-- comment 2027-01-01T15:13:38.103Z -->
+
+Pull request #898 merged: [Fix] Show links in an agent's sheet in the theme's blue https://github.com/naeemba/dashboard/pull/898
