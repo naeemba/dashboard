@@ -6,8 +6,11 @@ order: 0
 priority: high
 milestone: v3
 parent: null
+branch: v3-look-the-board-and-its-filter-dialog
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-23T20:07:02.350Z
-updatedAt: 2027-01-01T13:06:55.588Z
+updatedAt: 2027-01-01T13:07:08.060Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
