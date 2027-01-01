@@ -10,7 +10,7 @@ branch: bug-a-web-page-s-square-bottom-corners-stic-95d0
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2027-01-01T17:24:39.248Z
-updatedAt: 2027-01-01T17:26:28.655Z
+updatedAt: 2027-01-01T17:36:51.968Z
 ---
 
 - What happens: with a web page open in the manager's Browser tab, the panel still has round bottom corners, and the page's square ones stick out over them and break its border. The page should stay inside the border, as it now does in a project's browser view.
@@ -26,3 +26,7 @@ Spec check by reading the code, app not run; no files changed. No problems that 
 <!-- comment 2027-01-01T17:26:28.546Z -->
 
 Ship passed: The spec is clear, checkable and matches the code: the manager's browser panel takes its round corners from .page-manager > .view, which the #904 rule does not reach. Square the bottom corners for the manager's browser view only.
+
+<!-- comment 2027-01-01T17:36:51.967Z -->
+
+Fixed in 3fea2d91d, https://github.com/naeemba/dashboard/pull/906. New rule .page-manager > .view.view-browser in src/renderer/manager/manager-page.css squares the bottom corners of the manager's Browser tab only. The manager case added to scripts/browser-panel-corners.test.mjs failed before and passes now; docs/browser/README.md names both places. pnpm check: all four pass (9716 tests). Demo screenshots before/after are in the PR: the border is broken at both bottom corners before, whole after. Not seen: a real light page open over the panel, and Catppuccin Mocha.
