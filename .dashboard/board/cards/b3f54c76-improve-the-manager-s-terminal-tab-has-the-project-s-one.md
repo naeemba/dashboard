@@ -10,7 +10,7 @@ branch: improve-the-manager-s-terminal-tab-has-the
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2027-01-01T17:24:53.412Z
-updatedAt: 2027-01-01T17:27:08.181Z
+updatedAt: 2027-01-01T17:48:25.429Z
 ---
 
 - Now: the manager's Terminal tab shows three buttons, New Terminal, New Claude and New Agent. With no worker open it has no line that names a + button.
@@ -37,3 +37,7 @@ Clean-up confirmed: .add-pane is used only by the three buttons (chrome.css, inc
 <!-- comment 2027-01-01T17:27:08.148Z -->
 
 Ship passed: The card can be built as written and needs no answer from the person. The builder should also fix the help dialog's '(New on the manager)' in help.ts and add the no-workers line in fillTerminals, which the manager's terminals and a host change both go through; the comment lists the docs to update.
+
+<!-- comment 2027-01-01T17:48:25.429Z -->
+
+Built in 70407d809, https://github.com/naeemba/dashboard/pull/907. The manager's Terminal tab has one + button (showsNewPaneControl in chrome-bars.ts), and the no-workers line is added in fillTerminals in page.ts, so a host change keeps it. The three buttons and .add-pane styles are gone; help.ts, the panes README and history, and spec item 27 are updated. pnpm check: tests, typecheck and lint pass; its README step fails only because help.ts changed, README.md is still right, so the PR has the readme-ok label. Seen in the demo app in both themes: button and line with no worker, line gone with one open. Not checked by hand: clicking + on the manager to open its list, and switching the manager's host.
