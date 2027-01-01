@@ -10,7 +10,7 @@ branch: chat-the-image-and-copy-keys-work-in-a-suba
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:24:55.358Z
-updatedAt: 2027-01-01T15:44:05.020Z
+updatedAt: 2027-01-01T16:07:44.587Z
 ---
 
 **What:** The sheet that shows a subagent's own conversation draws diagrams, images and code blocks, but hears only the arrows, Enter and Escape. The image key and the copy key work there too, so nothing in it needs the mouse.
@@ -55,3 +55,11 @@ For the builder, on top of points 2 to 6 of comment #1:
 <!-- comment 2027-01-01T15:44:04.985Z -->
 
 Ship passed: The spec is ready to build: the person chose that with a message selected the image and copy keys step through only that message, and with none selected through the whole sheet from the top. The card's text says so, and comments #1 and #2 hold the points for the builder, including rewording requirement 13 in the spec file.
+
+<!-- comment 2027-01-01T16:07:44.586Z -->
+
+Built and opened as pull request #901 (commit 395039f7c, pushed). pnpm check passes.
+What it does: in a subagent's sheet, Alt+I and Alt+C step through the whole sheet from the top with nothing selected, and through only the selected message otherwise. A key press never selects; the walk remembers the last target itself and restarts when the selection moves. Keys are read from the settings. With nothing to press, a note shows under the sheet's title. Code: createSheetWalk in chat-selection.ts, key handling in chat-agents-view.ts. Help rows, docs/chat and requirement 13 updated.
+Also changes the main chat: the tick after copying by key now shows without the pointer over the block.
+Seen in the demo app: copying, opening a diagram, nothing to copy, a selected message. Not tried in the app: PDFs, real mouse clicks, rebound keys, scrolling to an off-screen block, a sheet still growing. The sheet's key handling has no automated test (no DOM environment); the walk has six cases for each key.
+Left out, no card: other messages from inside the sheet (Copied ... from a link's menu) still go to the blurred status line.
