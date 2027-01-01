@@ -11,7 +11,7 @@ pullRequest: 889
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T15:22:19.574Z
-updatedAt: 2027-01-01T10:47:40.195Z
+updatedAt: 2027-01-01T10:47:51.296Z
 ---
 
 Decided by the person on 2026-12-31: "it should be on and there is no setting, the old look should be dropped". This replaces conventions-decision-1 (the switch, off as shipped, with every moved screen keeping its old drawing beside the new one).
@@ -114,3 +114,7 @@ Built and opened as pull request #889 (commit ed35aed00, pushed). Marked as need
 <!-- comment 2027-01-01T10:47:40.102Z -->
 
 Doing passed: The v3 look is the only look, with no setting and no old drawings left; pull request #889 is open and pnpm check passes. It needs a human review: 67 files, and anyone who had Default with the look off now opens in Near Black. The see-through window was not tried.
+
+<!-- comment 2027-01-01T10:47:51.296Z -->
+
+Pull request #889 opened: [Feature] Make the v3 look the only look, with no setting https://github.com/naeemba/dashboard/pull/889
