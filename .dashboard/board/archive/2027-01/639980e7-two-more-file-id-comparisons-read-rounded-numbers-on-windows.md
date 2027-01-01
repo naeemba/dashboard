@@ -1,12 +1,13 @@
 ---
 id: 639980e7-1c84-4055-bc92-5c89846db390
 title: "Two more file id comparisons read rounded numbers on Windows: the rebuilt restart and readTextInside"
-column: Backlog
-order: 95
+column: Cancelled
+order: 56
 priority: low
 parent: null
 createdAt: 2026-12-26T15:25:23.153Z
-updatedAt: 2027-01-01T17:04:48.791Z
+updatedAt: 2027-01-01T17:04:55.645Z
+finishedAt: 2027-01-01T17:04:55.645Z
 ---
 
 Same cause as 3980771b: stat without { bigint: true } rounds ids past 2^53, so two files can look like one. Found by reading, not seen failing.
