@@ -9,9 +9,9 @@ parent: null
 branch: improve-the-manager-s-terminal-tab-has-the
 pullRequest: 907
 assignee: Naeem Baghi
-agent: terminal 5
+agent: terminal 3
 createdAt: 2027-01-01T17:24:53.412Z
-updatedAt: 2027-01-01T17:48:50.403Z
+updatedAt: 2027-01-01T17:48:52.308Z
 ---
 
 - Now: the manager's Terminal tab shows three buttons, New Terminal, New Claude and New Agent. With no worker open it has no line that names a + button.
