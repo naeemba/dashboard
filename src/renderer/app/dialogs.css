@@ -181,6 +181,10 @@
   color: var(--base-strong);
 }
 
+:is(.search-input, .prompt-input, .filter-text, .browser-address)::placeholder {
+  color: var(--base-muted);
+}
+
 :is(.search-input, .prompt-input, .filter-text, .browser-address):focus {
   box-shadow: 0 0 0 1px var(--blue);
 }

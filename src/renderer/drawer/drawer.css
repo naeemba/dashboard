@@ -126,10 +126,6 @@
   padding-block: 0;
 }
 
-.drawer-filter::placeholder {
-  color: var(--muted);
-}
-
 .drawer-list {
   flex: 1;
   overflow-y: auto;

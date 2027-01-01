@@ -82,10 +82,6 @@
   font: var(--type-small) var(--mono-font);
 }
 
-.browser-address::placeholder {
-  color: var(--muted);
-}
-
 .browser-page {
   min-height: 0;
   background: var(--layer-background);
