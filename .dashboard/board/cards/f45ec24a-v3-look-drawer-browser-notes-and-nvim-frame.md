@@ -6,8 +6,11 @@ order: 3
 priority: low
 milestone: v3
 parent: null
+branch: v3-look-drawer-browser-notes-and-nvim-frame
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-23T20:07:40.340Z
-updatedAt: 2027-01-01T15:39:50.372Z
+updatedAt: 2027-01-01T15:40:02.542Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
