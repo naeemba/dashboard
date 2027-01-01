@@ -1,8 +1,8 @@
 ---
 id: 949dc491-8812-43b6-8f8e-059d120f2933
 title: "v3 look: the board and its filter dialog"
-column: Review
-order: 2
+column: Done
+order: 872
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 893
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T20:07:02.350Z
-updatedAt: 2027-01-01T14:21:35.446Z
+updatedAt: 2027-01-01T14:22:27.042Z
+finishedAt: 2027-01-01T14:22:27.042Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
