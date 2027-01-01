@@ -441,7 +441,8 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   the conversation the screen has read, and when it reads more), `chat-earlier.ts` (a page put on
   top of what is there), `chat-entries.ts`, `chat-markdown.ts`, `chat-diagram-view.ts` (a mermaid
   block put on the page as its diagram, or the reason under its code), `chat-diagram.ts` (Mermaid
-  text as an SVG, the only file that knows Pele), `chat-tools.ts`, `chat-diff.ts`, `chat-events.ts`,
+  text as an SVG, the only file that knows Pele), `src/main/chat/diagram-rule.ts` (what agents are
+  told about diagrams), `chat-tools.ts`, `chat-diff.ts`, `chat-events.ts`,
   `chat-fold.ts`, `chat-tags.ts`, `chat-reveal.ts`, `chat-paint-gate.ts`, `chat-live-view.ts`,
   `chat-live-cut.ts`, `chat-stamp.ts`, `chat-screen-click.ts`, `chat-screen-links.ts`,
   `chat-link-menu.ts`, `chat-turns.ts` (the conversation split into turns for the summary view: what
@@ -743,6 +744,9 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   width and never enlarged, and a log that was at its end still is; hovering shows its copy button,
   which with Alt+C copies the Mermaid text as written. While the message is still being written, and
   in a paste box, the block is code (chat-decision-26).
+- Given any agent drawn as a chat, when its session starts, then it is told that a mermaid block is
+  drawn here and how large to keep one; a Claude worker in a terminal, or an agent in no pane, is
+  not.
 - Given a ```mermaid block with a mistake, over Pele's limits or of a kind it does not know, when it
   is drawn, then the code stays with the reason under it, its line named when known, and the rest of
   the message is drawn as ever. When the library itself did not load, the reason says restarting the

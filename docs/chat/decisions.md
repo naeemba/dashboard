@@ -631,5 +631,8 @@ agent's finished markdown (`markdownInto` in `chat-entries.ts`). The person chos
 - **A path or a pane address in a diagram is not a link.** The browser draws no HTML inside an SVG
   label, so a box named `src/cart.ts` would come out empty.
 - **Loaded with the first diagram**, as a page's chart is, so a window without one never reads it.
+- **Agents are told, as advice** (`DIAGRAM_RULE`, `src/main/chat/diagram-rule.ts`): every one whose
+  conversation is drawn as a chat, and no Claude worker in a terminal, which shows the code. A
+  diagram larger than the advice, or with colours, is still drawn.
 - **Elsewhere it stays code**: a message still being written, a paste box, whose text is meant for
   somewhere else, the /btw sheet, board cards, the Files view and the manager's pages.

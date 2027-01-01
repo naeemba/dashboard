@@ -1,5 +1,6 @@
 import { baseName } from '../../../shared/app/base-name';
 import { workingFolder, type SandboxRole } from '../../sandbox/sandbox-request';
+import { DIAGRAM_RULE } from '../../chat/diagram-rule';
 import { projectBrief } from '../../workers/project-brief';
 import type { PermissionLevel } from '../profiles/profile';
 import { changesBoard, commentsOnCard } from './guide-reader';
@@ -91,6 +92,8 @@ export function agentInstructions(session: InstructedSession): { parts: Instruct
       // The manager is in no repository.
       ...when(!reader.readOnly && role !== 'manager', !pushing ? NO_PUSHING : role === 'worker' ? PUSHING_OF_WORKER : PUSHING, 'sandbox'),
       { text: MESSAGE_DURING_TURN, needs: 'messageDuringTurn' },
+      // Only a session in a pane has a line to the app, and only a pane draws the chat.
+      ...when(reachesApp, DIAGRAM_RULE),
       ...on('board', role === 'manager' ? BOARDS : changesBoard(reader) ? BOARD : commentsOnCard(reader) && reachesApp && pushing ? BOARD_TO_COMMENT : BOARD_TO_READ),
       ...on('workers', WORKERS),
       ...on('browser', BROWSER),

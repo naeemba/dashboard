@@ -12,6 +12,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { WORKER_BROWSER_RULE } from './browser-brief';
 import { PASTE_BLOCKS_RULE } from '../../shared/chat/chat-paste';
+import { DIAGRAM_RULE } from '../chat/diagram-rule';
 import { HOOK_VERBS, SESSION_USAGE } from './session-cli';
 import { USAGE as BOARD_USAGE } from '../board/board-usage';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
@@ -62,7 +63,7 @@ describe('mainPrompt', () => {
   // Main's and every worker's: a part meant for pasting is drawn as a box with its copy buttons (chat-decision-20).
   it('tells main and every worker to write a part meant for pasting as a paste block', () => {
     expect(mainPrompt('/work/api')).toContain(PASTE_BLOCKS_RULE);
-    expect(workerInstructions('/work/api', '/work/api')).toContain(PASTE_BLOCKS_RULE);
+    expect(workerInstructions('/work/api', '/work/api', 'terminal')).toContain(PASTE_BLOCKS_RULE);
   });
 
   it('carries the card\'s dispatch rule word for word', () => {
@@ -170,7 +171,7 @@ describe('appSessionSettings', () => {
     expect(workerSettings('2:3', USER_DATA, {})).toContain('guard --jobs');
     const node = temporaryFolder('dispatch-');
     writeFileSync(path.join(node, 'package.json'), '{}');
-    expect(workerInstructions(node, node)).toContain(HEAVY_RUNS);
+    expect(workerInstructions(node, node, 'terminal')).toContain(HEAVY_RUNS);
     expect(mainPrompt(node)).toContain(HEAVY_RUNS);
   });
 
@@ -193,7 +194,7 @@ describe('appSessionSettings', () => {
   it('tells main and a worker of a project with no check the queue knows that its checks run in their own call', () => {
     const python = temporaryFolder('dispatch-');
     writeFileSync(path.join(python, 'tech_news.py'), '');
-    for (const prompt of [workerInstructions(python, python), mainPrompt(python)]) {
+    for (const prompt of [workerInstructions(python, python, 'terminal'), mainPrompt(python)]) {
       expect(prompt).toContain(NO_KNOWN_CHECKS);
       expect(prompt).not.toContain(HEAVY_RUNS);
     }
@@ -310,10 +311,17 @@ describe('workerArguments', () => {
 // Claude in Chrome won. Every way a worker starts carries it in its own system prompt.
 describe('workerInstructions', () => {
   it('is appended to a terminal worker started or resumed, and holds the browser rule', () => {
-    const appended = quoteForShell(workerInstructions('/work/api', '/work/api'), '/bin/zsh');
-    expect(workerInstructions('/work/api', '/work/api')).toContain(WORKER_BROWSER_RULE);
+    const appended = quoteForShell(workerInstructions('/work/api', '/work/api', 'terminal'), '/bin/zsh');
+    expect(workerInstructions('/work/api', '/work/api', 'terminal')).toContain(WORKER_BROWSER_RULE);
     expect(workerArguments('/bin/zsh', '/work/api', '/work/api', '2:3', 3, 'fix', '/work/api', 'session', USER_DATA, {}, NO_CHOICE)[1]).toContain(`--append-system-prompt ${appended}`);
     expect(workerResumeArguments('/bin/zsh', '2:5', '/work/api', '/work/api', 'session', USER_DATA, {}, NO_CHOICE)[1]).toContain(`--append-system-prompt ${appended}`);
+  });
+
+  // A terminal shows a diagram's code (chat-decision-26).
+  it('tells main and a worker on a screen how to draw a diagram, and no worker in a terminal', () => {
+    expect(mainPrompt('/work/api')).toContain(DIAGRAM_RULE);
+    expect(workerInstructions('/work/api', '/work/api', 'screen')).toContain(DIAGRAM_RULE);
+    expect(workerInstructions('/work/api', '/work/api', 'terminal')).not.toContain(DIAGRAM_RULE);
   });
 
   // The brief is read from the project, not the worktree: a swap of the two folders drops it.
@@ -322,10 +330,10 @@ describe('workerInstructions', () => {
     const worktree = temporaryFolder('dispatch-worktree-');
     mkdirSync(path.join(project, '.dashboard'));
     writeFileSync(path.join(project, '.dashboard', 'worker-brief.md'), 'Run the checks through the queue.\n');
-    const inWorktree = quoteForShell(workerInstructions(project, worktree), '/bin/zsh');
+    const inWorktree = quoteForShell(workerInstructions(project, worktree, 'terminal'), '/bin/zsh');
     expect(workerArguments('/bin/zsh', project, worktree, '2:3', 3, 'fix', project, 'session', USER_DATA, {}, NO_CHOICE)[1]).toContain(`--append-system-prompt ${inWorktree}`);
     expect(workerResumeArguments('/bin/zsh', '2:5', project, worktree, 'session', USER_DATA, {}, NO_CHOICE)[1]).toContain(`--append-system-prompt ${inWorktree}`);
-    expect(workerInstructions(worktree, project)).not.toContain('Run the checks through the queue.');
+    expect(workerInstructions(worktree, project, 'terminal')).not.toContain('Run the checks through the queue.');
   });
 });
 
