@@ -11,7 +11,7 @@ pullRequest: 906
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2027-01-01T17:24:39.248Z
-updatedAt: 2027-01-01T17:51:21.900Z
+updatedAt: 2027-01-01T17:51:36.271Z
 ---
 
 - What happens: with a web page open in the manager's Browser tab, the panel still has round bottom corners, and the page's square ones stick out over them and break its border. The page should stay inside the border, as it now does in a project's browser view.
@@ -47,3 +47,7 @@ Review loop on #906: ready to merge. No Must fix. One Suggestion, fixed in 7fea8
 <!-- comment 2027-01-01T17:51:21.900Z -->
 
 Review passed: #906 is ready to merge: the review found nothing that must be fixed, its one suggestion (a docs history line) is in, and CI passes. Nobody has yet looked at the corners with a real page open over the panel.
+
+<!-- comment 2027-01-01T17:51:36.271Z -->
+
+Pull request #906 merged: [Fix] Keep the manager's Browser tab border whole under a web page https://github.com/naeemba/dashboard/pull/906
