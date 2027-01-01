@@ -38,6 +38,11 @@
   margin: 0 auto;
 }
 
+/* An arrow's label covers the line behind it, so it is painted in the dialog's colour, not the page's. */
+.diagram-viewer-dialog .chat-diagram {
+  --pele-bg: var(--surface-overlay);
+}
+
 /* Why it was not drawn, under its code. A mistake is pointed at with a caret under its column. */
 .chat-diagram-refused {
   margin: 6px 0;
