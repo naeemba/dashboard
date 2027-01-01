@@ -11,7 +11,7 @@ pullRequest: 888
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T15:08:39.734Z
-updatedAt: 2027-01-01T09:43:26.553Z
+updatedAt: 2027-01-01T10:50:42.299Z
 ---
 
 - **Now:** about three quarters of the window's own script time is one function, the chat log's delayed paint. It paints, then reads the log's size and scroll place at once, which makes the browser lay the page out again there and then.
@@ -66,3 +66,24 @@ Doing passed: Built and opened as https://github.com/naeemba/dashboard/pull/888:
 <!-- comment 2026-12-31T16:44:57.642Z -->
 
 Pull request #888 opened: [Improve] Lay the page out once a frame, not at every chat update https://github.com/naeemba/dashboard/pull/888
+
+<!-- comment 2027-01-01T10:50:42.299Z -->
+
+Review loop on pull request #888: 2 must fix and 3 suggestions found, all fixed, threads resolved, none turned down. Head 26e83c730, no conflicts with main, all 7 CI checks pass, marked ready.
+
+Fixed:
+- A chat showing its end could stop following after you scrolled up a little and then folded a tool call or made the window taller: the next reply landed 386 or 334 px below the view, now 0 (d6a97ce81).
+- patchRows in chat-strip-rows.ts had most branches untested; a new test covers them (ea9b321c1).
+- Browser docs updated (2299278a9).
+- measure.mjs updates now times the old build's paint as well; new runs, mean 0.94 to 0.14 ms (b743f4521). The rounding was moved after those runs and the measurement was not run again.
+- The comment on when the log's size is read, and the description, now name the exceptions (26e83c730).
+
+Checked in the demo app: the fix round measured fold by click and key, taller window, worker zoom and back, and a reply that gets shorter while scrolled up. The check round measured again only the fold by click, the taller window, a reader 500 px up, and answering a question.
+
+Not checked: the strip list's scroll place with many rows, and the tooltip under a real pointer.
+
+For the person:
+1. The pull request asks for a human review, as no automated test covers scrolling in the page.
+2. Scroll a worker up 200 px and zoom it so its end shows: it now stays at the end when you zoom back, where before this fix it went back to 200 px up. Left that way; not seen as blocking.
+
+No follow-up cards were made.
