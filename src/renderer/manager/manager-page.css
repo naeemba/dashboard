@@ -51,6 +51,11 @@
   background: var(--layer-background);
 }
 
+/* The web page is a native view, which no radius here clips: on round corners it would cover the border. */
+.page-manager > .view.view-browser {
+  border-radius: var(--frame-radius) var(--frame-radius) 0 0;
+}
+
 :is(.view-manager, .view-log, .view-queues, .view-feedback, .view-pages, .view-more) {
   overflow-y: auto;
   color: var(--base-text);
