@@ -10,7 +10,7 @@ pullRequest: 898
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-26T23:41:22.802Z
-updatedAt: 2027-01-01T15:05:48.512Z
+updatedAt: 2027-01-01T15:12:28.013Z
 ---
 
 Open an agent from the task strip on the Claude screen: a file or pane link in the prompt it was given, in a tool's output or in a notice is rgb(0, 0, 238), close to unreadable on a dark page, in both looks. The link colour in src/renderer/chat/chat.css names .chat a, .chat-btw-answer a and .chat-text a, and the sheet hangs off the body, outside .chat. Name .chat-agent-dialog a there and in the hover rule.
@@ -52,3 +52,12 @@ Doing passed: Links in an agent's sheet now take the theme's blue, and its brigh
 <!-- comment 2027-01-01T15:05:45.855Z -->
 
 Pull request #898 opened: [Fix] Show links in an agent's sheet in the theme's blue https://github.com/naeemba/dashboard/pull/898
+
+<!-- comment 2027-01-01T15:12:28.013Z -->
+
+Reviewed pull request #898 at c3e07694c: ready to merge. No review comments were posted and no code changed.
+- The two selectors cover the agent, task output and workflow sheets, and do not override the quieter link colour in a tool call's line (chat-v3.css:181).
+- Turned down: adding 'an agent's sheet' to the examples in docs/chat/README.md:226. The sentence says 'wherever it sits', so it is already true.
+- All 7 checks pass on GitHub, no conflict with main, marked ready.
+- Still not seen by eye: the hover colour, and links in the agent's prompt or in a notice. The selectors cover them.
+- The installed app needs a rebuild and restart to show it.
