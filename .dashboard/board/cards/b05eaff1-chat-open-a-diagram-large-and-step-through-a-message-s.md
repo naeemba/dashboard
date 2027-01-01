@@ -11,7 +11,7 @@ pullRequest: 894
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:24:41.523Z
-updatedAt: 2027-01-01T13:51:59.952Z
+updatedAt: 2027-01-01T14:12:54.739Z
 ---
 
 **What:** A diagram in the chat opens over the app with the image key or a click. The image key, which today opens only a message's first picture, steps through all of them, images too, so an overview's part diagrams can be reached from the keyboard.
@@ -69,3 +69,19 @@ Doing passed: Chat diagrams open large with the image key or a click, and the ke
 <!-- comment 2027-01-01T13:51:59.952Z -->
 
 Pull request #894 opened: [Feat] Open chat diagrams large and step through pictures by key https://github.com/naeemba/dashboard/pull/894
+
+<!-- comment 2027-01-01T14:12:54.739Z -->
+
+Review of pull request #894: ready to merge at ed549543c. All its checks pass, windows included, and so does pnpm check on the merged branch (9655 tests).
+
+The review found nothing that had to be fixed, and made two suggestions. Both are fixed:
+- Arrow labels in a large diagram sat in darker rectangles in the default theme: 13272b9b3, with a test. Seen fixed in a demo instance.
+- The file map in docs/chat/README.md did not name the image key: 08bd41bb7.
+
+main conflicted in docs/chat/README.md, where both sides added a bullet in the same place. Merged in, both kept.
+The default-theme screenshot in the pull request is new. The Mocha one is from before the label fix.
+
+Turned down: the pressNext comment in chat-commands.ts names only the copy and link keys (incomplete before this change), and the image key opening an attachment directly when nothing is selected (no visible difference).
+
+Not checked: a PDF really opening from the image key, only read in the code; the large view in a light theme.
+Possible, not seen on screen and not carded: in the chat itself, a selected message's tint may show faint rectangles behind a diagram's arrow labels. It would be older than this change.
