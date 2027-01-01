@@ -11,7 +11,7 @@ pullRequest: 907
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2027-01-01T17:24:53.412Z
-updatedAt: 2027-01-01T17:48:38.369Z
+updatedAt: 2027-01-01T17:48:50.403Z
 ---
 
 - Now: the manager's Terminal tab shows three buttons, New Terminal, New Claude and New Agent. With no worker open it has no line that names a + button.
@@ -46,3 +46,7 @@ Built in 70407d809, https://github.com/naeemba/dashboard/pull/907. The manager's
 <!-- comment 2027-01-01T17:48:29.353Z -->
 
 Doing passed: The manager's Terminal tab has the project's + button and no-worker line, in PR #907. Tests, typecheck and lint pass and the demo app shows it; clicking + on the manager and switching its host still need a check by hand.
+
+<!-- comment 2027-01-01T17:48:50.403Z -->
+
+Pull request #907 opened: [Feature] Give the manager's Terminal tab the one + button https://github.com/naeemba/dashboard/pull/907
