@@ -1,7 +1,7 @@
 import { app, BrowserWindow, dialog, Menu, shell } from 'electron';
 import path from 'node:path';
 import { isOpenableLink } from '../../shared/panes/links';
-import { frameNavigation, viewerKey, windowMayNavigate } from '../app/window-navigation';
+import { frameNavigation, isPdfViewerFrame, viewerKey, windowMayNavigate } from '../app/window-navigation';
 import type { Settings } from '../../shared/settings/settings';
 import { TITLE_BAR_HEIGHT } from '../../shared/app/theme';
 import { quitQuestion } from '../app/quit-question';
@@ -36,6 +36,8 @@ export type AppWindowOptions = {
   isBrowserTab(contents: Electron.WebContents): boolean;
   // The keys as the settings bind them now.
   keys(): Settings['keys'];
+  // Whether the theme is a dark one, as the settings have it now.
+  isDark(): boolean;
 };
 
 export function openAppWindow(options: AppWindowOptions): BrowserWindow {
@@ -58,6 +60,15 @@ export function openAppWindow(options: AppWindowOptions): BrowserWindow {
       if (key === null) return;
       if (key.cancel) event.preventDefault();
       window.webContents.send('viewer:key', key.forward);
+    });
+    // The PDF viewer's scrollbars stay white under a dark desktop and a dark page alike: only a
+    // color-scheme on each of its own documents turns them.
+    contents.on('frame-created', (_event, { frame }) => {
+      frame?.on('dom-ready', () => {
+        if (!isPdfViewerFrame(frame.url, frame.parent?.url) || !options.isDark()) return;
+        // A PDF put away by now has no frame left to style.
+        frame.executeJavaScript("document.documentElement.style.colorScheme = 'dark'").catch(() => {});
+      });
     });
     // The PDF viewer keeps its own blob and pages, and a link in the PDF opens in the browser rather
     // than inside the overlay or in a bare window of its own. The window's main frame is left to

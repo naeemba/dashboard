@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSettings } from '../../shared/settings/settings';
 import type { PageKey } from '../browser/browser-keys';
-import { dismissesViewer, frameNavigation, viewerKey, windowMayNavigate } from './window-navigation';
+import { dismissesViewer, frameNavigation, isPdfViewerFrame, viewerKey, windowMayNavigate } from './window-navigation';
 
 describe('windowMayNavigate', () => {
   it("lets the dev server reload its own page", () => {
@@ -80,6 +80,23 @@ describe("frameNavigation in a browser tab", () => {
 
   it('never lets a web page into the PDF viewer or a contents that is not a tab', () => {
     expect(frameNavigation('https://example.com/', { ...tabFrame, isBrowserTab: false })).toBe('browser');
+  });
+});
+
+describe('isPdfViewerFrame', () => {
+  const app = 'file:///opt/dashboard/index.html';
+  const pdf = 'blob:file:///3f2a-41c0';
+  const viewer = 'chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/index.html';
+
+  it("takes the viewer's own frame and the PDF's frame inside it", () => {
+    expect(isPdfViewerFrame(viewer, pdf)).toBe(true);
+    expect(isPdfViewerFrame(pdf, viewer)).toBe(true);
+  });
+
+  it("leaves the iframe holding the viewer and a web page's frames alone", () => {
+    expect(isPdfViewerFrame(pdf, app)).toBe(false);
+    expect(isPdfViewerFrame('https://example.com/', undefined)).toBe(false);
+    expect(isPdfViewerFrame('https://www.youtube.com/embed/x', 'https://example.com/')).toBe(false);
   });
 });
 

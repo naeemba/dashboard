@@ -353,6 +353,12 @@ page to its own grant, and nowhere else, asked by the contents rather than by
 the address, so a PDF's link still leaves for the browser
 ([browser](../browser/README.md)).
 
+Under a dark theme `app-window.ts` sets `color-scheme: dark` inside the PDF viewer's two frames
+(`isPdfViewerFrame`), as each loads: the thumbnails' scrollbar and the pages' are the viewer's own,
+and nothing set on the app's page, its iframe or `nativeTheme` turns them dark. A PDF in a browser
+tab gets the same, and a web page never does. One left open while the theme changes keeps the bars
+it opened with.
+
 The dev server listens on `127.0.0.1`, not `localhost` (`vite.renderer.config.ts`):
 on Windows `localhost` bound to `::1` alone while the window asked
 `127.0.0.1`, and the load failed with `ERR_CONNECTION_REFUSED`.

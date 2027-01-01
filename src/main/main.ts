@@ -9,6 +9,7 @@ import { squirrel } from './electron/squirrel-installer';
 import { registerWithIpc } from './electron/window-channels';
 import { relaunchDetached } from './update/relaunch';
 import { failureReporter } from '../shared/errors/failure';
+import { isDark } from '../shared/app/luminance';
 import { isSeeThrough, openWindowBackground, windowBackground } from '../shared/settings/settings';
 
 // The desktop app around core.ts: what only Electron has, handed to it, and the app's own events.
@@ -117,6 +118,7 @@ function createWindow(): void {
     shellsDieAtQuit: core.shellsDieAtQuit, editorDiesAtQuit: core.editorDiesAtQuit,
     agentsRunning: core.agentsRunning, stopAgents: core.stopAgents,
     isBrowserTab: (contents) => browserTabs?.owns(contents) ?? false, keys: () => core.settings().keys,
+    isDark: () => isDark(core.settings().theme),
   });
   // Last, so a throw anywhere above is still the launch failing rather than a message sent to a window
   // that was never finished.

@@ -87,3 +87,4 @@ One line per merged change: date and why.
 - 2026-12-29 — The six views are icons at the right end of the title row, name and key on hover, and
   the names at the foot are gone: the row is over both sides of the page, and the foot keeps to
   status
+- 2027-01-02 — A PDF's two scrollbars, its pages' and its thumbnails', are dark under a dark theme
