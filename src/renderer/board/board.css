@@ -82,6 +82,7 @@
 
 .board-search-box kbd {
   margin-left: auto;
+  background: var(--base-overlay);
 }
 
 .board-filter-button .base-name {
