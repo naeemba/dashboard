@@ -10,7 +10,7 @@ branch: v3-look-a-plain-status-bar-notice-has-the-r
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-26T23:46:05.651Z
-updatedAt: 2027-01-01T16:43:18.304Z
+updatedAt: 2027-01-01T16:52:05.048Z
 ---
 
 Found in the review of #819. In the v3 look a harmless notice in the status bar gets the same red dot as a failure. Give a plain notice a muted dot: src/renderer/errors/status-error.ts and src/renderer/app/chrome.css.
@@ -33,3 +33,15 @@ Spec check: clear enough to build, nothing for the person to answer. I read the 
 <!-- comment 2027-01-01T16:43:18.269Z -->
 
 Ship passed: The spec matches the code and its dependency d9a14654 is merged. Build it so only a line of kind 'error' is red: standing and held notices have kind null and must be muted too.
+
+<!-- comment 2027-01-01T16:52:05.048Z -->
+
+Built in 8f7686fcc, PR https://github.com/naeemba/dashboard/pull/903 into main.
+
+- status-error.ts: draw() puts the class 'plain' on the bar's span whenever the shown line is not kind 'error', so standing and held lines (kind null) are muted too, and an error keeps its red dot over a standing line behind it.
+- chrome.css: .error.plain::before is var(--muted), and the comment above the shared rule is corrected. The .needs-notice pill is unchanged.
+- docs/errors/README.md 'On screen' names the two dots.
+- New test scripts/status-bar-dot.test.mjs (in scripts/ because a renderer test may not read a stylesheet): 6 tests, 5 fail without the fix.
+- pnpm check passed on the final commit (9709 tests). Seen in the demo app with Ctrl+0 (Zoom 100%): red before, muted after, in the default theme and Mocha; pictures are in the PR. An error's red dot was not looked at in the app, only tested.
+
+Left out, no card made yet: connect-flow.ts sends a failed host connection through showNotice, so it now has the muted dot.
