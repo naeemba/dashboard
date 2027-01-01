@@ -11,7 +11,7 @@ pullRequest: 896
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T20:07:32.861Z
-updatedAt: 2027-01-01T14:58:43.532Z
+updatedAt: 2027-01-01T15:37:47.045Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -90,3 +90,26 @@ Doing passed: The manager's screens, strip and foot line are drawn in the v3 loo
 <!-- comment 2027-01-01T14:58:39.819Z -->
 
 Pull request #896 opened: [Feature] Draw the manager in the v3 look https://github.com/naeemba/dashboard/pull/896
+
+<!-- comment 2027-01-01T15:37:47.045Z -->
+
+Review loop on #896: ready to merge, waiting for the person. Head 4fdb54c7a, no conflicts, all CI checks pass, no open review threads.
+
+**Fixed (1 must fix, 7 suggestions, none turned down):**
+- Must fix: a project's card counts ran into its pull request numbers once it had a few dozen cards (11ca3be65). The workers column also stays wide enough for five workers on a narrow window.
+- The foot line cut the temperature in half at about 1100px; the version now gives way first (57abe76b5).
+- The preview hangs an agent's terminal off the person, as the card's window does (132ff80cd).
+- Feedback's tags are base chips and its key hints have their v3 fill (2c51d045b).
+- The views set the new text colour; usage.css is gone (b5755c58a).
+- Two missing tests (38dda460c), three comments removed (fc01e30d8), a line in the markets history (4fdb54c7a).
+
+**How sure:** workers, pull request glyphs, the away line and failed checks were drawn correctly in a demo app with made-up data, not with live GitHub or real agents. The running glyph on a project's row was not seen. The counts of 134 and 14 were put into the page by hand, and measured 14px clear after the fix.
+
+**For the person:**
+- Whether the look is right, and the choices listed in the pull request, such as market changes losing their green and red.
+- Small leftovers, not blocking: a project with six workers shows five; on a very narrow window (about 900px) most of the weather is hidden.
+- The pictures in the pull request are from before these fixes, so feedback's tags, the count spacing and the foot line differ a little. They came from a temporary script, not screenshot.mjs. Newer ones are in /tmp/fix896/after, not uploaded.
+
+**Card made:** 882a401b, [Bug] The age at the end of a project's row in the manager is cut off (Backlog, low; there before this change).
+
+The installed app needs a rebuild and restart to show this.
