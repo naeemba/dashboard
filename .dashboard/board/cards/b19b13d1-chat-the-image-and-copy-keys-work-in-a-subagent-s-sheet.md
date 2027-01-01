@@ -6,8 +6,11 @@ order: 2
 priority: medium
 milestone: Chat diagrams
 parent: null
+branch: chat-the-image-and-copy-keys-work-in-a-suba
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-31T12:24:55.358Z
-updatedAt: 2027-01-01T15:26:12.630Z
+updatedAt: 2027-01-01T15:26:30.877Z
 ---
 
 **What:** The sheet that shows a subagent's own conversation draws diagrams, images and code blocks, but hears only the arrows, Enter and Escape. The image key and the copy key work there too, so nothing in it needs the mouse.
