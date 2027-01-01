@@ -10,7 +10,7 @@ branch: bug-a-pdf-has-a-bright-white-scrollbar-in-a
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2027-01-01T17:24:46.405Z
-updatedAt: 2027-01-01T17:31:50.290Z
+updatedAt: 2027-01-01T21:58:59.641Z
 ---
 
 - What happens: in a dark theme, a PDF is shown with a bright white scrollbar. It should be dark, to fit the theme.
@@ -36,3 +36,7 @@ Ship passed: Can be built, with no question for the person. The suspected cause 
 <!-- comment 2027-01-01T17:31:50.290Z -->
 
 Not built yet: no files changed, no commit, no pull request. /fix-bug needs a test that fails before the fix, and none can be made here: the white bars are painted inside Chromium's own PDF viewer, and the tests run without a DOM and with electron stubbed, so a mocked test could pass with the bar still white. I did not reproduce the bug; the cause is taken from comment #1. Plan if the person agrees to go on without a failing test: set color-scheme: dark from main on the root of the viewer's two frames (pages and thumbnails), only under a dark app theme and never on a web page's frames; a unit test, written with the fix, for which frames get it; before and after screenshots of a long PDF in the dialog and a Files tab, in a dark and a light theme.
+
+<!-- comment 2027-01-01T21:58:59.640Z -->
+
+Built, pull request https://github.com/naeemba/dashboard/pull/908, three commits. Main sets color-scheme: dark in the PDF viewer's two frames as each loads, under a dark app theme only (app-window.ts, isPdfViewerFrame in window-navigation.ts); isDark moved to src/shared/app/luminance.ts. Seen in the demo app on Linux, Files tab and PDF dialog: pages' and thumbnails' scrollbars dark under Catppuccin Mocha, unchanged under GitHub Light; Escape and Ctrl+W still work from inside the PDF. Before and after pictures are on the pull request. A PDF as a page of its own gets the setting in both frames (read in a test window, not photographed in the app's browser). pnpm check passes; it first failed two door tests because they matched '-token' in the changed file name theme-tokens.ts, so they now look for the secrets they plant (own commit). Not tested: macOS, Windows. Left out: a PDF open while the theme changes keeps its bars until reopened. The installed app needs a rebuild and restart to show it.
