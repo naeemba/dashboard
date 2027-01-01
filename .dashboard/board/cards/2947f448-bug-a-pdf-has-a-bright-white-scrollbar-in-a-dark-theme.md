@@ -6,8 +6,11 @@ order: 2
 priority: low
 milestone: v3
 parent: null
+branch: bug-a-pdf-has-a-bright-white-scrollbar-in-a
+assignee: Naeem Baghi
+agent: terminal 4
 createdAt: 2027-01-01T17:24:46.405Z
-updatedAt: 2027-01-01T17:25:32.126Z
+updatedAt: 2027-01-01T17:25:59.577Z
 ---
 
 - What happens: in a dark theme, a PDF is shown with a bright white scrollbar. It should be dark, to fit the theme.

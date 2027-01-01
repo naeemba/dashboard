@@ -6,8 +6,11 @@ order: 0
 priority: low
 milestone: v3
 parent: null
+branch: bug-a-web-page-s-square-bottom-corners-stic-95d0
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2027-01-01T17:24:39.248Z
-updatedAt: 2027-01-01T17:25:31.851Z
+updatedAt: 2027-01-01T17:25:59.367Z
 ---
 
 - What happens: with a web page open in the manager's Browser tab, the panel still has round bottom corners, and the page's square ones stick out over them and break its border. The page should stay inside the border, as it now does in a project's browser view.

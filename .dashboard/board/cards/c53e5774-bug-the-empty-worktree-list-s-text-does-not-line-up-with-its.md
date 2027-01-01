@@ -6,8 +6,11 @@ order: 1
 priority: low
 milestone: v3
 parent: null
+branch: bug-the-empty-worktree-list-s-text-does-not
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2027-01-01T17:25:00.410Z
-updatedAt: 2027-01-01T17:25:31.965Z
+updatedAt: 2027-01-01T17:25:59.412Z
 ---
 
 - What happens: with no worktrees, the text "Nothing in flight. A card moved into a column with an instruction starts one." does not start at the same left edge as the heading "Worktrees (0)". It should line up with it.
