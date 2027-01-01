@@ -25,7 +25,7 @@ const RUNNER = '1:5';
 const RUNNERS_MAIN = '7:0';
 
 // api on slot 1 with a screen, a terminal agent, a shell and an agent of the runner's; web on slot 2, open or not.
-function app({ records = testRecords(), web = true, webFolder = '/work/web', refused = null as string | null, isMainRunners = true, session = 's1' } = {}) {
+function app({ records = testRecords(), web = true, webFolder = '/work/web', refused = null as string | null, isMainRunners = true, session = 's1', limit = DEFAULT_EXCHANGE_LIMIT } = {}) {
   const given: [string, string][] = [];
   const told: string[] = [];
   // The panes a main gave work, with the main's slot.
@@ -65,14 +65,15 @@ function app({ records = testRecords(), web = true, webFolder = '/work/web', ref
     },
     gaveWork: (pane, slot) => { worked.push(`${pane} by ${slot}`); },
     tellPerson: (text) => { told.push(text); },
-    exchangeLimit: () => DEFAULT_EXCHANGE_LIMIT,
+    exchangeLimit: () => limit,
   });
-  const answer = messageRequests({ slotOfProject, agentIn, addressOfPane: mail.addressOfPane, send: mail.sendMessage, exchangeLimit: () => DEFAULT_EXCHANGE_LIMIT }, async () => ({ ok: true, output: 'another door' }));
+  const answer = messageRequests({ slotOfProject, agentIn, addressOfPane: mail.addressOfPane, send: mail.sendMessage, exchangeLimit: () => limit }, async () => ({ ok: true, output: 'another door' }));
   const from = (pane: string) => ({ directory: '/work', pane, paneProject: paths.get(paneFromId(pane).slot) });
   const says = (pane: string, to: string, text: string) => answer({ ...from(pane), args: [MESSAGE_REQUEST, to, text] });
   return {
     mail, given, told, worked, answer, from, says,
     refuse: (reason: string | null) => { refused = reason; },
+    setLimit: (changed: number) => { limit = changed; },
     closes: (slot: number) => { mail.projectClosed(paths.get(slot) ?? ''); paths.delete(slot); },
     states: () => records.database.prepare('SELECT state FROM messages ORDER BY id').all().map((row) => row.state),
     restart: (changed: { isMainRunners?: boolean; session?: string } = {}) => app({ records: testRecords(copyAsKilled(records.file)), webFolder, ...changed }),
@@ -211,8 +212,18 @@ describe('a message from one session to another', () => {
   });
 
   it('is answered with the usage and its limit when it names no session', async () => {
-    const { answer, from } = app();
-    expect(await answer({ ...from(RUNNER), args: [MESSAGE_REQUEST] })).toEqual({ ok: true, output: messageUsage(DEFAULT_EXCHANGE_LIMIT) });
+    const { answer, from } = app({ limit: 25 });
+    expect(await answer({ ...from(RUNNER), args: [MESSAGE_REQUEST] })).toEqual({ ok: true, output: messageUsage(25) });
+  });
+
+  it('is held to a limit changed in the middle of an exchange', async () => {
+    const { says, setLimit } = app({ limit: 2 });
+    await says('1:0', 'api-terminal-3', 'and you?');
+    await says(SCREEN, 'main-api', 'and you?');
+    expect((await says('1:0', 'api-terminal-3', 'and you?')).ok).toBe(false);
+    setLimit(3);
+    expect((await says('1:0', 'api-terminal-3', 'and you?')).ok).toBe(true);
+    expect((await says(SCREEN, 'main-api', 'and you?')).ok).toBe(false);
   });
 
   it('is stopped after 10 back and forth, and goes on once something ends the exchange', async () => {

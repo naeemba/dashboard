@@ -138,6 +138,7 @@ describe('editedSettings', () => {
   });
   it('sets the limit of messages between two sessions, 0 for none and empty for its default, and refuses any other text', () => {
     expect(rowOf('exchange-limit')).toMatchObject({ label: 'Messages between two sessions', value: '10' });
+    expect(rowsListed(parseSettings({ messages: { exchangeLimit: 25 } }, true), 'linux')).toContainEqual(expect.objectContaining({ kind: 'exchange-limit', value: '25' }));
     expect(['25', '0', ''].map((text) => edited(rowOf('exchange-limit'), text)))
       .toMatchObject([25, 0, 10].map((exchangeLimit) => ({ settings: { messages: { exchangeLimit } } })));
     for (const text of ['-1', '2.5', 'lots']) {
