@@ -11,7 +11,7 @@ pullRequest: 890
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T14:50:00.885Z
-updatedAt: 2027-01-01T12:01:33.911Z
+updatedAt: 2027-01-01T12:30:01.726Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`, matching the app frame and pane headers of 8ca3c296. With the setting off they look exactly as today.
@@ -89,3 +89,11 @@ Doing passed: Both panels are in the v3 look in #890, styles only, with pnpm che
 <!-- comment 2027-01-01T12:01:33.911Z -->
 
 Pull request #890 opened: [Feature] Draw the changes and terminal panels in the v3 look https://github.com/naeemba/dashboard/pull/890
+
+<!-- comment 2027-01-01T12:30:01.725Z -->
+
+Review loop on #890, head d0e11fc9d. Three comments posted, all fixed and checked, none turned down, no cards made.
+Fixed: the terminal panel's edge was drawn twice, a grey line outside the blue focus border and one across the status bar (c541e2273, with a test); the missing line in docs/conventions/history.md (d0e11fc9d); hunk and comment styles that only the changes panel uses moved to their base rules in drawer.css (bd15034c8).
+The dark and light after pictures of the terminal panel were retaken and the pull request's description corrected. CI passes.
+Not seen in the app: the changes panel after bd15034c8 (read only), and a long diff scrolled in a see-through window. The see-through terminal picture still shows the old double edge.
+For the person: whether both panels look right, and whether a zoomed worker may sit one gap outside the changes card's top and bottom edges, as its zoom fills the page's height.
