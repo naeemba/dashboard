@@ -11,7 +11,7 @@ pullRequest: 905
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2027-01-01T17:25:00.410Z
-updatedAt: 2027-01-01T17:32:40.420Z
+updatedAt: 2027-01-01T17:32:53.250Z
 ---
 
 - What happens: with no worktrees, the text "Nothing in flight. A card moved into a column with an instruction starts one." does not start at the same left edge as the heading "Worktrees (0)". It should line up with it.
@@ -34,3 +34,7 @@ Fixed in ba6bd5adb, pull request https://github.com/naeemba/dashboard/pull/905. 
 <!-- comment 2027-01-01T17:32:40.343Z -->
 
 Doing passed: The empty worktree list's text now lines up with its heading (10px side padding on .worktrees-empty). Pull request #905 is open with a test and screenshots; pnpm check passed.
+
+<!-- comment 2027-01-01T17:32:53.250Z -->
+
+Pull request #905 opened: [Fix] Line the empty worktree list's text up with its heading https://github.com/naeemba/dashboard/pull/905
