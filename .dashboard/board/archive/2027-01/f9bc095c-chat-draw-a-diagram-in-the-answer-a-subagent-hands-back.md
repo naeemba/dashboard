@@ -11,7 +11,7 @@ pullRequest: 897
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T15:08:24.507Z
-updatedAt: 2027-01-01T15:26:07.167Z
+updatedAt: 2027-01-01T15:26:38.489Z
 finishedAt: 2027-01-01T15:26:07.167Z
 ---
 
@@ -67,3 +67,7 @@ Review loop on #897: ready to merge, not merged. Head 4a0eb3dd9, all CI checks p
 <!-- comment 2027-01-01T15:25:36.888Z -->
 
 Review passed: Pull request #897 is ready to merge: the review found nothing that must be fixed, its one suggestion (a missing test) is fixed in 4a0eb3dd9, and all CI checks pass.
+
+<!-- comment 2027-01-01T15:26:38.489Z -->
+
+Pull request #897 merged: [Feature] Show a subagent's handed-back answer as a message https://github.com/naeemba/dashboard/pull/897
