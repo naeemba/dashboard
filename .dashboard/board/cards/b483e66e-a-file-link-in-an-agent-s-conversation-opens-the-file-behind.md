@@ -9,7 +9,7 @@ branch: a-file-link-in-an-agent-s-conversation-open
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-30T14:44:09.759Z
-updatedAt: 2027-01-01T15:43:23.878Z
+updatedAt: 2027-01-01T15:52:02.375Z
 ---
 
 A plain click on a file link in an agent's conversation switches the page to its Files view under the sheet, so nothing seems to happen until the sheet is closed. In src/renderer/chat/chat-agents-view.ts, openFile does not close the sheet first, as a pane link in the same handler does. It was like this before #860.
@@ -31,3 +31,12 @@ Spec check, by reading the code only; nothing was run or changed. No question fo
 <!-- comment 2027-01-01T15:43:23.840Z -->
 
 Ship passed: The spec is right about the code and ready to build: call the existing leave() before say.openFile(file, line) in chat-agents-view.ts, in every case, VS Code and Files-off included. Details and the hand check are in the comment.
+
+<!-- comment 2027-01-01T15:52:02.375Z -->
+
+Built: https://github.com/naeemba/dashboard/pull/899, commit aed183f71.
+- chat-agents-view.ts: a file link click calls leave() and then say.openFile(file, line), always; the comment above leave() names file links. New chat-agents-view.test.ts failed before the fix and passes now. docs/chat README and history updated.
+- pnpm check passed (tests, typecheck, lint, readme), before a last wording edit to docs/chat/history.md that the commit hook's markdown check covered.
+- Seen in a demo app with a real mouse click on src/cart.ts:4: before, the sheet stayed over the file; after, the sheet goes, the file shows and the keyboard is in the Files view. Screenshots, both themes, are in the pull request.
+- Not checked by hand: VS Code chosen, and Files turned off.
+- /simplify skipped: the code change is one line. CI had not finished when this was written. The installed app needs a rebuild and restart to get the fix.
