@@ -10,7 +10,7 @@ pullRequest: 899
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-30T14:44:09.759Z
-updatedAt: 2027-01-01T15:58:26.947Z
+updatedAt: 2027-01-01T15:58:32.047Z
 ---
 
 A plain click on a file link in an agent's conversation switches the page to its Files view under the sheet, so nothing seems to happen until the sheet is closed. In src/renderer/chat/chat-agents-view.ts, openFile does not close the sheet first, as a pane link in the same handler does. It was like this before #860.
@@ -58,3 +58,7 @@ Review loop on #899 (head aed183f71): ready to merge.
 - All 7 CI checks pass; no conflict with main; the pull request is out of draft.
 - Turned down: keeping the sheet open for VS Code (the spec check settled on always leaving, as a failed VS Code open falls back to the Files view).
 - Still not checked by hand: VS Code chosen in Settings, and Files turned off. Both were only read through in the code.
+
+<!-- comment 2027-01-01T15:58:32.047Z -->
+
+Review passed: #899 is ready to merge: the review found nothing to fix, all 7 CI checks pass and there is no conflict with main. VS Code chosen and Files turned off were checked by reading the code only, not by hand.
