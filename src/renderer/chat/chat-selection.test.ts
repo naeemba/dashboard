@@ -12,10 +12,13 @@ const pdf = (name: string): Picture => ({ name, selector: `.${PDF_TILE}` });
 const folded = (picture: Picture): Picture => ({ ...picture, isVisible: false });
 
 let opened: string[];
-beforeEach(() => { opened = []; });
+let scrolled: string[];
+beforeEach(() => { opened = []; scrolled = []; });
 
 const drawTarget = ({ name, selector, isVisible = true }: Picture) => ({
-  selector, checkVisibility: () => isVisible, click: () => { opened.push(name); }, scrollIntoView: () => undefined,
+  selector, checkVisibility: () => isVisible, click: () => { opened.push(name); },
+  scrollIntoView: () => { scrolled.push(name); },
+  parentElement: { scrollIntoView: () => { scrolled.push(`around ${name}`); } },
 });
 
 // An entry of the page holding these pictures, in this order. Each picture object keeps one element, so a
@@ -129,5 +132,22 @@ describe.each<[SheetCommand, (name: string) => Picture]>([
       expect.stringMatching(/^This entry has no /),
     ]);
     expect(opened).toEqual([]);
+  });
+});
+
+describe("the image and copy keys together in a subagent's sheet", () => {
+  it('keep a place each when pressed in turn', () => {
+    const walk = createSheetWalk(() => undefined);
+    const sheet = entry([image('picture 1'), codeBlock('block 1'), image('picture 2'), codeBlock('block 2')]).element;
+    for (const command of ['image', 'copy', 'image', 'copy'] as const) walk.press(command, sheet, null);
+    expect(opened).toEqual(['picture 1', 'block 1', 'picture 2', 'block 2']);
+  });
+
+  it('scroll to the picture, and to the block before its copy button', () => {
+    const walk = createSheetWalk(() => undefined);
+    const sheet = entry([image('picture'), codeBlock('button')]).element;
+    walk.press('image', sheet, null);
+    walk.press('copy', sheet, null);
+    expect(scrolled).toEqual(['picture', 'around button', 'button']);
   });
 });
