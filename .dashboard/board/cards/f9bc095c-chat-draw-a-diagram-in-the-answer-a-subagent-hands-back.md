@@ -11,7 +11,7 @@ pullRequest: 897
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T15:08:24.507Z
-updatedAt: 2027-01-01T15:25:32.649Z
+updatedAt: 2027-01-01T15:25:36.888Z
 ---
 
 - **What happens:** a subagent can send its final answer through the `SubagentHandback` tool. Its sheet shows that answer as a tool line, so a `mermaid` block in it stays plain text. The same block in an ordinary message of that subagent is drawn.
@@ -62,3 +62,7 @@ Review loop on #897: ready to merge, not merged. Head 4a0eb3dd9, all CI checks p
 - Review found nothing that must be fixed. One suggestion, fixed in 4a0eb3dd9 (test only): no test failed when the tool-name check in handedBack was removed; now a SendMessage call with a message is tested to stay a tool line.
 - Dropped, not posted: (1) a handback that fails as an ordinary tool error is drawn as if it was delivered, and its error text is hidden. Reproduced in a test, but 0 of about 3,750 saved results are one, and the pull request says it is not handled. One-line fix if wanted: skip handedBack when result.isError, in withResult (chat-transcript.ts). (2) chat-handback.test.ts has no module of the same name; no rule is broken.
 - No cards made. The review did not run the app: the diagram was judged from two of the pull request's screenshots.
+
+<!-- comment 2027-01-01T15:25:36.888Z -->
+
+Review passed: Pull request #897 is ready to merge: the review found nothing that must be fixed, its one suggestion (a missing test) is fixed in 4a0eb3dd9, and all CI checks pass.
