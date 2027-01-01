@@ -57,6 +57,8 @@ export function createStatusError(bridge: DashboardBridge, notifies: () => boole
     const shown = bar.shown;
     if (shown === before) return;
     element.textContent = shown?.message ?? '';
+    // From what is shown, not `kind`: a standing line written behind an error leaves the error up.
+    element.classList.toggle('plain', shown?.kind !== 'error');
     clearTimeout(fade);
     if (shown !== null && !shown.held && kind !== null) fade = setTimeout(dismiss, messageLifetime(kind, shown.message));
   }

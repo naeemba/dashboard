@@ -14,7 +14,8 @@ Folders: `src/shared/errors/`, `src/renderer/errors/`.
 ## On screen
 
 The status bar joins a message of several lines into one, with ` · ` between them; the
-log keeps them as they were. The message goes by itself: a notice after 8 seconds, an error
+log keeps them as they were. An error has a red dot before it, and every other line a
+muted one. The message goes by itself: a notice after 8 seconds, an error
 after 20, longer for a sentence that takes longer to read. A click on it, or a
 bare Escape anywhere, clears it sooner; the Escape still reaches the pane or
 dialog it was pressed in. Every notice is logged as info and every error as
