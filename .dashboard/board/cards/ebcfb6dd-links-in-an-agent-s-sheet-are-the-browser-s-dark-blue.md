@@ -1,15 +1,15 @@
 ---
 id: ebcfb6dd-bf04-4a88-8757-88f164f40e28
 title: Links in an agent's sheet are the browser's dark blue
-column: Ship
-order: 0
+column: Doing
+order: 3
 priority: medium
 parent: null
 branch: links-in-an-agent-s-sheet-are-the-browser-s
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-26T23:41:22.802Z
-updatedAt: 2027-01-01T14:49:23.063Z
+updatedAt: 2027-01-01T14:49:31.655Z
 ---
 
 Open an agent from the task strip on the Claude screen: a file or pane link in the prompt it was given, in a tool's output or in a notice is rgb(0, 0, 238), close to unreadable on a dark page, in both looks. The link colour in src/renderer/chat/chat.css names .chat a, .chat-btw-answer a and .chat-text a, and the sheet hangs off the body, outside .chat. Name .chat-agent-dialog a there and in the hover rule.
@@ -30,3 +30,7 @@ Spec checked against the code on this branch (read only, the app was not run, no
 - 'In both looks' no longer holds: there is one look, so one check.
 - The comment above the rule (chat.css:248-254) says only /btw's sheet is named on its own; it has to name the agent's sheet too.
 - No DOM tests here, so a test cannot prove the colour: check by hand or with scripts/performance/screenshot.mjs.
+
+<!-- comment 2027-01-01T14:49:31.547Z -->
+
+Ship passed: The spec matches the code and can be built as written: add .chat-agent-dialog a to the link colour and hover rules in chat.css, and update the comment above them. Nothing needs an answer from the person; 'in both looks' is out of date, there is one look.
