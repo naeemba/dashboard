@@ -5,8 +5,11 @@ column: Ship
 order: 0
 priority: high
 parent: null
+branch: bug-resetting-one-colour-of-an-edited-theme
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2027-01-01T11:10:09.001Z
-updatedAt: 2027-01-01T13:15:22.875Z
+updatedAt: 2027-01-01T13:17:33.802Z
 ---
 
 - What happens: with Near Black, the shipped theme, change red to #123456. All 22 colour rows then show a default beside them, though one was changed. Press r on red and it becomes #cc6666 (Default's red), and the theme stays Custom.
