@@ -86,7 +86,7 @@ describe('a feature turned off', () => {
   });
 
   it('has its part left out of what agents are told', () => {
-    const told = () => [serverInstructions('/work/api'), workerInstructions('/work/api', '/work/api'), mainPrompt('/work/api')];
+    const told = () => [serverInstructions('/work/api'), workerInstructions('/work/api', '/work/api', 'terminal'), mainPrompt('/work/api')];
     for (const text of told()) expect(text).toContain('ToolSearch call: select:mcp__dashboard__browser_open');
     const whole = mainPrompt('/work/api');
     off.add('browser');

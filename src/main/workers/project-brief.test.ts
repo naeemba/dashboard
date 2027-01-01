@@ -24,7 +24,7 @@ describe('projectWorkerLines', () => {
     const lines = projectWorkerLines(project, worktree);
     expect(lines).toContain(`This project's standing brief, from .dashboard/worker-brief.md in ${project}:`);
     expect(lines).toContain('The shell is zsh: brace variables before a colon.');
-    expect(workerInstructions(project, worktree)).toContain('The shell is zsh: brace variables before a colon.');
+    expect(workerInstructions(project, worktree, 'terminal')).toContain('The shell is zsh: brace variables before a colon.');
   });
 
   // A sandboxed main can write the folder, and the app that reads it is outside the sandbox.

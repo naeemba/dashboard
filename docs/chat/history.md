@@ -185,3 +185,6 @@ One line per merged change: date and why.
   leaves it showing its end: the next reply landed below the view, with no scroll down to fix it
 - 2027-01-01 — A click or the image key opens a diagram large, and the key steps through all of a
   message's pictures: it opened only the first, so an overview's part diagrams were out of its reach
+- 2027-01-01 — Agents drawn as a chat are told that a mermaid block is drawn as a diagram, and how
+  large to keep one: nothing said so, and they went on drawing boxes made of dashes
+  (chat-decision-26)

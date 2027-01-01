@@ -15,6 +15,8 @@ import { HEAVY_RUNS, LONGEST_BASH_MS } from '../jobs/job-cli';
 import { heavyRunsRule } from '../jobs/known-checks';
 import { FEEDBACK_PROMPT } from '../friction/feedback-cli';
 import { PASTE_BLOCKS_RULE } from '../../shared/chat/chat-paste';
+import type { PaneKind } from '../../shared/panes/pane-kind';
+import { DIAGRAM_RULE } from '../chat/diagram-rule';
 import { projectWorkerLines, WORKER_BRIEF_PATH } from './project-brief';
 import type { Refused } from '../../shared/app/bridge';
 import { isRefused } from '../actions/action';
@@ -64,15 +66,17 @@ const BOARD_INSTRUCTIONS = [
 // whatever its brief says, that its heavy runs go to the job queue, as the guard every session the
 // app starts carries holds them (appSessionSettings), or in a project with no check the queue knows
 // that its checks run in its own call (heavyRunsRule), how to write a part meant for pasting
-// elsewhere (chat-decision-20), and when to send feedback; then the project's own
+// elsewhere (chat-decision-20), on a screen how to draw a diagram (chat-decision-26), and when to
+// send feedback; then the project's own
 // lines, for a worker in `directory`: where its codegraph index is and its standing brief
 // (project-brief.ts). The one append a worker's session gets, so a new way to start one cannot leave a
 // rule out (dispatch.test.ts).
-export const workerInstructions = (projectPath: string, directory: string) => [
+export const workerInstructions = (projectPath: string, directory: string, kind: PaneKind) => [
   ...guideLines('board-command', projectPath, BOARD_INSTRUCTIONS),
   ...guideLines('web-pages', projectPath, WORKER_BROWSER_RULE),
   ...guideLines('heavy-runs', projectPath, heavyRunsRule(directory)),
   PASTE_BLOCKS_RULE,
+  ...(kind === 'screen' ? [DIAGRAM_RULE] : []),
   FEEDBACK_PROMPT,
 ].join('\n') + projectWorkerLines(projectPath, directory);
 
@@ -319,6 +323,8 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
     ),
     PASTE_BLOCKS_RULE,
     '',
+    DIAGRAM_RULE,
+    '',
     FEEDBACK_PROMPT,
   ].join('\n');
 }
@@ -367,7 +373,7 @@ export function workerPrompt(prompt: string, dispatcherPath: string): string {
 // What a worker runs under, started or resumed: the mode, model and effort main chose (auto mode when
 // it chose none), its hooks and the worker instructions for its project.
 function workerFlags(id: string, projectPath: string, directory: string, userData: string, off: WorkerOff, choice: WorkerChoice): string[] {
-  return [...choiceArguments(choice), '--settings', workerSettings(id, userData, hidingSkills(off, projectPath)), '--append-system-prompt', workerInstructions(projectPath, directory)];
+  return [...choiceArguments(choice), '--settings', workerSettings(id, userData, hidingSkills(off, projectPath)), '--append-system-prompt', workerInstructions(projectPath, directory, 'terminal')];
 }
 
 // The prompt is the argument, never typed into a session already running: what a live prompt box

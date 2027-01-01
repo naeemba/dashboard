@@ -431,7 +431,8 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `claude-process.ts` (the CLI it starts, in its systemd scope),
   `chat-commands.ts`, `chat-permission.ts`, `chat-elicitation.ts`, `chat-transcript.ts`,
   `chat-pdf.ts`, `chat-notices.ts`, `chat-export-target.ts`, `chat-start.ts`, `chat-chrome.ts`
-  (whether a session gets `--chrome`), `slot-conversation.ts` (where a slot's conversation lives:
+  (whether a session gets `--chrome`), `diagram-rule.ts` (what agents are told about diagrams),
+  `slot-conversation.ts` (where a slot's conversation lives:
   the page's remembered one with its cut, or a worker screen's own), `mid-turns.ts` (which slots
   are mid-turn, the refusal's state), `slot-endings.ts` (a prompt held behind the slot's last
   session's end), `resume-failure.ts` (whether a failure before init forgets the conversation),
@@ -749,6 +750,9 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   opens over the app at its full size, shrunk only when wider than the window; a taller one scrolls,
   with the arrow and page keys too. Escape, Enter or a click closes it and the keyboard is back
   where it was; the key again opens the next. A click on a diagram opens it the same way.
+- Given any agent drawn as a chat, when its session starts, then it is told that a mermaid block is
+  drawn here and how large to keep one; a Claude worker in a terminal, or an agent in no pane, is
+  not.
 - Given a ```mermaid block with a mistake, over Pele's limits or of a kind it does not know, when it
   is drawn, then the code stays with the reason under it, its line named when known, and the rest of
   the message is drawn as ever. When the library itself did not load, the reason says restarting the
