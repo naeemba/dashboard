@@ -10,7 +10,7 @@ branch: improve-the-manager-s-terminal-tab-has-the
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2027-01-01T17:24:53.412Z
-updatedAt: 2027-01-01T17:26:25.695Z
+updatedAt: 2027-01-01T17:27:00.915Z
 ---
 
 - Now: the manager's Terminal tab shows three buttons, New Terminal, New Claude and New Agent. With no worker open it has no line that names a + button.
@@ -23,3 +23,13 @@ updatedAt: 2027-01-01T17:26:25.695Z
 <!-- comment 2027-01-01T17:26:07.763Z -->
 
 Asked for on 2027-01-01, before alpha 6: this replaces item 27 of the main-on-the-left spec for the manager's three buttons. Everything else on the manager page stays as it is.
+
+<!-- comment 2027-01-01T17:27:00.915Z -->
+
+Spec check: read the card against the code and docs; nothing was changed or run. No question for the person, and the card's claims about the code are right. Three things it leaves out, all safe for the builder to settle:
+
+1. The help dialog is not in its list. The terminals blurb in src/renderer/keys/help.ts (line 27) says "+ (New on the manager) opens yours". Left alone, help tells you to look for a New button the manager no longer has. Drop the bracket (keys-rule-2).
+2. Where the no-workers line goes matters. The manager's terminals are built by addTerminals in page.ts, and built again on a host change; buildPage, where the line is added now, is not its path. Move the line into fillTerminals, which both call, after the workers list (the stylesheet hides it with .workers:not(:empty) + .no-workers, so it must be the next sibling). Added anywhere else, it can be missing after switching host, or stay on screen beside an open worker.
+3. Places that still describe the three buttons: docs/panes/README.md lines 47-60 (two sentences) and the criterion near line 292 ("a project's terminals with no worker"), docs/app/main-on-the-left-spec.md item 27, and comments in chrome-bars.ts, chrome.css (line 82) and page.ts (line 749). docs/panes/history.md gets a new line; its 2026-12-29 line stays.
+
+Clean-up confirmed: .add-pane is used only by the three buttons (chrome.css, including its [hidden] line, and frame-v3.css), so it can go. newPaneControl then needs no isManager argument and has one answer besides nothing. The + button's list already works on whichever page is in front, so the manager needs no new wiring. How it looks is a check by hand or screenshot: there is no DOM test environment.
