@@ -10,7 +10,7 @@ branch: chat-open-a-diagram-large-and-step-through
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:24:41.523Z
-updatedAt: 2027-01-01T13:19:10.989Z
+updatedAt: 2027-01-01T13:24:45.582Z
 ---
 
 **What:** A diagram in the chat opens over the app with the image key or a click. The image key, which today opens only a message's first picture, steps through all of them, images too, so an overview's part diagrams can be reached from the keyboard.
@@ -25,3 +25,21 @@ updatedAt: 2027-01-01T13:19:10.989Z
 **Spec:** docs/chat/diagrams-spec.md (pull request #881). The numbers are its requirements. Research: the comments of card 164202cf-ba40-4734-a7ca-66d2b6381d34.
 
 **After:** f49cbcb2-a87d-4bcd-a728-18a3d32f794b
+
+<!-- comment 2027-01-01T13:24:45.582Z -->
+
+Spec check: nothing here needs an answer from the person, and no two requirements conflict. No files changed. #884, which this builds on, is merged and in this branch.
+
+Checked by reading the card, docs/chat/diagrams-spec.md and the chat code. I did not run the app.
+
+For the builder, where the obvious way breaks a requirement:
+
+1. Stepping (11). The walk exists: `pressNext` and `nextInEntry` in shared/chat/chat-commands.ts, held in chat-selection.ts, which starts over when the selection moves. It calls `click()`, and an SVG element has none, so the target is the `.chat-diagram` div. A document-order query also puts PDF tiles first in a message you sent with an @ PDF and images; the spec wants PDFs last, so query them separately.
+2. Nothing selected. Today the key then opens the first attached image. `press` returns early when nothing is selected, so adding `image` to the press commands as they are would lose that. The spec does not ask for stepping through attachments: keep what there is.
+3. Folded calls. The copy and link keys skip what is not visible. The image key does not today: it can open a picture in a call you unfolded and folded again. Use the same visible filter, or the steps include pictures you cannot see.
+4. Large view (10). `viewerOverlay` in app/overlay.ts gives Escape, Enter, focus back and a body that scrolls with the arrow and page keys; `imageOverlay` shows how a click closes. Do not reuse the image's CSS for the diagram: `--shown-height` shrinks a tall one to the window. Pele's SVG already has max-width 100% and height auto. Show a copy, since moving the SVG empties the message. The sheet is a child of the body, so it needs the colours `.chat-diagram` sets, or it is drawn in Pele's own light ones.
+5. Click (10). `screenClick` in chat-screen-click.ts serves the main log and the subagent sheet, so one branch there covers both; the card leaves out only the sheet's keys. Its target is a part of the SVG, so use `closest`.
+6. Keyboard back after a click (10). `viewerOverlay` gives focus back to what had it when it opened. The press of a click on the log seems to take it off the prompt first, so after closing you would type into nothing. I read this in the code only: try it by hand, for images too.
+7. Help (20). The Claude blurb in help.ts is at 60 words, its limit, so saying that the key opens diagrams needs words taken out. The key's own row also needs it: `claude-image` in shared/keys/actions.ts says "image or PDF full size". In docs/chat/README.md, line 129 says "the selected entry's first one".
+
+Tests: there is no DOM in the tests, so the order and the walk can be tested as a small module; the large view, scrolling and focus are checks by hand.
