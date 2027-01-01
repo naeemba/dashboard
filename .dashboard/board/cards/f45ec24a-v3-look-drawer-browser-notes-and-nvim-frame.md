@@ -11,7 +11,7 @@ pullRequest: 902
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T20:07:40.340Z
-updatedAt: 2027-01-01T16:29:38.536Z
+updatedAt: 2027-01-01T16:48:08.484Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -68,3 +68,15 @@ Doing passed: The drawer, Files, browser, notes and nvim frame are in the v3 loo
 <!-- comment 2027-01-01T16:29:38.536Z -->
 
 Pull request #902 opened: [Feature] Draw the drawer, files, browser and notes in the v3 look https://github.com/naeemba/dashboard/pull/902
+
+<!-- comment 2027-01-01T16:48:08.484Z -->
+
+Review loop on #902: ready to merge at 6b40a9e46, no conflicts with main, all CI checks pass (windows too).
+Found: 0 must fix, 3 suggestions, all fixed and checked:
+- 8d30a6d50: the browser README no longer promises a tooltip on greyed out back, forward and reload.
+- 0567a588e: the hint text colour of the text boxes is one rule in dialogs.css. This also changes quick open, the picker, prompts and the card filter to the look's muted grey.
+- 6b40a9e46: letters matched by Explorer's filter have the same weight as in quick open.
+Nobody opened the app or retook pictures after these fixes: the pull request's filtered Explorer pictures still show the heavier letters.
+Dropped: deleting browser-view.test.ts (it guards the Tab order this card asks for), the demo sessions helper (taste), a comment that repeats its selector (harmless).
+For the person: judge the look from the pictures. Still not checked by hand: PDF viewer, settings search box, dragging the drawer's edge, a see-through window.
+No new cards.
