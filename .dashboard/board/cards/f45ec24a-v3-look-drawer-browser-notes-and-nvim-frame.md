@@ -11,7 +11,7 @@ pullRequest: 902
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T20:07:40.340Z
-updatedAt: 2027-01-01T16:48:08.484Z
+updatedAt: 2027-01-01T16:48:12.596Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -80,3 +80,7 @@ Nobody opened the app or retook pictures after these fixes: the pull request's f
 Dropped: deleting browser-view.test.ts (it guards the Tab order this card asks for), the demo sessions helper (taste), a comment that repeats its selector (harmless).
 For the person: judge the look from the pictures. Still not checked by hand: PDF viewer, settings search box, dragging the drawer's edge, a see-through window.
 No new cards.
+
+<!-- comment 2027-01-01T16:48:12.596Z -->
+
+Review passed: #902 is ready to merge: three small review suggestions fixed and checked, CI passes. The person still has to judge the look; the PDF viewer, settings search box, dragging the drawer's edge and a see-through window were not checked by hand.
