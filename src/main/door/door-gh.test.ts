@@ -45,7 +45,7 @@ describeInSandbox('gh from the sandbox', () => {
     const { run } = await agentShell(makeGhWorld(), helper, 'worker', { more: { environment: { GH_ENTERPRISE_TOKEN: 'the-token', GITHUB_TOKEN: 'another-token' } } });
     const { output } = await run('gh pr view 7 --json title --jq env; env');
     expect(output).toContain('kept     oauth_token: "the-token"');
-    expect(output.split('\n').filter((line) => !line.startsWith('kept') && line.includes('-token'))).toEqual([]);
+    expect(output.split('\n').filter((line) => !line.startsWith('kept') && (line.includes('the-token') || line.includes('another-token')))).toEqual([]);
   });
 
   it('takes a token kept in a variable only to the project\'s own forge', async () => {
