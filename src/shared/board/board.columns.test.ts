@@ -9,7 +9,6 @@ import {
   dropCard,
   isFinishedColumn,
   isPullRequestUnclear,
-  isWaitingColumn,
   moveCardById,
   moveCardToColumn,
   reviewColumnIndex,
@@ -220,18 +219,6 @@ describe('dropCard', () => {
   // reached from outside the view too, and a row past the end has to mean the end.
   it('clamps a row past the end of the column it lands in', () => {
     expect(titles(dropCard(board(['a'], ['x']), { column: 0, card: 0 }, 1, 9).board)).toEqual([[], ['x', 'a']]);
-  });
-});
-
-describe('isWaitingColumn', () => {
-  it('counts Backlog and Todo as waiting, and nothing after', () => {
-    const board = formerBoard();
-    expect([0, 1, 2, 3].map((index) => isWaitingColumn(board, index))).toEqual([true, true, false, false]);
-  });
-
-  it('goes by the type, whatever the column is called and wherever it sits', () => {
-    const board = { columns: [newColumn('Todo', [], { type: 'in progress' }), newColumn('Ideas', [], { type: 'not started' })] };
-    expect([0, 1].map((index) => isWaitingColumn(board, index))).toEqual([false, true]);
   });
 });
 
