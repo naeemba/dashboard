@@ -1,7 +1,7 @@
 ---
 id: a83778c9-8f88-4843-918d-107fbc5f43f0
 title: "[Bug] A web page's square bottom corners stick out over the browser panel's rounded corners"
-column: Ship
+column: Doing
 order: 1
 priority: low
 milestone: v3
@@ -10,7 +10,7 @@ branch: bug-a-web-page-s-square-bottom-corners-stic
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-31T15:28:53.983Z
-updatedAt: 2027-01-01T16:43:33.446Z
+updatedAt: 2027-01-01T16:43:37.462Z
 ---
 
 - What happens: with a web page open in the browser view, the page's square bottom corners stick out over the rounded corners of the panel round it, and leave a gap in its border. It shows most with a light page on the dark theme. The page should stay inside the panel's border.
@@ -36,3 +36,7 @@ Spec check, read against the code on d330467f9 and the diff of #902. Nothing was
 5. Only the browser's panel: it is the only screen with a native view. The corners may stay square with no tab open too; a rule for that state is not needed.
 6. #902 does not touch this rule or the panel's corners. It edits browser.css and other parts of index.css, so a small rule merges easily.
 7. Checking: CSS has no test here (no DOM). Look at both bottom corners with a light page on the dark theme, with main beside the browser and with main collapsed. An agent's `browser_screenshot` draws the page alone, without the panel, and a picture of the window may not hold the native view, so say in the pull request what was really seen.
+
+<!-- comment 2027-01-01T16:43:37.422Z -->
+
+Ship passed: The spec can be built, with no question for the person: square bottom corners on the browser view's panel is a small CSS rule. The card's old look and the place of --frame-radius are out of date; the comment before this gives the current places and a selector that wins.
