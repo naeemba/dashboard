@@ -11,7 +11,7 @@ pullRequest: 893
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T20:07:02.350Z
-updatedAt: 2027-01-01T13:42:39.415Z
+updatedAt: 2027-01-01T13:42:50.412Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -79,3 +79,7 @@ Before and after pictures, dark and light, are on the branch screenshots/v3-look
 <!-- comment 2027-01-01T13:42:39.376Z -->
 
 Doing passed: The board and its filter dialog are in the v3 look in pull request #893, and pnpm check passes with main merged in. Not seen: pull request status glyphs, shipped and run lines from a real run, and a mouse drag.
+
+<!-- comment 2027-01-01T13:42:50.412Z -->
+
+Pull request #893 opened: [Feature] Draw the board and its filter dialog in the v3 look https://github.com/naeemba/dashboard/pull/893
