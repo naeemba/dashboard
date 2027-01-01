@@ -11,7 +11,7 @@ pullRequest: 900
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2027-01-01T14:47:53.491Z
-updatedAt: 2027-01-01T16:14:44.329Z
+updatedAt: 2027-01-01T16:14:48.706Z
 ---
 
 **Who wants it, and why:** the person, decided 2027-01-01. A project's main could not send its answer to another project's main in the middle of real work, and there was no way to raise the limit.
@@ -103,3 +103,7 @@ No cards made.
 
 For the person: approve that a sandboxed agent may send the app the bare `message` request (src/main/line/agent-rights.ts). It only returns the help text.
 Not tried in the running app: the notice in a narrow window, and the help from inside a real sandbox.
+
+<!-- comment 2027-01-01T16:14:48.706Z -->
+
+Review passed: Pull request #900 is ready to merge at a0592cd12: all 4 review comments are fixed and all checks pass. Before merging, the person has to approve that a sandboxed agent may send the app the bare message request, which only returns the help text.
