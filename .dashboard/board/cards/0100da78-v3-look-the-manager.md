@@ -1,7 +1,7 @@
 ---
 id: 0100da78-d85e-47cc-9246-f9a42fe85397
 title: "v3 look: the manager"
-column: Ship
+column: Doing
 order: 1
 priority: medium
 milestone: v3
@@ -10,7 +10,7 @@ branch: v3-look-the-manager
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-23T20:07:32.861Z
-updatedAt: 2027-01-01T14:25:28.060Z
+updatedAt: 2027-01-01T14:25:32.055Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -63,3 +63,7 @@ Spec check. I read the card, a8c7f3db, d9a14654 and the three look cards already
 
 15. Docs: the "Moved so far" list in docs/conventions/README.md, what docs/manager/README.md says of the pills and the preview, both histories, docs/friction/README.md if its colours change, and a manager decision for points 2, 3 and 5. The manager's help blurb only if it describes what changed.
 16. Screenshots: the demo has no workers, away line, queue, failed pull request, failed job or feedback, so those would go unseen. Stage what can be staged in stage-screenshots.sh, take the before pictures with the same demo from a build made before the first edit, and use --theme dark-and-light. Shoot the overview with a card and with a project selected, a narrow width, the log, queues, feedback, More, a page with its chart, and the foot expanded. Name in the pull request what was not seen. Prices and weather are live, so they differ between before and after.
+
+<!-- comment 2027-01-01T14:25:32.007Z -->
+
+Ship passed: The spec is ready to build from the card plus its spec check comment; nothing needs the person first. What the manager shows today stays where the older mockup leaves it out, the week bar keeps its colours, the strip and foot sit on the frame with each view a panel, and the section strip and More list are part of this card.
