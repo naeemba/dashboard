@@ -191,3 +191,5 @@ One line per merged change: date and why.
 - 2027-01-01 — The image and copy keys work in a subagent's conversation: they did nothing there, so
   its pictures and blocks needed the mouse. The tick of a block copied by key shows, there and on
   the screen: it was drawn on a button only the pointer made visible
+- 2027-01-01 — A click on a file link in an agent's conversation puts the sheet away first: the
+  file opened behind it, so nothing seemed to happen

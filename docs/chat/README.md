@@ -240,6 +240,7 @@ Alt+G on its entry, or Alt+O's letters open the file in the drawer's viewer, rea
 or in VS Code when Settings says so (nvim-decision-3). A path naming a line (`main.ts:42`) opens on
 it, centred and lit a moment, in a text file; rendered markdown and pretty-printed JSON open at the
 top. A file outside every folder the screen knows (`/tmp/cg-index.log`) opens too.
+In an agent's conversation, a click puts the sheet away before the file opens.
 
 Beside each web link and file link is a small button (`chat-link-menu.ts`) whose menu says where to
 open that one thing. A web link opens in a new tab of the project's browser, or is copied. A file

@@ -18,7 +18,6 @@ import './drawer/doc-viewer.css';
 import './drawer/diff-panel.css';
 import './drawer/comment-chips.css';
 import './panes/terminal-panel.css';
-import './usage/usage.css';
 import './manager/manager.css';
 import { openHelp } from './keys/help';
 import { paneReading } from './manager/pane-reading';

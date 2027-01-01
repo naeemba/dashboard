@@ -87,3 +87,6 @@ One line per merged change: date and why.
   list is read each time it is shown
 - 2026-12-29 — A project's row counts its cards not started and in progress, by their columns'
   types: by the names Todo, Doing and Review a board with other names counted nothing
+- 2027-01-01 — The v3 look: each screen a panel between the strip and the foot on the app's ground,
+  a card's needs led by its priority and column, and the preview a panel down the right
+  (manager-decision-12)

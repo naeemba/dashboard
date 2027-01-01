@@ -116,10 +116,10 @@ export function createAgentsView(transcript: () => Transcript, say: Say, back: (
       if (stick && box) box.scrollTop = box.scrollHeight;
     }
 
-    // A click selects its entry and does what it does in the main log. A pane link, and the editor and
-    // the browser from a link's menu, put the conversation away without going back to the list: none
-    // of them can be reached under a dialog. The box has the keyboard first, for a pane that is gone, a
-    // file the browser refuses, or VS Code's own window.
+    // A click selects its entry and does what it does in the main log. A pane link, a file link, and the
+    // editor and the browser from a link's menu, put the conversation away without going back to the
+    // list: none of them can be reached under a dialog. The box has the keyboard first, for a pane that
+    // is gone, a file the browser refuses, or VS Code's own window.
     let leaving = false;
     const leave = (): void => {
       leaving = true;
@@ -133,7 +133,7 @@ export function createAgentsView(transcript: () => Transcript, say: Say, back: (
       if (index !== -1 && event.isTrusted) select(index);
       screenClick(event, {
         openPdf: say.openPdf,
-        openFile: say.openFile,
+        openFile: (file, line) => { leave(); say.openFile(file, line); },
         openExternal: (url) => say.bridge.openExternal(url),
         openJobLog: (id, log) => showJobLog(say.bridge, id, log, say),
         goToPane: (pane) => {

@@ -86,9 +86,9 @@ down as a table (manager-decision-5, `fleet-row.ts`):
   too), ? asking (a question on its screen, or its hooks blocked), ◐ paused
   (waiting on its own tasks, or the usage limit), ○ idle (done, or its agent
   gone);
-- its cards not started and in progress, by their columns' types, a pill each,
-  faded at nought; a subtask beside its parent, in a column of the same type,
-  is not counted again;
+- its cards not started and in progress, by their columns' types, a chip each,
+  the type's glyph and a number, its words the tooltip, faded at nought; a subtask beside its
+  parent, in a column of the same type, is not counted again;
 - its open pull requests, each number with the board's glyph (◌ running,
   ✗ failed, ✓ approved, ● ready), red ones first;
 - its tokens over the last five hours;
@@ -168,13 +168,14 @@ adds its branch and its size on disk (measured every few minutes; … while meas
 not be). Enter on a card's worktree goes to that pane; the remove key asks before removing it, and
 asks again if it holds work. Beside the lists, the preview shows the selected line's detail
 (manager-decision-7, `preview.ts`): a pane's last lines, so a question or what it died of is read
-from here; a question's numbered answers; a card's column and flight line (branch, pull request, its
-glyph); and for a red pull request the checks that failed, by name; for a failed job its log's path
-and its last 20 lines, read once through main's `jobs:log` (`job-tails.ts`). A project shows what
-its panes want, then its terminals and worktrees. While the preview lists answers, Right moves the
-keyboard into them, Up and Down walk them, Enter or a click gives the one highlighted, and Left goes
-back to the list; with no answers there, Right and Left do nothing. Once the question is answered,
-or the next one queued behind it takes its place, the keyboard goes back to the list.
+from here; a question's numbered answers; a card's column, priority, person, project, branch and
+pull request with its glyph, a row each to read (manager-decision-12); and for a red pull request
+the checks that failed, by name; for a failed job its log's path and its last 20 lines, read once
+through main's `jobs:log` (`job-tails.ts`). A project shows what its panes want, then its terminals
+and worktrees. While the preview lists answers, Right moves the keyboard into them, Up and Down walk
+them, Enter or a click gives the one highlighted, and Left goes back to the list; with no answers
+there, Right and Left do nothing. Once the question is answered, or the next one queued behind it
+takes its place, the keyboard goes back to the list.
 
 The line along the page's foot, in every section, ends with the version of the
 build you are running and the commit it was built from, there to be held up
@@ -305,8 +306,10 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
 
 - Page: `manager.ts`, `manager-page.ts`, `manager-view.ts`,
   `manager-panels.ts`, `manager-reads.ts`, `manager-sections.ts`,
-  `section-strip.ts`, `more-view.ts`, `manager.css`
-- What wants you: `needs-you.ts`; the snooze rule, `snooze.ts`
+  `section-strip.ts`, `more-view.ts`; the overview's look, `manager.css`, and the strip's and
+  every screen's frame, `manager-page.css`
+- What wants you: `needs-you.ts`; the glyphs its rows start with, `need-glyphs.ts`; the snooze rule,
+  `snooze.ts`
 - The selected line's preview: `preview.ts` (what it shows, where the arrows
   leave the keyboard, which of a project's panes and worktrees it stays on, the
   hint under it),
@@ -339,7 +342,7 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
   (`pages:read`, `pages:change`), the tick `actions/page/tick.ts` (`page:tick`),
   and `dashboard page check`, `pages/page-cli.ts`
 - Log section: `log-view.ts`; what its popup and copy make of an entry,
-  `log-popup.ts`, tested against `log-popup.fixture.ts` (scrubbed real lines,
+  `log-popup.ts`, its look, `log.css`, tested against `log-popup.fixture.ts` (scrubbed real lines,
   old and new)
 - Terminals: `manager-terminals.ts` (main's half; the view is the panes
   feature's `page.ts`)

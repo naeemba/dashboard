@@ -1,13 +1,16 @@
 ---
 id: f45ec24a-a015-4249-84e8-f6361c248eaa
 title: "v3 look: drawer, browser, notes and nvim frame"
-column: Backlog
-order: 45
+column: Doing
+order: 1
 priority: low
 milestone: v3
 parent: null
+branch: v3-look-drawer-browser-notes-and-nvim-frame
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-23T20:07:40.340Z
-updatedAt: 2026-12-31T15:22:50.714Z
+updatedAt: 2027-01-01T15:41:59.006Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -27,3 +30,22 @@ Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `
 <!-- comment 2026-12-31T15:22:50.714Z -->
 
 Decided by the person on 2026-12-31: the new look is always on, with no setting, and the old look is dropped (card d9a14654). The parts of this card about `appearance.v3` and about the switch being off no longer hold: build only the new look, with no old drawing beside it and no check that the old one is unchanged. Start this card after d9a14654 is merged.
+
+<!-- comment 2027-01-01T15:41:54.207Z -->
+
+Spec check, read against the code on c0c3ddece. Nothing was changed or run. It can be built: no question needs the person first. What to know before building:
+
+1. The mockup does not draw any of these screens. Its pictures are the card window, board, settings, worker panes, manager and the parts. Take the tokens, the parts and linear-comparison.md, and the moved screens as models (diff-panel.css from #890, the manager from #896). The person judges the look on the pull request's pictures.
+2. Part of the work is already on main; do not build it again. The rounded panel and focus border round nvim, notes, browser and Files is `.sides > .view:not(.view-terminals)` in index.css, with its radius and colours from #886. The rail is in frame-v3.css. The rendered markdown page is doc-viewer.css, already on the base tokens. The nvim pane has no header (page.ts gives one to workers only), so its frame may need nothing: look at it, and say so in the pull request instead of inventing something.
+3. The card names Explorer only, but the drawer has three tools: Explorer, Sessions and Memory (DRAWER_TOOLS). They share .drawer-row, .drawer-heading and .drawer-empty. Move all three, or Sessions and Memory end up half restyled.
+4. Shared styles reach screens that have moved. The changes panel uses .drawer-row, .doc-viewer-edit, .data-line and the .diff-* rules in drawer.css, and the Files tabs are the browser's .browser-tab. Check the changes panel after the change too.
+5. "Uses the base parts" against "keys stay as they are": the tab rows of the browser and Files are one Tab stop walked with the arrows, and the browser's tabs act on mouse down and up on purpose (the comment in browser-view.ts draw()). Turning each tab into a button part adds Tab stops and loses clicks when the row redraws. Give the tabs the look by style. Back, forward and reload must stay out of the Tab order, and the address box keeps its own keys: Enter goes, Escape restores the address.
+6. Notes has two pages, the text and the handwriting (ink-view). The card says only Notes: move the strip of the handwriting page as well. Leave the ink and its colours alone, they are saved in the file.
+7. Screenshots: screenshot.mjs has no browser or nvim state ready, each is reached by keys. The web page is a native view over the window, so the picture of the window may not hold it; the address bar and tabs are what this card needs to show. Use --theme dark-and-light, and take the "before" from a build without the change.
+8. Not in this card: a83778c9 (a web page's square corners over the rounded panel) and e94b1867 (the colour names mapped in one place, which waits for this one).
+
+The lines about appearance.v3 and the setting being off are void, as comment #1 says. d9a14654, which this card waited for, is merged (#889).
+
+<!-- comment 2027-01-01T15:41:58.920Z -->
+
+Ship passed: The spec can be built, with no question for the person. The mockup draws none of these screens, and the nvim frame, the rail and the markdown page are largely done already; the comment before this lists what to move, what to leave and which shared styles to check.

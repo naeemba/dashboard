@@ -1,93 +1,56 @@
-/* The manager page's own look: a status line along the top, the lists and the selected line's
-   preview in two columns under it, and the version at the foot. What a row shares with the log's
-   list, its flex and its padding, stays in index.css, because sharing it is the point.
+/* The manager's overview: a status line, what needs you, the projects and the away line down the left,
+   and the selected line's detail in a panel down the right.
 
    Figures keep tabular digits so the columns still line up. What a pane printed stays monospace,
-   below, because that is a terminal's screen and was laid out in one. */
+   because that is a terminal's screen and was laid out in one. */
+
+/* The whole view scrolls, so the keys that scroll a page still do, and the preview stays in sight beside
+   it. A size container is what lets the preview be as tall as the view and not as the lists. */
 .view-manager {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(264px, 24%);
+  container-type: size;
+}
+
+.manager-main,
+.manager-lists {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 20px 24px;
-  font: 13px var(--ui-font);
-  font-variant-numeric: tabular-nums;
-  --manager-surface: var(--hover);
-  --manager-line: var(--line);
+  gap: var(--space-16);
+  min-width: 0;
 }
 
-/* Every child keeps its own height: a flex item shrinks to fit by default, so a long list would be
-   squeezed into the page rather than scrolling inside it. */
-.view-manager > * {
-  flex: 0 0 auto;
+.manager-main {
+  padding: var(--space-16) var(--space-12);
 }
 
-/* The status line along the top: the week's bar, its words, the five hours and the worktrees on one
-   row, wrapping on a narrow window rather than cutting a figure off. */
+.view-manager p {
+  margin: 0;
+  max-width: 70ch;
+}
+
+.manager-main > p {
+  padding: 0 var(--space-12);
+}
+
+/* The status line along the top, wrapping on a narrow window rather than cutting a figure off. */
 .manager-overview {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
-  padding: 8px 14px;
-  border: 1px solid var(--manager-line);
-  border-radius: 8px;
-  background: var(--manager-surface);
+  gap: var(--space-6) var(--space-16);
+  padding: 0 var(--space-12);
+  color: var(--base-muted);
   --tone: var(--blue);
-}
-
-.manager-overview-part::before {
-  content: '·';
-  margin-right: 12px;
-  opacity: 0.5;
-}
-
-/* The status line's expandable row (queue-fold-view.ts): its counts, and a line per start or job. */
-.manager-queue-fold {
-  margin-top: 6px;
-  padding: 0 14px;
-}
-
-.manager-queue-summary {
-  margin: 0;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.manager-queue-rows {
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.manager-queue-rows li {
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-  min-width: 0;
-}
-
-.manager-queue-title {
-  flex: none;
-  max-width: 50%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.manager-queue-meta {
-  overflow: hidden;
-  color: var(--muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* The week used, in the line's tone, with a mark at the cap it is held to. */
 .manager-budget-bar {
   position: relative;
   width: 140px;
-  height: 6px;
-  border-radius: 3px;
-  background: linear-gradient(to right, var(--tone) var(--used), var(--line) var(--used));
+  height: 4px;
+  border-radius: var(--radius-round);
+  background: linear-gradient(to right, var(--tone) var(--used), var(--base-ring) var(--used));
 }
 
 .manager-budget-bar.capped::after {
@@ -97,11 +60,11 @@
   bottom: -3px;
   left: var(--cap);
   width: 2px;
-  background: var(--text-strong);
+  background: var(--base-strong);
 }
 
 .manager-budget {
-  color: var(--text-strong);
+  color: var(--base-strong);
 }
 
 /* Green only for a fresh reading under the cap. A stale one goes grey and its words yellow, so a bar
@@ -119,7 +82,7 @@
 }
 
 .manager-overview[data-budget='stale'] {
-  --tone: var(--muted);
+  --tone: var(--base-muted);
 }
 
 .manager-overview[data-budget='stale'] .manager-budget,
@@ -127,125 +90,181 @@
   color: var(--yellow);
 }
 
-/* The lists beside the preview on a wide window, the preview under them on a narrow one. The lists
-   take whatever is left, and min-width: 0 is what lets them shrink below their longest line rather
-   than pushing the preview off the side. */
-.manager-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 420px);
-  gap: 16px;
-  align-items: start;
+/* The status line's expandable row (queue-fold-view.ts): its counts, and a line per start or job. */
+.manager-queue-fold {
+  padding: 0 var(--space-12);
 }
 
-.manager-lists {
+.manager-queue-summary {
+  color: var(--base-muted);
+  cursor: pointer;
+}
+
+.manager-queue-summary:hover {
+  color: var(--base-strong);
+}
+
+.manager-queue-rows {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.manager-queue-rows li {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-
-/* Kept in view while a long list scrolls under it, so it scrolls inside itself: a project's
-   terminals and worktrees can outrun the window. */
-.manager-preview {
-  position: sticky;
-  top: 0;
-  min-width: 0;
-  max-height: 80vh;
-  overflow-y: auto;
-}
-
-.manager-preview h2 {
-  overflow-wrap: anywhere;
-}
-
-/* What a pane printed, wrapped rather than clipped: the end of the line is where the question mark is. */
-.manager-preview .manager-tail {
-  margin: 0 0 8px;
-  padding: 0 8px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.manager-preview-hint {
-  margin: 8px 0 0;
-  padding: 0 8px;
-  font-size: 11px;
-}
-
-/* The keyboard is in the preview's answers, so the list's highlight steps back to a marker. */
-.view-manager.preview-focused .manager-lists li.highlighted {
-  background: none;
-}
-
-@media (max-width: 900px) {
-  .manager-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.manager-panel {
-  padding: 12px;
-  border: 1px solid var(--manager-line);
-  border-radius: 10px;
-  background: var(--manager-surface);
-}
-
-.manager-panel h2 {
-  margin: 0 0 8px;
-  padding: 0 8px;
-  color: var(--text-strong);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.manager-list li {
   align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  min-height: 28px;
 }
 
-.manager-list li:not(.manager-group):hover {
-  background: color-mix(in srgb, var(--foreground) 5%, transparent);
-}
-
-.manager-list li.highlighted {
-  background: color-mix(in srgb, var(--blue) 18%, transparent);
-  box-shadow: inset 2px 0 0 var(--blue);
-}
-
-/* A rule between projects, so seven rows read as a table rather than one block. */
-.manager-list li.manager-project {
-  display: grid;
-  grid-template-columns: minmax(4rem, 1fr) 6rem 16rem minmax(7rem, 1fr) 8rem minmax(0, 11rem);
-  column-gap: 12px;
-  padding-top: 8px;
-  padding-bottom: 8px;
+.manager-queue-title {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.manager-list li.manager-project:not(:first-child) {
-  margin-top: 10px;
-  border-top: 1px solid var(--manager-line);
+.manager-queue-meta {
+  overflow: hidden;
+  color: var(--base-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.manager-project .manager-name {
-  font-weight: 600;
+.manager-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: 36px;
+  margin: 0;
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-row);
+  background: var(--base-hover);
+  color: var(--base-strong);
+  font: var(--weight-medium) var(--type-row)/var(--type-row-line) var(--ui-font);
 }
 
-/* A project is one line in fixed columns: its workers, its three card counts, its pull requests, the
-   five hours' tokens and its last event, each starting where the row above starts it so the list reads
-   down as a table. The name gives way before the pull requests, which keep room for two even on the
-   default window and list red first, so a red one is cut only behind two others. The last event takes
-   its width before either and gives it up only on a window narrower than the default, so the row ends
-   in an ellipsis there instead of running past the panel. */
-.manager-project > span {
+.manager-count {
+  color: var(--base-muted);
+  font-weight: var(--weight-normal);
+}
+
+.manager-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.manager-list li:not(.manager-group) {
+  display: grid;
+  align-items: center;
+  column-gap: var(--space-12);
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: var(--space-4) var(--space-12);
+  border-radius: var(--radius-row);
+  cursor: pointer;
+}
+
+.manager-list li:where(:not(.manager-group)):hover,
+.manager-away-part:hover {
+  background: var(--base-hover);
+}
+
+.manager-list li.highlighted,
+.manager-away-part.highlighted {
+  background: var(--base-selected);
+}
+
+/* The keyboard is in the preview, so the list's highlight steps back to an outline. */
+.view-manager.preview-focused .manager-lists .highlighted {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--base-ring);
+}
+
+/* One line per cell, cut short with an ellipsis rather than pushing the next column over. */
+:is(.manager-need, .manager-project, .manager-away-event) > * {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(.manager-glyphs, .manager-project) .icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.manager-project > .icon,
+.manager-glyphs {
+  color: var(--base-muted);
+}
+
+:is(.manager-need-subject, .manager-name) {
+  color: var(--base-strong);
+  font-weight: var(--weight-medium);
+}
+
+:is(.manager-need-project, .manager-age, .manager-last-event) {
+  color: var(--base-muted);
+}
+
+:is(.manager-age, .manager-last-event) {
+  text-align: right;
+}
+
+/* A need: its glyphs, what it is about, what it wants, whose it is and how long it has waited. */
+.manager-list li.manager-need {
+  grid-template-columns: 40px minmax(0, 3fr) minmax(0, 2fr) minmax(0, 1fr) 13ch;
+}
+
+.manager-glyphs {
+  display: flex;
+  gap: var(--space-12);
+}
+
+/* What it wants, coloured the way the same state is everywhere else on the page. */
+.manager-need-what {
+  color: var(--yellow);
+}
+
+:is(.manager-need-exited, .manager-need-failed, .manager-need-run, .manager-need-job) .manager-need-what {
+  color: var(--red);
+}
+
+.manager-needs-none {
+  padding: var(--space-12) var(--space-12) 0;
+  color: var(--base-muted);
+}
+
+/* A project is one line in fixed columns: its workers, its two card counts, its pull requests, the
+   five hours' tokens and its last event, each starting where the row above starts it so the list reads
+   down as a table. The name gives way before the pull requests, which keep room for two even on the
+   default window and list red first, so a red one is cut only behind two others. */
+.manager-list li.manager-project {
+  grid-template-columns: 14px minmax(4rem, 1fr) 6.5rem 9rem minmax(7rem, 1fr) 8rem minmax(0, 11rem);
 }
 
 .manager-workers,
 .manager-pull-requests {
   display: flex;
-  gap: 8px;
+  gap: var(--space-6);
+}
+
+.manager-chips {
+  display: flex;
+  gap: var(--space-4);
+}
+
+/* A chip's ring is drawn outside its box. */
+.manager-project > .manager-chips {
+  overflow: visible;
+}
+
+.manager-chip-empty {
+  opacity: 0.5;
 }
 
 .manager-worker-working {
@@ -260,9 +279,8 @@
   color: var(--blue);
 }
 
-.manager-worker-idle,
-.manager-last-event {
-  opacity: 0.6;
+.manager-worker-idle {
+  color: var(--base-muted);
 }
 
 .manager-pull-request[data-status="failed"] {
@@ -278,116 +296,10 @@
   color: var(--yellow);
 }
 
-/* What a pane printed was laid out on a terminal, so it is shown in the terminal's face. */
-.view-manager .manager-tail {
-  font: 12px var(--mono-font);
-}
-
-/* A project's Todo, Doing and Review, a pill each; one with nothing in it fades. */
-.manager-chips {
-  display: flex;
-  gap: 4px;
-}
-
-.manager-chip-empty {
-  opacity: 0.4;
-}
-
-.manager-chip {
-  flex: 0 0 auto;
-  padding: 1px 8px;
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-/* The pill the board's columns and the feedback section's filters share. */
-.manager-chip,
-.feedback-filter {
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--foreground) 7%, transparent);
-}
-
-.manager-chip b,
-.feedback-filter b {
-  color: var(--text-strong);
-  font-weight: 600;
-}
-
-/* Cards in progress, and a feedback filter narrowing the list: blue. */
-.manager-chip[data-type="in progress"],
-.feedback-filter.narrowing {
-  background: color-mix(in srgb, var(--blue) 22%, transparent);
-}
-
-/* The queue's rows and the names of their columns, one grid repeated on every row and on the row of
-   names above them, so every name sits over its column and every column ends on one edge. A group's
-   name in the preview is the same row with one column. */
-.manager-list li.manager-need,
-.manager-list li.manager-group {
-  display: grid;
-  column-gap: 16px;
-  padding-left: 8px;
-}
-
-.manager-need,
-.manager-group-need {
-  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 2fr) 13ch;
-}
-
-/* The first queue row's column names sit at the top of the panel, with nothing above to rule off. */
-.manager-list li.manager-group-need {
-  margin-top: 0;
-  border-top: 0;
-}
-
-/* What it wants, coloured the way the same state is everywhere else on the page. */
-.manager-need-what {
-  color: var(--yellow);
-}
-
-.manager-need-exited .manager-need-what,
-.manager-need-failed .manager-need-what,
-.manager-need-run .manager-need-what,
-.manager-need-job .manager-need-what {
-  color: var(--red);
-}
-
-.manager-needs-none {
-  margin: 0;
-  padding: 0 8px;
-  opacity: 0.6;
-}
-
-/* One line per cell, cut short with an ellipsis rather than pushing the next column over. */
-.manager-need > * {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The column names: small, spaced capitals above a hairline. Not a row — no pointer, no hover,
-   and the highlight can never land on it. */
-.manager-list li.manager-group {
-  margin-top: 6px;
-  padding-top: 6px;
-  padding-bottom: 4px;
-  border-top: 1px solid var(--manager-line);
-  opacity: 0.5;
-}
-
-/* Small on the names, never on the row: the grid's `ch` columns are measured in the row's own font, so
-   a smaller row of names gets narrower columns and each name drifts one column right of its cells. */
-.manager-list li.manager-group > * {
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
 /* A project's figure with its name. */
 .manager-figure {
   display: flex;
-  gap: 6px;
+  gap: var(--space-6);
   align-items: baseline;
 }
 
@@ -398,23 +310,8 @@
 }
 
 .manager-figure-name {
-  font-size: 11px;
-  opacity: 0.5;
-}
-
-.manager-muted {
-  opacity: 0.6;
-}
-
-/* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
-.manager-overview[hidden],
-.manager-body[hidden],
-.manager-lists[hidden],
-.manager-chips[hidden],
-.manager-workers[hidden],
-.manager-pull-requests[hidden],
-.manager-figure[hidden] {
-  display: none;
+  color: var(--base-muted);
+  font-size: var(--type-small);
 }
 
 /* The away line: its parts sit on one line after the heading, each a row the arrows land on, and the
@@ -423,47 +320,126 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
-  padding: 0 8px;
-}
-
-.manager-away-line[hidden] {
-  display: none;
+  gap: var(--space-4);
+  padding: 0 var(--space-12);
 }
 
 .manager-away-heading {
-  color: var(--text-strong);
+  margin-right: var(--space-4);
+  color: var(--base-muted);
 }
 
 .manager-away-part {
-  padding: 2px 6px;
-  border-radius: 4px;
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-row);
   cursor: pointer;
 }
 
-.manager-away-part + .manager-away-part::before {
-  content: '·';
-  margin-right: 12px;
-  margin-left: -6px;
-  opacity: 0.6;
-}
-
 .manager-away-part.open {
+  color: var(--base-strong);
   text-decoration: underline;
-}
-
-.manager-away-part.highlighted {
-  background: color-mix(in srgb, var(--blue) 18%, transparent);
-  box-shadow: inset 2px 0 0 var(--blue);
+  text-underline-offset: 3px;
 }
 
 .manager-away-events:not(:empty) {
-  margin-top: 8px;
+  margin-top: var(--space-8);
 }
 
 .manager-list li.manager-away-event {
-  display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) 13ch;
-  column-gap: 16px;
-  padding-left: 8px;
+}
+
+/* The preview: as tall as the view and scrolling inside itself, as a project's terminals and worktrees can
+   outrun the window. */
+.manager-preview {
+  position: sticky;
+  top: 0;
+  box-sizing: border-box;
+  height: 100cqh;
+  min-width: 0;
+  overflow-y: auto;
+  padding: var(--space-16) var(--space-12);
+  border-left: 1px solid var(--base-line);
+  background: var(--base-raised);
+}
+
+.manager-preview > h2 {
+  margin: 0 0 var(--space-12);
+  padding: 0 var(--space-8);
+  color: var(--base-strong);
+  font: var(--weight-heavy) var(--type-reading)/var(--type-reading-line) var(--ui-font);
+  overflow-wrap: anywhere;
+}
+
+/* What a pane printed, wrapped rather than clipped: the end of the line is where the question mark is. */
+.manager-tail {
+  margin: 0 0 var(--space-16);
+  padding: 0 var(--space-8);
+  color: var(--base-text);
+  font: var(--type-small)/var(--type-small-line) var(--mono-font);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.manager-properties section {
+  margin-bottom: var(--space-20);
+}
+
+.manager-properties h3,
+.manager-list .manager-group {
+  margin: 0 0 var(--space-4);
+  padding: 0 var(--space-8);
+  color: var(--base-muted);
+  font: var(--weight-normal) var(--type-small)/var(--type-small-line) var(--ui-font);
+}
+
+.manager-list li + .manager-group {
+  margin-top: var(--space-16);
+}
+
+.manager-preview .manager-list li:not(.manager-group) {
+  display: block;
+  min-height: 32px;
+  padding: 7px var(--space-8);
+  overflow-wrap: anywhere;
+}
+
+.manager-preview-hint {
+  margin-top: var(--space-8);
+  padding: 0 var(--space-8);
+  color: var(--base-muted);
+  font-size: var(--type-small);
+}
+
+/* Under the lists on a narrow window, and as tall as what it says. */
+@media (max-width: 900px) {
+  .view-manager {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .manager-preview {
+    position: static;
+    height: auto;
+    border-top: 1px solid var(--base-line);
+    border-left: none;
+  }
+
+  .manager-list li.manager-project {
+    grid-template-columns: 14px minmax(4rem, 1fr) 6.5rem 9rem minmax(4rem, 1fr) 7.5rem minmax(0, 10rem);
+  }
+}
+
+/* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
+.manager-overview[hidden],
+.manager-lists[hidden],
+.manager-chips[hidden],
+.manager-main[hidden],
+.manager-heading[hidden],
+.manager-glyphs[hidden],
+.manager-workers[hidden],
+.manager-pull-requests[hidden],
+.manager-figure[hidden],
+.manager-away-line[hidden] {
+  display: none;
 }

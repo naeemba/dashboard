@@ -4,11 +4,11 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-12);
 }
 
 .usage-bar {
-  gap: 6px;
+  gap: var(--space-6);
   margin-left: auto;
   color: var(--muted);
 }

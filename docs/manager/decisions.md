@@ -221,3 +221,16 @@ out of the walk before, are in it:
 
 More is a tab with a list rather than a menu that floats: a list is walked like
 the queues are, and going back to it needs no key of its own.
+
+## manager-decision-12: In the v3 look the manager keeps what it says, over what the mockup left out
+
+The mockup of the v3 look (card a8c7f3db) was drawn before some of what the manager now says, so
+where the two differ the manager's words stay and the mockup gives only the look:
+
+- A project's cards stay two figures, by column type (manager-decision-5), not the mockup's three
+  circles. Each is the type's glyph and a number, the words its tooltip.
+- The week's bar keeps green, red, grey and blue. The mockup's is grey, which here already says the
+  reading is old: a healthy fleet would look like a stale one.
+- The preview is a panel as tall as the screen, and shows a card as the card's window does: column,
+  priority, person, project, branch, pull request and the checks that failed. They are rows to read.
+  Pressable ones would add Tab stops and change what Right walks into.

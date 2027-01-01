@@ -1,3 +1,5 @@
+import './log.css';
+import '../parts/parts.css';
 import type { Action } from '../../shared/keys/actions';
 import { isActionOf } from '../keys/action-of';
 import type { DashboardBridge } from '../../shared/app/bridge';
@@ -34,7 +36,7 @@ export function createLogView(options: LogOptions): LogView {
   element.className = 'view view-log';
   element.tabIndex = -1;
   const input = document.createElement('input');
-  input.className = 'log-filter';
+  input.className = 'base-text-box log-filter';
   input.type = 'text';
   input.placeholder = 'Filter: error, card, a project name';
   // Every box you type into carries this, so a right-to-left word reads its own way.

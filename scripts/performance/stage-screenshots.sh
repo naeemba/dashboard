@@ -2,7 +2,8 @@
 # Stage and run the demo the README's screenshots are taken from: a HOME of its own with three made-up
 # projects (acme-shop, weather-api, docs-site), each a small git repository with a seeded board and
 # notes, the manager's pages (demo-page.mdoc as General), projects.yaml naming them, the demo's session.json restoring all three, and a worker cap of 2
-# so a third start queues. Then launch-demo.sh runs it in the foreground until the demo quits.
+# so a third start queues, with a waiting start, two finished jobs and a
+# friction log for the manager's screens. Then launch-demo.sh runs it in the foreground until the demo quits.
 #
 # It copies your Claude login (~/.claude/.credentials.json, the one thing read from your HOME) into
 # the demo's HOME, so its main and workers can answer short prompts, and it removes it again: the
@@ -39,6 +40,9 @@ for project in $projects; do
   echo '{ "columns": ["Backlog", "Todo", "Ship", "Doing", "Review", "Done", "Cancelled"] }' > "$home/projects/$project/.dashboard/board/columns.json"
 done
 
+# A Review column with no instruction, so its card waits for somebody and is under Needs you.
+echo '{ "columns": { "Review": { "type": "in progress", "pullRequestOpened": true } } }' > "$home/projects/acme-shop/.dashboard/board/column-settings.json"
+
 folder="$home/projects/acme-shop"
 mkdir -p "$folder/src" "$folder/.dashboard"
 printf '# acme-shop\n\nA small storefront: catalogue, cart and checkout.\n' > "$folder/README.md"
@@ -74,7 +78,7 @@ board acme-shop "Gift cards" --column Backlog --priority low
 board acme-shop "Wishlist" --column Backlog --priority low
 board acme-shop "CSV export of past orders" --column Backlog --milestone 1.5 --priority low
 board acme-shop "Free shipping over 50" --column Todo --milestone v2/beta --priority medium --notes "Show a bar filling up in the cart."
-board acme-shop "Search by category" --column Todo --milestone v2/alpha --priority high
+search=$(board_command acme-shop add "Search by category" --column Todo --milestone v2/alpha --priority high | grep -oE '[0-9a-f]{8}-[0-9a-f-]{27}' | head -1)
 # A card with a list, code, a branch, a pull request and a comment, for the card's window.
 discount=$(board_command acme-shop add "Discount codes at checkout" --column Doing --milestone v2/beta --priority high --notes "One code per order, never stacked.
 
@@ -123,5 +127,26 @@ for project in $projects; do
   pages="$pages${pages:+,}{\"path\":\"$home/projects/$project\",\"mode\":\"terminals\",\"focused\":0,\"names\":[],\"claude\":[]}"
 done
 echo "{\"pages\":[$pages],\"activeIndex\":0}" > "$demo/userdata/session.json"
+
+# What the manager lists beside the projects: a start waiting on a card, two finished jobs, one of them
+# failed a few minutes ago, and a friction log. No job waits: the app would run it.
+shop="$home/projects/acme-shop"
+now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+earlier=$(date -u -d '-8 minutes' +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -v-8M +%Y-%m-%dT%H:%M:%SZ)
+cat > "$demo/userdata/pane-queue.json" <<EOF
+{ "next": 2, "entries": [{ "id": "q1", "dispatcherPath": "$shop", "projectPath": "$shop", "cardId": "$search", "after": "$discount", "queuedAt": "$earlier", "returnTo": null,
+  "work": { "kind": "ship", "title": "Search by category", "choice": { "model": null, "effort": null, "mode": null } } }] }
+EOF
+mkdir -p "$demo/userdata/jobs"
+printf ' FAIL  src/cart.test.ts > total > adds the items\nAssertionError: expected 30 to be 20\n\n Tests  1 failed | 11 passed (12)\n' > "$demo/userdata/jobs/j1.log"
+printf ' Tests  12 passed (12)\n' > "$demo/userdata/jobs/j2.log"
+job() { printf '{ "id": "%s", "command": "%s", "folder": "%s", "worktree": "%s", "environment": {}, "askers": [{ "pane": "1:2", "paneProject": "%s", "gone": false }], "queuedAt": "%s", "startedAt": "%s", "endedAt": "%s", "log": "%s", "state": "done", "exitCode": %s }' \
+  "$1" "$2" "$shop" "$shop" "$shop" "$earlier" "$earlier" "$now" "$demo/userdata/jobs/$1.log" "$3"; }
+echo "{ \"next\": 3, \"jobs\": [$(job j1 'pnpm test' 1), $(job j2 'pnpm lint' 0)] }" > "$demo/userdata/jobs.json"
+cat > "$demo/userdata/friction.log" <<EOF
+{"time":"$earlier","level":"info","kind":"feedback","project":"$shop","pane":"1:2","text":"The cart tests need a seeded catalogue, and nothing says how to make one."}
+{"time":"$earlier","level":"warn","kind":"heavy-run","project":"$shop","pane":"1:2","command":"pnpm test","text":"A whole test suite goes through the job queue."}
+{"time":"$now","level":"error","kind":"job-failed","project":"$shop","pane":"1:2","command":"pnpm test","text":"The job j1 ended with exit 1."}
+EOF
 echo "staged $demo; running the demo, which this folder goes with when it quits"
 "$repo/scripts/performance/launch-demo.sh" "$demo"

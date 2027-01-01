@@ -9,3 +9,5 @@ One line per merged change: date and why.
   needs list and projects start at the top; Alt+E shows the week, month and year changes
 - 2026-12-26 — With markets or the manager off the foot line hides and no source is read, where it
   stayed and went stale
+- 2027-01-01 #896 — The foot line is grey with bright values, and a change is no longer green or
+  red: its sign says up or down, so the only red left is a source that failed

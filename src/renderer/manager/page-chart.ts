@@ -18,6 +18,8 @@ export async function embedChart(element: HTMLElement, spec: string): Promise<vo
   await embed(element, JSON.parse(spec) as Parameters<typeof embed>[1], {
     ast: true, expr: expressionInterpreter, actions: false, renderer: 'svg', loader,
     config: {
+      // Resolved: Vega measures its words on a canvas, which reads no custom property.
+      font: getComputedStyle(element).fontFamily,
       background: 'transparent',
       axis: { labelColor: text, titleColor: text, domainColor: line, tickColor: line, gridColor: line },
       legend: { labelColor: text, titleColor: text },

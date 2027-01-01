@@ -2,7 +2,6 @@ import '@fontsource/vazirmatn/arabic-400.css';
 import './markets.css';
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { icon, type IconName } from '../app/icons';
-import type { ThemeColour } from '../../shared/app/theme';
 import { isTimerOn } from '../../shared/features/features';
 import { MANAGER_PROJECT } from '../../shared/manager/manager';
 import {
@@ -55,19 +54,14 @@ function part(className: string, ...children: Child[]): HTMLElement {
   return element;
 }
 
-// One change, coloured by which way it went.
-function change(value: number | null): HTMLElement {
-  const figure = part('markets-change', formatChange(value));
-  if (value !== null && value !== 0) figure.classList.add(value > 0 ? 'markets-up' : 'markets-down');
-  return figure;
-}
+const change = (value: number | null): HTMLElement => part('', formatChange(value));
 
 function quoteParts(glyph: IconName, label: string, unit: string, quote: Quote | null): Drawn {
-  const name = [icon(glyph), part('markets-label', label)];
+  const name = [icon(glyph), part('', label)];
   if (quote === null) return { line: [...name, '—'], more: [] };
   return {
-    line: [...name, PRICE.format(quote.price), part('markets-unit', unit), change(quote.day)],
-    more: [part('markets-label', label), '1w', change(quote.week), '1m', change(quote.month), '1y', change(quote.year)],
+    line: [...name, part('markets-value', PRICE.format(quote.price)), part('', unit), change(quote.day)],
+    more: [part('', label), '1w', change(quote.week), '1m', change(quote.month), '1y', change(quote.year)],
   };
 }
 
@@ -75,7 +69,7 @@ function forecastParts(forecast: Forecast | null): Drawn {
   if (forecast === null) return { line: [icon('cloud'), '—'], more: [] };
   const line: Child[] = [
     icon(WEATHER_ICONS[forecast.condition]),
-    part('markets-label', `${Math.round(forecast.low)}° – ${Math.round(forecast.high)}°C`),
+    part('markets-value', `${Math.round(forecast.low)}° – ${Math.round(forecast.high)}°C`),
     part('markets-place', `${forecast.condition} in ${forecast.place}`),
   ];
   if (forecast.rain !== null) line.push(icon('droplet'), `${forecast.rain}%`);
@@ -96,10 +90,8 @@ export function createMarketsView(bridge: DashboardBridge): MarketsView {
 
   // One source: its piece of each line, and its last good answer, kept on screen through a failed read.
   // A failure marks the piece and says why on the expanded line, named so you know which source it was.
-  // The accent names a theme colour, so the icon follows whatever palette settings hold.
-  function source<T>(name: string, accent: ThemeColour, parts: (value: T | null) => Drawn) {
+  function source<T>(name: string, parts: (value: T | null) => Drawn) {
     const item = part('markets-item');
-    item.style.setProperty('--accent', `var(--${accent})`);
     const detail = part('markets-item');
     line.append(item);
     more.append(detail);
@@ -123,12 +115,12 @@ export function createMarketsView(bridge: DashboardBridge): MarketsView {
   const persian = part('markets-item markets-persian');
   persian.dir = 'rtl';
   line.append(dates, persian);
-  const weather = source<Forecast>('Weather', 'blue', forecastParts);
+  const weather = source<Forecast>('Weather', forecastParts);
   weather.item.classList.add('markets-weather');
   const quotes = [
-    { market: 'btc' as const, ...source<Quote>('Bitcoin', 'yellow', (quote) => quoteParts('bitcoin', 'BTC', 'USD', quote)) },
-    { market: 'usdt' as const, ...source<Quote>('Tether', 'green', (quote) => quoteParts('dollar', 'USDT', 'Toman', quote)) },
-    { market: 'gold' as const, ...source<Quote>('Gold', 'brightYellow', (quote) => quoteParts('coins', 'Gold', 'USD/oz', quote)) },
+    { market: 'btc' as const, ...source<Quote>('Bitcoin', (quote) => quoteParts('bitcoin', 'BTC', 'USD', quote)) },
+    { market: 'usdt' as const, ...source<Quote>('Tether', (quote) => quoteParts('dollar', 'USDT', 'Toman', quote)) },
+    { market: 'gold' as const, ...source<Quote>('Gold', (quote) => quoteParts('coins', 'Gold', 'USD/oz', quote)) },
   ];
   // Which build of the app you are looking at, there to be held up against main. vite.build-version.ts
   // says where the number comes from.
