@@ -148,6 +148,8 @@ While anything floats over the app (a dialog, the which-key strip, the file
 hints) the web page is taken off the window and comes back when it goes: a web
 page is a native view drawn over every bit of the window's HTML, so a dialog
 would otherwise open under it, unseen, holding the keyboard (browser-rule-1).
+No CSS radius clips a native view either, so this view's panel has square bottom
+corners: round ones would lie under the page's.
 The screen measures the page's box in CSS pixels and main places the view in
 window pixels, multiplied by the window's zoom (`zoomedBounds`, docs/keys), so
 the page still fills its box at any zoom. The window's zoom keys are global, so
