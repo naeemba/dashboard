@@ -10,7 +10,7 @@ branch: feature-the-message-limit-between-two-sessi
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2027-01-01T14:47:53.491Z
-updatedAt: 2027-01-01T14:49:23.691Z
+updatedAt: 2027-01-01T14:50:50.519Z
 ---
 
 **Who wants it, and why:** the person, decided 2027-01-01. A project's main could not send its answer to another project's main in the middle of real work, and there was no way to raise the limit.
@@ -29,3 +29,17 @@ updatedAt: 2027-01-01T14:49:23.691Z
 **Not included:** a limit per project; any change to what starts the count again.
 
 **Where:** `src/main/messages/exchange.ts` (the limit, the refusal, the notice), `src/main/messages/message-cli.ts` (the help says "After ten messages"), `src/shared/settings/settings.ts`, `src/main/settings/settings-schema.ts`, `src/renderer/settings/settings-rows.ts`. `workers.totalCap` is a number setting to follow.
+
+<!-- comment 2027-01-01T14:50:50.514Z -->
+
+Spec check: read the card against the code; nothing changed, no test run.
+
+For the person:
+1. "As today, an agent changes the app's settings only after the app asks" is only partly so. The app asks for its own commands that write settings (command-decision-17), and a sandboxed agent cannot see the file. But a Claude main or worker can edit ~/.config/dashboard/settings.json directly: the app has no ask rule for that file (appCommandPermissions in src/main/workers/dispatch.ts), and the worker guard covers only ~/.claude and what it links to. In auto mode Claude's own classifier decides. If it stays: a stopped main writes 0 in the file, the app takes it at once, and two sessions talk all night with nobody asked.
+
+For the builder:
+2. The help cannot always read the number. A sandboxed agent's command runs inside the sandbox, which hides settings.json, and readSettings then answers the defaults. With 25 set, its help would say 10. Get the number from the app, or name no number as the set one there. A number handed over at the session's start goes stale when the setting changes.
+3. Refusal and notice print the count sent, not the limit. One session sends 30, the other answers once: the next is refused "after 31 messages" with a limit of 10. Name the limit itself too.
+4. "The refusal or the notice says where the setting is": put it in the notice. The refusal is read by the agent that was just stopped.
+5. workers.totalCap is the wrong number to copy for values: it refuses 0 and reads empty as no cap. Here 0 is off. main.idleCompactionTokens takes 0, and the job-setting rows read empty as the default. Take whole numbers from 0; anything else in the file is the default. At 0 the help needs a sentence of its own.
+6. The card's list of files lacks src/renderer/settings/settings-sections.ts (where the row is listed), and app-mail.ts and core.ts (which must pass the live value, not one read at launch).
