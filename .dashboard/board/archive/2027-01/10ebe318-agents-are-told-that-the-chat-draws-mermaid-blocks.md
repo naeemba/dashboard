@@ -11,7 +11,7 @@ pullRequest: 891
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-31T12:24:48.513Z
-updatedAt: 2027-01-01T13:54:06.066Z
+updatedAt: 2027-01-01T13:54:39.743Z
 finishedAt: 2027-01-01T13:54:06.066Z
 ---
 
@@ -73,3 +73,7 @@ Not checked: no test catches chat-sessions.ts passing 'terminal' instead of 'scr
 <!-- comment 2027-01-01T13:53:39.329Z -->
 
 Review passed: Pull request #891 is ready to merge: the review found nothing that must be fixed, its one docs suggestion is fixed in 232db294e, and all CI checks pass. Not tried in the running app, which needs a rebuild and restart.
+
+<!-- comment 2027-01-01T13:54:39.743Z -->
+
+Pull request #891 merged: [Feature] Tell agents that the chat draws mermaid blocks https://github.com/naeemba/dashboard/pull/891
