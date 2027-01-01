@@ -1,8 +1,8 @@
 ---
 id: 941564ba-a164-444b-8473-c1c804d606ad
 title: "[Bug] A web page's square bottom corners stick out over the round corners of the manager's Browser tab"
-column: Ship
-order: 0
+column: Doing
+order: 1
 priority: low
 milestone: v3
 parent: null
@@ -10,7 +10,7 @@ branch: bug-a-web-page-s-square-bottom-corners-stic-95d0
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2027-01-01T17:24:39.248Z
-updatedAt: 2027-01-01T17:26:23.961Z
+updatedAt: 2027-01-01T17:26:28.655Z
 ---
 
 - What happens: with a web page open in the manager's Browser tab, the panel still has round bottom corners, and the page's square ones stick out over them and break its border. The page should stay inside the border, as it now does in a project's browser view.
@@ -22,3 +22,7 @@ updatedAt: 2027-01-01T17:26:23.961Z
 <!-- comment 2027-01-01T17:26:23.961Z -->
 
 Spec check by reading the code, app not run; no files changed. No problems that block building. The card's claims hold: the manager's browser view is a '.view.view-browser' directly under '.page-manager' (manager-page.ts), its radius comes from '.page-manager > .view' (manager-page.css), and the #904 rule in index.css matches only under '.sides'. For the builder: square only '.page-manager > .view.view-browser', not '.page-manager > .view', which would square the bottom corners of every manager tab. That selector already outweighs the general rule. The existing test reads only index.css, so it needs a case for manager-page.css. docs/browser/README.md says 'this view's panel has square bottom corners'; check it still reads right for both panels.
+
+<!-- comment 2027-01-01T17:26:28.546Z -->
+
+Ship passed: The spec is clear, checkable and matches the code: the manager's browser panel takes its round corners from .page-manager > .view, which the #904 rule does not reach. Square the bottom corners for the manager's browser view only.
