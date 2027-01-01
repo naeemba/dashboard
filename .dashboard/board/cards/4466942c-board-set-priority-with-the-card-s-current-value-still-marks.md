@@ -6,7 +6,11 @@ order: 37
 priority: low
 parent: null
 createdAt: 2026-12-23T16:07:39.370Z
-updatedAt: 2026-12-23T16:07:39.371Z
+updatedAt: 2027-01-01T17:05:05.578Z
 ---
 
 The worker on 1a7d07a9 (#742) found this. When `board set --priority` gets the value the card already has, it still bumps the card's edited time, so the card reads as just edited when nothing changed. A set that changes nothing should leave the card alone.
+
+<!-- comment 2027-01-01T17:05:05.578Z -->
+
+Cancelled on the person's word, 2027-01-01, after judging every open bug against main. True, but almost nobody meets it, and the app's own priority picker guards against it.
