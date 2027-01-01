@@ -114,11 +114,13 @@ export function createLogView(options: LogViewOptions): LogView {
   // so a burst flows in rather than landing at once.
   let revealing = 0;
 
-  // The log's size and place are read, and its end kept in view, only where the browser has the page laid out
-  // already: in a scroll event, and in `settle` after a frame's layout. Read right after a write, each update
-  // of each screen would lay the whole window out there and then. So whatever grows the log writes in an
-  // animation frame, which comes after the scroll events: written before them, the new lines would put the
-  // log far from its end and read as the reader having scrolled up.
+  // For an update, the log's size and place are read, and its end kept in view, only where the browser has the
+  // page laid out already: in a scroll event, and in `settle` after a frame's layout. Read right after a write,
+  // each update of each screen would lay the whole window out there and then. So whatever grows the log writes
+  // in an animation frame, which comes after the scroll events: written before them, the new lines would put
+  // the log far from its end and read as the reader having scrolled up.
+  // `paintNow`, `toEnd`, the summary key and an earlier page coming in on top in `draw` do read right after a
+  // write: each happens once in a while, so never call them for every update.
   let pinned = true;
   let scrolledTo = 0;
   log.addEventListener('scroll', () => {
