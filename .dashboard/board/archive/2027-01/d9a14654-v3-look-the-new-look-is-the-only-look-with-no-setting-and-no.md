@@ -11,7 +11,7 @@ pullRequest: 889
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T15:22:19.574Z
-updatedAt: 2027-01-01T11:26:01.726Z
+updatedAt: 2027-01-01T11:26:37.445Z
 finishedAt: 2027-01-01T11:26:01.726Z
 ---
 
@@ -142,3 +142,7 @@ Review loop on #889: ready to merge after a human review. CI passes on f4dd0d7a5
 <!-- comment 2027-01-01T11:25:23.880Z -->
 
 Review passed: #889 is ready to merge after a human review: 1 must fix and 2 suggestions were all fixed, and CI passes on f4dd0d7a5. Not tried: macOS and a real see-through window; whichever of #888 and #889 lands second merges the other.
+
+<!-- comment 2027-01-01T11:26:37.445Z -->
+
+Pull request #889 merged: [Feature] Make the v3 look the only look, with no setting https://github.com/naeemba/dashboard/pull/889
