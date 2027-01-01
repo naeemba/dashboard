@@ -7,8 +7,8 @@ import { THEME, type ThemeColour } from '../../shared/app/theme';
 import { themeLabel } from '../../shared/settings/theme-choice';
 import { canReset, resetRow, settingKey, shownValue, type SettingsRow } from './settings-rows';
 
-// What the settings screen lists and where: sections, the side list's entries, each of groups with a
-// divider between them. A new setting is a row in one of these.
+// What the settings screen lists and where: sections, the side list's entries, each of groups,
+// each a box. A new setting is a row in one of these.
 export const SECTION_TITLES = [
   'Appearance', 'Features', 'Keys', 'Terminals and shell', 'Workers and jobs', 'Explorer', 'Budget', 'Updates', 'Advanced',
 ] as const;

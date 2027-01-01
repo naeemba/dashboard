@@ -24,14 +24,14 @@ what goes and what stays, and turns it off or on in every project at once. A pro
 
 A list of sections stands on the left: Appearance (Theme first), Features, Keys, Terminals and
 shell, Workers and jobs, Explorer, Budget, Updates and Advanced (notices, weather, host,
-reset everything). The open one is on the right, its rows in groups with a divider between them.
+reset everything). The open one is on the right, its rows in groups, each a box.
 `settings-look.ts` draws a row.
 
-Each group is a box of rows, and a row ends in what Enter does on it (`controlOf`): a
-switch, a list's select control, the value in a box to type over, keycaps, the host token beside a
-Copy button, or an Open or Reset button. A value too long for one line wraps, never cut short. The
-control is the row's drawing: a click on it is a click on the row. The stronger fill is where the
-keyboard is, the fainter keeps the place in the other list.
+A row ends in what Enter does on it (`controlOf`): a switch, a list's select control, the value in
+a box to type over, keycaps, the host token beside a Copy button, or an Open or Reset button. A
+value too long for one line wraps, never cut short. The control is the row's drawing: a click on it
+is a click on the row. The stronger fill is where the keyboard is, the fainter keeps the place in
+the other list.
 
 The search box over both has the keyboard when the screen opens. Every word typed must be in a row's
 name, its sentence, the line it writes in settings.json (`jobs.slots`) or the titles over it. Rows

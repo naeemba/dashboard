@@ -1,5 +1,5 @@
-/* The settings screen: the sections down the left, the open one's rows on the right, a divider between
-   its groups. */
+/* The settings screen: the sections down the left, the open one's rows on the right in groups,
+   each a box. */
 
 .dialog-body.settings-split {
   display: grid;

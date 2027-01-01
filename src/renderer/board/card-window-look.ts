@@ -16,8 +16,7 @@ type WindowContent = {
   card: Card;
   children: readonly Card[];
   pullRequest: PullRequestShown | undefined;
-  // The title and the description, or the box one is being typed into. `empty` stands in for a
-  // description nobody has written.
+  // The title and the description, or the box one is being typed into.
   title(): HTMLElement;
   notes(): HTMLElement;
   markdown(text: string, key: string): HTMLElement;
