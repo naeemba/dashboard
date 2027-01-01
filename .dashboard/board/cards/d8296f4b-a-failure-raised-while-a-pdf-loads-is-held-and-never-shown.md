@@ -6,7 +6,7 @@ order: 47
 priority: low
 parent: null
 createdAt: 2026-12-24T22:17:14.823Z
-updatedAt: 2026-12-24T22:17:14.823Z
+updatedAt: 2027-01-01T17:03:59.543Z
 ---
 
 A failure raised while a PDF loads in the window is held and not shown until the page reloads.
@@ -17,3 +17,7 @@ A failure raised while a PDF loads in the window is held and not shown until the
 
 Issue: https://github.com/naeemba/dashboard/issues/757
 Review: https://github.com/naeemba/dashboard/pull/751#discussion_r5050595233
+
+<!-- comment 2027-01-01T17:03:59.543Z -->
+
+Cancelled on the person's word, 2027-01-01, after judging every open bug against main. True, but the failure has to land in the short moment a local PDF loads.
