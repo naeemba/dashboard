@@ -10,7 +10,7 @@ pullRequest: 899
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-30T14:44:09.759Z
-updatedAt: 2027-01-01T15:59:01.672Z
+updatedAt: 2027-01-01T15:59:37.819Z
 finishedAt: 2027-01-01T15:59:01.672Z
 ---
 
@@ -63,3 +63,7 @@ Review loop on #899 (head aed183f71): ready to merge.
 <!-- comment 2027-01-01T15:58:32.047Z -->
 
 Review passed: #899 is ready to merge: the review found nothing to fix, all 7 CI checks pass and there is no conflict with main. VS Code chosen and Files turned off were checked by reading the code only, not by hand.
+
+<!-- comment 2027-01-01T15:59:37.819Z -->
+
+Pull request #899 merged: [Fix] Close an agent's conversation before opening its file link https://github.com/naeemba/dashboard/pull/899
