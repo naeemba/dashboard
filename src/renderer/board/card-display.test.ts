@@ -40,8 +40,9 @@ describe('drawnFields', () => {
 
   it('counts the finished subtasks of all of them', () => {
     const open: Card = { ...bare, id: 'c' };
-    const split: Board = { columns: [newColumn('Todo', [card, open]), newColumn('Done', [bare])] };
-    expect(drawnFields(split, card, undefined, ['subtasks']).subtasks).toBe('1/2');
+    const dropped: Card = { ...bare, id: 'd' };
+    const split: Board = { columns: [newColumn('Todo', [card, open]), newColumn('Done', [bare]), newColumn('Cancelled', [dropped])] };
+    expect(drawnFields(split, card, undefined, ['subtasks']).subtasks).toBe('2/3');
   });
 
   it('draws an agent without initials when no person is on the card', () => {
