@@ -8,3 +8,9 @@ it("the browser's panel has square bottom corners, as the web page over them has
   const [, rule] = /^\.sides > \.view\.view-browser:not\(\.view-terminals\) \{([^}]*)\}/m.exec(styles) ?? [];
   expect(rule).toMatch(/border-radius: \S+ \S+ 0 0;/);
 });
+
+it("the manager's Browser tab has square bottom corners, as the web page over them has", () => {
+  const styles = readFileSync('src/renderer/manager/manager-page.css', 'utf8');
+  const [, rule] = /^\.page-manager > \.view\.view-browser \{([^}]*)\}/m.exec(styles) ?? [];
+  expect(rule ?? 'no rule of its own, so round on every corner').toMatch(/border-radius: \S+ \S+ 0 0;/);
+});
