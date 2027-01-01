@@ -11,7 +11,7 @@ pullRequest: 890
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T14:50:00.885Z
-updatedAt: 2027-01-01T12:30:01.726Z
+updatedAt: 2027-01-01T12:30:08.599Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`, matching the app frame and pane headers of 8ca3c296. With the setting off they look exactly as today.
@@ -97,3 +97,7 @@ Fixed: the terminal panel's edge was drawn twice, a grey line outside the blue f
 The dark and light after pictures of the terminal panel were retaken and the pull request's description corrected. CI passes.
 Not seen in the app: the changes panel after bd15034c8 (read only), and a long diff scrolled in a see-through window. The see-through terminal picture still shows the old double edge.
 For the person: whether both panels look right, and whether a zoomed worker may sit one gap outside the changes card's top and bottom edges, as its zoom fills the page's height.
+
+<!-- comment 2027-01-01T12:30:08.599Z -->
+
+Review passed: Pull request #890 is ready to merge once a person approves the look: the review's three comments are fixed and checked, and CI passes. Not seen in the app: a long diff scrolled in a see-through window, and the changes panel after its styles moved to drawer.css.
