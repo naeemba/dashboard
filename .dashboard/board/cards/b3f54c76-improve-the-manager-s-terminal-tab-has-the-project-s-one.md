@@ -1,8 +1,8 @@
 ---
 id: b3f54c76-6cd3-4182-8b4c-4606953f46bb
 title: "[Improve] The manager's Terminal tab has the project's one + button and empty hint"
-column: Ship
-order: 3
+column: Doing
+order: 2
 priority: low
 milestone: v3
 parent: null
@@ -10,7 +10,7 @@ branch: improve-the-manager-s-terminal-tab-has-the
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2027-01-01T17:24:53.412Z
-updatedAt: 2027-01-01T17:27:00.915Z
+updatedAt: 2027-01-01T17:27:08.181Z
 ---
 
 - Now: the manager's Terminal tab shows three buttons, New Terminal, New Claude and New Agent. With no worker open it has no line that names a + button.
@@ -33,3 +33,7 @@ Spec check: read the card against the code and docs; nothing was changed or run.
 3. Places that still describe the three buttons: docs/panes/README.md lines 47-60 (two sentences) and the criterion near line 292 ("a project's terminals with no worker"), docs/app/main-on-the-left-spec.md item 27, and comments in chrome-bars.ts, chrome.css (line 82) and page.ts (line 749). docs/panes/history.md gets a new line; its 2026-12-29 line stays.
 
 Clean-up confirmed: .add-pane is used only by the three buttons (chrome.css, including its [hidden] line, and frame-v3.css), so it can go. newPaneControl then needs no isManager argument and has one answer besides nothing. The + button's list already works on whichever page is in front, so the manager needs no new wiring. How it looks is a check by hand or screenshot: there is no DOM test environment.
+
+<!-- comment 2027-01-01T17:27:08.148Z -->
+
+Ship passed: The card can be built as written and needs no answer from the person. The builder should also fix the help dialog's '(New on the manager)' in help.ts and add the no-workers line in fillTerminals, which the manager's terminals and a host change both go through; the comment lists the docs to update.
