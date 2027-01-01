@@ -212,8 +212,8 @@
   -webkit-app-region: no-drag;
 }
 
-/* The two notices. A red dot is a pane that asks, or any line on the status bar: a failure
-   and a plain notice share that element. A green one is a pane that finished. */
+/* The two notices. A red dot is a pane that asks or a failure on the status bar, a green one a
+   pane that finished, and a muted one any other line on the status bar. */
 :is(.needs-notice, .error:not(:empty)) {
   border: none;
   background: var(--base-raised);
@@ -239,6 +239,10 @@
 
 .needs-notice.finished::before {
   background: var(--green);
+}
+
+.error.plain::before {
+  background: var(--muted);
 }
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
