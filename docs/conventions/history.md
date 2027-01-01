@@ -22,3 +22,5 @@ One line per merged change: date and why.
   their headers, which say a pane's state in words. A pane's red and green borders stay
 - 2026-12-31 — The v3 look is the only look, and the old drawings of the moved screens are gone:
   every screen still to move would have been built and compared twice (conventions-decision-3)
+- 2027-01-01 — The changes panel and the terminal panel move to the v3 look: no other card covered
+  them, so they would have stayed in the old look beside everything else

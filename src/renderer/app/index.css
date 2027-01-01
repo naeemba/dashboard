@@ -134,7 +134,7 @@ body *:not(.xterm, .xterm *) {
    keys move it; the line is the --pane-line column between them.
    Both that line and the one under each worker are the gutter between two cards, --frame-gap wide.
    --changes-room is what the changes panel takes of the right, from main and the workers both, while the
-   terminals are the view (diff-panel.css). */
+   terminals are the view, the gutter either side of it included (diff-panel.css). */
 .page > .sides {
   --pane-line: var(--frame-gap);
   position: absolute;
@@ -143,7 +143,7 @@ body *:not(.xterm, .xterm *) {
   grid-template-columns: minmax(0, calc((100% - var(--pane-line)) * var(--main-share))) var(--pane-line) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   padding: var(--frame-gap);
-  padding-right: calc(var(--changes-room, 0px) + var(--frame-gap));
+  padding-right: var(--changes-room, var(--frame-gap));
 }
 
 .main-chat {
