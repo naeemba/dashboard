@@ -11,7 +11,7 @@ pullRequest: 893
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T20:07:02.350Z
-updatedAt: 2027-01-01T14:03:25.335Z
+updatedAt: 2027-01-01T14:21:35.446Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -101,3 +101,7 @@ Still not seen in the app: pull request status glyphs and colours on a card, the
 <!-- comment 2027-01-01T14:03:25.335Z -->
 
 Review passed: #893 is ready to merge: the review found no blockers, its four suggestions are fixed, and every check is green on 8ea31a614. Not seen in the app: pull request status glyphs on a card, real shipped and run lines, and a mouse drag.
+
+<!-- comment 2027-01-01T14:21:35.446Z -->
+
+Pull request #893 merged: [Feature] Draw the board and its filter dialog in the v3 look https://github.com/naeemba/dashboard/pull/893
