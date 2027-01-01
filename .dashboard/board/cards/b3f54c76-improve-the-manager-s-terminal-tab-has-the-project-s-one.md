@@ -1,7 +1,7 @@
 ---
 id: b3f54c76-6cd3-4182-8b4c-4606953f46bb
 title: "[Improve] The manager's Terminal tab has the project's one + button and empty hint"
-column: Doing
+column: Review
 order: 2
 priority: low
 milestone: v3
@@ -10,7 +10,7 @@ branch: improve-the-manager-s-terminal-tab-has-the
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2027-01-01T17:24:53.412Z
-updatedAt: 2027-01-01T17:48:25.429Z
+updatedAt: 2027-01-01T17:48:29.396Z
 ---
 
 - Now: the manager's Terminal tab shows three buttons, New Terminal, New Claude and New Agent. With no worker open it has no line that names a + button.
@@ -41,3 +41,7 @@ Ship passed: The card can be built as written and needs no answer from the perso
 <!-- comment 2027-01-01T17:48:25.429Z -->
 
 Built in 70407d809, https://github.com/naeemba/dashboard/pull/907. The manager's Terminal tab has one + button (showsNewPaneControl in chrome-bars.ts), and the no-workers line is added in fillTerminals in page.ts, so a host change keeps it. The three buttons and .add-pane styles are gone; help.ts, the panes README and history, and spec item 27 are updated. pnpm check: tests, typecheck and lint pass; its README step fails only because help.ts changed, README.md is still right, so the PR has the readme-ok label. Seen in the demo app in both themes: button and line with no worker, line gone with one open. Not checked by hand: clicking + on the manager to open its list, and switching the manager's host.
+
+<!-- comment 2027-01-01T17:48:29.353Z -->
+
+Doing passed: The manager's Terminal tab has the project's + button and no-worker line, in PR #907. Tests, typecheck and lint pass and the demo app shows it; clicking + on the manager and switching its host still need a check by hand.
