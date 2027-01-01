@@ -6,8 +6,11 @@ order: 0
 priority: high
 milestone: v3
 parent: null
+branch: v3-look-the-new-look-is-the-only-look-with
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-31T15:22:19.574Z
-updatedAt: 2027-01-01T09:42:20.128Z
+updatedAt: 2027-01-01T09:43:26.698Z
 ---
 
 Decided by the person on 2026-12-31: "it should be on and there is no setting, the old look should be dropped". This replaces conventions-decision-1 (the switch, off as shipped, with every moved screen keeping its old drawing beside the new one).
