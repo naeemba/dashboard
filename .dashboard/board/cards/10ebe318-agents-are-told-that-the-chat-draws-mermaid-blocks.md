@@ -6,8 +6,11 @@ order: 1
 priority: medium
 milestone: Chat diagrams
 parent: null
+branch: agents-are-told-that-the-chat-draws-mermaid
+assignee: Naeem Baghi
+agent: terminal 4
 createdAt: 2026-12-31T12:24:48.513Z
-updatedAt: 2027-01-01T13:15:29.622Z
+updatedAt: 2027-01-01T13:18:44.098Z
 ---
 
 **What:** Agents only use diagrams well if they know the chat draws them. Each one whose conversation is drawn as a chat gets a sentence or two saying so, with advice on size, direction and colours.

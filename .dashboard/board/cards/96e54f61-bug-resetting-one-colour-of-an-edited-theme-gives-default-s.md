@@ -1,15 +1,15 @@
 ---
 id: 96e54f61-27f3-4c58-92e4-136f82a78f2e
 title: "[Bug] Resetting one colour of an edited theme gives Default's colour, not that theme's"
-column: Ship
-order: 0
+column: Doing
+order: 1
 priority: high
 parent: null
 branch: bug-resetting-one-colour-of-an-edited-theme
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2027-01-01T11:10:09.001Z
-updatedAt: 2027-01-01T13:18:37.573Z
+updatedAt: 2027-01-01T13:18:44.860Z
 ---
 
 - What happens: with Near Black, the shipped theme, change red to #123456. All 22 colour rows then show a default beside them, though one was changed. Press r on red and it becomes #cc6666 (Default's red), and the theme stays Custom.
@@ -28,3 +28,7 @@ Spec check, by reading the card against the code (nothing run in the app, no fil
 3. Put the rule in one function in theme-choice.ts that resetRow and shippedValues both call, or the default shown and the one r gives can differ. Comments and docs that go stale: "laid over Default" above canReset and in resetRow, and the README's "Colours have one only in a map of your own". The file format does not change: a stored map is still laid over Default (themeFrom, withoutShipped), so leave those.
 
 Tests to have: Near Black and Catppuccin Mocha with red edited (only red changed, reset gives the built-in back), two colours edited and one reset (the other stays), the same after a save and a reopen, and { red, blue } over Default still giving Default's red (already in settings-rows.test.ts).
+
+<!-- comment 2027-01-01T13:18:44.742Z -->
+
+Ship passed: The card matches the code and can be built with no answer from the person. The one gap, how to tell which theme an edited map started from, has a rule on the card: the built-in that more than half of the colours still match, else Default, in one function both places call.
