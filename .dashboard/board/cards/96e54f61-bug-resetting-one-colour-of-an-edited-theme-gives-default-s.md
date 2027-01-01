@@ -10,7 +10,7 @@ pullRequest: 892
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2027-01-01T11:10:09.001Z
-updatedAt: 2027-01-01T13:41:40.007Z
+updatedAt: 2027-01-01T13:41:51.250Z
 ---
 
 - What happens: with Near Black, the shipped theme, change red to #123456. All 22 colour rows then show a default beside them, though one was changed. Press r on red and it becomes #cc6666 (Default's red), and the theme stays Custom.
@@ -51,3 +51,7 @@ Accepted limit: with 11 or more of the 22 colours changed, r gives Default's aga
 <!-- comment 2027-01-01T13:41:39.967Z -->
 
 Doing passed: Fixed in https://github.com/naeemba/dashboard/pull/892: only the edited colour is marked, and r gives back the starting theme's own colour. Tests, typecheck and lint pass, except one sandbox test that failed under load and passes alone; README check is answered with the readme-ok label.
+
+<!-- comment 2027-01-01T13:41:51.250Z -->
+
+Pull request #892 opened: [Fix] Reset a colour of an edited theme to that theme's own https://github.com/naeemba/dashboard/pull/892
