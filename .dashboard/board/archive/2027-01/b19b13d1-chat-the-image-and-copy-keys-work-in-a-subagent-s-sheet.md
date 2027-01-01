@@ -1,8 +1,8 @@
 ---
 id: b19b13d1-7bff-47f6-96bc-13fd391a1207
 title: "Chat: the image and copy keys work in a subagent's sheet"
-column: Review
-order: 2
+column: Done
+order: 880
 priority: medium
 milestone: Chat diagrams
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 901
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:24:55.358Z
-updatedAt: 2027-01-01T16:35:49.996Z
+updatedAt: 2027-01-01T16:36:23.773Z
+finishedAt: 2027-01-01T16:36:23.773Z
 ---
 
 **What:** The sheet that shows a subagent's own conversation draws diagrams, images and code blocks, but hears only the arrows, Enter and Escape. The image key and the copy key work there too, so nothing in it needs the mouse.
