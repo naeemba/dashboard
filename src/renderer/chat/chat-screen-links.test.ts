@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { DIAGRAM } from './chat-diagram-view';
 import { PDF_TILE } from './chat-entries';
 import { followLinks } from './chat-screen-links';
 
@@ -21,6 +22,7 @@ class FakeElement extends EventTarget {
       || each.className.split(' ').some((name) => selectors.includes(`.${name}`))) ?? null;
   }
   querySelector(): null { return null; }
+  cloneNode(): FakeElement { return Object.assign(new FakeElement(), { className: this.className }); }
 }
 class FakeImage extends FakeElement { src = 'data:image/png;base64,'; }
 
@@ -97,14 +99,27 @@ it('gives the keyboard back to the prompt once a clicked PDF is closed', async (
   expect(page.activeElement.className).toBe('prompt');
 });
 
+it('gives the keyboard back to where it was once a diagram clicked in a plan waiting for approval is closed', async () => {
+  const plan = new FakeElement();
+  plan.className = 'chat-ask';
+  plan.tabIndex = -1;
+  const diagram = new FakeElement();
+  diagram.className = DIAGRAM;
+  screen.append(plan);
+  plan.append(diagram);
+  click(diagram);
+  await closeViewer();
+  expect(page.activeElement.className).toBe('prompt');
+});
+
 it('leaves the keyboard on an attached thumbnail once its image is closed', async () => {
   const thumbnail = new FakeElement();
-  thumbnail.className = 'thumbnail';
+  thumbnail.className = 'chat-attached-image';
   thumbnail.tabIndex = -1;
   const image = new FakeImage();
   screen.append(thumbnail);
   thumbnail.append(image);
   click(image);
   await closeViewer();
-  expect(page.activeElement.className).toBe('thumbnail');
+  expect(page.activeElement.className).toBe('chat-attached-image');
 });

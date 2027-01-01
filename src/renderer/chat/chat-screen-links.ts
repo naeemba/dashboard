@@ -14,12 +14,13 @@ export function followLinks(element: HTMLElement, log: Pick<ReturnType<typeof cr
   const { bridge, slot } = options;
   // The press takes the keyboard off the prompt before the click opens a picture, and closing the picture
   // gives the keyboard back to what had it at the click. Given back here rather than kept by preventing
-  // the press, which would stop an image being dragged.
+  // the press, which would stop an image being dragged. An attached thumbnail keeps it: that is its selection.
   let atPress: Element | null = null;
   element.addEventListener('mousedown', () => { atPress = document.activeElement; });
   element.addEventListener('click', (event) => {
-    const isPicture = event.target instanceof Element && event.target.closest(`img, .${DIAGRAM}, .${PDF_TILE}`);
-    if (isPicture && document.activeElement === document.body && atPress instanceof HTMLElement) atPress.focus();
+    const isPicture = event.target instanceof Element && event.target.closest(`img, .${DIAGRAM}, .${PDF_TILE}`)
+      && !event.target.closest('.chat-attached-image');
+    if (isPicture && atPress instanceof HTMLElement) atPress.focus();
     screenClick(event, {
       openPdf: (tile) => openTilePdf(bridge, slot, tile, options.onError), goToPane: options.goToPane, openExternal: (url) => bridge.openExternal(url),
       openJobLog: (id, file) => showJobLog(bridge, id, file, options), openFile: options.openFile,
