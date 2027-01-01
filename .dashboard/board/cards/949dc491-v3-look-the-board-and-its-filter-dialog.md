@@ -1,7 +1,7 @@
 ---
 id: 949dc491-8812-43b6-8f8e-059d120f2933
 title: "v3 look: the board and its filter dialog"
-column: Ship
+column: Doing
 order: 0
 priority: high
 milestone: v3
@@ -10,7 +10,7 @@ branch: v3-look-the-board-and-its-filter-dialog
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T20:07:02.350Z
-updatedAt: 2027-01-01T13:09:28.876Z
+updatedAt: 2027-01-01T13:09:34.935Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -60,3 +60,7 @@ Spec check. I read the card, a8c7f3db, 8ca3c296, c165cec3 and d9a14654, the mock
 13. columnIcon in icons.ts is used only by the board's headings: delete it with its table once columnGlyph replaces it.
 14. Docs: the "stripe down its edge" in docs/board/README.md, the comments on the stripe in card-display.ts and dialogs.css, the "Moved so far" list in docs/conventions/README.md, both histories, and a board decision saying why the stripe went.
 15. Screenshots: the demo has no urgent card, subtask, assignee, shipped line or run line, so those would go unseen. Add an urgent card, a subtask and an assignee in stage-screenshots.sh, and take the before pictures with the same demo from a build made before the first look edit. Use --theme dark-and-light; the script's own default is dark and Mocha. Shoot the board, the filter dialog, a narrow row and the manager's boards. Say in the pull request which of the other lines were not seen.
+
+<!-- comment 2027-01-01T13:09:34.895Z -->
+
+Ship passed: The spec is ready to build from the card plus its spec check comment; nothing needs the person first. What a card says today stays where the mockup leaves it out (initials top right, with the agent as a chip), the priority stripe, subtask bar and lane fills go as approved, and the filter dialog only needs its rows done.
