@@ -1,8 +1,8 @@
 ---
 id: 0100da78-d85e-47cc-9246-f9a42fe85397
 title: "v3 look: the manager"
-column: Doing
-order: 1
+column: Review
+order: 0
 priority: medium
 milestone: v3
 parent: null
@@ -10,7 +10,7 @@ branch: v3-look-the-manager
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-23T20:07:32.861Z
-updatedAt: 2027-01-01T14:58:24.746Z
+updatedAt: 2027-01-01T14:58:31.927Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -81,3 +81,7 @@ Built, commit da57df0bf, pull request #896 into main (open, no conflicts).
 **Pictures:** 16 states, before and after, dark and light, in the pull request, from the branch screenshots/v3-look-the-manager. In the narrow ones, before has a project selected and after has the card. They were taken with a temporary script on the demo tooling, not with screenshot.mjs itself.
 
 The installed app needs a rebuild and restart to show this.
+
+<!-- comment 2027-01-01T14:58:31.863Z -->
+
+Doing passed: The manager's screens, strip and foot line are drawn in the v3 look in pull request #896, and the full pnpm check passes on the final commit. Workers, pull request glyphs and the away line were not seen with real data, so look at those in review.
