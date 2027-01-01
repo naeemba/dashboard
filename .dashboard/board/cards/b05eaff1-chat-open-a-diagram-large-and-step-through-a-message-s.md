@@ -7,10 +7,11 @@ priority: medium
 milestone: Chat diagrams
 parent: null
 branch: chat-open-a-diagram-large-and-step-through
+pullRequest: 894
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:24:41.523Z
-updatedAt: 2027-01-01T13:24:55.245Z
+updatedAt: 2027-01-01T13:51:35.689Z
 ---
 
 **What:** A diagram in the chat opens over the app with the image key or a click. The image key, which today opens only a message's first picture, steps through all of them, images too, so an overview's part diagrams can be reached from the keyboard.
