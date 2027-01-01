@@ -1,15 +1,16 @@
 ---
 id: ebcfb6dd-bf04-4a88-8757-88f164f40e28
 title: Links in an agent's sheet are the browser's dark blue
-column: Doing
-order: 3
+column: Review
+order: 2
 priority: medium
 parent: null
 branch: links-in-an-agent-s-sheet-are-the-browser-s
+pullRequest: 898
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-26T23:41:22.802Z
-updatedAt: 2027-01-01T15:05:32.612Z
+updatedAt: 2027-01-01T15:05:36.950Z
 ---
 
 Open an agent from the task strip on the Claude screen: a file or pane link in the prompt it was given, in a tool's output or in a notice is rgb(0, 0, 238), close to unreadable on a dark page, in both looks. The link colour in src/renderer/chat/chat.css names .chat a, .chat-btw-answer a and .chat-text a, and the sheet hangs off the body, outside .chat. Name .chat-agent-dialog a there and in the hover rule.
@@ -43,3 +44,7 @@ Built in c3e07694c, pull request https://github.com/naeemba/dashboard/pull/898.
 - pnpm check passes in full (9658 tests, typecheck, lint, readme).
 - Seen in the demo app: file links in a tool's command and output were dark blue before and are the theme's blue now, in the default theme and Catppuccin Mocha; pictures are in the pull request. Not looked at by eye: the hover colour (test only), links in the agent's prompt and in a notice.
 - The installed app needs a rebuild and restart to show it.
+
+<!-- comment 2027-01-01T15:05:36.920Z -->
+
+Doing passed: Links in an agent's sheet now take the theme's blue, and its bright blue on hover: .chat-agent-dialog a is named in both rules of chat.css. pnpm check passes, and pull request #898 is open with before and after pictures.
