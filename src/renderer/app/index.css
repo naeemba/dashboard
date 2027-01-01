@@ -170,8 +170,8 @@ body *:not(.xterm, .xterm *) {
 }
 
 /* The web page is a native view, which no radius here clips: on round corners it would cover the border.
-   Right after the rule above, which it ties with. */
-.sides > .view.view-browser {
+   The :not() only makes this outweigh the rule above, wherever it stands. */
+.sides > .view.view-browser:not(.view-terminals) {
   border-radius: var(--frame-radius) var(--frame-radius) 0 0;
 }
 
