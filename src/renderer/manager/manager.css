@@ -246,7 +246,7 @@
    down as a table. The name gives way before the pull requests, which keep room for two even on the
    default window and list red first, so a red one is cut only behind two others. */
 .manager-list li.manager-project {
-  grid-template-columns: 14px minmax(4rem, 1fr) 6.5rem 6.5rem minmax(7rem, 1fr) 8rem minmax(0, 11rem);
+  grid-template-columns: 14px minmax(4rem, 1fr) 6.5rem 9rem minmax(7rem, 1fr) 8rem minmax(0, 11rem);
 }
 
 .manager-workers,
@@ -428,7 +428,7 @@
   }
 
   .manager-list li.manager-project {
-    grid-template-columns: 14px minmax(4rem, 1fr) 5rem 6.5rem minmax(4rem, 1fr) 7.5rem minmax(0, 10rem);
+    grid-template-columns: 14px minmax(4rem, 1fr) 6.5rem 9rem minmax(4rem, 1fr) 7.5rem minmax(0, 10rem);
   }
 }
 
