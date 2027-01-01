@@ -6,8 +6,11 @@ order: 0
 priority: low
 milestone: v3
 parent: null
+branch: v3-look-a-plain-status-bar-notice-has-the-r
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-26T23:46:05.651Z
-updatedAt: 2027-01-01T16:42:29.128Z
+updatedAt: 2027-01-01T16:42:40.999Z
 ---
 
 Found in the review of #819. In the v3 look a harmless notice in the status bar gets the same red dot as a failure. Give a plain notice a muted dot: src/renderer/errors/status-error.ts and src/renderer/app/chrome.css.
