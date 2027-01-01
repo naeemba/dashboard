@@ -1,8 +1,8 @@
 ---
 id: f45ec24a-a015-4249-84e8-f6361c248eaa
 title: "v3 look: drawer, browser, notes and nvim frame"
-column: Ship
-order: 3
+column: Doing
+order: 1
 priority: low
 milestone: v3
 parent: null
@@ -10,7 +10,7 @@ branch: v3-look-drawer-browser-notes-and-nvim-frame
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T20:07:40.340Z
-updatedAt: 2027-01-01T15:41:54.208Z
+updatedAt: 2027-01-01T15:41:59.006Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -45,3 +45,7 @@ Spec check, read against the code on c0c3ddece. Nothing was changed or run. It c
 8. Not in this card: a83778c9 (a web page's square corners over the rounded panel) and e94b1867 (the colour names mapped in one place, which waits for this one).
 
 The lines about appearance.v3 and the setting being off are void, as comment #1 says. d9a14654, which this card waited for, is merged (#889).
+
+<!-- comment 2027-01-01T15:41:58.920Z -->
+
+Ship passed: The spec can be built, with no question for the person. The mockup draws none of these screens, and the nvim frame, the rail and the markdown page are largely done already; the comment before this lists what to move, what to leave and which shared styles to check.
