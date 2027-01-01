@@ -7,7 +7,7 @@ import { THEME, type ThemeColour } from './theme';
 // short on its own background.
 export type BuiltInTheme = { id: string; name: string; colours: Record<ThemeColour, string> };
 
-// The v3 look's own (shippedTheme), its greys measured from Linear's dark theme.
+// The theme the app ships with (defaultSettings), its greys measured from Linear's dark theme.
 export const NEAR_BLACK: BuiltInTheme = {
   id: 'near-black', name: 'Near Black', colours: {
     background: '#0f1011', foreground: '#f7f8f8', cursor: '#f7f8f8', cursorAccent: '#0f1011',

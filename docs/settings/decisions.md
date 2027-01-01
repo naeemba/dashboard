@@ -18,6 +18,8 @@ Terminals and shell, the section after it, would start 200 rows down.
 
 ## settings-decision-3: The sections are not behind `appearance.v3`
 
+Superseded on 2026-12-31 by conventions-decision-3: there is no switch, and one drawing.
+
 conventions-decision-1 has a screen moved to the new look keep its old drawing for when the switch
 is off. This was a change of structure, not that move: the sections, the search and the resets are
 wanted under either look, and keeping the one long list as well would mean two screens to add every

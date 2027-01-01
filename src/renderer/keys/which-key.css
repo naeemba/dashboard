@@ -29,11 +29,7 @@
   margin: 0 auto;
   box-sizing: border-box;
   overflow: hidden;
-  padding: 14px 18px;
-  border: 1px solid var(--line);
   border-radius: var(--radius-large);
-  background: var(--surface-overlay);
-  box-shadow: var(--shadow);
   columns: 26rem;
   column-gap: 28px;
   pointer-events: none;
@@ -42,11 +38,14 @@
 /* A list that narrows to nothing keeps its place in `display` — leaving it is what restarts the wait
    above — and paints nothing instead. An empty bar across the bottom of the screen would read as the
    app having broken rather than as an answer. */
-.which-key:empty {
-  padding: 0;
-  border: none;
-  background: none;
-  box-shadow: none;
+.which-key:not(:empty) {
+  --text: var(--base-text);
+  --muted: var(--base-muted);
+  --surface-raised: var(--base-raised);
+  padding: var(--space-12) var(--space-16);
+  background: var(--base-overlay);
+  box-shadow: var(--elevation-popup);
+  line-height: var(--type-row-line);
 }
 
 .which-key-row {
@@ -75,18 +74,6 @@
   color: var(--text);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* The v3 look. Never the empty panel: it has to go on painting nothing. */
-html.v3 .which-key:not(:empty) {
-  --text: var(--base-text);
-  --muted: var(--base-muted);
-  --surface-raised: var(--base-raised);
-  padding: var(--space-12) var(--space-16);
-  border: none;
-  background: var(--base-overlay);
-  box-shadow: var(--elevation-popup);
-  line-height: var(--type-row-line);
 }
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */

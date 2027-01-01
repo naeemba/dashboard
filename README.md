@@ -392,11 +392,8 @@ laid over the Default theme and shows as Custom. Text, bars and dialogs are mixe
 background and foreground, so one whose black is lighter than its background, as Catppuccin Mocha's
 is, stays readable on every screen.
 
-The New look row, `"appearance": { "v3": true }` in the file, draws the app in its new look, off
-until you turn it on. It is not finished: screens move to it one at a time, and today it brings the
-Near Black theme, unless you chose a theme yourself, the board's card window and popups, the Claude
-screen with its popups, the search lists, questions, help, notices, updates and worktree list, and a
-row that shows the parts it is built from.
+The app opens in Near Black until you pick a theme. The Base parts row shows the parts its screens
+are built from.
 
 `"opacity": 0.7` in the file lets the desktop show through behind the text, from 0.2 up; it takes
 effect at the next launch, and on Linux it needs a compositor.

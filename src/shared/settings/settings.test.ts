@@ -5,6 +5,7 @@ import {
 } from './settings';
 import { ACTIONS, scopesOverlap } from '../keys/actions';
 import { THEME } from '../app/theme';
+import { NEAR_BLACK } from '../app/themes';
 
 describe('parseSettings', () => {
   it('reads a file that still has the review section as one without it', () => {
@@ -425,7 +426,7 @@ describe('the window opacity', () => {
     const theme = terminalTheme(parseSettings({ opacity: 0.7, theme: { background: '#101010' } }, false));
     expect(theme.background).toBe('#10101000');
     expect(theme.foreground).toBe(THEME.foreground);
-    expect(terminalTheme(parseSettings({}, false)).background).toBe(THEME.background);
+    expect(terminalTheme(parseSettings({}, false)).background).toBe(NEAR_BLACK.colours.background);
   });
 });
 

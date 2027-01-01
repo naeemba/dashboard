@@ -21,7 +21,7 @@ const namesIn = (...path: string[]): string[] => Object.keys(at(SETTINGS_SCHEMA,
 const BY_HAND = ['profiles', 'rules', 'projects'];
 
 // Taken and dropped, so a file that still has it is not marked wrong.
-const RETIRED_SECTIONS = ['review'];
+const RETIRED_SECTIONS = ['review', 'appearance'];
 
 function leaves(value: unknown, path: string[] = []): string[][] {
   if (!isRecord(value) || BY_HAND.includes(path[0])) return [path];
@@ -41,7 +41,7 @@ describe('SETTINGS_SCHEMA', () => {
   });
 
   it('takes the settings the app ships with on either platform, a file with none, one with a retired section, and a $schema line', () => {
-    for (const file of [defaultSettings(true), defaultSettings(false), {}, { review: { autoLoop: false, autoMerge: true } }, { $schema: './settings.schema.json' }]) {
+    for (const file of [defaultSettings(true), defaultSettings(false), {}, { review: { autoLoop: false, autoMerge: true } }, { appearance: { v3: false } }, { appearance: { v3: true } }, { $schema: './settings.schema.json' }]) {
       expect(accepts(file), JSON.stringify(accepts.errors)).toBe(true);
     }
   });

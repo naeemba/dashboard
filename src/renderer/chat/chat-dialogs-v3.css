@@ -3,7 +3,7 @@
    chat-v3.css; the sheets' frame, and its searches, are dialogs-v3.css's. */
 
 /* The popups over the foot and the status bar, as a base menu (parts.css) with columns of their own. */
-html.v3 :is(.chat-context-dialog, .chat-usage-dialog, .chat-workers-dialog) {
+:is(.chat-context-dialog, .chat-usage-dialog, .chat-workers-dialog) {
   border: none;
   border-radius: var(--radius-popup);
   background: var(--base-overlay);
@@ -51,7 +51,7 @@ html.v3 :is(.chat-context-dialog, .chat-usage-dialog, .chat-workers-dialog) {
 }
 
 /* The sheets to read: a page's ground, so the blocks in them stand out as they do on the screen. */
-html.v3 :is(.chat-agent-dialog, .diff-viewer-dialog, .queues-log-viewer-dialog) {
+:is(.chat-agent-dialog, .diff-viewer-dialog, .queues-log-viewer-dialog) {
   background: var(--background);
 
   :is(.chat-agent-title, .chat-diff-file) {
@@ -64,15 +64,15 @@ html.v3 :is(.chat-agent-dialog, .diff-viewer-dialog, .queues-log-viewer-dialog) 
   }
 }
 
-html.v3 :is(.chat-workflow-phase, .chat-workflow-agent) {
+:is(.chat-workflow-phase, .chat-workflow-agent) {
   padding: 7px var(--space-8);
 }
 
-html.v3 .chat-workflow-phase {
+.chat-workflow-phase {
   color: var(--base-strong);
   cursor: pointer;
 }
 
-html.v3 .chat-btw-answer {
+.chat-btw-answer {
   font: var(--weight-normal) var(--type-reading)/var(--type-reading-line) var(--ui-font);
 }

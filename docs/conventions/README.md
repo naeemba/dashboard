@@ -12,9 +12,9 @@ other three are held by their checks and not repeated there (workflow-decision-8
 
 ## Base parts
 
-The v3 look is built from the parts in `src/renderer/parts/` and moves in a screen at a time, behind
-the `appearance.v3` setting, off as shipped (conventions-decision-1). A screen on the new look uses
-these and builds no control of its own:
+The v3 look, the app's only one (conventions-decision-3), is built from the parts in
+`src/renderer/parts/` and moves in a screen at a time. A screen that has moved uses these and builds
+no control of its own; one that has not keeps its one drawing until its own change moves it:
 
 | For | Use | From |
 |---|---|---|
@@ -57,29 +57,28 @@ The tokens, for the parts and for any layout around them:
 
 The scales are `parts/tokens.css`. The colours and shadows depend on the theme, dark or light, so
 `baseTokens` in `src/renderer/app/theme-tokens.ts` works them out, and its test holds the text to
-the same contrast as today's tokens under every built-in theme, on the hover and selected fills too.
-Where the theme's foreground cannot reach it on a fill, as Solarized Dark's cannot, the text goes a
-step past the foreground and the fill stays. A moved screen's own CSS sits under
-`html.v3`, the class the setting puts on the page. In `src/renderer/app/dialogs-v3.css` every search
-list takes the look's surface by itself, whatever opened it, and any other dialog by its name;
-inside any of them but the card window, the settings screen and the sheets to read, today's colour
-names mean the look's colours, so its rules in `dialogs.css` need no copy. The card window and the
-settings screen have rules of their own, in `src/renderer/board/card-window-v3.css` and
-`src/renderer/settings/settings-v3.css`. Moved so far: the card window, the settings screen, the
+the same contrast as the other screens' tokens under every built-in theme, on the hover and selected
+fills too. Where the theme's foreground cannot reach it on a fill, as Solarized Dark's cannot, the
+text goes a step past the foreground and the fill stays. In `src/renderer/app/dialogs-v3.css` every
+search list takes the look's surface by itself, whatever opened it, and any other dialog by its
+name; inside any of them but the card window, the settings screen and the sheets to read, the other
+screens' colour names mean the look's colours, so its rules in `dialogs.css` need no copy. The card
+window and the settings screen have rules of their own, in `src/renderer/board/card-window-v3.css`
+and `src/renderer/settings/settings-v3.css`. Moved so far: the card window, the settings screen, the
 filter, the search lists, the question and the box to type in, the help, What's new, updates, the
 worktree list, the Claude screen with its sheets, and the app's frame: the title row, the rail, the
 status bar, and the panels of main, the workers and the view beside main, with the pane headers
 (`src/renderer/app/frame-v3.css`). Outside a dialog, the which-key panel, and the two notices in the
 title row and the status bar, whose colour is a dot beside plain words.
 
-To see every part live, turn on the v3 look on the settings screen and press Enter on the row under
-it (`parts-demo.ts`). It is drawn in the theme that is on.
+To see every part live, press Enter on the Base parts row of the settings screen's Appearance
+section (`parts-demo.ts`). It is drawn in the theme that is on.
 
 ## Scenarios
 
-- Given the v3 look is off, when the app draws any screen, then it looks as it did before the look
-  existed.
-- Given the v3 look and a modifier held that starts nothing, when the which-key panel has no rows,
+- Given a settings.json that still holds `appearance.v3`, on or off, when the app opens, then it is
+  drawn as with no such line, and nothing is said of it.
+- Given a modifier held that starts nothing, when the which-key panel has no rows,
   then it paints nothing.
 - Given a field row with the keyboard on it, when you press Enter, then its menu opens on the
   current value, and closing it puts the keyboard back on the row.

@@ -3,7 +3,7 @@ import { defaultSettings } from '../../shared/settings/settings';
 import {
   keysLine, keyStep, onRow, openSection, putAway, rowsShown, searched, sectionAt, sectionsShown, stepRow, stepSection, titlesShown, type Place,
 } from './settings-place';
-import { settingKey, toggled } from './settings-rows';
+import { settingKey } from './settings-rows';
 import { rowsOf, settingsSections, shippedValues } from './settings-sections';
 
 const settings = defaultSettings(true);
@@ -99,14 +99,16 @@ describe('putAway', () => {
 });
 
 describe('onRow', () => {
-  it('keeps the selection on its row when the v3 look brings or takes one, and near it when its own goes', () => {
-    const v3 = settingsSections(toggled(settings, 'v3'), 'darwin');
-    const last = rowsShown(v3, start).at(-1);
-    const held = onRow(sections, { ...start, row: rowsShown(v3, start).length - 1 }, last);
-    expect(rowsShown(sections, held)[held.row]).toEqual(last);
-    const demo = rowsShown(v3, start).findIndex((row) => row.kind === 'base-parts');
-    const near = onRow(sections, { ...start, row: demo }, rowsShown(v3, start)[demo]);
-    expect(rowsShown(sections, near)[near.row].kind).toBe('welcome');
+  it('keeps the selection on its row when one over it comes or goes, and near it when its own goes', () => {
+    const fewer = sections.map((section) => ({
+      ...section, groups: section.groups.map((group) => ({ ...group, rows: group.rows.filter((row) => row.kind !== 'base-parts') })),
+    }));
+    const shown = rowsShown(sections, start);
+    const held = onRow(fewer, { ...start, row: shown.length - 1 }, shown.at(-1));
+    expect(rowsShown(fewer, held)[held.row]).toEqual(shown.at(-1));
+    const gone = shown.findIndex((row) => row.kind === 'base-parts');
+    const near = onRow(fewer, { ...start, row: gone }, shown[gone]);
+    expect(rowsShown(fewer, near)[near.row].kind).toBe('welcome');
   });
 });
 

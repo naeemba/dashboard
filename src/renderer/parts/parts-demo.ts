@@ -11,7 +11,7 @@ import { chooseOption, tickOptions } from './select';
 import { walkParts } from './walk-parts';
 
 // Every base part, live, in the theme the app is in: the page to look at when a part or a token
-// changes, and to try the keyboard on. Opened from the settings screen while appearance.v3 is on.
+// changes, and to try the keyboard on. Opened from the settings screen.
 // Nothing here is saved.
 
 const nothing = (): void => undefined;

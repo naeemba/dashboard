@@ -4,7 +4,7 @@
    contrast is checked, and published with the theme (appearance.ts). A terminal draws itself from the
    same theme through xterm and takes none of these. */
 html, body {
-  --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --ui-font: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   /* What a terminal printed, a branch name, a path: text laid out for a fixed-width face. */
   --mono-font: "JetBrains Mono", Menlo, Monaco, monospace;
   --line: color-mix(in srgb, var(--foreground) 11%, transparent);
@@ -50,7 +50,7 @@ kbd {
 }
 
 /* The v3 look's keycap, on the screens moved to it: each gives the cap its own fill. */
-:is(.welcome, html.v3 .help-dialog, html.v3 .which-key) kbd {
+:is(.welcome, .help-dialog, .which-key) kbd {
   border: none;
   border-radius: var(--radius-key);
   box-shadow: 0 0 0 1px var(--base-ring);
@@ -58,7 +58,7 @@ kbd {
   font: var(--weight-medium) 11px var(--ui-font);
 }
 
-html.v3 :is(.help-dialog, .which-key) .keycaps {
+:is(.help-dialog, .which-key) .keycaps {
   gap: var(--space-4);
 }
 

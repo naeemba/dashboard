@@ -3,6 +3,7 @@ import {
   canReset, controlOf, drawingOf, editedSettings, resetRow, settingKey, shownValue, toggled, withBudgetPercentage, withWorkerCap, type EditableRow, type SettingsRow,
 } from './settings-rows';
 import { rowsOf, settingsSections } from './settings-sections';
+import { THEME } from '../../shared/app/theme';
 import { bindKey, DEFAULT_FONT, DEFAULT_WEATHER_PLACE, defaultSettings, isOn, parseSettings, type Settings } from '../../shared/settings/settings';
 
 const rowsListed = (from: Settings, platform: string): SettingsRow[] => rowsOf(settingsSections(from, platform));
@@ -28,18 +29,7 @@ describe('withBudgetPercentage', () => {
 });
 
 describe('toggled', () => {
-  it('turns the v3 look over with its own theme, and leaves a chosen theme alone', () => {
-    const on = toggled(settings, 'v3');
-    expect(isOn(on, 'v3')).toBe(true);
-    const demoRows = (shown: typeof settings) => rowsListed(shown, 'linux').filter((row) => row.kind === 'base-parts');
-    expect([demoRows(settings).length, demoRows(on).length]).toEqual([0, 1]);
-    expect(rowsListed(on, 'linux')).toContainEqual(expect.objectContaining({ kind: 'theme', value: 'Near Black' }));
-    expect(toggled(on, 'v3')).toEqual(settings);
-    const mocha = parseSettings({ theme: 'catppuccin-mocha' }, true);
-    expect(toggled(mocha, 'v3').theme).toEqual(mocha.theme);
-  });
-
-  it('lists the way back to the welcome screen in every look, with nothing to reset', () => {
+  it('lists the way back to the welcome screen, with nothing to reset', () => {
     const [row] = rowsListed(settings, 'linux').filter(({ kind }) => kind === 'welcome');
     expect(row).toMatchObject({ label: 'First steps' });
     expect(canReset(settings, row)).toBe(false);
@@ -204,13 +194,13 @@ describe('resetRow', () => {
     expect(resetRow(changed, rowAt(changed, 'keys.help'), true).keys).toEqual(settings.keys);
   });
 
-  it('takes the look\'s own theme back, and a colour only in a map of your own', () => {
-    const mocha = parseSettings({ appearance: { v3: true }, theme: 'catppuccin-mocha' }, true);
+  it('takes Near Black back, and a colour only in a map of your own', () => {
+    const mocha = parseSettings({ theme: 'catppuccin-mocha' }, true);
     expect(rowsListed(resetRow(mocha, rowAt(mocha, 'theme'), true), 'linux')).toContainEqual(expect.objectContaining({ kind: 'theme', value: 'Near Black' }));
     expect(resetRow(mocha, rowAt(mocha, 'theme.red'), true)).toBe(mocha);
     expect(canReset(mocha, rowAt(mocha, 'theme.red'))).toBe(false);
     const own = parseSettings({ theme: { red: '#123456', blue: '#abcdef' } }, true);
-    expect(resetRow(own, rowAt(own, 'theme.red'), true).theme).toEqual({ ...settings.theme, blue: '#abcdef' });
+    expect(resetRow(own, rowAt(own, 'theme.red'), true).theme).toEqual({ ...THEME, blue: '#abcdef' });
   });
 
   it('leaves the host token, and has nothing to put back on a row that only does something', () => {
@@ -222,7 +212,6 @@ describe('resetRow', () => {
 });
 
 describe('controlOf', () => {
-  const rows = rowsListed(toggled(settings, 'v3'), 'linux');
   const controls = (kind: string) => [...new Set(rows.filter((row) => row.kind === kind).map(controlOf))];
 
   it('draws what Enter does: turns over, lists, takes a key or a value, copies, opens or resets', () => {

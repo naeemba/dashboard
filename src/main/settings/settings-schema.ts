@@ -80,7 +80,7 @@ const rules: Schema = {
   additionalProperties: name('A profile\'s name.'),
 };
 
-const settings: Record<keyof Settings | 'review', Schema> = {
+const settings: Record<keyof Settings | 'review' | 'appearance', Schema> = {
   shellCommand: text('The shell of every pane. Empty, SHELL or the platform\'s own.'),
   font: group('The font of the terminals.', {
     name: name('Its name.'),
@@ -93,7 +93,6 @@ const settings: Record<keyof Settings | 'review', Schema> = {
       { type: 'object', additionalProperties: false, properties: named(Object.keys(THEME), { type: 'string', pattern: HEX_COLOR.source }) },
     ],
   },
-  appearance: group('How the app is drawn.', { v3: yesOrNo('The new look.') }),
   opacity: { description: 'How much of the background is painted over the desktop. Read at launch.', type: 'number', minimum: LEAST_OPACITY, maximum: 1 },
   zoom: { description: 'The whole window\'s zoom, 1 for 100%.', type: 'number', minimum: ZOOM_STEPS[0], maximum: ZOOM_STEPS.at(-1) },
   keys: {
@@ -112,6 +111,7 @@ const settings: Record<keyof Settings | 'review', Schema> = {
   }),
   remote: group('The Dashboard this one last joined. The app writes it.', { address: text('Its address and port.'), token: text('Its token.') }),
   review: { description: 'No longer used.' },
+  appearance: { description: 'No longer used.' },
   updates: group('Updates of the app.', { check: yesOrNo('Look for one at launch and every six hours.'), preReleases: yesOrNo('Offer alphas and betas too.') }),
   errors: group('Errors on the status bar.', { notify: yesOrNo('A desktop notification while the window is not in front.') }),
   notices: group('A pane, a worker or main that needs you.', { sound: yesOrNo('A short sound.') }),

@@ -5,26 +5,17 @@
   gap: 2px;
   max-height: 50%;
   overflow-y: auto;
-  margin: 0 0 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--red);
-  border-radius: var(--radius);
-  background: var(--surface-raised);
   outline: none;
 }
 
 .chat-ask-title {
   margin: 0 0 6px;
   color: var(--text-strong);
-  font-weight: 600;
 }
 
 .chat-ask-row {
   display: flex;
-  align-items: baseline;
   gap: 10px;
-  padding: 4px 8px;
-  border-radius: 5px;
   cursor: pointer;
 }
 

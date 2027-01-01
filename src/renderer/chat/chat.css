@@ -37,14 +37,7 @@
   margin: 0 0 8px;
   padding: 2px 10px;
   border-left: 2px solid transparent;
-  font: 14px/1.6 var(--ui-font);
   overflow-wrap: anywhere;
-}
-
-/* Main's answers carry a line down their left edge, so a scan down it finds every one among the
-   notices and tool calls. A selected entry's own line, after this, wins. */
-.chat-entry.chat-text {
-  border-left-color: color-mix(in srgb, var(--blue) 45%, transparent);
 }
 
 /* Prose stops at a reading line's width; a table or a code block may run wider. */
@@ -58,17 +51,6 @@
   margin-left: auto;
 }
 
-.chat-entry.selected {
-  border-left-color: var(--blue);
-  background: var(--hover);
-}
-
-.chat-user {
-  color: var(--text-strong);
-  background: var(--surface-raised);
-  border-radius: var(--radius);
-}
-
 /* A turn starts with what you sent: more space above it than between the entries in a turn. */
 .chat-user:not(:first-child) {
   margin-top: 22px;
@@ -79,14 +61,12 @@
   content: attr(data-stamp);
   display: block;
   color: var(--muted);
-  font-size: 11.5px;
 }
 
 /* Your message runs the box's whole width: held to the prose line, it left the raised box empty on
    its right, and a Persian message, aligned to the right of that line, sat in the middle of it. */
 .chat-user p {
   max-width: none;
-  margin: 6px 0;
   white-space: pre-wrap;
 }
 
@@ -120,8 +100,6 @@
 .chat-event summary {
   overflow: hidden;
   cursor: pointer;
-  color: var(--muted);
-  font-size: 12.5px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -132,21 +110,10 @@
   white-space: normal;
 }
 
-.chat-event summary::marker {
-  color: var(--blue);
-}
-
 /* Notices and folded events sit closer together than the entries of a turn. */
 .chat-notice,
 .chat-event {
   margin-bottom: 4px;
-}
-
-/* A notice from the app or Claude Code, its markdown drawn: smaller and quieter than main's answers,
-   its line breaks kept, since the app's and a slash command's text is written by line. */
-.chat-notice {
-  color: var(--muted);
-  font-size: 12.5px;
 }
 
 .chat-notice p {
@@ -322,8 +289,6 @@
 .chat-step-tool {
   display: flex;
   gap: 8px;
-  color: var(--muted);
-  font: 12.5px/1.6 var(--mono-font);
 }
 
 .chat-tool summary {
@@ -367,7 +332,6 @@
 
 .chat-tool-state {
   flex-shrink: 0;
-  color: var(--green);
 }
 
 .chat-tool-state.running {
@@ -464,21 +428,8 @@
   cursor: zoom-in;
 }
 
-/* An image dragged over the screen: the box it will land in says so. */
-.chat.dropping .chat-prompt {
-  border-color: var(--blue);
-  background: var(--tint);
-}
-
 .chat-prompt {
   flex: none;
-  margin: 6px 0;
-  padding: 10px 12px;
-  font: 14px/1.5 var(--ui-font);
-  color: inherit;
-  background: var(--surface-raised);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
   outline: none;
   resize: none;
 }
@@ -504,25 +455,11 @@
   .chat > .chat-ask { max-height: none; margin: 0; }
 }
 
-/* A worker at its shortest (MIN_WEIGHT) has room for the box alone: the log's padding and the foot go
-   before the box is cut. The log is not hidden, or it would lose its place. */
-@container (max-height: 118px) {
-  .chat > .chat-log { padding: 0; }
-  .chat > .chat-foot { display: none; }
-}
-
-.chat-prompt:focus {
-  border-color: var(--blue);
-}
-
 /* Over the box while a turn runs: a turning mark, what Claude is doing, how long and how much. */
 .chat-working {
   display: flex;
-  align-items: center;
   gap: 8px;
-  padding: 4px 2px 8px;
   color: var(--muted);
-  font-size: 12px;
   /* The reason an agent did not start has several lines. */
   white-space: pre-line;
 }
@@ -558,19 +495,12 @@
   max-height: 40%;
   overflow-x: hidden;
   overflow-y: auto;
-  margin: 0 0 8px;
-  padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface-raised);
+  border: 1px solid var(--base-ring);
 }
 
 .chat-menu-row {
   display: flex;
-  align-items: baseline;
   gap: 12px;
-  padding: 3px 8px;
-  border-radius: 5px;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -611,7 +541,6 @@
   gap: 2px;
   max-height: 30%;
   overflow-y: auto;
-  padding: 4px 8px;
   color: var(--muted);
 }
 
@@ -633,14 +562,12 @@
 /* /btw's answer: as long as Claude makes it; the sheet around it scrolls (dialogs.css). */
 .chat-btw-answer {
   margin-bottom: 12px;
-  line-height: 1.5;
 }
 
 /* A workflow's panel (chat-workflow-view.ts): its phases, one picked, then the picked phase's agents. */
 .chat-workflow-phase,
 .chat-workflow-agent {
   display: block;
-  padding: 2px 4px;
 }
 
 .chat-workflow-phase.selected {
@@ -698,15 +625,7 @@
 /* A job's card (chat-entries.ts): a tool call's line in a box of its own, its mark spinning while it
    runs, muted while it waits, once cancelled, or once the queue no longer lists it. */
 .chat-job {
-  padding: 2px 8px;
   border: 1px solid var(--line);
-  border-radius: 6px;
-}
-
-.chat-job .chat-tool-state.waiting,
-.chat-job .chat-tool-state.cancelled,
-.chat-job .chat-tool-state.gone {
-  color: var(--muted);
 }
 
 /* ⊘ comes from a fallback font that draws it larger than the other job marks. The manager's queues
@@ -729,7 +648,6 @@
    tells a screen waiting on its job or task from an idle one. */
 .chat-live-line {
   overflow: hidden;
-  color: var(--muted);
   white-space: nowrap;
   text-overflow: ellipsis;
   cursor: pointer;
@@ -761,15 +679,13 @@
   display: none;
 }
 
-/* An unfolded turn's work, one box under its worked row: set in, on a ground of its own and with a
-   rule down its left, so a tool call reads as the turn's and not as the reply's neighbour. The rule
-   is a shadow outside the entry, whose own left border is the selection's; the ground is under
-   :where so a selected entry's own ground still wins. A subagent's steps and a thinking block's text
+/* An unfolded turn's work, one box under its worked row: set in, with a rule down its left, so a
+   tool call reads as the turn's and not as the reply's neighbour. The rule is a shadow outside the
+   entry, whose own left border is the selection's. A subagent's steps and a thinking block's text
    are drawn inside their entry, so they sit in the box a level deeper. */
 :where(.chat-summary) :is(.chat-work, .chat-work-end) {
   margin: 0 0 0 14px;
   padding-block: 4px;
-  background: color-mix(in srgb, var(--surface-raised) 60%, transparent);
   box-shadow: -2px 0 0 var(--line);
 }
 

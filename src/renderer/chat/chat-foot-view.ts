@@ -37,8 +37,7 @@ export function footSide(...pieces: HTMLElement[]): HTMLElement {
   return side;
 }
 
-// The v3 look's button at the foot's end, for the pointer: Enter in the box is the key. The old look
-// hides it (chat-v3.css). The box keeps the keyboard.
+// The button at the foot's end, for the pointer: Enter in the box is the key. The box keeps the keyboard.
 function sendButton(enter: () => void): HTMLElement {
   const button = baseIconButton({ text: 'Send (Enter)', glyph: 'send', onPress: enter });
   button.classList.add('chat-send');

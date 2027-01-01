@@ -846,11 +846,10 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   (what the app writes under `~/.claude` at launch), each beside its `.test.ts`
 - Screen: `board-view.ts`, `card-moving.ts` (what a card's move does: its question, the write, a
   ship coming home), `moved-run.ts` (when it asks, and the move once answered), `board-detail.ts`
-  (the card's window: its keys, clicks and writes), drawn by `card-window-classic.ts` and
-  `card-detail.css`, or in the v3 look by `card-window-v3.ts` and its stylesheet
-  (`card-window-look.ts` is what either is handed; the other popups are
+  (the card's window: its keys, clicks and writes), drawn by `card-window-look.ts`,
+  `card-detail.css` and `card-window-v3.css` (the other popups are
   `src/renderer/app/dialogs-v3.css`'s), its fields from `card-fields.ts`, which `card-properties.ts`
-  groups and marks for the v3 look, `card-window-edit.ts` (what saves or cancels its boxes),
+  groups and marks, `card-window-edit.ts` (what saves or cancels its boxes),
   `card-picks.ts` (the lists beside its fields, drawn by `card-pick-popup.ts`), `card-display.ts`
   (which of its fields a card draws), `board-toolbar.ts`, `board-state.ts`,
   `src/renderer/app/drop-row.ts` (which row a pointer names, the worker list's and a dragged project
@@ -969,9 +968,9 @@ board there does not parse, and when it cannot tell which branch on the remote i
   anywhere else in the description opens its Markdown in a box.
 - Given a card's window, when you press Enter on Column and pick one with an instruction, then it
   runs as if you had dragged the card there.
-- Given the v3 look, when you open a card, then its fields stand beside it as a glyph and a value,
+- Given a card, when you open it, then its fields stand beside it as a glyph and a value,
   and Enter on one opens a menu whose rows a digit takes.
-- Given the v3 look and a long trail, when you scroll it, then the card's fields stay in sight.
+- Given a card with a long trail, when you scroll it, then the card's fields stay in sight.
 - Given a card with a branch and an open pull request, when you open its window, then the branch
   is in full, and the arrows reach the pull request, where Enter opens it in the browser.
 - Given you deleted a card, when you undo, then it comes back where it was.

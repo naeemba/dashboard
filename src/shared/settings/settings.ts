@@ -2,13 +2,14 @@ import { ACTIONS, actionByName, defaultBinding, heardTogether, type ActionEntry 
 import { formatBinding, parseBinding } from '../keys/binding';
 import { isRecord, stringOrEmpty } from '../app/is-record';
 import { THEME } from '../app/theme';
+import { NEAR_BLACK } from '../app/themes';
 import { parseProxy, type BrowserProxy } from '../browser/proxy';
 import { DEFAULT_JOB_SETTINGS, parseJobSettings, type JobSettings } from './job-settings';
 import { DEFAULT_AGENT_CAPS, parseAgentCaps, type AgentCaps } from './agent-caps';
 import { isEffort, storedModelOf, type WorkerChoice } from '../workers/worker-choice';
 import { ALL_ON, perSwitch, type FeatureChoices, type SwitchedFeature } from '../features/feature-switches';
 import { isZoomFactor } from '../app/zoom';
-import { namedThemeColours, shippedTheme } from './theme-choice';
+import { namedThemeColours } from './theme-choice';
 
 // Everything the settings file holds. `keys` always has an entry for every action after parsing, so
 // nothing downstream has to tell "unbound" apart from "not written down yet" — null is the first,
@@ -19,8 +20,6 @@ export type Settings = {
   shellCommand: string;
   font: { name: string; size: number };
   theme: Record<string, string>;
-  // v3: whether the app is drawn in the new look, built a screen at a time (docs/conventions).
-  appearance: { v3: boolean };
   // How much of the theme's background the window paints over the desktop: 1 paints all of it, 0.7
   // lets the desktop show through behind the text. Written in the file by hand only (docs/settings).
   opacity: number;
@@ -98,7 +97,6 @@ export type Settings = {
 // The on/off settings: each a boolean in a section of the file, named as [section, field], read by
 // parseSettings and turned over by the settings screen's Enter.
 export const TOGGLES = {
-  v3: ['appearance', 'v3'],
   ...perSwitch((name): readonly ['features', SwitchedFeature] => ['features', name]),
   updates: ['updates', 'check'],
   preReleases: ['updates', 'preReleases'],
@@ -241,8 +239,7 @@ export function defaultSettings(isMac: boolean): Settings {
   return {
     shellCommand: '',
     font: { ...DEFAULT_FONT },
-    theme: Object.fromEntries(THEME_COLORS.map((name) => [name, String(THEME[name as keyof typeof THEME])])),
-    appearance: { v3: false },
+    theme: themeFrom(undefined),
     opacity: 1,
     zoom: 1,
     keys: Object.fromEntries(ACTIONS.map((entry) => [entry.name, defaultBinding(entry, isMac)])),
@@ -313,11 +310,11 @@ function storedBinding(storedKeys: Record<string, unknown>, name: string): unkno
   return previous === undefined ? undefined : storedKeys[previous];
 }
 
-// The colours of what the file holds under `theme` (storedTheme), on this look: a built-in's name or a
-// map laid over Default, and with neither, the look's own theme.
-export function themeFrom(stored: unknown, v3: boolean): Settings['theme'] {
+// The colours of what the file holds under `theme` (storedTheme): a built-in's name or a map laid over
+// Default, and with neither, Near Black.
+function themeFrom(stored: unknown): Settings['theme'] {
   const chosen = asRecord(typeof stored === 'string' ? namedThemeColours(stored) : stored);
-  const base: Record<string, string> = Object.keys(chosen).length === 0 ? shippedTheme(v3).colours : THEME;
+  const base: Record<string, string> = Object.keys(chosen).length === 0 ? NEAR_BLACK.colours : THEME;
   return Object.fromEntries(THEME_COLORS.map((name) => {
     const colour = chosen[name];
     return [name, isHexColor(colour) ? colour : base[name]];
@@ -346,7 +343,6 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
     const stored = asRecord(raw[section])[field];
     return typeof stored === 'boolean' ? stored : isOn(defaults, name);
   };
-  const v3 = toggle('v3');
   // A line the file left out reads as undefined, which toBinding already answers with the shipped default.
   // A default is never `written`, so withoutDuplicates settles the written lines first and a key nobody
   // typed cannot take one off a line someone did.
@@ -363,8 +359,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
       size: typeof storedFont.size === 'number' && isFontSize(String(storedFont.size))
         ? storedFont.size : defaults.font.size,
     },
-    theme: themeFrom(raw.theme, v3),
-    appearance: { v3 },
+    theme: themeFrom(raw.theme),
     opacity: isWindowOpacity(raw.opacity) ? raw.opacity : defaults.opacity,
     zoom: isZoomFactor(raw.zoom) ? raw.zoom : defaults.zoom,
     keys: Object.fromEntries(bindings.map(({ entry, binding }) => [entry.name, binding])),
@@ -539,6 +534,9 @@ export function withoutShipped(stored: unknown, isMac: boolean): unknown {
   // A file holding a list, a string or null parses fine and is none of our business. Rebuilding it as
   // an object would be the whole file thrown away for a mistake we could have let them read instead.
   if (!isRecord(stored)) return stored;
-  const shipped: Record<string, unknown> = defaultSettings(isMac);
-  return chosenFrom(stored, shipped);
+  // A colour map in the file is laid over Default, not over the theme the app ships with (themeFrom).
+  const chosen = chosenFrom(stored, { ...defaultSettings(isMac), theme: THEME });
+  // A map of Default's colours alone is named, as an empty one would open in Near Black.
+  const isDefault = isRecord(stored.theme) && Object.keys(stored.theme).length > 0 && Object.keys(asRecord(chosen.theme)).length === 0;
+  return isDefault ? { ...chosen, theme: 'default' } : chosen;
 }

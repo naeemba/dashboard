@@ -1,4 +1,4 @@
-/* A markdown file read in the viewer, in both looks. The selectors carry .chat-text to win over the
+/* A markdown file read in the viewer. The selectors carry .chat-text to win over the
    Claude screen's own, whose renderer draws the text. */
 .chat-text.doc-viewer-text {
   max-width: 684px;
