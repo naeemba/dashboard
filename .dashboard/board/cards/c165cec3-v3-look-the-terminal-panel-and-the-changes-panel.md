@@ -1,8 +1,8 @@
 ---
 id: c165cec3-0258-46ec-afe5-a9bf5178b1c5
 title: "v3 look: the terminal panel and the changes panel"
-column: Doing
-order: 0
+column: Review
+order: 2
 priority: high
 milestone: v3
 parent: null
@@ -10,7 +10,7 @@ branch: v3-look-the-terminal-panel-and-the-changes
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T14:50:00.885Z
-updatedAt: 2027-01-01T12:01:22.381Z
+updatedAt: 2027-01-01T12:01:26.402Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`, matching the app frame and pane headers of 8ca3c296. With the setting off they look exactly as today.
@@ -80,3 +80,7 @@ Built in #890 (commit 91597e212), only styles and one docs line; code in diff-pa
 pnpm check passes; no test added (styles only, no DOM tests). Seen in the demo app: dark, light, dragging both panels, the 70% limit, a zoomed worker, a comment box, and 50% opacity. Before and after pictures are in the pull request.
 Not seen: a long diff scrolled in a see-through window, and the theme changed by hand while the app is open apart from the screenshot script's own dark to light switch. The see-through pictures predate a last clean-up that moved repeated rules into frame-v3.css.
 To judge by eye: a zoomed worker's top and bottom edges sit one gap outside the changes card's, as its zoom fills the page's height.
+
+<!-- comment 2027-01-01T12:01:26.336Z -->
+
+Doing passed: Both panels are in the v3 look in #890, styles only, with pnpm check passing and before and after pictures in dark and light. Not checked: a long diff scrolled in a see-through window.
