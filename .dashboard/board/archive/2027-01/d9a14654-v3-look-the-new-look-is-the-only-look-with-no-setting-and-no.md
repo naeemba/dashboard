@@ -1,8 +1,8 @@
 ---
 id: d9a14654-ce8a-458f-a829-1f59828a350c
 title: "v3 look: the new look is the only look, with no setting and no old look"
-column: Review
-order: 2
+column: Done
+order: 866
 priority: high
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 889
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T15:22:19.574Z
-updatedAt: 2027-01-01T11:25:23.880Z
+updatedAt: 2027-01-01T11:26:01.726Z
+finishedAt: 2027-01-01T11:26:01.726Z
 ---
 
 Decided by the person on 2026-12-31: "it should be on and there is no setting, the old look should be dropped". This replaces conventions-decision-1 (the switch, off as shipped, with every moved screen keeping its old drawing beside the new one).
