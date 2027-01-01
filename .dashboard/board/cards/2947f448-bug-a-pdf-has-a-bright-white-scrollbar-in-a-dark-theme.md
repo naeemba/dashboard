@@ -10,10 +10,21 @@ branch: bug-a-pdf-has-a-bright-white-scrollbar-in-a
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2027-01-01T17:24:46.405Z
-updatedAt: 2027-01-01T17:25:59.577Z
+updatedAt: 2027-01-01T17:29:51.434Z
 ---
 
 - What happens: in a dark theme, a PDF is shown with a bright white scrollbar. It should be dark, to fit the theme.
 - How to see it: pick a dark theme and open a PDF longer than its panel.
 - Where to start: the app shows a PDF in Chromium's own viewer, in a frame made by `pdfOverlay` in `src/renderer/app/overlay.ts`, used by the PDF dialog and the Files view. The app's scrollbar rules in `src/renderer/app/app.css` do not reach inside that frame.
 - Not confirmed: the cause. Nothing in `src/` sets a `color-scheme` or `nativeTheme.themeSource`, so the viewer may not be told that the theme is dark. Check that first, and check whether a PDF opened in a browser tab has the same scrollbar.
+
+<!-- comment 2027-01-01T17:29:51.434Z -->
+
+Spec check. I ran the repository's Electron 45.5.0 on its own, on a headless compositor (not the app), with a 9-page PDF in a blob iframe as pdfOverlay makes it, and as a page of its own as a browser tab has it. No project files changed.
+
+1. The suspected cause is wrong. nativeTheme.themeSource = dark, color-scheme: dark on the iframe, and color-scheme: dark on the page all leave the track at 252,252,252. This desktop already reports dark and the viewer's prefers-color-scheme: dark already matches. Do not set themeSource: it changes nothing here, and would make every web page in the project's browser follow the app's theme.
+2. Where the scrollbar is: the viewer is a chrome-extension://.../index.html frame with a further frame inside it, whose own document scrolls. That inner frame's url reads as the blob (or the file, in a tab), not chrome-extension. Setting color-scheme: dark on that inner document's root, through Electron's WebFrameMain.executeJavaScript from main, turned the track to 44,44,44. So the fix starts in main (every contents already passes web-contents-created in src/main/electron/app-window.ts), not in overlay.ts or app.css.
+3. There is a second white scrollbar the card does not name: the page thumbnails' one on the left. It needs color-scheme: dark on the root of the chrome-extension frame as well. Each frame's setting fixes only its own bar, so fix both or one stays white.
+4. A PDF as a page of its own (a browser tab) has the same white scrollbar. The card says to check this, not whether to fix it. Suggested: fix it too if the same code reaches it, touching only the PDF viewer's frames, never a web page.
+5. Not said, safe for the builder to decide: dark comes from the app's theme, not the desktop's (isDark in src/renderer/app/theme-tokens.ts is private to the renderer, so main needs it shared, not copied); a light theme keeps what it has now; a PDF left open while the theme changes should follow it or be right when next opened. The frames appear some time after the iframe gets its address, so the style has to wait for them, and a PDF closed before that must not raise an error.
+6. Check by hand: no test environment here can see it. Done means both bars are dark in the PDF dialog and in a Files tab under a dark theme, a light theme is unchanged, and Escape and the tab keys still work in the PDF. Not tested: macOS and Windows, and the app itself.
