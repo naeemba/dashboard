@@ -8,9 +8,9 @@ milestone: v3
 parent: null
 branch: feature-the-message-limit-between-two-sessi
 assignee: Naeem Baghi
-agent: terminal 6
+agent: terminal 4
 createdAt: 2027-01-01T14:47:53.491Z
-updatedAt: 2027-01-01T15:35:44.414Z
+updatedAt: 2027-01-01T15:35:53.332Z
 ---
 
 **Who wants it, and why:** the person, decided 2027-01-01. A project's main could not send its answer to another project's main in the middle of real work, and there was no way to raise the limit.
