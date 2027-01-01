@@ -7,7 +7,7 @@ export const MESSAGE_REQUEST = 'message-request';
 
 export const OUTSIDE_PANE = 'message send runs only in a session the app opened, which is who the message is from';
 
-export const messageUsage = (exchangeLimit: number): string => `message — what one session says to another, in this project or any other
+export const messageUsage = (exchangeLimit: number): string => `dashboard message — what one session says to another, in this project or any other
 
   message send <session> "<text>"   give the session the text as its next prompt, from this session
 

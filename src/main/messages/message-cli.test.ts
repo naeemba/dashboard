@@ -20,6 +20,10 @@ describe('parseMessageCommand', () => {
 });
 
 describe('messageUsage', () => {
+  it('starts with the command, as the help of every other noun does', () => {
+    expect(messageUsage(4)).toMatch(/^dashboard message — /);
+  });
+
   it('names the limit set, or says there is none', () => {
     expect(messageUsage(4)).toContain('At 4 messages between two sessions');
     expect(messageUsage(0)).toContain('the person set no limit');
