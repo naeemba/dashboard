@@ -10,7 +10,7 @@ branch: feature-the-message-limit-between-two-sessi
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2027-01-01T14:47:53.491Z
-updatedAt: 2027-01-01T15:28:29.444Z
+updatedAt: 2027-01-01T15:35:40.222Z
 ---
 
 **Who wants it, and why:** the person, decided 2027-01-01. A project's main could not send its answer to another project's main in the middle of real work, and there was no way to raise the limit.
@@ -53,3 +53,7 @@ Spec check, follow-up. The person asked what other settings do when an agent cha
 - Sandboxed agents cannot see the file.
 
 So option (b), no new command for the limit and no new rule for the file, matches the other settings. The person has not chosen yet; asked again through the card. Points 2 to 6 of the first comment still stand for the builder.
+
+<!-- comment 2027-01-01T15:35:40.222Z -->
+
+The person decided (b), 2027-01-01: the message limit goes the same way as every other setting. Add no command that sets it, and no new rule for direct edits of settings.json in this card. Read the "An agent cannot use it as a way round" line that way. That gap covers every setting and would be a card of its own; none has been made. Name the setting in the status bar notice, not in the refusal the stopped agent reads. Points 2 to 6 of the first comment are for the builder.
