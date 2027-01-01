@@ -630,6 +630,8 @@ agent's finished markdown (`markdownInto` in `chat-entries.ts`). The person chos
   you see, with the reason under it, when the text has a mistake or the library did not load.
 - **A path or a pane address in a diagram is not a link.** The browser draws no HTML inside an SVG
   label, so a box named `src/cart.ts` would come out empty.
+- **Opened large, a tall one is not shrunk to the window**, unlike an image: a chain of 15 boxes is
+  about 1400 px tall and its text would be too small to read, so it scrolls.
 - **Loaded with the first diagram**, as a page's chart is, so a window without one never reads it.
 - **Elsewhere it stays code**: a message still being written, a paste box, whose text is meant for
   somewhere else, the /btw sheet, board cards, the Files view and the manager's pages.

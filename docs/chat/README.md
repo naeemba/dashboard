@@ -126,8 +126,10 @@ off. From the keyboard, the attachments key (Alt+D) selects the last thumbnail: 
 them, Delete or Backspace takes the selected one off (Delete keeps the place, Backspace steps back,
 as a caret does; `chat-attachment-keys.ts` decides), Enter shows it full size, and Escape goes back
 to the box, as it does once the last one is gone (to a waiting permission ask instead, when one is
-open). A click on an image, or the image key, shows it full size: the selected entry's first one, or
-with nothing selected the first one attached. Write @ and a path to point Claude at a file; @ opens
+open). A click on an image or a diagram shows it full size. The image key (Alt+I) does so for the
+selected entry's first picture, and pressed again for the next one, starting over after the last:
+diagrams and images in the order they appear, then PDFs. With nothing selected it shows the first
+image attached. Write @ and a path to point Claude at a file; @ opens
 a list of the project's files that narrows as you type, ranked as quick open ranks them (docs/keys),
 and Tab or Enter puts the one picked in the box. A PDF mentioned that way shows as a [PDF File] tile
 with its name, and so does one Claude reads, once its Read call is unfolded; a click or the image
@@ -304,7 +306,7 @@ goes back to the list; the list's Escape gives the keyboard back to the box. A
 click beside any sheet opened from the list or the task panel closes it and opens
 nothing, the keyboard back in the box (`afterSheet`), as a click beside the
 context popup closes every level (chat-decision-14). A
-click in it does what it does in the main log: an image or PDF opens over it,
+click in it does what it does in the main log: an image, diagram or PDF opens over it,
 and a pane link puts the conversation away and lands on the pane. An agent that
 has said nothing yet opens empty and fills as it goes; only the last 20 agents'
 conversations are kept, besides any still running, and a session that ends lists
@@ -743,6 +745,10 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   width and never enlarged, and a log that was at its end still is; hovering shows its copy button,
   which with Alt+C copies the Mermaid text as written. While the message is still being written, and
   in a paste box, the block is code (chat-decision-26).
+- Given a message with several diagrams is selected, when the image key is pressed, then the first
+  opens over the app at its full size, shrunk only when wider than the window; a taller one scrolls,
+  with the arrow and page keys too. Escape, Enter or a click closes it and the keyboard is back
+  where it was; the key again opens the next. A click on a diagram opens it the same way.
 - Given a ```mermaid block with a mistake, over Pele's limits or of a kind it does not know, when it
   is drawn, then the code stays with the reason under it, its line named when known, and the rest of
   the message is drawn as ever. When the library itself did not load, the reason says restarting the

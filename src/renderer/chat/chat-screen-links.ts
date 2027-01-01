@@ -1,3 +1,4 @@
+import { DIAGRAM } from './chat-diagram-view';
 import { watchFileLinks } from './chat-file-links';
 import { showJobLog } from './chat-job-view';
 import type { createLogView } from './chat-log-view';
@@ -15,5 +16,10 @@ export function followLinks(element: HTMLElement, log: Pick<ReturnType<typeof cr
     openJobLog: (id, file) => showJobLog(bridge, id, file, options), openFile: options.openFile,
     openMenu: (button) => void openLinkMenu(button, options, focus),
   }));
+  // The press would take the keyboard off the prompt before the click opens the diagram, and closing it
+  // gives the keyboard back to what had it then.
+  element.addEventListener('mousedown', (event) => {
+    if (event.target instanceof Element && event.target.closest(`.${DIAGRAM}`)) event.preventDefault();
+  });
   watchFileLinks(log.element, (paths, folder) => bridge.findChatFiles(slot, paths, folder), log.drawn);
 }

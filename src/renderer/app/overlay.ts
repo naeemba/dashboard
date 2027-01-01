@@ -124,9 +124,13 @@ export function confirmOverlay(message: string, keysLine: string): Promise<boole
 export function imageOverlay(source: string): void {
   const image = document.createElement('img');
   image.src = source;
-  const close = viewerOverlay('image-viewer', image);
-  // On the body, not the image: a narrow image leaves strips of the full frame beside it.
-  image.parentElement?.addEventListener('click', close);
+  pictureOverlay('image-viewer', image);
+}
+
+export function pictureOverlay(name: string, picture: HTMLElement): void {
+  const close = viewerOverlay(name, picture);
+  // On the body, not the picture: a narrow one leaves strips of the full frame beside it.
+  picture.parentElement?.addEventListener('click', () => close());
 }
 
 // A PDF in Chromium's own viewer, on the same sheet and with the same keys; the window turns plugins
