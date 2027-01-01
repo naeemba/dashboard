@@ -630,6 +630,8 @@ agent's finished markdown (`markdownInto` in `chat-entries.ts`). The person chos
   you see, with the reason under it, when the text has a mistake or the library did not load.
 - **A path or a pane address in a diagram is not a link.** The browser draws no HTML inside an SVG
   label, so a box named `src/cart.ts` would come out empty.
+- **Opened large, a tall one is not shrunk to the window**, unlike an image: a chain of 15 boxes is
+  about 1400 px tall and its text would be too small to read, so it scrolls.
 - **Loaded with the first diagram**, as a page's chart is, so a window without one never reads it.
 - **Agents are told, as advice** (`DIAGRAM_RULE`, `src/main/chat/diagram-rule.ts`): every one whose
   conversation is drawn as a chat, and no Claude worker in a terminal, which shows the code. A

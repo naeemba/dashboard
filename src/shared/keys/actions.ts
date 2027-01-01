@@ -608,7 +608,7 @@ export const ACTIONS: readonly ActionEntry[] = [
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'summary' }, mac: 'Alt+V', other: 'Alt+V',
   },
   {
-    name: 'claude-image', description: 'Show the selected entry\'s image or PDF full size, or the first image attached',
+    name: 'claude-image', description: 'Show the selected entry\'s next diagram, image or PDF full size, or the first image attached',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'image' }, mac: 'Alt+I', other: 'Alt+I',
   },
   {

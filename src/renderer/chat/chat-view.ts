@@ -135,7 +135,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const element = document.createElement('div');
   element.className = 'chat';
   const log = createLogView({
-    viewKey: `chat-view:${options.projectPath}:${paneFromId(options.paneId).index}`, screen: element, paint, openPdf,
+    viewKey: `chat-view:${options.projectPath}:${paneFromId(options.paneId).index}`, screen: element, paint,
     openJobLog: (id, file) => showJobLog(bridge, id, file, options), openTask: (task) => agents.open(task), onNotice: options.onNotice,
     onView: () => void conversation.open(), onTop: (asker) => void conversation.earlier(asker),
   });

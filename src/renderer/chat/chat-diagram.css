@@ -25,6 +25,22 @@
 
 .chat-diagram svg {
   display: block;
+  cursor: zoom-in;
+}
+
+/* Opened over the app: a wide one shrinks to the frame, a tall one scrolls so its text stays readable. */
+.diagram-viewer-dialog .dialog-body,
+.diagram-viewer-dialog svg {
+  cursor: zoom-out;
+}
+
+.diagram-viewer-dialog svg {
+  margin: 0 auto;
+}
+
+/* An arrow's label covers the line behind it, so it is painted in the dialog's colour, not the page's. */
+.diagram-viewer-dialog .chat-diagram {
+  --pele-bg: var(--surface-overlay);
 }
 
 /* Why it was not drawn, under its code. A mistake is pointed at with a caret under its column. */

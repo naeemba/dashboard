@@ -18,7 +18,6 @@ import { showJobLog } from '../chat/chat-job-view';
 import { changeTeller } from '../panes/pane-state';
 import { createLogView } from '../chat/chat-log-view';
 import { createNeedsStrip } from '../chat/chat-needs-strip';
-import { openTilePdf } from '../chat/chat-pdf';
 import { createChipStrip } from '../drawer/comment-chip-strip';
 import { createPromptEditor } from '../chat/chat-prompt-editor';
 import { createPromptBox } from '../chat/chat-prompt-view';
@@ -55,7 +54,7 @@ export function createAgentView(options: ChatViewOptions): ChatView {
 
   const log = createLogView({
     viewKey: `agent-view:${options.projectPath}:${paneFromId(paneId).index}`, screen: element, paint, onNotice: options.onNotice, openTask: () => undefined,
-    openPdf: (tile) => openTilePdf(bridge, slot, tile, options.onError), openJobLog: (id, file) => showJobLog(bridge, id, file, options),
+    openJobLog: (id, file) => showJobLog(bridge, id, file, options),
   });
   const ask = createAgentAsk(answer);
   const box = createPromptBox({

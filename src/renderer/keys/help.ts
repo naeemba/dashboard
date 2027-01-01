@@ -54,7 +54,7 @@ export const BLURBS: Record<Mode | ActionGroup | 'agent' | 'lacking', string> = 
     + 'line\'s detail, where the open key walks a project\'s terminals and worktrees.',
   claude: 'A row per turn: what you asked, its work folded, last answer. '
     + 'The view key shows everything. The unfold key opens calls, reports and the live line. Mermaid '
-    + 'blocks are drawn as diagrams. Paste keys copy a paste box. A link\'s button picks where it opens. '
+    + 'blocks are drawn as diagrams; the image key opens them. A link\'s button picks where it opens. '
     + 'A slash lists commands, @ files. Over main: needs you, to check, running; foldable.',
   agent: 'An agent in the runner, on the screen Claude has. A message sent during a turn may wait for its end: '
     + 'Enter in the empty box sends it now, Up takes it back. A message also starts an agent that '

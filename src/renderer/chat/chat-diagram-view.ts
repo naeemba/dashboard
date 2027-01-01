@@ -1,4 +1,5 @@
 import { failureText } from '../../shared/errors/failure';
+import { pictureOverlay } from '../app/overlay';
 import type { Drawing } from './chat-diagram';
 import { MERMAID_CODE } from './chat-markdown';
 import { nearBottom } from './chat-scroll';
@@ -6,6 +7,13 @@ import './chat-diagram.css';
 
 // A finished message's mermaid block shown as its diagram (chat-decision-26). The code stays in the page,
 // hidden, as what the copy button copies, and is what you see when it cannot be drawn.
+
+export const DIAGRAM = 'chat-diagram';
+
+// A copy, or the message would lose its own.
+export function openDiagram(diagram: HTMLElement): void {
+  pictureOverlay('diagram-viewer', diagram.cloneNode(true) as HTMLElement);
+}
 
 // Only a library that did not load is caught here: `drawDiagram` answers its own refusals.
 export function drawing(source: string, font: string, load: () => Promise<typeof import('./chat-diagram')>): Promise<Drawing> {
@@ -24,7 +32,7 @@ export function showDiagram(pre: HTMLElement): void {
     const atEnd = scroller instanceof HTMLElement && nearBottom(scroller);
     const shown = document.createElement('div');
     if ('svg' in result) {
-      shown.className = 'chat-diagram';
+      shown.className = DIAGRAM;
       shown.innerHTML = result.svg;
       pre.hidden = true;
     } else {

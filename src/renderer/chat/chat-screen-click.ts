@@ -1,3 +1,4 @@
+import { DIAGRAM, openDiagram } from './chat-diagram-view';
 import { JOB_LOG, PDF_TILE } from './chat-entries';
 import { FILE_LINK } from './chat-file-links';
 import { LINK_MENU } from './chat-link-menu';
@@ -10,11 +11,11 @@ export type ScreenClicks = {
   openMenu(button: HTMLElement): void;
 };
 
-// What a click on a conversation does, the main log's and an agent's alike: an image opens full size
-// over the app, a PDF's tile the PDF, a pane link lands on its pane, and any other link opens in the
-// browser, where main decides what is safe to hand the system, never in this window. A job card's log
-// link opens the log over the app, as the queues screen does. A file link opens the file, and the
-// button beside a link its menu.
+// What a click on a conversation does, the main log's and an agent's alike: an image or a
+// diagram opens full size over the app, a PDF's tile the PDF, a pane link lands on its pane, and any
+// other link opens in the browser, where main decides what is safe to hand the system, never in this
+// window. A job card's log link opens the log over the app, as the queues screen does. A file link
+// opens the file, and the button beside a link its menu.
 export function screenClick(event: MouseEvent, clicks: ScreenClicks): void {
   if (event.target instanceof HTMLImageElement) {
     event.preventDefault();
@@ -22,6 +23,8 @@ export function screenClick(event: MouseEvent, clicks: ScreenClicks): void {
     return;
   }
   const target = event.target instanceof Element ? event.target : null;
+  const diagram = target?.closest<HTMLElement>(`.${DIAGRAM}`);
+  if (diagram) return openDiagram(diagram);
   const tile = target?.closest<HTMLElement>(`.${PDF_TILE}`);
   if (tile) return clicks.openPdf(tile);
   const jobLog = target?.closest<HTMLElement>(`.${JOB_LOG}`);

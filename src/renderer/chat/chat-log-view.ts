@@ -2,7 +2,7 @@ import type { ChatTask } from '../../shared/chat/chat-tasks';
 import type { Transcript } from '../../shared/chat/chat-transcript';
 import type { ChatCommand } from '../../shared/keys/actions';
 import { imageOverlay } from '../app/overlay';
-import { drawEarlier, foldOf, PDF_TILE, redrawEntries, type DrawnEntry } from './chat-entries';
+import { drawEarlier, foldOf, redrawEntries, type DrawnEntry } from './chat-entries';
 import { listedJobs } from './chat-job-view';
 import { createLiveBlock } from './chat-live-view';
 import { createLiveLineView } from './chat-live-line-view';
@@ -27,7 +27,6 @@ export type LogViewOptions = {
   paint(): void;
   openJobLog(id: string, log: string): void;
   openTask(task: ChatTask): void;
-  openPdf(tile: HTMLElement): void;
   onNotice(message: string): void;
   // For a conversation read a page at a time: the screen came into view, and the reader is near the top of
   // what is drawn, by scrolling up there or as a paint finds it.
@@ -214,16 +213,6 @@ export function createLogView(options: LogViewOptions): LogView {
     if (row) selection.pick(row);
   });
 
-  function showImage(attachments: HTMLElement): void {
-    // An image first, as before there were tiles, then the first PDF.
-    const index = selection.index();
-    const chosen = index === null ? selection.row() ?? attachments : drawn[index].element;
-    const image = chosen.querySelector('img');
-    const tile = chosen.querySelector<HTMLElement>(`.${PDF_TILE}`);
-    if (image) imageOverlay(image.src);
-    else if (tile) options.openPdf(tile);
-  }
-
   return {
     element: log,
     drawn: () => drawn,
@@ -286,8 +275,10 @@ export function createLogView(options: LogViewOptions): LogView {
           folding = fold;
           fold.open = !fold.open;
         } else if (chosen === liveLine.element) liveLine.open();
-      } else if (command === 'image') showImage(attachments);
-      else if (isPressCommand(command)) selection.press(command);
+      } else if (command === 'image' && !selection.row()) {
+        const attached = attachments.querySelector('img');
+        if (attached) imageOverlay(attached.src);
+      } else if (isPressCommand(command)) selection.press(command);
       else return false;
       return true;
     },
