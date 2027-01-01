@@ -10,7 +10,7 @@ pullRequest: 892
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2027-01-01T11:10:09.001Z
-updatedAt: 2027-01-01T13:58:49.829Z
+updatedAt: 2027-01-01T13:59:39.656Z
 finishedAt: 2027-01-01T13:58:49.829Z
 ---
 
@@ -70,3 +70,7 @@ Not done: the settings screen was not tried by hand again in this review; the ev
 <!-- comment 2027-01-01T13:58:20.042Z -->
 
 Review passed: PR #892 is ready to merge: the one problem found, a missing test for the rule that picks the starting theme, is fixed in eb44bc164, and all checks pass with no open comments.
+
+<!-- comment 2027-01-01T13:59:39.656Z -->
+
+Pull request #892 merged: [Fix] Reset a colour of an edited theme to that theme's own https://github.com/naeemba/dashboard/pull/892
