@@ -10,7 +10,7 @@ branch: v3-look-a-plain-status-bar-notice-has-the-r
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-26T23:46:05.651Z
-updatedAt: 2027-01-01T16:42:40.999Z
+updatedAt: 2027-01-01T16:43:14.540Z
 ---
 
 Found in the review of #819. In the v3 look a harmless notice in the status bar gets the same red dot as a failure. Give a plain notice a muted dot: src/renderer/errors/status-error.ts and src/renderer/app/chrome.css.
@@ -18,3 +18,14 @@ Found in the review of #819. In the v3 look a harmless notice in the status bar 
 <!-- comment 2026-12-31T15:22:58.124Z -->
 
 Decided by the person on 2026-12-31: the new look is always on, with no setting, and the old look is dropped (card d9a14654). So this fix is made for the one look, with nothing to keep for a switch that is off. Start this card after d9a14654 is merged.
+
+<!-- comment 2027-01-01T16:43:14.539Z -->
+
+Spec check: clear enough to build, nothing for the person to answer. I read the code only; no file changed and the app was not run.
+
+- The claim is true. In src/renderer/app/chrome.css the ::before rule on .error:not(:empty) is always var(--red), and status-error.ts gives its one span the class "error" for notices and errors alike. d9a14654 is merged (#889) and is in this branch, so the card can start.
+- Trap: a line on the bar has three kinds, not two. notice() with stays or held passes kind null ("Dashboard vX is out", a download in progress), so a test for kind === "notice" leaves those red. Red is only for bar.shown.kind === "error"; everything else gets the muted dot (var(--muted)).
+- Set it in draw() from bar.shown, not from the kind passed in: an error can stay shown over a newer standing line, and a held line comes back after an error clears.
+- The .needs-notice pill in the title row shares the CSS rule and must stay red (green when finished).
+- The comment above that rule in chrome.css says any status bar line is red; it has to change with it. docs/errors/README.md "On screen" does not mention the dot and needs a line.
+- Side effect, not part of this card: connect-flow.ts line 72 sends a real failure (failureText) through showNotice, so a failed host connection will get the muted dot. Its fix is its own follow-up, since moving it to showError also changes its log level, lifetime and banner.
