@@ -1,8 +1,8 @@
 ---
 id: 2947f448-3858-4771-9e5f-faa88e4b3d54
 title: "[Bug] A PDF has a bright white scrollbar in a dark theme"
-column: Doing
-order: 3
+column: Review
+order: 0
 priority: low
 milestone: v3
 parent: null
@@ -10,7 +10,7 @@ branch: bug-a-pdf-has-a-bright-white-scrollbar-in-a
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2027-01-01T17:24:46.405Z
-updatedAt: 2027-01-01T21:58:59.641Z
+updatedAt: 2027-01-01T21:59:03.816Z
 ---
 
 - What happens: in a dark theme, a PDF is shown with a bright white scrollbar. It should be dark, to fit the theme.
@@ -40,3 +40,7 @@ Not built yet: no files changed, no commit, no pull request. /fix-bug needs a te
 <!-- comment 2027-01-01T21:58:59.640Z -->
 
 Built, pull request https://github.com/naeemba/dashboard/pull/908, three commits. Main sets color-scheme: dark in the PDF viewer's two frames as each loads, under a dark app theme only (app-window.ts, isPdfViewerFrame in window-navigation.ts); isDark moved to src/shared/app/luminance.ts. Seen in the demo app on Linux, Files tab and PDF dialog: pages' and thumbnails' scrollbars dark under Catppuccin Mocha, unchanged under GitHub Light; Escape and Ctrl+W still work from inside the PDF. Before and after pictures are on the pull request. A PDF as a page of its own gets the setting in both frames (read in a test window, not photographed in the app's browser). pnpm check passes; it first failed two door tests because they matched '-token' in the changed file name theme-tokens.ts, so they now look for the secrets they plant (own commit). Not tested: macOS, Windows. Left out: a PDF open while the theme changes keeps its bars until reopened. The installed app needs a rebuild and restart to show it.
+
+<!-- comment 2027-01-01T21:59:03.768Z -->
+
+Doing passed: Both PDF scrollbars, pages and thumbnails, are dark under a dark theme and unchanged under a light one, seen in the demo app on Linux; https://github.com/naeemba/dashboard/pull/908 has before and after pictures and pnpm check passes. Not tested on macOS or Windows.
