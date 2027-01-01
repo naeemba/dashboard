@@ -1,8 +1,8 @@
 ---
 id: c53e5774-5984-43fe-b16d-8f475445e12c
 title: "[Bug] The empty worktree list's text does not line up with its heading"
-column: Review
-order: 0
+column: Done
+order: 884
 priority: low
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 905
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2027-01-01T17:25:00.410Z
-updatedAt: 2027-01-01T17:48:24.899Z
+updatedAt: 2027-01-01T17:49:05.928Z
+finishedAt: 2027-01-01T17:49:05.928Z
 ---
 
 - What happens: with no worktrees, the text "Nothing in flight. A card moved into a column with an instruction starts one." does not start at the same left edge as the heading "Worktrees (0)". It should line up with it.
