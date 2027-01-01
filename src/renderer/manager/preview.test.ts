@@ -36,8 +36,8 @@ const need = (fields: Partial<Need>): ManagerLine => ({
   need: { kind: 'review', slot: 1, project: 'shop', projectPath: '/shop', subject: '#12 c1', since: 0, target: { kind: 'card', cardId: 'c1' }, ...fields },
 });
 
-const cardRows = (pull: string) => [
-  'Column: Review', 'Priority: Medium', 'Worked by: Sara', 'Project: shop', 'Branch: fix-cart', `Pull request: ${pull}`,
+const cardRows = (pull: string, project = 'shop') => [
+  'Column: Review', 'Priority: Medium', 'Worked by: Sara', `Project: ${project}`, 'Branch: fix-cart', `Pull request: ${pull}`,
 ];
 
 const rowsOf = (preview: Preview | null) => preview?.properties.flatMap((group) => group.properties)
@@ -69,6 +69,13 @@ describe('previewOf', () => {
     const shown = previewOf(need({}), { ...reads(), boardOf: () => worked });
     const properties = shown?.properties.flatMap((group) => group.properties);
     expect(properties?.find(({ value }) => value === 'terminal 2')).toMatchObject({ under: true });
+  });
+
+  it('says No one on a card nobody is assigned', () => {
+    const unassigned: Board = { columns: [newColumn('Review', [card('c1')])] };
+    const shown = previewOf(need({}), { ...reads(), boardOf: () => unassigned });
+    const properties = shown?.properties.flatMap((group) => group.properties);
+    expect(properties?.find(({ label }) => label === 'Worked by')).toMatchObject({ value: null, unset: 'No one' });
   });
 
   it('shows the whole of what an item says first', () => {
@@ -104,13 +111,15 @@ describe('previewOf', () => {
     expect(shown?.members.map((line) => line.kind)).toEqual(['pane', 'pane', 'worktree', 'worktree']);
   });
 
-  it('shows a worktree with a card by the card, and by its branch once the board no longer holds the card', () => {
+  it('shows a worktree with a card by the card and its project\'s name, and by its branch once the board no longer holds the card', () => {
     const worktree = (cardId: string) => ({
-      title: 'fix cart', branch: 'fix-cart', worktreePath: '/w', projectPath: '/shop', bytes: null,
-      entry: { cardId, title: 'fix cart', projectPath: '/shop', branch: 'fix-cart', worktreePath: '/w', pane: null, startedAt: '' },
+      title: 'fix cart', branch: 'fix-cart', worktreePath: '/w', projectPath: '/work/shop-v2', bytes: null,
+      entry: { cardId, title: 'fix cart', projectPath: '/work/shop-v2', branch: 'fix-cart', worktreePath: '/w', pane: null, startedAt: '' },
     });
-    const running = reads({ c1: { status: 'running', url: 'u' } });
-    expect(rowsOf(previewOf({ kind: 'worktree', slot: 1, worktree: worktree('c1') }, running))).toEqual(cardRows('◌ #12 · checks running'));
+    const shop = { ...row([]), name: 'Shop', path: '/work/shop-v2' };
+    const running = { ...reads({ c1: { status: 'running', url: 'u' } }), rows: [shop] };
+    expect(rowsOf(previewOf({ kind: 'worktree', slot: 1, worktree: worktree('c1') }, running)))
+      .toEqual(cardRows('◌ #12 · checks running', 'Shop'));
     expect(previewOf({ kind: 'worktree', slot: 1, worktree: worktree('gone') }, running)?.lines).toEqual(['fix-cart']);
   });
 
