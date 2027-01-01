@@ -1,8 +1,8 @@
 ---
 id: f45ec24a-a015-4249-84e8-f6361c248eaa
 title: "v3 look: drawer, browser, notes and nvim frame"
-column: Doing
-order: 1
+column: Review
+order: 3
 priority: low
 milestone: v3
 parent: null
@@ -11,7 +11,7 @@ pullRequest: 902
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T20:07:40.340Z
-updatedAt: 2027-01-01T16:29:24.763Z
+updatedAt: 2027-01-01T16:29:31.201Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -60,3 +60,7 @@ Also: the drawer's width is measured with its new border (drawer-edge.ts), the t
 Seen: pnpm check passes (9678 tests, 3 skipped). 28 before and after pairs, dark and light, are in the pull request; the changes panel is almost unchanged.
 Not checked: PDF viewer, settings search box, dragging the drawer's edge, a see-through window.
 Left out: a83778c9 and e94b1867.
+
+<!-- comment 2027-01-01T16:29:31.166Z -->
+
+Doing passed: The drawer, Files, browser, notes and nvim frame are in the v3 look: https://github.com/naeemba/dashboard/pull/902, with before and after pictures in dark and light. pnpm check passes; the look needs a person's review, and the PDF viewer, settings search box, dragging the drawer's edge and a see-through window were not checked.
