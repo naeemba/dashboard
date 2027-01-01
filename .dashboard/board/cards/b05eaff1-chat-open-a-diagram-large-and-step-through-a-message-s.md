@@ -1,13 +1,13 @@
 ---
 id: b05eaff1-75e7-4a7c-af0f-e17db03f6188
 title: "Chat: open a diagram large, and step through a message's pictures with the image key"
-column: Backlog
-order: 143
+column: Ship
+order: 2
 priority: medium
 milestone: Chat diagrams
 parent: null
 createdAt: 2026-12-31T12:24:41.523Z
-updatedAt: 2026-12-31T12:24:41.524Z
+updatedAt: 2027-01-01T13:15:35.967Z
 ---
 
 **What:** A diagram in the chat opens over the app with the image key or a click. The image key, which today opens only a message's first picture, steps through all of them, images too, so an overview's part diagrams can be reached from the keyboard.
