@@ -6,10 +6,11 @@ order: 0
 priority: high
 parent: null
 branch: bug-closing-an-image-opened-by-a-click-in-t
+pullRequest: 895
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2027-01-01T13:51:18.055Z
-updatedAt: 2027-01-01T14:32:12.009Z
+updatedAt: 2027-01-01T14:32:20.632Z
 ---
 
 - **What happens:** you click an image in the chat while the keyboard is in the Claude prompt, then press Escape. The image closes, but the keyboard is not back in the prompt, and what you type next is lost. It should be back in the prompt.
@@ -54,3 +55,7 @@ Left out, as the spec check said: closing a job's log gives the keyboard back to
 <!-- comment 2027-01-01T14:32:11.954Z -->
 
 Doing passed: Closing an image, diagram or PDF opened by a click in the chat gives the keyboard back to what had it at the press, and images still drag. Pull request #895 is open; pnpm check passes and the image case was tried in the demo app, while PDF tiles, diagrams and workers were not.
+
+<!-- comment 2027-01-01T14:32:20.632Z -->
+
+Pull request #895 opened: [Fix] Give the keyboard back after closing a clicked image or PDF https://github.com/naeemba/dashboard/pull/895
