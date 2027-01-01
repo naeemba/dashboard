@@ -11,7 +11,7 @@ pullRequest: 888
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T15:08:39.734Z
-updatedAt: 2027-01-01T10:50:42.299Z
+updatedAt: 2027-01-01T10:50:45.931Z
 ---
 
 - **Now:** about three quarters of the window's own script time is one function, the chat log's delayed paint. It paints, then reads the log's size and scroll place at once, which makes the browser lay the page out again there and then.
@@ -87,3 +87,7 @@ For the person:
 2. Scroll a worker up 200 px and zoom it so its end shows: it now stays at the end when you zoom back, where before this fix it went back to 200 px up. Left that way; not seen as blocking.
 
 No follow-up cards were made.
+
+<!-- comment 2027-01-01T10:50:45.931Z -->
+
+Review passed: Pull request #888 is ready to merge after your review of the scrolling: the loop found 5 things, all are fixed, and every check passes. To decide: a worker scrolled up and zoomed until its end shows now stays at the end when you zoom back out.
