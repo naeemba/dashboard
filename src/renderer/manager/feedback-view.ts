@@ -16,6 +16,7 @@ import {
 import { linkRows, withCardFrom } from './friction-card';
 import { baseName } from '../../shared/app/base-name';
 import { icon } from '../app/icons';
+import { chip } from '../parts/button';
 import { searchOverlay } from '../app/overlay';
 import { isActionOf } from '../keys/action-of';
 
@@ -43,6 +44,13 @@ function element<Tag extends keyof HTMLElementTagNameMap>(tag: Tag, className: s
   return made;
 }
 
+// A small fact on a row. The class gives the base chip its colour or its place.
+function tag(className: string, text: string): HTMLElement {
+  const made = chip(text);
+  made.classList.add(className);
+  return made;
+}
+
 // One count in the header: the level's icon in its colour, and how many.
 function countBadge(level: FrictionLevel, count: number): HTMLElement {
   const badge = element('span', `feedback-count level-${level}`);
@@ -61,10 +69,10 @@ type FilterName = Extract<Action, { kind: 'feedback-filter' }>['filter'];
 // the list is tinted and ringed in blue, so a list cut down never reads as the whole log.
 // A click walks it as its key does.
 function filterChip(name: FilterName, key: string, value: string | null, walk: (name: FilterName) => void): HTMLElement {
-  const chip = element('span', `base-chip feedback-filter${value === null ? '' : ' narrowing'}`);
-  chip.addEventListener('click', () => walk(name));
-  chip.append(element('span', '', name), element('b', '', value ?? 'all'), element('kbd', '', key));
-  return chip;
+  const filter = element('span', `base-chip feedback-filter${value === null ? '' : ' narrowing'}`);
+  filter.addEventListener('click', () => walk(name));
+  filter.append(element('span', '', name), element('b', '', value ?? 'all'), element('kbd', '', key));
+  return filter;
 }
 
 // The manager's feedback section (docs/friction): the friction log, newest first under each day, one
@@ -97,7 +105,7 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
     const parts = triageParts(triage, group);
     if (parts.length === 0) return null;
     const line = element('p', 'feedback-triage');
-    line.append(...parts.map((part) => element('span', `feedback-${part.kind}`, part.text)));
+    line.append(...parts.map((part) => tag(`feedback-${part.kind}`, part.text)));
     return line;
   }
 
@@ -108,7 +116,7 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
     row.dataset.index = String(index);
     const body = element('div', 'feedback-body');
     // Agent and app say who spoke before what was said: the two read differently at a glance.
-    const source = element('span', 'feedback-source', rowSource(entry));
+    const source = tag('feedback-source', rowSource(entry));
     const title = element('p', 'feedback-title');
     title.dir = 'auto';
     title.append(source, document.createTextNode(rowTitle(entry)));
