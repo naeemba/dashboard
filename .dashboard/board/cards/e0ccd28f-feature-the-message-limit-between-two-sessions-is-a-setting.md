@@ -10,7 +10,7 @@ branch: feature-the-message-limit-between-two-sessi
 assignee: Naeem Baghi
 agent: terminal 6
 createdAt: 2027-01-01T14:47:53.491Z
-updatedAt: 2027-01-01T14:50:50.519Z
+updatedAt: 2027-01-01T15:28:29.444Z
 ---
 
 **Who wants it, and why:** the person, decided 2027-01-01. A project's main could not send its answer to another project's main in the middle of real work, and there was no way to raise the limit.
@@ -43,3 +43,13 @@ For the builder:
 4. "The refusal or the notice says where the setting is": put it in the notice. The refusal is read by the agent that was just stopped.
 5. workers.totalCap is the wrong number to copy for values: it refuses 0 and reads empty as no cap. Here 0 is off. main.idleCompactionTokens takes 0, and the job-setting rows read empty as the default. Take whole numbers from 0; anything else in the file is the default. At 0 the help needs a sentence of its own.
 6. The card's list of files lacks src/renderer/settings/settings-sections.ts (where the row is listed), and app-mail.ts and core.ts (which must pass the live value, not one read at launch).
+
+<!-- comment 2027-01-01T15:28:29.444Z -->
+
+Spec check, follow-up. The person asked what other settings do when an agent changes them. Read in the code and docs; nothing changed, no test run.
+
+- App commands that write settings are never pre-approved: `budget --cap`/`--pace` and `workers` are left off the allow list, and `browser proxy set`/`clear` are explicit ask rules (command-decision-17, appCommandPermissions in src/main/workers/dispatch.ts). A worker is refused where main would be asked. Commands only left off the list go by Claude's permission mode, so auto mode may decide without asking the person.
+- Direct edits of ~/.config/dashboard/settings.json by a Claude main or worker: no app rule, for any setting. Claude's permission mode decides.
+- Sandboxed agents cannot see the file.
+
+So option (b), no new command for the limit and no new rule for the file, matches the other settings. The person has not chosen yet; asked again through the card. Points 2 to 6 of the first comment still stand for the builder.
