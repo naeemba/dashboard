@@ -1,7 +1,7 @@
 ---
 id: b05eaff1-75e7-4a7c-af0f-e17db03f6188
 title: "Chat: open a diagram large, and step through a message's pictures with the image key"
-column: Doing
+column: Review
 order: 3
 priority: medium
 milestone: Chat diagrams
@@ -11,7 +11,7 @@ pullRequest: 894
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:24:41.523Z
-updatedAt: 2027-01-01T13:51:46.129Z
+updatedAt: 2027-01-01T13:51:51.296Z
 ---
 
 **What:** A diagram in the chat opens over the app with the image key or a click. The image key, which today opens only a message's first picture, steps through all of them, images too, so an overview's part diagrams can be reached from the keyboard.
@@ -61,3 +61,7 @@ Checked: pnpm check passes (9645 tests, typecheck, lint, readme). chat-selection
 Not checked: a PDF really opening from the key; the demo's PDF did not exist, so only the step to its tile was seen.
 
 Found, not fixed: clicking an image and closing it leaves the keyboard nowhere. Card b8a62e67-5155-4033-b887-1a5e58660eb5.
+
+<!-- comment 2027-01-01T13:51:51.211Z -->
+
+Doing passed: Chat diagrams open large with the image key or a click, and the key steps through a message's pictures: pull request #894, pnpm check passes. A PDF opening from the key was not tried, and the keyboard being lost after clicking an image is a separate card, b8a62e67.
