@@ -1,8 +1,8 @@
 ---
 id: f9bc095c-dcfa-4879-8c5b-9be4ace06d1d
 title: "Chat: draw a diagram in the answer a subagent hands back"
-column: Ship
-order: 0
+column: Doing
+order: 2
 priority: medium
 milestone: Chat diagrams
 parent: null
@@ -10,7 +10,7 @@ branch: chat-draw-a-diagram-in-the-answer-a-subagen
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-31T15:08:24.507Z
-updatedAt: 2027-01-01T14:46:09.583Z
+updatedAt: 2027-01-01T14:46:13.601Z
 ---
 
 - **What happens:** a subagent can send its final answer through the `SubagentHandback` tool. Its sheet shows that answer as a tool line, so a `mermaid` block in it stays plain text. The same block in an ordinary message of that subagent is drawn.
@@ -34,3 +34,7 @@ Three things the card does not say, each with the choice to build:
 3. Missing or empty message. None seen. Build: keep the tool line, so the sheet does not show an empty message.
 
 Tests: the decision belongs in src/shared/chat with a unit test (sent, refused, no message); there is no DOM test. The picture needs a live subagent that calls the tool, because a conversation read back has no subagent steps. The docs/chat README scenarios for the sheet and the unfolded call change with it.
+
+<!-- comment 2027-01-01T14:46:13.567Z -->
+
+Ship passed: The spec can be built and needs no answer from the person. Three gaps are on the card with the choice to build: a refused handback stays a tool line (its result has success:false but is_error false), the unfolded Agent call in the log gets the same drawing as the sheet, and a call with no message stays a tool line.
