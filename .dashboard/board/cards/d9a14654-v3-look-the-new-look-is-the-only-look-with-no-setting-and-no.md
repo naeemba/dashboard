@@ -10,7 +10,7 @@ branch: v3-look-the-new-look-is-the-only-look-with
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T15:22:19.574Z
-updatedAt: 2027-01-01T09:45:32.136Z
+updatedAt: 2027-01-01T10:47:34.922Z
 ---
 
 Decided by the person on 2026-12-31: "it should be on and there is no setting, the old look should be dropped". This replaces conventions-decision-1 (the switch, off as shipped, with every moved screen keeping its old drawing beside the new one).
@@ -91,3 +91,21 @@ The parts demo is the builder's choice, as the card says. Its settings row witho
 <!-- comment 2027-01-01T09:45:32.096Z -->
 
 Ship passed: The spec is ready to build and nothing needs the person. Build from the card plus the spec check comment: people who had Default with the look off open in Near Black (no migration), 'appearance' stays in the settings schema as no longer used, and html.v3 rules get weaker without their prefix, so the old declarations they replace go with it.
+
+<!-- comment 2027-01-01T10:47:34.922Z -->
+
+Built and opened as pull request #889 (commit ed35aed00, pushed). Marked as needing a human review.
+
+**Done:** the v3 look is the only look. The setting, the New look row, the old drawings and every check for the look are gone. 'appearance' stays in the settings schema as no longer used. conventions-decision-3 says why the switch went.
+
+**Worth knowing**
+- Someone who had Default with the look off opens in Near Black. Picking Default again sticks.
+- The parts demo stays: the Base parts row under Settings, Appearance, now always shown.
+- Reset everything now goes to Near Black.
+- One visible fix came along: dragging a tab over the active tab shows the landing line again.
+
+**Checked:** pnpm check passes on the commit (9631 tests passed, 3 skipped). Main screens looked at in dark and light, nothing broken; a worker and the column form in dark only. Pictures are in the pull request.
+
+**Not tried:** the see-through window (opacity below 1) and macOS.
+
+**Left:** #888 also changes chat.css, so whichever lands second merges the other. Changing one colour on Near Black makes the theme Custom, and resetting a colour then gives Default's value; no card for it yet.
