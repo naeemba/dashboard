@@ -1,16 +1,17 @@
 ---
 id: c53e5774-5984-43fe-b16d-8f475445e12c
 title: "[Bug] The empty worktree list's text does not line up with its heading"
-column: Doing
+column: Review
 order: 0
 priority: low
 milestone: v3
 parent: null
 branch: bug-the-empty-worktree-list-s-text-does-not
+pullRequest: 905
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2027-01-01T17:25:00.410Z
-updatedAt: 2027-01-01T17:32:35.416Z
+updatedAt: 2027-01-01T17:32:40.420Z
 ---
 
 - What happens: with no worktrees, the text "Nothing in flight. A card moved into a column with an instruction starts one." does not start at the same left edge as the heading "Worktrees (0)". It should line up with it.
@@ -29,3 +30,7 @@ Ship passed: The spec is clear and its likely cause matches the code: .worktrees
 <!-- comment 2027-01-01T17:32:35.415Z -->
 
 Fixed in ba6bd5adb, pull request https://github.com/naeemba/dashboard/pull/905. Cause as on the card: .worktrees-empty had no side padding inside a list pulled out 10px. It is now padding: 8px 10px in src/renderer/ship/worktrees.css. New test scripts/worktrees-empty-alignment.test.mjs adds up the stylesheet values; it failed before (-10, expected 0) and passes now. It reads only the margin/padding shorthands in px, so a rewrite as padding-left would fail it. pnpm check all passed (9716 tests). Seen lined up in the demo app under the default theme and Mocha; before and after pictures are in the pull request. /simplify skipped: the fix is one CSS value.
+
+<!-- comment 2027-01-01T17:32:40.343Z -->
+
+Doing passed: The empty worktree list's text now lines up with its heading (10px side padding on .worktrees-empty). Pull request #905 is open with a test and screenshots; pnpm check passed.
