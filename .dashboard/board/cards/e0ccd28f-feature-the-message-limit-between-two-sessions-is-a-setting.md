@@ -7,10 +7,11 @@ priority: medium
 milestone: v3
 parent: null
 branch: feature-the-message-limit-between-two-sessi
+pullRequest: 900
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2027-01-01T14:47:53.491Z
-updatedAt: 2027-01-01T15:52:57.994Z
+updatedAt: 2027-01-01T15:53:05.675Z
 ---
 
 **Who wants it, and why:** the person, decided 2027-01-01. A project's main could not send its answer to another project's main in the middle of real work, and there was no way to raise the limit.
@@ -79,3 +80,7 @@ Found on the way, no card made: scripts/performance/screenshot.mjs cannot press 
 <!-- comment 2027-01-01T15:52:57.948Z -->
 
 Doing passed: The message limit is the setting messages.exchangeLimit (default 10, 0 off, applies at once), in pull request #900; pnpm check passes. Not tested end to end: the message help from inside a sandbox.
+
+<!-- comment 2027-01-01T15:53:05.675Z -->
+
+Pull request #900 opened: [Feature] Make the message limit between two sessions a setting https://github.com/naeemba/dashboard/pull/900
