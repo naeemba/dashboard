@@ -455,7 +455,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `chat-second-clock.ts` (the one-second tick of that line and the task strip, which ends when its
   screen closes), `chat-needs.ts` (what the Needs you strip lists), `chat-needs-strip.ts` (the strip
   drawn over main's log, and its keys), `chat-selection.ts` (the selected entry or worked row, and
-  the copy, paste and link keys' walks)
+  the copy, paste, link and image keys' walks)
 - Around the box: `chat-prompt-view.ts` (the box itself), `chat-box-commands.ts` (its keys),
   `chat-prompt-editor.ts`, `chat-ask-view.ts`, `chat-ask-rows.ts`, `chat-pdf.ts`,
   `chat-menu-view.ts`, `chat-foot-view.ts`, `foot-choices.ts`, `chat-status.ts`, `chat-history.ts`,
