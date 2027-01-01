@@ -1,8 +1,8 @@
 ---
 id: e0ccd28f-a723-4695-b094-38aa827e74aa
 title: "[Feature] The message limit between two sessions is a setting"
-column: Doing
-order: 0
+column: Review
+order: 1
 priority: medium
 milestone: v3
 parent: null
@@ -10,7 +10,7 @@ branch: feature-the-message-limit-between-two-sessi
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2027-01-01T14:47:53.491Z
-updatedAt: 2027-01-01T15:52:52.750Z
+updatedAt: 2027-01-01T15:52:57.994Z
 ---
 
 **Who wants it, and why:** the person, decided 2027-01-01. A project's main could not send its answer to another project's main in the middle of real work, and there was no way to raise the limit.
@@ -75,3 +75,7 @@ Seen: pnpm check passes on the commit. With the limit forced back to 10 two new 
 Not tested: the help from inside a sandbox end to end (only the app's answer and the rights check have tests). Screenshots are of the default theme only, not Catppuccin Mocha.
 For the reviewer: messageRights in src/main/line/agent-rights.ts now lets the bare message request through; it only answers the help.
 Found on the way, no card made: scripts/performance/screenshot.mjs cannot press Ctrl+, (patched for the pictures, then restored).
+
+<!-- comment 2027-01-01T15:52:57.948Z -->
+
+Doing passed: The message limit is the setting messages.exchangeLimit (default 10, 0 off, applies at once), in pull request #900; pnpm check passes. Not tested end to end: the message help from inside a sandbox.
