@@ -87,7 +87,8 @@ side in their head. This holds for anyone with a main agent, whichever agent it 
     other side or collapsing main ends the zoom.
 26. The changes panel still opens to the right of the workers, on Terminals only, and takes its room
     from both main and the workers, as today.
-27. The manager page looks and works as it does today, its section strip and buttons too.
+27. The manager page looks and works as it does today, its section strip too. Its Terminal tab has
+    the projects' **+** button, and with no worker says so, as in 15 and 24 (changed 2027-01-01).
 
 ## Not included
 

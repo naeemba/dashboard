@@ -5,7 +5,6 @@ import { iconButton, iconOnlyButton, MODE_GLYPHS, titleWithKey } from './icons';
 import { PROJECT_MODES, type ProjectMode } from '../../shared/keys/modes';
 import { projectPosition } from '../../shared/manager/manager';
 import { dropRow } from './drop-row';
-import { part } from '../parts/part';
 import { chooseOption, type SelectOption } from '../parts/select';
 import type { NeedOfYou } from '../../shared/panes/waiting';
 import type { Page } from './page';
@@ -158,13 +157,11 @@ export function createModeSwitch(onPick: (mode: ProjectMode) => void, binding: (
   };
 }
 
-// What opens a new pane from the title row. It acts on the project in front, so it is there only while that
-// project's workers are: on the terminals, and never for a project whose folder has gone, which has no
-// worker list. The manager keeps its three buttons: its page stays as it was
-// (docs/app/main-on-the-left-spec.md, 27).
-export function newPaneControl(mode: string, hasWorkers: boolean, isManager: boolean): 'menu' | 'buttons' | null {
-  if (mode !== 'terminals' || !hasWorkers) return null;
-  return isManager ? 'buttons' : 'menu';
+// What opens a new pane from the title row. It acts on the page in front, so it is there only while that
+// page's workers are: on the terminals, and never for a project whose folder has gone, which has no
+// worker list.
+export function showsNewPaneControl(mode: string, hasWorkers: boolean): boolean {
+  return mode === 'terminals' && hasWorkers;
 }
 
 // The new-pane keys' twins.
@@ -179,36 +176,26 @@ export type NewPaneControlPorts = {
   closed(): void;
 };
 
-// In the title row, before the views: in the worker list it would cost the list a row of its own. No part
-// takes the keyboard, so a click leaves it where it was until the menu or the new pane takes it.
+// In the title row, before the views: in the worker list it would cost the list a row of its own. It never
+// takes the keyboard, so a click leaves it where it was until the menu takes it.
 export function createNewPaneControl({ page, pick, closed }: NewPaneControlPorts): {
-  element: HTMLElement; render(control: ReturnType<typeof newPaneControl>): void;
+  element: HTMLElement; render(shown: boolean): void;
 } {
-  const menu = iconOnlyButton('new-pane-menu', 'add', 'New terminal, Claude or agent', () => void openMenu());
-  const buttons = part('div', 'add-pane', ...NEW_PANE_NAMES.map(({ name, value }) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = name;
-    button.addEventListener('click', () => pick(page(), value));
-    return button;
-  }));
-  const element = part('div', 'new-pane', menu, buttons);
+  const element = iconOnlyButton('new-pane', 'add', 'New terminal, Claude or agent', () => void openMenu());
   element.addEventListener('mousedown', (event) => event.preventDefault());
 
   async function openMenu(): Promise<void> {
     // The page it was opened on: a notification clicked meanwhile puts another in front.
     const openedOn = page();
-    const chosen = await chooseOption(menu, { heading: 'Open in a new pane', options: NEW_PANE_NAMES });
+    const chosen = await chooseOption(element, { heading: 'Open in a new pane', options: NEW_PANE_NAMES });
     closed();
     if (chosen) pick(openedOn, chosen.value);
   }
 
   return {
     element,
-    render(control) {
-      element.hidden = control === null;
-      menu.hidden = control !== 'menu';
-      buttons.hidden = control !== 'buttons';
+    render(shown) {
+      element.hidden = !shown;
     },
   };
 }

@@ -44,19 +44,16 @@ so on the status bar; never the pane you are in on any screen, a pane on the
 manager page, one waiting on a question or mid-turn, or the pane that ran the
 command. Nothing closes one on a timer (workers-decision-1).
 
-On a project's terminals the **+** button in the title row, left of the view icons, opens a list of
-three, New Terminal, New Claude and New Agent: the arrows walk it, Enter or a row's digit
-chooses, Escape closes it. Each has its own key too. The manager's terminals have the three
-side by side instead. New Terminal opens a plain shell at the bottom of
-the list; on a mac a login shell, as Terminal.app starts one, so `.zprofile`'s
-Homebrew is on its PATH (`-l`, none on Linux or for PowerShell: panes-decision-2).
-New Claude opens a Claude screen there instead, in the project's folder, empty
-until you type its first prompt: your own Claude, not main's worker
-(workers-decision-7). New Agent opens an agent of the runner's there
-([agents](../agents/README.md#the-screen)). The + button's
-list has the keyboard while it is open; a key, or one of the manager's buttons, leaves it where it
-was until the new pane opens and takes it. A project's terminals with no worker say so, and name
-the + button. The close key, or the cross in a worker's header, closes it, asking first if
+On the terminals, a project's or the manager's, the **+** button in the title row, left of the view
+icons, opens a list of three, New Terminal, New Claude and New Agent: the arrows walk it, Enter or a
+row's digit chooses, Escape closes it. Each has its own key too. New Terminal opens a plain shell at
+the bottom of the list; on a mac a login shell, as Terminal.app starts one, so `.zprofile`'s
+Homebrew is on its PATH (`-l`, none on Linux or for PowerShell: panes-decision-2). New Claude opens
+a Claude screen there instead, in the project's folder, empty until you type its first prompt: your
+own Claude, not main's worker (workers-decision-7). New Agent opens an agent of the runner's there
+([agents](../agents/README.md#the-screen)). The + button's list has the keyboard while it is open; a
+key leaves it where it was until the new pane opens and takes it. Terminals with no worker say so,
+and name the + button. The close key, or the cross in a worker's header, closes it, asking first if
 something still runs in it; the fold key, or the arrow beside the cross, folds it to its header so
 the others share its room, and a click on that header or moving to it opens it again. The first
 focus key is main and the next eight count down the list; past those, the down and up keys walk it,
@@ -289,8 +286,8 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   and the renderer's `restartPane` resets the terminal and its print widths.
 - Given a pane you are not looking at, when it rings its bell, then the pane is
   marked and a notification click takes you to it.
-- Given a project's terminals with no worker, when you look right of main, then a line says so and
-  names the + button; a worker opened, folded or not, takes the line's place.
+- Given terminals with no worker, a project's or the manager's, when you look right of main, then a
+  line says so and names the + button; a worker opened, folded or not, takes the line's place.
 - Given the + button's list open, when you press Escape, then it closes, nothing opens, and the
   keyboard is back on the page, or in the panel that had it.
 - Given a worker you are not looking at, when it asks, then the title row names

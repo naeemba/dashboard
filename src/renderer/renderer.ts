@@ -27,7 +27,7 @@ import { createWelcome } from './welcome/show-welcome';
 import { openWhatsNew, whatsNewAtLaunch } from './app/whats-new-view';
 import { openUpdates, watchUpdates } from './app/update-view';
 import { preloadFont } from './app/font-preload';
-import { createModeSwitch, createNewPaneControl, createTabStrip, newPaneControl } from './app/chrome-bars';
+import { createModeSwitch, createNewPaneControl, createTabStrip, showsNewPaneControl } from './app/chrome-bars';
 import { createDrawer } from './drawer/drawer-view';
 import { createMainButton } from './drawer/main-button';
 import { createDiffPanel } from './drawer/diff-panel';
@@ -297,7 +297,7 @@ function renderStatus(rowsOnly = false): void {
   tabStrip.render(pages.map((entry, index) => pageTab(entry, index === activeIndex)));
   needsNotice.render(projectPages().flatMap(pageNeeds));
   modeSwitch.render(page.mode, page.manager === null && !page.project.missing, page.project.path);
-  newPane.render(newPaneControl(page.mode, page.workers !== null, !isProjectPage(page)));
+  newPane.render(showsNewPaneControl(page.mode, page.workers !== null));
   drawer.render();
   mainButton.render(page);
   diffPanel.render();

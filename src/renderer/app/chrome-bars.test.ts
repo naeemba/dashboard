@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newPaneControl, tabDrop, tabShape, type Tab } from './chrome-bars';
+import { showsNewPaneControl, tabDrop, tabShape, type Tab } from './chrome-bars';
 
 const tab = (name: string, marks: Partial<Tab> = {}): Tab =>
   ({ name, active: false, need: null, manager: false, ...marks });
@@ -15,19 +15,14 @@ describe('tabShape', () => {
   });
 });
 
-describe('newPaneControl', () => {
-  it('is the + menu on a project\'s terminals view', () => {
-    expect(newPaneControl('terminals', true, false)).toBe('menu');
+describe('showsNewPaneControl', () => {
+  it('shows the + button on a terminals view', () => {
+    expect(showsNewPaneControl('terminals', true)).toBe(true);
   });
 
-  it('is the three buttons on the manager\'s terminals view', () => {
-    expect(newPaneControl('terminals', true, true)).toBe('buttons');
-  });
-
-  it('is nothing on any other view, and on a page with no worker list', () => {
-    expect(newPaneControl('board', true, false)).toBeNull();
-    expect(newPaneControl('board', true, true)).toBeNull();
-    expect(newPaneControl('terminals', false, false)).toBeNull();
+  it('hides it on any other view, and on a page with no worker list', () => {
+    expect(showsNewPaneControl('board', true)).toBe(false);
+    expect(showsNewPaneControl('terminals', false)).toBe(false);
   });
 });
 
