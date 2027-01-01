@@ -14,11 +14,10 @@ export type CardFieldLabel =
   'Column' | 'Priority' | 'Milestone' | 'Branch' | 'Pull request' | 'Worked by' | 'Subtask of' | 'Created' | 'Edited';
 
 // One labelled line of the card's window. `exact` is the stamp a relative date was read from, shown on
-// hover; `priority` marks the field drawn as a chip in that priority's colour.
+// hover.
 export type CardField = {
   label: CardFieldLabel;
   text: string;
-  priority?: Card['priority'];
   exact?: string;
   action?: CardFieldAction;
 };
@@ -34,7 +33,7 @@ export function cardFields(board: Board, card: Card, pull: PullRequestShown | un
   const edited = card.updatedAt === undefined ? null : relativeAge(card.updatedAt, now);
   const fields: (CardField | null)[] = [
     at ? { label: 'Column', text: board.columns[at.column].name, action: { kind: 'pick', field: 'column' } } : null,
-    { label: 'Priority', text: card.priority, priority: card.priority, action: { kind: 'pick', field: 'priority' } },
+    { label: 'Priority', text: card.priority, action: { kind: 'pick', field: 'priority' } },
     // This and Worked by are always drawn, so an empty one is there for the arrows to stop on.
     { label: 'Milestone', text: card.milestone ?? 'none', action: { kind: 'pick', field: 'milestone' } },
     card.branch === undefined ? null : { label: 'Branch', text: card.branch, action: { kind: 'copy', text: card.branch } },

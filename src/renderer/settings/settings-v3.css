@@ -129,8 +129,6 @@
 
 .settings-control .settings-swatch {
   flex: none;
-  margin: 0;
-  border-color: var(--base-ring);
 }
 
 .settings-box {

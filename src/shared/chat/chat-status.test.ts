@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockTime, measureOf, modelTone, planMeters, toneOf, workingLine, type ChatMeasure } from './chat-status';
+import { clockTime, measureOf, planMeters, toneOf, workingLine, type ChatMeasure } from './chat-status';
 
 const models = [
   { value: 'default', resolvedModel: 'claude-opus-5-5', displayName: 'Default (recommended)', description: '' },
@@ -71,12 +71,6 @@ describe('workingLine', () => {
 
   it('names the hook running in place of what Claude is doing', () => {
     expect(workingLine(3, 0, true, 'PostToolUse:Edit')).toBe('Running PostToolUse:Edit hook… (3s)');
-  });
-});
-
-describe('modelTone', () => {
-  it('colours a model by its family', () => {
-    expect([modelTone('Fable 5.1'), modelTone('Opus 5.5'), modelTone('claude-x')]).toEqual(['red', 'yellow', 'plain']);
   });
 });
 

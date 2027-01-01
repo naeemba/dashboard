@@ -20,14 +20,9 @@
   cursor: text;
 }
 
-/* The box over the title or the description. Its margins take back its padding and border, so the
-   text stays where it was and nothing under it moves when it opens. */
 .card-detail-edit {
   display: block;
   box-sizing: border-box;
-  padding: 4px 8px;
-  font: inherit;
-  color: var(--text-strong);
   outline: none;
   /* As tall as the text, so the window scrolls rather than a box inside it. */
   field-sizing: content;

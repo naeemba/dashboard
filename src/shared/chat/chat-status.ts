@@ -28,7 +28,7 @@ export type ChatMeasure = {
   at: number;
 };
 
-export type StatusTone = 'green' | 'yellow' | 'red' | 'blue' | 'plain';
+export type StatusTone = 'green' | 'yellow' | 'red';
 
 // What the foot of the Claude screen says Claude is doing.
 export type FootState = 'ready' | 'working' | 'waiting';
@@ -97,12 +97,6 @@ export function workingLine(seconds: number, tokens: number, thinking: boolean, 
   if (tokens > 0) parts.push(`↓ ${formatTokens(tokens)} tokens`);
   const doing = hook ? `Running ${hook} hook` : thinking ? 'Thinking' : 'Working';
   return `${doing}… (${parts.join(' · ')})`;
-}
-
-const MODEL_TONES: [string, StatusTone][] = [['fable', 'red'], ['opus', 'yellow'], ['sonnet', 'green'], ['haiku', 'blue']];
-
-export function modelTone(name: string): StatusTone {
-  return MODEL_TONES.find(([family]) => name.toLowerCase().includes(family))?.[1] ?? 'plain';
 }
 
 // "7:20am", in the machine's own time.

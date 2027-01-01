@@ -20,7 +20,7 @@ function ago(days: number): string {
 const labels = (fields: { label: string }[]) => fields.map((field) => field.label);
 
 const columnRow = { label: 'Column', text: 'Todo', action: { kind: 'pick', field: 'column' } };
-const priorityRow = { label: 'Priority', text: 'medium', priority: 'medium', action: { kind: 'pick', field: 'priority' } };
+const priorityRow = { label: 'Priority', text: 'medium', action: { kind: 'pick', field: 'priority' } };
 const milestoneRow = (text: string) => ({ label: 'Milestone', text, action: { kind: 'pick', field: 'milestone' } });
 const workerRow = (text: string) => ({ label: 'Worked by', text, action: { kind: 'pick', field: 'assignee' } });
 
