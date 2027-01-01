@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { off } from '../../../shared/testing/features-off';
 import { NOUNS, routeDashboardCommand } from '../../command/dashboard-cli';
+import { DIAGRAM_RULE } from '../../chat/diagram-rule';
 import type { SandboxRole } from '../../sandbox/sandbox-request';
 import { temporaryFolder } from '../../testing/temporary-folder';
 import { agentInstructions, type InstructedSession } from './agent-instructions';
@@ -131,6 +132,13 @@ describe('what an agent is told', () => {
     expect(topicsWith('main', { level: 'read-only' })).toEqual(['board', 'sandbox', 'browser', 'jobs', 'messages']);
     expect(topicsWith('worker', { browses: false })).toEqual(['board', 'sandbox', 'jobs', 'messages']);
     for (const role of NAMES) expect(textFor(role, { reachesApp: false })).not.toMatch(/COMMAND" (pane|browser|job|message)|tasks to workers/);
+  });
+
+  it('says how to draw a diagram to every role in a pane, and to no agent outside one', () => {
+    for (const role of NAMES) {
+      expect(textFor(role)).toContain(DIAGRAM_RULE);
+      expect(textFor(role, { reachesApp: false })).not.toContain(DIAGRAM_RULE);
+    }
   });
 
   it('leaves out a feature that is turned off, with its guide', () => {

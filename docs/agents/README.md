@@ -212,6 +212,7 @@ which folder, and what it can do there. The texts come from one list of parts
 | The sandbox, `git push`, `gh` and `glab` | No sandbox holds the session |
 | Pushing | The profile closes it: the text then says so. Always for the manager and a reader |
 | A message in the middle of a turn | The agent takes none (`messageDuringTurn`) |
+| How to draw a diagram (chat-decision-26) | The session is in no pane, where no chat draws it |
 | Changing the board | Only the main agent is told how, and not as a reader. The manager is told to read it, and a worker to read it and comment on its own card |
 | The page guide | The session only reads |
 | The list of guides | It would be empty. The sandbox's guide is named with the sandbox |

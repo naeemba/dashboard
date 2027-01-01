@@ -183,3 +183,6 @@ One line per merged change: date and why.
   each progress message of an agent rebuilt every row, which closed the tooltip under the pointer
 - 2027-01-01 — A log you scrolled up follows again when a fold, a taller window or a zoomed pane
   leaves it showing its end: the next reply landed below the view, with no scroll down to fix it
+- 2027-01-01 — Agents drawn as a chat are told that a mermaid block is drawn as a diagram, and how
+  large to keep one: nothing said so, and they went on drawing boxes made of dashes
+  (chat-decision-26)
