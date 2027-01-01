@@ -10,7 +10,7 @@ pullRequest: 892
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2027-01-01T11:10:09.001Z
-updatedAt: 2027-01-01T13:41:51.250Z
+updatedAt: 2027-01-01T13:58:15.745Z
 ---
 
 - What happens: with Near Black, the shipped theme, change red to #123456. All 22 colour rows then show a default beside them, though one was changed. Press r on red and it becomes #cc6666 (Default's red), and the theme stays Custom.
@@ -55,3 +55,13 @@ Doing passed: Fixed in https://github.com/naeemba/dashboard/pull/892: only the e
 <!-- comment 2027-01-01T13:41:51.250Z -->
 
 Pull request #892 opened: [Fix] Reset a colour of an edited theme to that theme's own https://github.com/naeemba/dashboard/pull/892
+
+<!-- comment 2027-01-01T13:58:15.745Z -->
+
+Review loop on https://github.com/naeemba/dashboard/pull/892: ready to merge.
+
+The review found the code correct and matching the card, with one Must fix: no test held the rule in startingColours ("more than half of the colours match, else Default"). Fixed in eb44bc164, tests only, with two checks in src/shared/settings/theme-choice.test.ts: an own map that only shares #ffffff with Near Black gives Default, and Near Black with 10 of 22 colours changed still gives Near Black. Each was seen to fail when the threshold is changed.
+
+Nothing turned down, no new cards, no open comments. All CI checks pass on eb44bc164 and there is no conflict with main. pnpm check passed locally too (9649 tests), including the sandbox test that failed under load before.
+
+Not done: the settings screen was not tried by hand again in this review; the evidence for it is the pictures in the pull request.
