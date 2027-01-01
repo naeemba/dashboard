@@ -11,7 +11,7 @@ pullRequest: 904
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T15:28:53.983Z
-updatedAt: 2027-01-01T16:52:41.918Z
+updatedAt: 2027-01-01T17:15:11.262Z
 ---
 
 - What happens: with a web page open in the browser view, the page's square bottom corners stick out over the rounded corners of the panel round it, and leave a gap in its border. It shows most with a light page on the dark theme. The page should stay inside the panel's border.
@@ -57,3 +57,13 @@ Doing passed: Pull request #904 squares the browser panel's bottom corners, so a
 <!-- comment 2027-01-01T16:52:37.712Z -->
 
 Pull request #904 opened: [Fix] Keep the browser panel's border whole under a web page https://github.com/naeemba/dashboard/pull/904
+
+<!-- comment 2027-01-01T17:15:11.262Z -->
+
+Review loop on #904 finished: ready to merge at deba406fe, no conflicts with main, all 7 checks pass.
+Review: no bugs, 0 Must fix, 2 suggestions, both fixed and resolved.
+- e938e034f: the rule's selector is now .sides > .view.view-browser:not(.view-terminals), which wins wherever it stands, and its test is a short lookup of that rule (10 lines instead of 42).
+- deba406fe: docs/browser/README.md no longer says this is the only panel with square bottom corners (the terminal panel has them too).
+The pull request description was updated to match. Nothing was turned down and no cards were made.
+CI: the windows job failed once on two board tests this change does not touch (a 60s timeout in board-files.test.ts, and synced: false in board-sync-git.test.ts) and passed when re-run on the same commit. The cause was not looked into.
+Not seen on screen: the app after the selector change (the radius value is the same), this together with #902, Catppuccin Mocha, and main collapsed with its key.
