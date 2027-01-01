@@ -11,7 +11,7 @@ pullRequest: 901
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:24:55.358Z
-updatedAt: 2027-01-01T16:35:45.198Z
+updatedAt: 2027-01-01T16:35:49.996Z
 ---
 
 **What:** The sheet that shows a subagent's own conversation draws diagrams, images and code blocks, but hears only the arrows, Enter and Escape. The image key and the copy key work there too, so nothing in it needs the mouse.
@@ -83,3 +83,7 @@ Card made: 8ed1a3ce-b95a-4eff-ad97-20fa7a1a715d, messages from inside the sheet 
 Tried by a reviewer with the real sheet code in headless Chrome, not the Electron app, before the fixes: walking and wrapping, mouse clicks, rebound keys, off-screen blocks, a growing sheet. All worked. Nobody tried: a PDF that really opens from the sheet, the note in the app's own themes, the Enter fix in the app.
 Local pnpm check had one timeout, letter-keys.test.ts, under heavy load; it passes alone and in CI.
 For the person: the description says a human review is needed, for the walk and selection logic.
+
+<!-- comment 2027-01-01T16:35:49.996Z -->
+
+Review passed: #901 is ready to merge once the person has read it: 3 review comments fixed, none turned down, all CI checks pass on d054c7990. Nobody tried a PDF that really opens from the sheet, or the note in the app's own themes.
