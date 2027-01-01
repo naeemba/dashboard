@@ -1,8 +1,8 @@
 ---
 id: a83778c9-8f88-4843-918d-107fbc5f43f0
 title: "[Bug] A web page's square bottom corners stick out over the browser panel's rounded corners"
-column: Review
-order: 1
+column: Done
+order: 883
 priority: low
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 904
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T15:28:53.983Z
-updatedAt: 2027-01-01T17:15:35.374Z
+updatedAt: 2027-01-01T17:15:47.679Z
+finishedAt: 2027-01-01T17:15:47.679Z
 ---
 
 - What happens: with a web page open in the browser view, the page's square bottom corners stick out over the rounded corners of the panel round it, and leave a gap in its border. It shows most with a light page on the dark theme. The page should stay inside the panel's border.
