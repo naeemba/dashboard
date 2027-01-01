@@ -1,8 +1,8 @@
 ---
 id: 10ebe318-fbae-4e60-b7b0-12b37e5e2998
 title: Agents are told that the chat draws mermaid blocks
-column: Doing
-order: 2
+column: Review
+order: 0
 priority: medium
 milestone: Chat diagrams
 parent: null
@@ -10,7 +10,7 @@ branch: agents-are-told-that-the-chat-draws-mermaid
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-31T12:24:48.513Z
-updatedAt: 2027-01-01T13:30:07.001Z
+updatedAt: 2027-01-01T13:30:11.992Z
 ---
 
 **What:** Agents only use diagrams well if they know the chat draws them. Each one whose conversation is drawn as a chat gets a sentence or two saying so, with advice on size, direction and colours.
@@ -51,3 +51,7 @@ For the reviewer:
 - Against the spec check's advice, the other agents' text is tied to reachesApp, so a session from 'dashboard agent start' (no pane, no chat) is not told. The cost: if the app could open no local address for its line (it reports that as an error), an agent in a pane is not told either.
 - Not tested: that chat-sessions.ts passes 'screen' (wiring, workflow-rule-2).
 - Not tried in the running app, which needs a rebuild and restart first.
+
+<!-- comment 2027-01-01T13:30:11.917Z -->
+
+Doing passed: Every agent drawn as a chat is told that mermaid blocks are drawn, with the advice on size, direction and colours, and terminal workers are not; pull request #891 is open and pnpm check passes. Two small points for the reviewer are in the card's comment.
