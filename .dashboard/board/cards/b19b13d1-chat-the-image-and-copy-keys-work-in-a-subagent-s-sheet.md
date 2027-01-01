@@ -10,16 +10,16 @@ branch: chat-the-image-and-copy-keys-work-in-a-suba
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:24:55.358Z
-updatedAt: 2027-01-01T15:27:55.671Z
+updatedAt: 2027-01-01T15:43:48.842Z
 ---
 
 **What:** The sheet that shows a subagent's own conversation draws diagrams, images and code blocks, but hears only the arrows, Enter and Escape. The image key and the copy key work there too, so nothing in it needs the mouse.
 
 **Done when:**
-13. In the sheet that shows a subagent's own conversation, where no message is selected, the image key and the copy key step through everything the sheet shows, from the top.
-20 (its part). The help dialog and docs/chat describe what this task adds.
+13. In the sheet that shows a subagent's own conversation, with no message selected, the image key and the copy key step through everything the sheet shows, from the top. With a message selected, they step through only that message's pictures or code blocks, as in the main chat. (Decided by the person, 2027-01-01.)
+20 (its part). The help dialog and docs/chat describe what this task adds, and requirement 13 in docs/chat/diagrams-spec.md is reworded to say the above.
 
-**Not included:** selecting a message in the sheet; any other key of the chat.
+**Not included:** any new way of selecting a message in the sheet (Up, Down and a click already do); any other key of the chat.
 
 **Spec:** docs/chat/diagrams-spec.md (pull request #881). The numbers are its requirements. Research: the comments of card 164202cf-ba40-4734-a7ca-66d2b6381d34.
 
