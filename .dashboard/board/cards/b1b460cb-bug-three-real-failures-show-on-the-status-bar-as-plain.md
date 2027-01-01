@@ -6,7 +6,7 @@ order: 163
 priority: low
 parent: null
 createdAt: 2027-01-01T16:56:19.238Z
-updatedAt: 2027-01-01T16:56:19.238Z
+updatedAt: 2027-01-01T17:14:04.296Z
 ---
 
 - What happens: three real failures go to the status bar as a notice, not an error. They are logged as info, go away after about 8 seconds instead of 20, and raise no desktop banner. Once #903 is merged they also have the muted dot, the same as "Zoom 100%".
@@ -17,3 +17,7 @@ updatedAt: 2027-01-01T16:56:19.238Z
 - How to see it: for 1, connect to an address where nothing listens.
 - Where: src/renderer/remote-host/connect-flow.ts:72; src/renderer/chat/chat-workers-view.ts:179; src/main/remote-host/remote-client.ts:122 and src/renderer/renderer.ts:535 (onHostReport)
 - Found in: the review of https://github.com/naeemba/dashboard/pull/903 (card f1e95c29-952f-45e1-ad35-e9698d38319e). The wrong routing was there before that pull request; only the dot's colour is new.
+
+<!-- comment 2027-01-01T17:14:04.296Z -->
+
+Correction to case 1, read on main on 2027-01-01: an unreachable host never reaches the catch at connect-flow.ts:72. Main answers it as { refused } (src/main/remote-host/remote-ipc.ts:85), so connect-flow.ts:68 shows it. Changing only the catch leaves the example on this card as it is: main has to tell a failed connection from a refusal, or this refusal is shown as an error.
