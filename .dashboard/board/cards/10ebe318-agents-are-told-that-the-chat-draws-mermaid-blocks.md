@@ -11,7 +11,7 @@ pullRequest: 891
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-31T12:24:48.513Z
-updatedAt: 2027-01-01T13:53:34.105Z
+updatedAt: 2027-01-01T13:53:39.329Z
 ---
 
 **What:** Agents only use diagrams well if they know the chat draws them. Each one whose conversation is drawn as a chat gets a sentence or two saying so, with advice on size, direction and colours.
@@ -68,3 +68,7 @@ Fixed: docs/chat/README.md listed diagram-rule.ts under 'What is drawn'; it is n
 Dropped by the review, not posted: the tie to reachesApp in agent-instructions.ts. An agent in a pane misses the advice only if the app can open no local port at all, which it reports as an error, and only the advice is lost.
 Card made: 5935fe5d-8901-4815-8812-2d7fd9c5a9d7 (Backlog, not started): the runner's agents are not told about paste blocks. That gap was there before this request.
 Not checked: no test catches chat-sessions.ts passing 'terminal' instead of 'screen' (the line is correct today), and it was not tried in the running app, which needs a rebuild and restart.
+
+<!-- comment 2027-01-01T13:53:39.329Z -->
+
+Review passed: Pull request #891 is ready to merge: the review found nothing that must be fixed, its one docs suggestion is fixed in 232db294e, and all CI checks pass. Not tried in the running app, which needs a rebuild and restart.
