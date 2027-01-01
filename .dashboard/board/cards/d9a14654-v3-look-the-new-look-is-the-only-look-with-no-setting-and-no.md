@@ -11,7 +11,7 @@ pullRequest: 889
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T15:22:19.574Z
-updatedAt: 2027-01-01T10:47:51.296Z
+updatedAt: 2027-01-01T11:25:19.990Z
 ---
 
 Decided by the person on 2026-12-31: "it should be on and there is no setting, the old look should be dropped". This replaces conventions-decision-1 (the switch, off as shipped, with every moved screen keeping its old drawing beside the new one).
@@ -118,3 +118,22 @@ Doing passed: The v3 look is the only look, with no setting and no old drawings 
 <!-- comment 2027-01-01T10:47:51.296Z -->
 
 Pull request #889 opened: [Feature] Make the v3 look the only look, with no setting https://github.com/naeemba/dashboard/pull/889
+
+<!-- comment 2027-01-01T11:25:19.990Z -->
+
+Review loop on #889: ready to merge after a human review. CI passes on f4dd0d7a5 and the branch merges cleanly with main.
+
+**Found:** nothing broken on screen. The styles of about 90 page states were compared before and after the change, on Near Black. 1 must fix and 2 suggestions, all fixed and resolved:
+- History lines for the switch going, in docs/conventions and docs/settings (ad30ddcb3)
+- Comments that still described the old look (da92098f8)
+- Code and styles only the old look used (f4dd0d7a5). Checked in the stylesheets, not looked at in the app afterwards.
+
+**Turned down:** none of the posted comments.
+
+**Cards made, both in Backlog**
+- 96e54f61-27f3-4c58-92e4-136f82a78f2e: on Near Black, change red and reset it, and you get Default's red. The bug is older, but #889 makes Near Black the shipped theme, so more people meet it.
+- 4c9ff5a6-49aa-449a-8fa4-4037f1513065: `pnpm check` fails door-gh.test.ts and door-glab.test.ts on this branch, because a changed file's name holds "-token". Both pass alone and in CI.
+
+**Not tried:** macOS, a real see-through window. A worker and the column form were not looked at in the light theme.
+
+**For the person:** the human review, and the order with #888, which also changes chat.css: whichever lands second merges the other.
