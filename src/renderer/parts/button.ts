@@ -35,7 +35,7 @@ export function baseButton({ text, glyph, kind = 'plain', ...press }: Partial<Pr
 }
 
 // `text` is its tooltip and the name a screen reader reads.
-export function baseIconButton({ text, glyph, kind = 'plain', onPress, disabled = false }: Press & { text: string; glyph: IconName; kind?: ButtonKind }): HTMLButtonElement {
+export function baseIconButton({ text, glyph, kind = 'plain', onPress, disabled = false }: Omit<Press, 'onPress'> & { text: string; glyph: IconName; kind?: ButtonKind; onPress: (event: MouseEvent) => void }): HTMLButtonElement {
   const button = iconOnlyButton(`base-button icon-only ${kind}`, glyph, text, onPress);
   button.disabled = disabled;
   return button;
@@ -77,7 +77,7 @@ export function selectControl({ label, value, ...press }: Partial<Press> & { lab
   return control;
 }
 
-// The same box round a value with no menu, one that is typed: the row it stands in is what a person presses.
+// The same box round a value with no menu, one that is typed or that the arrows change: the row it stands in is what a person presses.
 // `isUnset` is a value nobody gave, in words; `isTyping` is waiting for what is typed. The box it is typed into is
 // an <input> of the classes `base-value typing`.
 export function valueControl({ text, glyph, isUnset = false, isTyping = false }: { text: string; glyph?: Node; isUnset?: boolean; isTyping?: boolean }): HTMLElement {

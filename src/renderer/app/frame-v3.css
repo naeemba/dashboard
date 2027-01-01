@@ -2,7 +2,7 @@
    worker and the view beside main a rounded panel on it. The rules of their layout (chrome.css, index.css,
    drawer.css) take the look's colours through the other screens' names, set here. */
 
-:is(#title, #status, .drawer-tools, .pane-name, .diff-panel) {
+:is(#title, #status, .drawer-tools, .pane-name, .diff-panel, .board) {
   --text-strong: var(--base-strong);
   --text: var(--base-text);
   --muted: var(--base-muted);

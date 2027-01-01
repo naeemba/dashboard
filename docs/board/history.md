@@ -210,3 +210,5 @@ One line per merged change: date and why.
 - 2026-12-31 — No agent is told to move a card because its pull request opened, merged or closed;
   main may when you ask: main still moved merged cards on boards nobody had set up
   (board-decision-39)
+- 2027-01-01 — The board and its filter dialog move to the v3 look: priority is a glyph and not a
+  stripe, subtasks a count, and the columns lose their fill (board-decision-41)

@@ -4,6 +4,8 @@ import {
 } from './board-filter';
 import { openOverlay } from '../app/overlay';
 import { isModified } from '../keys/shortcuts';
+import { valueControl } from '../parts/button';
+import { baseSwitch } from '../parts/rows';
 
 type ChoiceField = 'family' | 'branch' | 'pullRequest' | 'comments' | 'created' | 'updated';
 
@@ -79,18 +81,25 @@ export function dialogKey(row: FilterRow, key: string, input: { modified: boolea
   return key === 'Enter' ? 'close' : 'ignore';
 }
 
-function rowValue(filter: BoardFilter, row: FilterRow): string {
+// What the row is set to: on or off for a switch, and the words of any other.
+export function rowValue(filter: BoardFilter, row: FilterRow): string | boolean {
   switch (row.kind) {
     case 'text': return '';
     case 'reset': return 'clear every field';
-    case 'quick': return filter.quick.includes(row.quick) ? 'on' : 'off';
-    case 'priority': return filter.priorities.includes(row.label) ? 'on' : 'off';
+    case 'quick': return filter.quick.includes(row.quick);
+    case 'priority': return filter.priorities.includes(row.label);
     case 'choice': {
       if (row.field !== 'created' && row.field !== 'updated') return filter[row.field];
       const age = filter[row.field];
       return age === 'any' ? age : AGE_WORDS[age];
     }
   }
+}
+
+// Drawings: the dialog holds the keyboard, and the row is what is pressed.
+function drawnValue(row: FilterRow, value: string | boolean): Node | string {
+  if (typeof value === 'boolean') return baseSwitch(value);
+  return row.kind === 'choice' ? valueControl({ text: value, isUnset: value === 'any' }) : value;
 }
 
 // The board's filter, edited in place. Each edit is handed to `onChange` as it happens, so the board
@@ -161,8 +170,12 @@ export function openFilterDialog(start: BoardFilter, onChange: (filter: BoardFil
     function draw(): void {
       items.forEach((item, index) => {
         item.classList.toggle('highlighted', index === highlighted);
-        const value = item.querySelector('.filter-value');
-        if (value) value.textContent = rowValue(filter, rows[index]);
+        const value = rowValue(filter, rows[index]);
+        if (typeof value === 'boolean') {
+          item.role = 'switch';
+          item.ariaChecked = String(value);
+        }
+        item.querySelector('.filter-value')?.replaceChildren(drawnValue(rows[index], value));
       });
       // The box has the keyboard while its row is highlighted; otherwise the dialog does, or a
       // keystroke meant for a priority would be typed into the box.

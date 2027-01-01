@@ -665,7 +665,7 @@ froze for half a second, and one drawer toggle with six boards drawn froze for t
 measures itself, which lays out every board again. The other views stay laid out while hidden
 because their terminals are measured; a board holds none.
 
-A skipped card has a guessed height, 220px, about what a card with a description takes. Its real one
+A skipped card has a guessed height, 150px, about what a card with a description takes. Its real one
 comes only once it is near the screen, which moves the cards beside it. So the scroll to the
 selected card runs twice, the second time after that layout and before the paint. Scrolled once, a
 dropped card sat 69px past the foot of its column.
@@ -1353,3 +1353,22 @@ it.
 
 **A card file that does not parse stops the update, and stays.** Read without it, its card would
 look deleted, and the file would go from the checkout and then from the remote.
+
+## board-decision-41: A card's priority is a glyph on its last row, not a stripe down its edge
+
+2027-01-01. **Priority is the filling bars of the base parts, among the card's other chips, and the
+stripe is gone.** The owner approved the board's mockup, after Linear. The stripe told high from
+medium by colour alone, and shared the card's edge with the selection and the dashed mark: on a
+selected card of medium priority both were the same blue. The bars differ by shape. The colours stay
+as `--priority` in `board.css`, for the search list's priority tag.
+
+**The subtask bar is a count, 2/3, and the columns have no fill or border.** What the bar said of
+subtasks under way is read on the parent's window now.
+
+**What the mockup left out and a card already said stays**: the parent, the shipped line, the run
+with its reason in full, the branch, the pull request's glyph and the agent. Initials alone would
+make every card of one person read NB, so the agent is a chip and the whole label a tooltip.
+
+**A switch in the filter dialog is a drawing.** The dialog holds the keyboard and takes Tab, so a
+base row that presses itself would be pressed twice. A value the left and right arrows change stands
+in `valueControl`: `selectControl` promises a menu there is none of.

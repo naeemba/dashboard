@@ -2,8 +2,9 @@ import { emptyFilter, filterFromStored, filterParts, filterSummary, type BoardFi
 import { sortFromStored, SORT_WORDS, SORTS, type BoardSort } from './board-sort';
 import { DISPLAY_FIELDS, DISPLAY_GLYPHS, DISPLAY_WORDS, displayFromStored, toggledDisplay, type DisplayField } from './card-display';
 import { openFilterDialog } from './filter-dialog';
-import { icon, iconButton, iconOnlyButton, type IconName } from '../app/icons';
+import { icon, type IconName } from '../app/icons';
 import { searchOverlay } from '../app/overlay';
+import { baseButton, baseIconButton } from '../parts/button';
 import { drawGlyph, priorityGlyph } from '../parts/glyphs';
 import { tickOptions } from '../parts/select';
 import { markedRows } from '../../shared/app/fuzzy';
@@ -49,8 +50,8 @@ function titled(button: HTMLButtonElement, title: () => string): HTMLButtonEleme
 }
 
 function control(className: string, glyph: IconName, label: string, title: () => string, onClick: () => void): HTMLButtonElement {
-  const button = titled(iconButton(`board-control ${className}`, glyph, label, onClick), title);
-  button.lastElementChild?.classList.add('board-control-label');
+  const button = titled(baseButton({ text: label, glyph, onPress: onClick }), title);
+  button.classList.add(className);
   return button;
 }
 
@@ -136,13 +137,14 @@ export function createBoardToolbar(projectPath: string, ports: ToolbarPorts): Bo
       return right;
     }
     const summary = filterSummary(currentFilter);
-    const filterButton = control('board-filter-button active', 'filter', summary,
+    const filterButton = control('board-filter-button', 'filter', summary,
       () => `${summary} — ${shown} of ${total} cards (${ports.binding('board-filter')} changes, ${ports.binding('board-filter-reset')} resets)`, openFilter);
+    filterButton.classList.add('active');
     const count = document.createElement('span');
     count.className = 'board-control-count';
     count.textContent = String(parts.length);
     filterButton.append(count);
-    const resetButton = titled(iconOnlyButton('board-filter-reset', 'reset', 'Reset the filter', resetFilter), withKey('Reset the filter', 'board-filter-reset'));
+    const resetButton = titled(baseIconButton({ text: 'Reset the filter', glyph: 'reset', kind: 'bare', onPress: resetFilter }), withKey('Reset the filter', 'board-filter-reset'));
     right.append(search, sortButton, filterButton, resetButton, displayButton);
     return right;
   }

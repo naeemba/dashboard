@@ -14,40 +14,15 @@
   margin: 0 0 var(--space-12);
 }
 
-/* The gear at the end of a column's heading. */
-.board-column-settings {
-  display: inline-flex;
-  flex: none;
-  padding: 2px;
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
+/* The gear at the end of a column's heading, no taller than the heading's line. */
+.board-column-settings.base-button {
+  width: 24px;
+  height: 24px;
+  margin: -3px 0 -3px auto;
 }
 
-.board-column-settings:hover {
-  background: var(--hover);
-  color: var(--text-strong);
-}
-
-.board-column-settings[hidden] {
-  display: none;
-}
-
-/* As tall as a lane, so it stands where the next column would. */
+/* Level with the headings, where the next column's would start. */
 .board-column-add {
-  flex: none;
-  align-self: stretch;
-  padding: 10px;
-  border: 1px dashed var(--line);
-  border-radius: var(--radius-large);
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.board-column-add:hover {
-  background: var(--hover);
-  color: var(--text-strong);
+  align-self: flex-start;
+  margin-top: 2px;
 }

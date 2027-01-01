@@ -24,3 +24,5 @@ One line per merged change: date and why.
   every screen still to move would have been built and compared twice (conventions-decision-3)
 - 2027-01-01 — The changes panel and the terminal panel move to the v3 look: no other card covered
   them, so they would have stayed in the old look beside everything else
+- 2027-01-01 — The board moves to the v3 look, the manager's boards with it, and the filter's rows
+  take the base switch and value control

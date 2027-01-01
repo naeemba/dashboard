@@ -22,7 +22,7 @@ no control of its own; one that has not keeps its one drawing until its own chan
 | An action everyone knows by its icon | `baseIconButton`; its name is the tooltip | `button.ts` |
 | A property of a thing: column, priority, branch | `fieldRow`; the label is not drawn, only its tooltip; pressable only when given something to do | `button.ts` |
 | A choice in a form, its label beside it | `selectControl` | `button.ts` |
-| A value that is typed, in a form's row | `valueControl`; the row is what is pressed | `button.ts` |
+| A value that is typed, or changed with the arrows, in a row | `valueControl`; the row is what is pressed | `button.ts` |
 | The menu a `fieldRow` or a `selectControl` opens | `chooseOption`, on `anchored-popup.ts` | `select.ts` |
 | A list of things to turn on or off, from a button | `tickOptions`; Enter, Space, a click or a digit ticks a row and the menu stays open | `select.ts` |
 | A title or a description edited in place | `editableText`, `multiline` for a description | `editable-text.ts` |
@@ -68,8 +68,9 @@ and `src/renderer/settings/settings-v3.css`. Moved so far: the card window, the 
 filter, the search lists, the question and the box to type in, the help, What's new, updates, the
 worktree list, the Claude screen with its sheets, and the app's frame: the title row, the rail, the
 status bar, and the panels of main, the workers and the view beside main, with the pane headers
-(`src/renderer/app/frame-v3.css`), the changes panel (`src/renderer/drawer/diff-panel.css`) and the
-terminal panel (`src/renderer/panes/terminal-panel.css`). Outside a dialog, the which-key panel, and
+(`src/renderer/app/frame-v3.css`), the changes panel (`src/renderer/drawer/diff-panel.css`), the
+terminal panel (`src/renderer/panes/terminal-panel.css`) and the board, the manager's too
+(`src/renderer/board/board.css`). Outside a dialog, the which-key panel, and
 the two notices in the title row and the status bar, whose colour is a dot beside plain words.
 
 To see every part live, press Enter on the Base parts row of the settings screen's Appearance

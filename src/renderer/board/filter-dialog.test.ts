@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { emptyFilter, type BoardFilter } from './board-filter';
-import { applyRowKey, dialogKey, filterRows } from './filter-dialog';
+import { AGE_WORDS, emptyFilter, type BoardFilter } from './board-filter';
+import { applyRowKey, dialogKey, filterRows, rowValue } from './filter-dialog';
 
 const rows = filterRows();
 const row = (name: string) => rows.find((entry) => entry.label === name)!;
@@ -43,6 +43,18 @@ describe('filter rows', () => {
     const start = emptyFilter();
     expect(applyRowKey(start, row('Branch'), 'x')).toBe(start);
     expect(applyRowKey(start, row('Text'), 'ArrowRight')).toBe(start);
+  });
+});
+
+describe('rowValue', () => {
+  const set: BoardFilter = { ...emptyFilter(), quick: ['running'], priorities: ['high'], branch: 'has', created: 'day' };
+
+  it('is on or off for a quick filter and a priority', () => {
+    expect(['running', 'needs me', 'high', 'low'].map((name) => rowValue(set, row(name)))).toEqual([true, false, true, false]);
+  });
+
+  it('is the words of a choice, an age spelled out', () => {
+    expect(['Branch', 'Created', 'Updated'].map((name) => rowValue(set, row(name)))).toEqual(['has', AGE_WORDS.day, 'any']);
   });
 });
 

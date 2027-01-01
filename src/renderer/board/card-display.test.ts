@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type Board, type Card, newColumn } from '../../shared/board/board';
-import { DISPLAY_FIELDS, displayFromStored, drawnFields, toggledDisplay, type DisplayField } from './card-display';
+import { DISPLAY_FIELDS, displayFromStored, drawnFields, initials, toggledDisplay, type DisplayField } from './card-display';
 
 const now = Date.parse('2026-12-26T10:00:00Z');
 const card: Card = {
@@ -11,15 +11,15 @@ const card: Card = {
 const bare: Card = { id: 'b', title: 'b', notes: '', priority: 'low', parent: 'a' };
 const board: Board = { columns: [newColumn('Todo', [card]), newColumn('Done', [bare])] };
 
-// What is drawn, by name: a field left out, an undefined one and an empty list look the same on the card.
+// What is drawn, by name: a field left out and an undefined one look the same on the card.
 const drawn = (of: Card, shown: readonly DisplayField[]) =>
-  Object.fromEntries(Object.entries(drawnFields(board, of, of.pullRequest === undefined ? undefined : 'running', shown, now)).filter(([, value]) => value !== undefined && !(Array.isArray(value) && value.length === 0)));
+  Object.fromEntries(Object.entries(drawnFields(board, of, of.pullRequest === undefined ? undefined : 'running', shown, now)).filter(([, value]) => value !== undefined));
 
 describe('drawnFields', () => {
   it('draws every field when every one is chosen', () => {
     expect(drawn(card, DISPLAY_FIELDS)).toEqual({
-      priority: 'high', milestone: 'v3', comments: '1 comment', flight: { field: 'pullRequest', text: 'fix · #7 · ◌' },
-      assignee: 'Sam on terminal 2', age: '3 days ago', subtasks: [1],
+      priority: 'high', milestone: 'v3', comments: 1, branch: 'fix', pullRequest: '#7 · ◌',
+      assignee: { initials: 'SA', agent: 'terminal 2', label: 'Sam on terminal 2' }, age: '3 days ago', subtasks: '1/1',
     });
   });
 
@@ -28,9 +28,9 @@ describe('drawnFields', () => {
   });
 
   it.each([
-    ['branch', { flight: { field: 'branch', text: 'fix' } }],
-    ['pullRequest', { flight: { field: 'pullRequest', text: '#7 · ◌' } }],
-  ] as const)('draws %s alone on the line they share, the checks with the pull request', (field, expected) => {
+    ['branch', { branch: 'fix' }],
+    ['pullRequest', { pullRequest: '#7 · ◌' }],
+  ] as const)('draws %s without the other, the checks with the pull request', (field, expected) => {
     expect(drawn(card, [field])).toEqual(expected);
   });
 
@@ -38,9 +38,28 @@ describe('drawnFields', () => {
     expect(drawn(bare, DISPLAY_FIELDS)).toEqual({ priority: 'low' });
   });
 
+  it('counts the finished subtasks of all of them', () => {
+    const open: Card = { ...bare, id: 'c' };
+    const split: Board = { columns: [newColumn('Todo', [card, open]), newColumn('Done', [bare])] };
+    expect(drawnFields(split, card, undefined, ['subtasks']).subtasks).toBe('1/2');
+  });
+
+  it('draws an agent without initials when no person is on the card', () => {
+    expect(drawn({ ...bare, agent: 'terminal 2' }, ['assignee'])).toEqual({ assignee: { agent: 'terminal 2', label: 'terminal 2' } });
+  });
+
   it('counts more than one comment, and says nothing for a date it cannot read', () => {
     const two = { ...card, createdAt: 'last tuesday', comments: [...card.comments ?? [], { at: '', body: 'two' }] };
-    expect(drawn(two, ['comments', 'age'])).toEqual({ comments: '2 comments' });
+    expect(drawn(two, ['comments', 'age'])).toEqual({ comments: 2 });
+  });
+});
+
+describe('initials', () => {
+  it.each([
+    ['Sam', 'SA'],
+    [' ada  king lovelace ', 'AL'],
+  ])('shortens "%s" to %s', (name, expected) => {
+    expect(initials(name)).toBe(expected);
   });
 });
 

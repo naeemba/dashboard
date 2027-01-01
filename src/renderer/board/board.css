@@ -3,10 +3,11 @@
 .board {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-8);
   height: 100%;
-  padding: 14px;
+  padding: var(--space-12);
   background: var(--layer-background);
+  font: var(--weight-normal) var(--type-row)/var(--type-row-line) var(--ui-font);
   box-sizing: border-box;
   overflow: hidden;
   outline: none;
@@ -24,9 +25,8 @@
 .board-top {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   min-width: 0;
-  font-size: 12px;
   container-type: inline-size;
 }
 
@@ -34,7 +34,7 @@
   display: flex;
   flex: 1 1 auto;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-12);
   min-width: 0;
 }
 
@@ -42,23 +42,8 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-6);
   margin-left: auto;
-}
-
-.board-milestone {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: none;
-  color: var(--text-strong);
-  font: inherit;
-  white-space: nowrap;
-  cursor: pointer;
 }
 
 .board-milestone-status {
@@ -74,47 +59,24 @@
   padding-left: 28px;
 }
 
-/* The lanes, side by side under the top row. Beside main the board is too narrow for all of them, so they
+/* The columns, side by side under the top row. Beside main the board is too narrow for all of them, so they
    scroll sideways rather than break a card's words. */
 .board-columns {
   display: flex;
   flex: 1;
-  gap: 12px;
+  gap: var(--space-4);
   min-height: 0;
   overflow-x: auto;
 }
 
-/* The right side: the search box, the sort menu, the filter button and the Display menu, each a
-   control you can see with its key on its tooltip. A narrow row folds all but the search to their
-   icons and the filter's count first, then the search to its icon; the switcher on the left never hides. */
-.board-control {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.board-control:hover,
-.board-filter-reset:hover {
-  color: var(--text-strong);
-  background: var(--hover);
-}
-
 /* A sort other than own order, or a filter that is on, reads as on. */
-.board-control.active {
-  border-color: var(--blue);
-  color: var(--text-strong);
+.board-top .base-button.active {
+  box-shadow: 0 0 0 1px var(--blue);
+  color: var(--base-strong);
 }
 
 .board-search-box {
+  justify-content: flex-start;
   min-width: 180px;
 }
 
@@ -122,35 +84,23 @@
   margin-left: auto;
 }
 
-.board-filter-button .board-control-label {
+.board-filter-button .base-name {
   max-width: 280px;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .board-control-count {
-  padding: 0 6px;
-  border-radius: var(--radius);
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-round);
   background: var(--blue);
   color: var(--layer-background);
-  font-weight: 600;
+  font-weight: var(--weight-heavy);
 }
 
-.board-filter-reset {
-  display: inline-flex;
-  flex: none;
-  padding: 4px;
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-}
-
+/* The right side: the search box, the sort menu, the filter button and the Display menu, each a
+   button with its key on its tooltip. A narrow row folds all but the search to their
+   icons and the filter's count first, then the search to its icon; the switcher on the left never hides. */
 @container (max-width: 1000px) {
-  .board-sort-menu-button .board-control-label,
-  .board-filter-button .board-control-label,
-  .board-display-button .board-control-label {
+  :is(.board-sort-menu-button, .board-filter-button, .board-display-button) .base-name {
     display: none;
   }
 }
@@ -160,49 +110,42 @@
     min-width: 0;
   }
 
-  .board-search-box .board-control-label,
-  .board-search-box kbd {
+  .board-search-box :is(.base-name, kbd) {
     display: none;
   }
 }
 
-/* A lane: a soft panel the cards sit on, under a heading that names it and counts what is in it. */
+/* A column: a heading that names it and counts what is in it, and its cards on the board's own ground. */
 .board-column {
   flex: 1;
   /* Narrower, and the text of a card is squeezed and cut. */
   min-width: 280px;
   overflow-y: auto;
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-large);
-  background: color-mix(in srgb, var(--foreground) 3%, var(--layer-background));
+  /* Room for a card's ring and the line of a drop, which the scroller would cut. */
+  padding: var(--space-4);
 }
 
 .board-column h2 {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 2px 4px 12px;
-  color: var(--text-strong);
-  font-size: 13px;
-  font-weight: 600;
+  gap: var(--space-8);
+  min-height: 24px;
+  margin: 0 var(--space-4) var(--space-6);
+  color: var(--base-strong);
+  font: var(--weight-medium) var(--type-row)/var(--type-row-line) var(--ui-font);
   /* A long word in a name would push the gear out of the column. */
   overflow-wrap: anywhere;
 }
 
-.board-column h2 .icon {
-  color: var(--muted);
+.board-column h2 .icon svg {
+  width: 14px;
+  height: 14px;
 }
 
 .board-count {
   flex: none;
-  margin-left: auto;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--hover);
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 500;
+  color: var(--base-muted);
+  font-weight: var(--weight-normal);
 }
 
 .board-column ul {
@@ -212,27 +155,53 @@
 }
 
 .board-card {
-  padding: 10px 12px;
-  margin-bottom: 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface-raised);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
-  color: var(--text-strong);
-  font-weight: 500;
-  line-height: 1.4;
+  padding: var(--space-12) var(--space-16);
+  margin-bottom: var(--space-6);
+  border: 1px solid var(--base-line);
+  border-radius: var(--radius-card);
+  background: var(--base-raised);
+  color: var(--base-strong);
   overflow-wrap: anywhere;
   cursor: default;
   /* Laying out every card of a long board freezes each arrival and resize (board-decision-18). The
      height is a guess, about what a card with a description takes, until the card has been drawn. */
   content-visibility: auto;
-  contain-intrinsic-size: auto 220px;
-  /* The priority reads as a stripe down the edge, so it is legible at a glance across five columns
-     without spending a word of the card on it. The status bar names the one you are on. */
-  border-left: 3px solid var(--priority, var(--line));
+  contain-intrinsic-size: auto 150px;
 }
 
-/* --priority is the colour itself, which the card's window reads for its priority chip. */
+.board-card:hover {
+  background: var(--base-raised-hover);
+}
+
+.board-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+.board-card-words {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--weight-medium);
+}
+
+/* Who works it, as initials; the whole name is its tooltip. */
+.board-person {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: -1px -4px 0 0;
+  border-radius: var(--radius-round);
+  background: var(--base-selected);
+  color: var(--base-strong);
+  font-size: 9px;
+  font-weight: var(--weight-heavy);
+  line-height: 1;
+}
+
+/* --priority is the colour itself, which the search list's priority tag reads. */
 .priority-urgent { --priority: var(--brightRed); }
 .priority-high { --priority: var(--yellow); }
 .priority-medium { --priority: var(--blue); }
@@ -241,10 +210,10 @@
 /* The description sits on the card rather than behind a keystroke, dimmed so a column still scans as a
    list of titles. Its own newlines are kept: it is written as lines, so it reads as lines. */
 .board-notes {
-  margin: 6px 0 0;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 400;
+  margin: var(--space-4) 0 0;
+  color: var(--base-muted);
+  font-size: var(--type-small);
+  line-height: var(--type-small-line);
   white-space: pre-wrap;
 }
 
@@ -257,62 +226,75 @@
   overflow: hidden;
 }
 
-/* The parent badge above the title, and the branch and its pull request below it. One line each: a
-   long branch name or a long parent title must not turn a card into three rows and push the column
-   out of shape. */
+/* The lines over the title. The parent and the shipped line are one line each: a long parent title must not
+   turn a card into three rows and push the column out of shape. */
 .board-parent,
-.board-comments,
-.board-flight,
-.board-fact,
-.board-shipped {
+.board-shipped,
+.board-run {
   display: flex;
+  gap: var(--space-6);
+  margin: 0 0 var(--space-4);
+  color: var(--base-muted);
+  font-size: var(--type-small);
+  font-weight: var(--weight-normal);
+  line-height: var(--type-small-line);
+}
+
+.board-parent,
+.board-shipped {
   align-items: center;
-  gap: 5px;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 400;
   overflow: hidden;
   white-space: nowrap;
 }
 
 /* The text beside the icon, which is what gives way on a narrow card. It is the span labelled() puts
    it in, because bare text in a flex row never shrinks and would be cut mid-letter with no ellipsis. */
-.board-parent > span,
-.board-comments > span,
-.board-flight > span,
-.board-fact > span,
-.board-shipped > span {
+.board-parent > span:last-child,
+.board-shipped > span:last-child {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
-.board-parent { margin: 0 0 6px; }
-.board-flight { margin: 8px 0 0; font-family: var(--mono-font); }
-.board-comments { margin: 8px 0 0; cursor: pointer; }
-.board-fact { margin: 8px 0 0; }
 
 .board-card p .icon svg {
   width: 12px;
   height: 12px;
 }
 
-/* A card in flight is live state, not a typed-in field like the branch or PR line beneath it, so it
+/* The card's last row: a chip a field, and a long branch gives way inside its own. */
+.board-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin-top: var(--space-8);
+}
+
+.base-chip.board-priority {
+  justify-content: center;
+  width: 22px;
+  padding: 0;
+  border-radius: var(--radius-row);
+}
+
+.board-comments {
+  cursor: pointer;
+}
+
+/* The status itself is the glyph in the chip's words, so it is never told by colour alone. */
+.pull-request-failed .icon { color: var(--red); }
+.pull-request-approved .icon,
+.pull-request-mergeable .icon { color: var(--green); }
+
+/* A card in flight is live state, not a typed-in field like the chips beneath it, so it
    takes a colour where those are muted. */
 .board-shipped {
-  margin: 8px 0 0;
   color: var(--cyan);
 }
 
 /* The card's run: how it ended and why, in full, since that is what you read before you move it on, or
    what it does now. */
 .board-run {
-  display: flex;
-  gap: 5px;
-  margin: 8px 0;
   color: var(--red);
-  font-size: 11px;
-  font-weight: 400;
   overflow-wrap: anywhere;
 }
 .board-run.passed { color: var(--green); }
@@ -323,53 +305,17 @@
   cursor: pointer;
 }
 .board-run-offer:hover { text-decoration: underline; }
-.board-run > svg { flex-shrink: 0; }
-
-.board-progress {
-  display: flex;
-  gap: 2px;
-  align-items: center;
-  margin: 10px 0 0;
-}
-
-.board-progress span {
-  height: 4px;
-  flex: 1;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--foreground) 12%, transparent);
-}
-
-.board-progress span.underway {
-  background: var(--yellow);
-}
-
-.board-progress span.done {
-  background: var(--green);
-}
-
-/* A span inside .board-progress, so it inherits the segment rule above and has to out-specify it, not
-   merely follow it — hence the extra .board-progress ancestor in the selector. */
-.board-progress .board-progress-count {
-  flex: 0 0 auto;
-  height: auto;
-  margin-left: 4px;
-  font-size: 11px;
-  opacity: 0.55;
-  background: none;
-}
+.board-run > .icon { flex-shrink: 0; }
 
 /* Where the keyboard is. The board has one selection, not one per column, and it is marked by the same
-   blue a focused pane's outline is, as a border and a soft ring. The card keeps its own background:
-   lightening it to --brightBlack
-   drew the low-priority stripe in its own colour, so the one card your cursor was on was the one card
-   with no stripe — which reads as "no priority" rather than "low". */
+   blue a focused pane's outline is, as a border and a ring outside it. */
 .board-card.selected {
   border-color: var(--blue);
-  box-shadow: 0 0 0 2px var(--tint);
+  box-shadow: 0 0 0 1px var(--blue);
 }
 
 /* Marked with X for G to give a milestone with the others: a dashed edge, which the selection's ring
-   still shows over. */
+   still shows round. */
 .board-card.marked {
   border-style: dashed;
   border-color: var(--yellow);
@@ -380,8 +326,11 @@
    here rather than with the other .cards rules because it is this rule it turns off: rename .selected
    above and this has to move with it, and nothing else would say so. */
 .cards-project:not(.active) .board-card.selected {
-  border-color: var(--line);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
+  box-shadow: none;
+}
+
+.cards-project:not(.active) .board-card.selected:not(.marked) {
+  border-color: var(--base-line);
 }
 
 /* Where a dragged card would land. Drawn on the card itself rather than in the gap between two of
@@ -410,20 +359,17 @@ textarea.board-edit {
 }
 
 .board-problem {
-  margin: 0 4px 12px;
+  margin: 0 var(--space-4) var(--space-12);
   color: var(--red);
-  font-size: 12px;
+  font-size: var(--type-small);
   overflow-wrap: anywhere;
 }
 
 .board-empty {
-  margin: 0;
-  padding: 14px;
-  border: 1px dashed var(--line);
-  border-radius: var(--radius);
-  color: var(--muted);
-  font-size: 12px;
-  text-align: center;
+  margin: 0 var(--space-4);
+  color: var(--base-muted);
+  font-size: var(--type-small);
+  line-height: var(--type-small-line);
 }
 
 /* The manager's board: its own and every open project's, one under the other, in a single scroller. The rule
@@ -446,15 +392,14 @@ textarea.board-edit {
 
 /* Dim until the keys are aimed at it. The selected card's ring says where the keyboard is, but on a
    long page that card can be off screen, and then nothing else would say which project you are on. */
-.cards-project h2 {
-  margin: 16px 16px 0;
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
+.cards-project > h2 {
+  margin: var(--space-16) var(--space-16) var(--space-8);
+  color: var(--base-muted);
+  font: var(--weight-medium) var(--type-reading)/var(--type-reading-line) var(--ui-font);
 }
 
-.cards-project.active h2 {
-  color: var(--text-strong);
+.cards-project.active > h2 {
+  color: var(--base-strong);
 }
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
@@ -463,16 +408,12 @@ textarea.board-edit {
 .board-top[hidden],
 .board-top-left[hidden],
 .board-top-right[hidden],
-.board-milestone[hidden],
-.board-run[hidden],
-.board-control[hidden],
-.board-filter-reset[hidden],
+.board-card-head[hidden],
+.board-person[hidden],
 .board-parent[hidden],
-.board-comments[hidden],
-.board-flight[hidden],
-.board-fact[hidden],
 .board-shipped[hidden],
-.board-progress[hidden],
+.board-facts[hidden],
+.board-run[hidden],
 .board-edit[hidden] {
   display: none;
 }

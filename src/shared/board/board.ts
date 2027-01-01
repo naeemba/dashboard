@@ -697,8 +697,8 @@ export function isDescendantOf(board: Board, id: string, ancestorId: string): bo
   return descendantsOf(board, ancestorId).some((card) => card.id === id);
 }
 
-// The column index of each child, in the order childrenOf reads them. The bar on a parent card is
-// drawn from this: position, not column name, decides the colour.
+// The column index of each child, in the order childrenOf reads them. A parent's
+// count of finished subtasks is read from it, and the glyph beside each in its window.
 export function childColumns(board: Board, id: string): number[] {
   return board.columns
     .flatMap((column, index) => column.cards.map((card) => ({ card, index })))
