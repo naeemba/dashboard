@@ -11,7 +11,7 @@ pullRequest: 893
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T20:07:02.350Z
-updatedAt: 2027-01-01T13:42:50.412Z
+updatedAt: 2027-01-01T14:03:20.021Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -83,3 +83,17 @@ Doing passed: The board and its filter dialog are in the v3 look in pull request
 <!-- comment 2027-01-01T13:42:50.412Z -->
 
 Pull request #893 opened: [Feature] Draw the board and its filter dialog in the v3 look https://github.com/naeemba/dashboard/pull/893
+
+<!-- comment 2027-01-01T14:03:20.021Z -->
+
+Review loop on #893: ready to merge. The review found no Must fix and four suggestions; all four are fixed, checked and resolved, and every CI check passes on 8ea31a614 (pnpm check too).
+
+Fixed:
+- 55a66fa8f: isWaitingColumn had no caller left once the subtask bar went, so it and its tests are deleted; three comments no longer name the old bar or stripe.
+- b688e4540: the / key inside Search cards has the v3 look. Looked at in the demo app, dark and light.
+- 8ea31a614: a pull request with checks running is yellow on a card, as in the manager's list.
+- a13565fcf: the subtask count test has a Cancelled column after Done, so counting only the last column fails it.
+
+Turned down by the review: a shorter type for baseIconButton (taste), and a longer Not seen list in the description (its states are listed here instead). No cards made.
+
+Still not seen in the app: pull request status glyphs and colours on a card, the new yellow included; shipped and run lines from a real run; a mouse drag; the + button's last 2px nudge; a filter that is on, with its count and reset, and a filter switch turned on; the milestone and age chips; a card with an agent and no person. The Manager's boards pictures in the pull request still show the old / key.
