@@ -8,9 +8,9 @@ parent: null
 branch: links-in-an-agent-s-sheet-are-the-browser-s
 pullRequest: 898
 assignee: Naeem Baghi
-agent: terminal 5
+agent: terminal 4
 createdAt: 2026-12-26T23:41:22.802Z
-updatedAt: 2027-01-01T15:05:36.950Z
+updatedAt: 2027-01-01T15:05:48.512Z
 ---
 
 Open an agent from the task strip on the Claude screen: a file or pane link in the prompt it was given, in a tool's output or in a notice is rgb(0, 0, 238), close to unreadable on a dark page, in both looks. The link colour in src/renderer/chat/chat.css names .chat a, .chat-btw-answer a and .chat-text a, and the sheet hangs off the body, outside .chat. Name .chat-agent-dialog a there and in the hover rule.
@@ -48,3 +48,7 @@ Built in c3e07694c, pull request https://github.com/naeemba/dashboard/pull/898.
 <!-- comment 2027-01-01T15:05:36.920Z -->
 
 Doing passed: Links in an agent's sheet now take the theme's blue, and its bright blue on hover: .chat-agent-dialog a is named in both rules of chat.css. pnpm check passes, and pull request #898 is open with before and after pictures.
+
+<!-- comment 2027-01-01T15:05:45.855Z -->
+
+Pull request #898 opened: [Fix] Show links in an agent's sheet in the theme's blue https://github.com/naeemba/dashboard/pull/898
