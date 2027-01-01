@@ -11,7 +11,7 @@ pullRequest: 896
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T20:07:32.861Z
-updatedAt: 2027-01-01T15:37:47.045Z
+updatedAt: 2027-01-01T15:37:51.565Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -113,3 +113,7 @@ Review loop on #896: ready to merge, waiting for the person. Head 4fdb54c7a, no 
 **Card made:** 882a401b, [Bug] The age at the end of a project's row in the manager is cut off (Backlog, low; there before this change).
 
 The installed app needs a rebuild and restart to show this.
+
+<!-- comment 2027-01-01T15:37:51.565Z -->
+
+Review passed: Pull request #896 is ready to merge: the review's 1 must fix and 7 suggestions are fixed, and all checks pass on 4fdb54c7a. The person still decides whether the look is right, including market changes losing their green and red.
