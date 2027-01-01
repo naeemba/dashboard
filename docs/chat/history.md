@@ -188,3 +188,5 @@ One line per merged change: date and why.
 - 2027-01-01 — Agents drawn as a chat are told that a mermaid block is drawn as a diagram, and how
   large to keep one: nothing said so, and they went on drawing boxes made of dashes
   (chat-decision-26)
+- 2027-01-01 — A click on a file link in an agent's conversation puts the sheet away first: the
+  file opened behind it, so nothing seemed to happen
