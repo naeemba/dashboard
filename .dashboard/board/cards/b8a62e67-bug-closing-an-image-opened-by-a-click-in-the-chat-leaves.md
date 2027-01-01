@@ -9,7 +9,7 @@ branch: bug-closing-an-image-opened-by-a-click-in-t
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2027-01-01T13:51:18.055Z
-updatedAt: 2027-01-01T14:21:54.621Z
+updatedAt: 2027-01-01T14:22:50.662Z
 ---
 
 - **What happens:** you click an image in the chat while the keyboard is in the Claude prompt, then press Escape. The image closes, but the keyboard is not back in the prompt, and what you type next is lost. It should be back in the prompt.
@@ -18,3 +18,19 @@ updatedAt: 2027-01-01T14:21:54.621Z
 - **Where:** src/renderer/chat/chat-screen-links.ts (the mousedown listener); the image opens in src/renderer/chat/chat-screen-click.ts.
 - **Watch out:** card b05eaff1 fixes this for diagrams by preventing the mousedown default. Doing the same for images would stop them being dragged out of the chat.
 - **Found in:** the demo app, while building card b05eaff1-75e7-4a7c-af0f-e17db03f6188.
+
+<!-- comment 2027-01-01T14:22:50.662Z -->
+
+Spec check: nothing here needs an answer from the person, and no requirements conflict. No files changed. Checked by reading the code; I did not run the app.
+
+The cause is as the card says: viewerOverlay (src/renderer/app/overlay.ts) remembers document.activeElement when it opens and gives the keyboard back to that. After a press on an image that is the page's body.
+
+For the builder:
+
+1. "Back in the prompt" means back to what had the keyboard at the press. That is what diagrams do (docs/chat/diagrams-spec.md, requirement 10). Always focusing main's prompt would pull you out of a worker or the notes if you were typing there when you clicked an image in main.
+2. Without stopping drags: on mousedown, remember document.activeElement and do not prevent the default. On click, if the keyboard is on the body, focus the remembered element before screenClick opens the image. The remembered element may be gone by then (isConnected).
+3. followLinks (src/renderer/chat/chat-screen-links.ts) serves main's chat and the agent screen, so a fix there covers both. An agent's conversation sheet calls screenClick itself (chat-agents-view.ts); its dialog should hold the keyboard already, so only check it by hand.
+4. The card names only images, but a PDF tile is a plain div and opens through the same viewerOverlay, so from the code it loses the keyboard the same way. The fix in point 2 covers it if it runs before every screenClick. A job's log link is different: it is a real link and takes the keyboard itself, so point 2 does not change it. Leave it out of this card.
+5. An image attached above the prompt is meant to keep the keyboard on its thumbnail after a click (chat-attachments.ts). Do not move that to the prompt: the arrows and the remove key work from there.
+
+Tests: there is no DOM in the tests. By hand: close by Escape, Enter and click; drag an image out of the chat; click with the keyboard in a worker; click an attached thumbnail; open a PDF tile.
