@@ -6,8 +6,11 @@ order: 0
 priority: high
 milestone: v3
 parent: null
+branch: v3-look-the-terminal-panel-and-the-changes
+assignee: Naeem Baghi
+agent: terminal 2
 createdAt: 2026-12-31T14:50:00.885Z
-updatedAt: 2027-01-01T11:26:05.722Z
+updatedAt: 2027-01-01T11:26:18.006Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`, matching the app frame and pane headers of 8ca3c296. With the setting off they look exactly as today.
