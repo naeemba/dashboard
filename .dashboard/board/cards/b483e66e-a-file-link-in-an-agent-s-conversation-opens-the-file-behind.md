@@ -6,10 +6,11 @@ order: 0
 priority: medium
 parent: null
 branch: a-file-link-in-an-agent-s-conversation-open
+pullRequest: 899
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-30T14:44:09.759Z
-updatedAt: 2027-01-01T15:52:08.231Z
+updatedAt: 2027-01-01T15:52:17.388Z
 ---
 
 A plain click on a file link in an agent's conversation switches the page to its Files view under the sheet, so nothing seems to happen until the sheet is closed. In src/renderer/chat/chat-agents-view.ts, openFile does not close the sheet first, as a pane link in the same handler does. It was like this before #860.
@@ -44,3 +45,7 @@ Built: https://github.com/naeemba/dashboard/pull/899, commit aed183f71.
 <!-- comment 2027-01-01T15:52:08.137Z -->
 
 Doing passed: A file link click in an agent's conversation now closes the sheet before opening the file: https://github.com/naeemba/dashboard/pull/899. Checks and a new test pass, and it was seen working in a demo app; VS Code and Files-off were not checked by hand.
+
+<!-- comment 2027-01-01T15:52:17.388Z -->
+
+Pull request #899 opened: [Fix] Close an agent's conversation before opening its file link https://github.com/naeemba/dashboard/pull/899
