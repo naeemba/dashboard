@@ -1,8 +1,8 @@
 ---
 id: f45ec24a-a015-4249-84e8-f6361c248eaa
 title: "v3 look: drawer, browser, notes and nvim frame"
-column: Review
-order: 3
+column: Done
+order: 881
 priority: low
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 902
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T20:07:40.340Z
-updatedAt: 2027-01-01T16:48:37.199Z
+updatedAt: 2027-01-01T16:48:44.595Z
+finishedAt: 2027-01-01T16:48:44.595Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
