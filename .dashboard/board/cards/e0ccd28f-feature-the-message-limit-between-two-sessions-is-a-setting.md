@@ -11,7 +11,7 @@ pullRequest: 900
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2027-01-01T14:47:53.491Z
-updatedAt: 2027-01-01T15:53:05.675Z
+updatedAt: 2027-01-01T16:14:44.329Z
 ---
 
 **Who wants it, and why:** the person, decided 2027-01-01. A project's main could not send its answer to another project's main in the middle of real work, and there was no way to raise the limit.
@@ -84,3 +84,22 @@ Doing passed: The message limit is the setting messages.exchangeLimit (default 1
 <!-- comment 2027-01-01T15:53:05.675Z -->
 
 Pull request #900 opened: [Feature] Make the message limit between two sessions a setting https://github.com/naeemba/dashboard/pull/900
+
+<!-- comment 2027-01-01T16:14:44.329Z -->
+
+Review loop on https://github.com/naeemba/dashboard/pull/900, now at a0592cd12, ready for review and not merged. All CI checks pass there, windows and clean-machine included; no conflict with main.
+
+Fixed (1 must fix, 3 suggestions):
+- Must fix: the tests still passed when the set number was ignored. New cases in app-mail.test.ts, message-program.test.ts and settings-rows.test.ts; each of the four breaking changes, put back one at a time, now fails a test (eed6d16e6).
+- The status bar notice is shorter and gives the count sent beside the limit: "main-api and main-web stopped after 31 messages (limit 10): write to either, or change the limit in Settings, Workers and jobs" (51b77f54e).
+- `dashboard message --help` starts with "dashboard message" again (f62392a4d).
+- parseMessageCommand is now parseMessageSend (a0592cd12).
+
+Turned down by the review, never posted:
+- Leaving the number out of the help in the sandbox, to save asking the app: the card asks the help to name the set number.
+- The count sent in the refusal too: the stopped agent can do nothing with it.
+
+No cards made.
+
+For the person: approve that a sandboxed agent may send the app the bare `message` request (src/main/line/agent-rights.ts). It only returns the help text.
+Not tried in the running app: the notice in a narrow window, and the help from inside a real sandbox.
