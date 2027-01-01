@@ -10,7 +10,7 @@ branch: bug-a-web-page-s-square-bottom-corners-stic
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-31T15:28:53.983Z
-updatedAt: 2027-01-01T16:43:37.462Z
+updatedAt: 2027-01-01T16:52:26.599Z
 ---
 
 - What happens: with a web page open in the browser view, the page's square bottom corners stick out over the rounded corners of the panel round it, and leave a gap in its border. It shows most with a light page on the dark theme. The page should stay inside the panel's border.
@@ -40,3 +40,11 @@ Spec check, read against the code on d330467f9 and the diff of #902. Nothing was
 <!-- comment 2027-01-01T16:43:37.422Z -->
 
 Ship passed: The spec can be built, with no question for the person: square bottom corners on the browser view's panel is a small CSS rule. The card's old look and the place of --frame-radius are out of date; the comment before this gives the current places and a selector that wins.
+
+<!-- comment 2027-01-01T16:52:26.599Z -->
+
+Pull request #904, commit 25778c471. A `.sides > .view.view-browser` rule in src/renderer/app/index.css, right after the shared panel rule, squares the bottom corners of the browser panel only. New test scripts/browser-panel-corners.test.mjs failed before and passes now; docs/browser/README.md has the reason.
+Checks: pnpm check passed typecheck, lint and readme; 1 of 9,707 tests failed, a 60s timeout in runner-sandbox.test.ts, which passed alone (18 of 18). CI on #904 was not waited for.
+Seen: in a demo instance with a light page on the default dark theme, both bottom corners keep their border, with main beside and with main collapsed (collapsed by script, not its key). Catppuccin Mocha was not shot. Pictures are in the pull request.
+#902 has merged since; this branch does not have it, but git merges the two with no conflict. The two were not looked at together.
+Left out: with main beside the browser the page still covers the 1px right border of the panel, a rounding bug in zoomedBounds, now card abbc9b51.
