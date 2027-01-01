@@ -1,8 +1,8 @@
 ---
 id: 2947f448-3858-4771-9e5f-faa88e4b3d54
 title: "[Bug] A PDF has a bright white scrollbar in a dark theme"
-column: Ship
-order: 2
+column: Doing
+order: 3
 priority: low
 milestone: v3
 parent: null
@@ -10,7 +10,7 @@ branch: bug-a-pdf-has-a-bright-white-scrollbar-in-a
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2027-01-01T17:24:46.405Z
-updatedAt: 2027-01-01T17:29:51.434Z
+updatedAt: 2027-01-01T17:30:03.126Z
 ---
 
 - What happens: in a dark theme, a PDF is shown with a bright white scrollbar. It should be dark, to fit the theme.
@@ -28,3 +28,7 @@ Spec check. I ran the repository's Electron 45.5.0 on its own, on a headless com
 4. A PDF as a page of its own (a browser tab) has the same white scrollbar. The card says to check this, not whether to fix it. Suggested: fix it too if the same code reaches it, touching only the PDF viewer's frames, never a web page.
 5. Not said, safe for the builder to decide: dark comes from the app's theme, not the desktop's (isDark in src/renderer/app/theme-tokens.ts is private to the renderer, so main needs it shared, not copied); a light theme keeps what it has now; a PDF left open while the theme changes should follow it or be right when next opened. The frames appear some time after the iframe gets its address, so the style has to wait for them, and a PDF closed before that must not raise an error.
 6. Check by hand: no test environment here can see it. Done means both bars are dark in the PDF dialog and in a Files tab under a dark theme, a light theme is unchanged, and Escape and the tab keys still work in the PDF. Not tested: macOS and Windows, and the app itself.
+
+<!-- comment 2027-01-01T17:30:03.018Z -->
+
+Ship passed: Can be built, with no question for the person. The suspected cause is ruled out: themeSource and color-scheme on the iframe or page do nothing. color-scheme: dark has to be set from main inside the viewer's own two frames (pages and thumbnails); a PDF in a browser tab has the same bar. Details in the comment.
