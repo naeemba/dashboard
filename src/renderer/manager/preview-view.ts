@@ -42,7 +42,11 @@ export function createPreviewPanel(onPick: (index: number) => void): PreviewPane
       text.textContent = preview.lines.join('\n');
       text.hidden = preview.lines.length === 0;
       properties.replaceChildren(...preview.properties.map((group) => part('section', '', part('h3', '', group.title),
-        ...group.properties.map(({ label, value, unset, glyph }) => fieldRow({ label, value, unset, glyph: drawGlyph(glyph) })))));
+        ...group.properties.map(({ label, value, unset, glyph, under }) => {
+          const row = fieldRow({ label, value, unset, glyph: drawGlyph(glyph) });
+          row.classList.toggle('under', under === true);
+          return row;
+        }))));
       const openings = groupOpenings(preview.members);
       items.replaceChildren(...preview.items.flatMap((itemText, index) => {
         const item = document.createElement('li');

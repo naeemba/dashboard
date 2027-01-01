@@ -60,8 +60,9 @@ function cardBody(projectPath: string, project: string, cardId: string, reads: P
   const pull = reads.pullRequestsOf(projectPath)[cardId];
   const groups = propertyGroups(board, card, pull).map(({ title, properties }) => ({
     title,
-    properties: properties.map(({ label, value, unset, glyph }) => ({
-      label, unset, glyph, value: label === 'Pull request' && pull?.status ? `${PULL_REQUEST_GLYPHS[pull.status]} ${value}` : value,
+    // `action` stays behind: the rows are to read.
+    properties: properties.map(({ label, value, unset, glyph, under }) => ({
+      label, unset, glyph, under, value: label === 'Pull request' && pull?.status ? `${PULL_REQUEST_GLYPHS[pull.status]} ${value}` : value,
     })),
   }));
   const failed = pull?.status === 'failed' ? pull.failedChecks ?? [] : [];

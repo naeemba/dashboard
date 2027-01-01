@@ -64,6 +64,13 @@ describe('previewOf', () => {
     expect(shown?.properties.flatMap((group) => group.properties).filter((property) => property.action)).toEqual([]);
   });
 
+  it("hangs the agent's pane off the person above it, as the card's window does", () => {
+    const worked: Board = { columns: [newColumn('Review', [card('c1', { assignee: 'Sara', agent: 'terminal 2' })])] };
+    const shown = previewOf(need({}), { ...reads(), boardOf: () => worked });
+    const properties = shown?.properties.flatMap((group) => group.properties);
+    expect(properties?.find(({ value }) => value === 'terminal 2')).toMatchObject({ under: true });
+  });
+
   it('shows the whole of what an item says first', () => {
     const shown = previewOf(need({ kind: 'question', said: 'Which login page?' }), reads());
     expect(shown?.lines).toEqual(['Which login page?']);

@@ -236,12 +236,12 @@
 }
 
 /* The pane, on a line down from the person above it. */
-.card-window-side .base-field.under {
+:is(.card-window-side, .manager-properties) .base-field.under {
   position: relative;
   padding-left: 40px;
 }
 
-.card-window-side .base-field.under::before {
+:is(.card-window-side, .manager-properties) .base-field.under::before {
   content: '';
   position: absolute;
   top: -6px;
