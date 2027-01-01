@@ -11,7 +11,7 @@ pullRequest: 905
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2027-01-01T17:25:00.410Z
-updatedAt: 2027-01-01T17:32:53.250Z
+updatedAt: 2027-01-01T17:48:20.606Z
 ---
 
 - What happens: with no worktrees, the text "Nothing in flight. A card moved into a column with an instruction starts one." does not start at the same left edge as the heading "Worktrees (0)". It should line up with it.
@@ -38,3 +38,7 @@ Doing passed: The empty worktree list's text now lines up with its heading (10px
 <!-- comment 2027-01-01T17:32:53.250Z -->
 
 Pull request #905 opened: [Fix] Line the empty worktree list's text up with its heading https://github.com/naeemba/dashboard/pull/905
+
+<!-- comment 2027-01-01T17:48:20.606Z -->
+
+Review loop on https://github.com/naeemba/dashboard/pull/905: no Must fix, one Suggestion, fixed in 29523b2c2 and its thread resolved. scripts/worktrees-empty-alignment.test.mjs no longer has its own CSS shorthand parser; it compares the list's side margin with the text's side padding directly, and still fails on the old padding. The CSS fix itself is unchanged. It still wants the padding shorthand: a rewrite as padding-left would fail it though the text lines up. Corrected the Tested lines of the description to match. All 7 CI checks pass on 29523b2c2, no conflict with main, marked ready. The reviewers read the CSS and the pull request's default-theme screenshots; nobody opened the dialog again in the app. Nothing turned down, no cards made, nothing to decide.
