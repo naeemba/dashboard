@@ -147,6 +147,13 @@ export function finishedAfter(finished: FinishedTask[], running: ChatTasks, afte
   return finished.map((task) => (task.id === message.task_id ? closing(task) : task));
 }
 
+// The answer a subagent's call handed back, or null for any other call and for a handback that was refused:
+// the session marks that one only in the result's text, not as an error.
+export function handedBack(name: string, input: Record<string, unknown>, result: string): string | null {
+  if (name !== 'SubagentHandback' || /"success"\s*:\s*false/.test(result)) return null;
+  return text(input.message).trim() || null;
+}
+
 export type AgentRow = SearchRow<ChatTask>;
 
 // The agents key's list: what is running, in the strip's order, then what finished, newest first,

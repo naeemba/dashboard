@@ -4,7 +4,7 @@ import { localCommandOutput, shellExchange, typedCommand } from './chat-commands
 import { notifiedTask, notTypedMessage, turnUnderWay, WOKEN, type InjectedMessage } from './chat-events';
 import { rateLimitNotice, retryNotice } from './chat-notices';
 import { applyTaskMessage, messageUsage, quiet, withCalls, type AgentUsage, type ChatTasks } from './chat-tasks';
-import { finishedAfter, keptConversations, resultUsage, type FinishedTask } from './chat-agents';
+import { finishedAfter, handedBack, keptConversations, resultUsage, type FinishedTask } from './chat-agents';
 import { hookFailure, runningHook } from './chat-hooks';
 import type { FileChange } from '../agents/agent-record';
 import { isRecord, stringOrEmpty } from '../app/is-record';
@@ -248,7 +248,11 @@ function toolResult(block: Record<string, unknown>): ToolResult {
 // An Agent call's result ends with the agent's final count, which is all a conversation read back has.
 // It is read from the whole result, since a long report's end, where the count sits, is cut.
 function withResult(entries: ChatEntry[], id: string, result: ToolResult, usage: AgentUsage | null): ChatEntry[] {
-  return entries.map((entry) => (entry.kind === 'tool' && entry.id === id ? { ...entry, result, ...(usage && { usage }) } : entry));
+  return entries.map((entry) => {
+    if (entry.kind !== 'tool' || entry.id !== id) return entry;
+    const answer = handedBack(entry.name, entry.input, result.text);
+    return answer === null ? { ...entry, result, ...(usage && { usage }) } : { kind: 'text', text: answer };
+  });
 }
 
 function assistant(transcript: Transcript, content: unknown, stamp: Stamp): Transcript {

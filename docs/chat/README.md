@@ -657,6 +657,9 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   subagent's own text and tool calls are listed under the call, a skill it
   loaded as one line and its prompt not repeated, a subagent of its own indented
   under its line; a conversation read back after a restart has none.
+- Given a subagent hands its answer back (`SubagentHandback`), when you unfold its Agent call or
+  open its conversation with Alt+A, then the answer is drawn as a message, a mermaid block as its
+  diagram; a refused or empty one stays a tool line.
 - Given Claude has edited files in the conversation, when you send `/diff`, then
   a sheet lists each file it changed, in the order first touched, with each
   edit's change in turn under a heading counting the lines in and out across
