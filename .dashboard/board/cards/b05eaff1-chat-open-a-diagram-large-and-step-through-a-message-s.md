@@ -1,8 +1,8 @@
 ---
 id: b05eaff1-75e7-4a7c-af0f-e17db03f6188
 title: "Chat: open a diagram large, and step through a message's pictures with the image key"
-column: Ship
-order: 2
+column: Doing
+order: 3
 priority: medium
 milestone: Chat diagrams
 parent: null
@@ -10,7 +10,7 @@ branch: chat-open-a-diagram-large-and-step-through
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:24:41.523Z
-updatedAt: 2027-01-01T13:24:45.582Z
+updatedAt: 2027-01-01T13:24:55.245Z
 ---
 
 **What:** A diagram in the chat opens over the app with the image key or a click. The image key, which today opens only a message's first picture, steps through all of them, images too, so an overview's part diagrams can be reached from the keyboard.
@@ -43,3 +43,7 @@ For the builder, where the obvious way breaks a requirement:
 7. Help (20). The Claude blurb in help.ts is at 60 words, its limit, so saying that the key opens diagrams needs words taken out. The key's own row also needs it: `claude-image` in shared/keys/actions.ts says "image or PDF full size". In docs/chat/README.md, line 129 says "the selected entry's first one".
 
 Tests: there is no DOM in the tests, so the order and the walk can be tested as a small module; the large view, scrolling and focus are checks by hand.
+
+<!-- comment 2027-01-01T13:24:55.151Z -->
+
+Ship passed: The spec can be built as written: nothing needs an answer from the person and no requirements conflict. The card's comment lists seven points for the builder, such as the image view's CSS shrinking a tall diagram and the keyboard possibly being lost after opening by click.
