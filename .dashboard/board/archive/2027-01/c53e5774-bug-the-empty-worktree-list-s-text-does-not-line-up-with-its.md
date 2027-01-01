@@ -11,7 +11,7 @@ pullRequest: 905
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2027-01-01T17:25:00.410Z
-updatedAt: 2027-01-01T17:49:05.928Z
+updatedAt: 2027-01-01T17:49:38.177Z
 finishedAt: 2027-01-01T17:49:05.928Z
 ---
 
@@ -47,3 +47,7 @@ Review loop on https://github.com/naeemba/dashboard/pull/905: no Must fix, one S
 <!-- comment 2027-01-01T17:48:24.899Z -->
 
 Review passed: Pull request #905 is ready to merge: the review found no must-fix, its one suggestion (a simpler test) is fixed in 29523b2c2, and all CI checks pass.
+
+<!-- comment 2027-01-01T17:49:38.177Z -->
+
+Pull request #905 merged: [Fix] Line the empty worktree list's text up with its heading https://github.com/naeemba/dashboard/pull/905
