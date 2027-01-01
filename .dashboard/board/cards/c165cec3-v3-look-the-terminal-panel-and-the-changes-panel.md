@@ -10,7 +10,7 @@ branch: v3-look-the-terminal-panel-and-the-changes
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T14:50:00.885Z
-updatedAt: 2027-01-01T11:28:22.611Z
+updatedAt: 2027-01-01T12:01:22.381Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`, matching the app frame and pane headers of 8ca3c296. With the setting off they look exactly as today.
@@ -73,3 +73,10 @@ Also part of the change
 <!-- comment 2027-01-01T11:28:22.572Z -->
 
 Ship passed: The spec is ready to build, with no question for the person. Build from the card plus both comments: one look only, the changes panel as a rounded card on the frame, no header added to the terminal panel, every shared drawer style scoped under .diff-panel, and a changed file made in the demo before the screenshots.
+
+<!-- comment 2027-01-01T12:01:22.381Z -->
+
+Built in #890 (commit 91597e212), only styles and one docs line; code in diff-panel.css, terminal-panel.css, frame-v3.css, index.css. Changes panel: a rounded card on the frame, every drawer override held to .diff-panel. Terminal panel: still an opaque sheet with no header, now with rounded top corners and the frame's border.
+pnpm check passes; no test added (styles only, no DOM tests). Seen in the demo app: dark, light, dragging both panels, the 70% limit, a zoomed worker, a comment box, and 50% opacity. Before and after pictures are in the pull request.
+Not seen: a long diff scrolled in a see-through window, and the theme changed by hand while the app is open apart from the screenshot script's own dark to light switch. The see-through pictures predate a last clean-up that moved repeated rules into frame-v3.css.
+To judge by eye: a zoomed worker's top and bottom edges sit one gap outside the changes card's, as its zoom fills the page's height.
