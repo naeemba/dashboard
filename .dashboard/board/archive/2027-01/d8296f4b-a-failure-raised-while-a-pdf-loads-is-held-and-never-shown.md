@@ -1,12 +1,13 @@
 ---
 id: d8296f4b-1726-4e13-95f1-5202bac16421
 title: A failure raised while a PDF loads is held and never shown on the bar
-column: Backlog
-order: 47
+column: Cancelled
+order: 53
 priority: low
 parent: null
 createdAt: 2026-12-24T22:17:14.823Z
-updatedAt: 2027-01-01T17:03:59.543Z
+updatedAt: 2027-01-01T17:04:06.178Z
+finishedAt: 2027-01-01T17:04:06.178Z
 ---
 
 A failure raised while a PDF loads in the window is held and not shown until the page reloads.
