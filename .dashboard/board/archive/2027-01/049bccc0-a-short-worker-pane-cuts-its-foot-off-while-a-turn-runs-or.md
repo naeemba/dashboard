@@ -1,12 +1,13 @@
 ---
 id: 049bccc0-9bfe-4f85-8dfc-62b00dfe75f4
 title: A short worker pane cuts its foot off while a turn runs or the task strip is open
-column: Backlog
-order: 99
+column: Done
+order: 873
 priority: medium
 parent: null
 createdAt: 2026-12-26T23:52:53.276Z
-updatedAt: 2027-01-01T14:48:08.407Z
+updatedAt: 2027-01-01T14:48:16.584Z
+finishedAt: 2027-01-01T14:48:16.584Z
 ---
 
 **A short worker pane cuts its foot off while a turn runs or the task strip is open** (`src/renderer/chat/chat.css`, the `max-height: 118px` rule, and `chat-tasks.css`)
