@@ -11,7 +11,7 @@ pullRequest: 904
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T15:28:53.983Z
-updatedAt: 2027-01-01T17:15:15.053Z
+updatedAt: 2027-01-01T17:15:35.374Z
 ---
 
 - What happens: with a web page open in the browser view, the page's square bottom corners stick out over the rounded corners of the panel round it, and leave a gap in its border. It shows most with a light page on the dark theme. The page should stay inside the panel's border.
@@ -71,3 +71,7 @@ Not seen on screen: the app after the selector change (the radius value is the s
 <!-- comment 2027-01-01T17:15:15.053Z -->
 
 Review passed: #904 is ready to merge: the review found no bugs, its two suggestions (a simpler test with a stronger selector, and a docs line) are fixed, and all checks pass. The windows job needed a second run after two unrelated board tests failed; the app was not looked at again after the selector change.
+
+<!-- comment 2027-01-01T17:15:35.374Z -->
+
+Pull request #904 merged: [Fix] Keep the browser panel's border whole under a web page https://github.com/naeemba/dashboard/pull/904
