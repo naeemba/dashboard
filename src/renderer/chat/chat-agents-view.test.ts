@@ -8,10 +8,12 @@ vi.mock('../app/overlay', () => ({ viewerOverlay: vi.fn(), searchOverlay: vi.fn(
 
 const ignored = () => undefined;
 
-// No DOM here, so the elements are stand-ins with only what a click on a file link uses.
+// No DOM here, so the elements are stand-ins with only what opening the view and a click on a file link use.
 class FakeElement extends EventTarget {
   dataset = {};
   parentElement = null;
+  setAttribute = ignored;
+  append = ignored;
   closest(selector: string): FakeElement | null { return selector === `.${FILE_LINK}` ? this : null; }
 }
 
