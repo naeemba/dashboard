@@ -10,7 +10,7 @@ branch: chat-draw-a-diagram-in-the-answer-a-subagen
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-31T15:08:24.507Z
-updatedAt: 2027-01-01T14:46:13.601Z
+updatedAt: 2027-01-01T15:05:09.691Z
 ---
 
 - **What happens:** a subagent can send its final answer through the `SubagentHandback` tool. Its sheet shows that answer as a tool line, so a `mermaid` block in it stays plain text. The same block in an ordinary message of that subagent is drawn.
@@ -38,3 +38,11 @@ Tests: the decision belongs in src/shared/chat with a unit test (sent, refused, 
 <!-- comment 2027-01-01T14:46:13.567Z -->
 
 Ship passed: The spec can be built and needs no answer from the person. Three gaps are on the card with the choice to build: a refused handback stays a tool line (its result has success:false but is_error false), the unfolded Agent call in the log gets the same drawing as the sheet, and a call with no message stays a tool line.
+
+<!-- comment 2027-01-01T15:05:09.691Z -->
+
+Built, pull request open: https://github.com/naeemba/dashboard/pull/897 (commit 64fcfd671).
+- handedBack (src/shared/chat/chat-agents.ts) decides if a SubagentHandback call delivered a message; withResult (chat-transcript.ts) then turns the tool entry into a text entry, so the sheet and the unfolded Agent call both draw it. No renderer change.
+- Refused, missing or empty message: stays a tool line. Until the result arrives it is a tool line too. The message has no time or model line above it.
+- Tests in chat-handback.test.ts; pnpm check passes (9660 tests). Seen in a demo app with a real subagent: diagram drawn in the sheet and under the Agent call, both themes, pictures in the pull request.
+- Not handled: a handback that fails as an ordinary tool error; 0 of 3,745 saved results did.
