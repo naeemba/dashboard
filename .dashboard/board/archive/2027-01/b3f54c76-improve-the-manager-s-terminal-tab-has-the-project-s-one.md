@@ -11,7 +11,7 @@ pullRequest: 907
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2027-01-01T17:24:53.412Z
-updatedAt: 2027-01-01T18:02:02.181Z
+updatedAt: 2027-01-01T18:02:36.346Z
 finishedAt: 2027-01-01T18:02:02.181Z
 ---
 
@@ -59,3 +59,7 @@ Review loop on #907 at 70407d809: four reviewers and a judge found nothing to fi
 <!-- comment 2027-01-01T18:01:34.519Z -->
 
 Review passed: PR #907 is ready to merge: the review found nothing to fix, all CI checks pass and there are no conflicts. Still to check by hand: clicking + on the manager's Terminal tab, and switching the manager's host.
+
+<!-- comment 2027-01-01T18:02:36.346Z -->
+
+Pull request #907 merged: [Feature] Give the manager's Terminal tab the one + button https://github.com/naeemba/dashboard/pull/907
