@@ -101,3 +101,5 @@ One line per merged change: date and why.
   icons
 - 2026-12-31 — A zoomed worker stays zoomed when its text is clicked or a dialog opens over it: the
   zoom grew whichever worker had the focus, and both take the focus away
+- 2027-01-01 — The manager's Terminal tab has the + button and the no-worker line too, in place of
+  its three buttons: one action, one look

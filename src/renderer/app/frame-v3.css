@@ -21,13 +21,13 @@ html:not(.see-through) :is(.drawer, .sides, .view-terminals, .page-manager) {
 }
 
 /* Where the keyboard is, as on every base part. */
-:is(.project, .mode-option, .new-pane button, .drawer-tool, .diff-close):focus-visible {
+:is(.project, .mode-option, .new-pane, .drawer-tool, .diff-close):focus-visible {
   outline: 1.5px solid var(--blue);
   outline-offset: -1.5px;
 }
 
 /* The title row. */
-:is(.project, .mode-option, .add-pane, .new-pane button) {
+:is(.project, .mode-option, .new-pane) {
   height: 28px;
 }
 
@@ -60,22 +60,17 @@ html:not(.see-through) :is(.drawer, .sides, .view-terminals, .page-manager) {
 }
 
 /* Drawn as the base button (parts.css). */
-.new-pane button {
+.new-pane {
   border: none;
   border-radius: var(--radius-round);
   background: var(--base-raised);
   box-shadow: inset 0 0 0 1px var(--base-ring), var(--elevation-button);
   color: var(--base-text);
-  font: var(--weight-medium) var(--type-small)/var(--type-small-line) var(--ui-font);
 
   &:is(:hover, [aria-expanded="true"]) {
     background: var(--base-raised-hover);
     color: var(--base-strong);
   }
-}
-
-.add-pane {
-  gap: var(--space-6);
 }
 
 /* The rail's ground, which rings main's dot. */

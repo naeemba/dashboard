@@ -79,16 +79,12 @@
   white-space: nowrap;
 }
 
-/* What opens a new pane, in the title row and out of its drag region: a project's + button, or the
-   manager's [New Terminal | New Claude | New Agent]. */
+/* What opens a new pane, in the title row and out of its drag region. */
 .new-pane {
   flex: none;
   margin-right: 8px;
-  -webkit-app-region: no-drag;
-}
-
-.new-pane button {
   cursor: pointer;
+  -webkit-app-region: no-drag;
 }
 
 .mode-option {
@@ -104,20 +100,12 @@
   color: var(--text-strong);
 }
 
-.add-pane {
-  display: flex;
-}
-
-.new-pane-menu,
+.new-pane,
 .mode-option {
   display: grid;
   place-items: center;
   width: 28px;
   padding: 0;
-}
-
-.add-pane button {
-  padding: 0 12px;
 }
 
 /* The views of the project in front. */
@@ -246,8 +234,7 @@
 }
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
-.new-pane-menu[hidden],
-.add-pane[hidden],
+.new-pane[hidden],
 .mode-switch[hidden],
 .projects[hidden],
 .project[hidden],

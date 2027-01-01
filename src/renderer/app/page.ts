@@ -746,8 +746,6 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
       return page;
     }
     fillTerminals(page, views.terminals, open);
-    // Shown by the stylesheet while the worker list is empty. The manager's terminals have no + button to name.
-    views.terminals.append(part('p', 'no-workers', 'No worker is open. The + button at the top right opens one: a terminal, Claude or an agent.'));
     addMain(page, Object.values(views));
     const editorId = terminalId(slot, EDITOR_INDEX);
     page.editor = buildPane(views.nvim, editorId, page, EDITOR_INDEX);
@@ -807,7 +805,8 @@ export function createPageBuilder(given: PageOptions): PageBuilder {
   // button that opens another worker is in the title row, so it costs the list no row.
   function fillTerminals(page: Page, view: HTMLElement, open: readonly number[]): void {
     page.workers = part('div', 'workers');
-    view.append(page.workers);
+    // The line comes right after the list: the stylesheet hides it there while the list has a worker.
+    view.append(page.workers, part('p', 'no-workers', 'No worker is open. The + button at the top right opens one: a terminal, Claude or an agent.'));
     for (const index of open) addPane(page, index);
     // Built with the page as the editor is, so what a kept shell printed has somewhere to land; started
     // the first time it is shown.
