@@ -9,9 +9,9 @@ parent: null
 branch: v3-look-the-manager
 pullRequest: 896
 assignee: Naeem Baghi
-agent: terminal 3
+agent: terminal 2
 createdAt: 2026-12-23T20:07:32.861Z
-updatedAt: 2027-01-01T14:58:39.819Z
+updatedAt: 2027-01-01T14:58:43.532Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
