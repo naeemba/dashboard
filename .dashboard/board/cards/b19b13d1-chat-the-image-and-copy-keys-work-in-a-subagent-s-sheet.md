@@ -10,7 +10,7 @@ branch: chat-the-image-and-copy-keys-work-in-a-suba
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:24:55.358Z
-updatedAt: 2027-01-01T15:26:30.877Z
+updatedAt: 2027-01-01T15:27:55.671Z
 ---
 
 **What:** The sheet that shows a subagent's own conversation draws diagrams, images and code blocks, but hears only the arrows, Enter and Escape. The image key and the copy key work there too, so nothing in it needs the mouse.
@@ -24,3 +24,17 @@ updatedAt: 2027-01-01T15:26:30.877Z
 **Spec:** docs/chat/diagrams-spec.md (pull request #881). The numbers are its requirements. Research: the comments of card 164202cf-ba40-4734-a7ca-66d2b6381d34.
 
 **After:** f49cbcb2-a87d-4bcd-a728-18a3d32f794b and b05eaff1-75e7-4a7c-af0f-e17db03f6188
+
+<!-- comment 2027-01-01T15:27:55.671Z -->
+
+Spec check, read against the code at 751f27d91. Nothing changed, nothing run in the app.
+
+For the person:
+1. Requirement 13 says no message is selected in a subagent's sheet. That is not so: since 267492e77 (the agents key) Up and Down walk its messages, a click selects one, and Enter unfolds the selected one (chat-agents-view.ts, `selected`; docs/chat/README.md, "Up and Down walk its entries"). The spec does not say what the two keys do once one is selected. Built as "always everything", you walk to message 20, press Alt+I and get the picture of message 1. Built as the main chat does it, you get message 20's.
+
+For the builder, whatever the answer:
+2. Each press works by a click (pressNext), and the sheet's click listener selects the message clicked in. So the first press from "nothing selected" selects a message. If the key then reads that selection, the second press stays inside that message and never reaches the rest. A press by key must not count as selecting.
+3. The copy key walks the whole sheet, so its next block can be off screen: the tick then shows where nobody sees it. Bring the block into view.
+4. The app's key lookup skips any key pressed in a dialog (renderer.ts, the OVERLAY_SELECTOR check), and the sheet's own handler drops keys with a modifier. So the sheet has to match claude-image and claude-copy itself, from the settings: a fixed Alt+I breaks for whoever rebound it. ChatViewOptions has `binding(name)`; matchesBinding is in shared/keys/binding.ts.
+5. Reuse TARGETS and pressNext. "Everything the sheet shows" means visible targets only: what is in a folded tool call is skipped, as in the main chat. Order as requirement 11: diagrams and images, then PDFs.
+6. With nothing to press, say so. The texts in NONE speak of "this entry", which is wrong for a whole sheet, and onNotice writes to the status line, which lies blurred under the sheet, so check it can be read.
