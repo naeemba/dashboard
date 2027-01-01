@@ -10,7 +10,7 @@ pullRequest: 895
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2027-01-01T13:51:18.055Z
-updatedAt: 2027-01-01T14:52:10.642Z
+updatedAt: 2027-01-01T14:52:39.571Z
 finishedAt: 2027-01-01T14:52:10.642Z
 ---
 
@@ -77,3 +77,7 @@ Not tried in the app: a diagram in a waiting plan (stand-in tests only), closing
 <!-- comment 2027-01-01T14:51:43.770Z -->
 
 Review passed: Pull request #895 is ready to merge: the review's one must-fix (a diagram clicked in a waiting plan lost the keyboard) and two suggestions are fixed, and all checks pass. The plan case is covered by tests but was not tried in the app.
+
+<!-- comment 2027-01-01T14:52:39.571Z -->
+
+Pull request #895 merged: [Fix] Give the keyboard back after closing a clicked image or PDF https://github.com/naeemba/dashboard/pull/895
