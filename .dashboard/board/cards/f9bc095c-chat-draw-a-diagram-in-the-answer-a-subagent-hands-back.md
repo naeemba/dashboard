@@ -7,10 +7,11 @@ priority: medium
 milestone: Chat diagrams
 parent: null
 branch: chat-draw-a-diagram-in-the-answer-a-subagen
+pullRequest: 897
 assignee: Naeem Baghi
-agent: terminal 4
+agent: terminal 3
 createdAt: 2026-12-31T15:08:24.507Z
-updatedAt: 2027-01-01T15:05:16.009Z
+updatedAt: 2027-01-01T15:05:24.773Z
 ---
 
 - **What happens:** a subagent can send its final answer through the `SubagentHandback` tool. Its sheet shows that answer as a tool line, so a `mermaid` block in it stays plain text. The same block in an ordinary message of that subagent is drawn.
@@ -50,3 +51,7 @@ Built, pull request open: https://github.com/naeemba/dashboard/pull/897 (commit 
 <!-- comment 2027-01-01T15:05:15.974Z -->
 
 Doing passed: A subagent's handed-back answer is now a message with its diagram drawn, in its sheet and under the unfolded Agent call; refused or empty ones stay a tool line. Pull request #897 is open with screenshots, and pnpm check passes.
+
+<!-- comment 2027-01-01T15:05:23.578Z -->
+
+Pull request #897 opened: [Feature] Show a subagent's handed-back answer as a message https://github.com/naeemba/dashboard/pull/897
