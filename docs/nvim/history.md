@@ -12,3 +12,4 @@ One line per merged change: date and why.
 - 2026-12-26 — With nvim off a path a pane printed opens in the files view, and no nvim starts
 - 2026-12-27 — Files open in nvim or VS Code, a row in Settings: a project's folder and files could
   go to VS Code only from Explorer's row and Alt+V (nvim-decision-3)
+- 2027-01-01 — A little room round nvim: the panel's round corners cut its first and last letters

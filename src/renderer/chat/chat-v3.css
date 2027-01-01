@@ -5,7 +5,7 @@
 
 :is(
   .chat, .chat-agent-dialog, .diff-viewer-dialog, .queues-log-viewer-dialog, .chat-btw-dialog,
-  .chat-context-dialog, .chat-usage-dialog, .chat-workers-dialog
+  .chat-context-dialog, .chat-usage-dialog, .chat-workers-dialog, .doc-viewer-dialog, .pdf-viewer-dialog
 ) {
   --text-strong: var(--base-strong);
   --text: var(--base-text);

@@ -328,12 +328,17 @@ body *:not(.xterm, .xterm *) {
   display: grid;
 }
 
+/* Clear of the panel's round corners, which would cut nvim's first and last letters. */
+.view-nvim > .pane {
+  --pane-padding: var(--space-6);
+}
+
 /* One box, the whole page. It is the only view with nothing around it — no heading, no rows, no keys
    of its own — because a page of notes is the text and nothing else. */
 .view-notes {
   display: grid;
   justify-items: center;
-  padding: 32px 24px;
+  padding: var(--space-32) var(--space-24);
   box-sizing: border-box;
   background: var(--layer-background);
 }
@@ -341,8 +346,8 @@ body *:not(.xterm, .xterm *) {
 /* A column a line of prose can be read across, the way a document is set rather than a terminal. */
 .notes-text {
   width: min(100%, 78ch);
-  font: 14px/1.65 var(--ui-font);
-  color: inherit;
+  font: var(--weight-normal) var(--type-reading)/var(--type-reading-line) var(--ui-font);
+  color: var(--base-text);
   background: none;
   border: none;
   outline: none;
@@ -353,7 +358,7 @@ body *:not(.xterm, .xterm *) {
 }
 
 .notes-text::placeholder {
-  color: var(--muted);
+  color: var(--base-muted);
 }
 
 /* The notes' second page, the handwriting. It covers the whole view, padding included: a page you draw on
@@ -370,23 +375,26 @@ body *:not(.xterm, .xterm *) {
 .ink-strip {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 6px 16px;
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  font: 12px var(--ui-font);
+  gap: var(--space-12);
+  box-sizing: border-box;
+  min-height: var(--frame-row);
+  padding: var(--space-6) var(--space-16);
+  border-bottom: 1px solid var(--base-line);
+  color: var(--base-muted);
+  font: var(--weight-normal) var(--type-small)/var(--type-small-line) var(--ui-font);
 }
 
 .ink-hints {
   margin-left: auto;
 }
 
-/* The pen's colour as it will draw. currentColor is the theme's text colour, as it is on the page. */
+/* The pen's colour as it will draw. currentColor is the theme's text colour, as it is on the page, and
+   not the look's, which would show a colour the pen does not have. */
 .ink-swatch {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  border: 1px solid var(--line);
+  border: 1px solid var(--base-ring);
   color: var(--text);
 }
 

@@ -98,8 +98,6 @@
   }
 }
 
-.files-sheet:has(.doc-viewer-text) { background: var(--background); }
-
 .doc-fields {
   display: grid;
   grid-template-columns: max-content 1fr;

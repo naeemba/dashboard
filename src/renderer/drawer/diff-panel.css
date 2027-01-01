@@ -101,18 +101,7 @@
   outline: none;
 }
 
-.diff-list .drawer-row {
-  box-sizing: border-box;
-  min-height: 28px;
-  padding: var(--space-4) var(--space-8);
-}
-
-.diff-panel :is(.drawer-head-place .drawer-name, .drawer-change-letter) {
-  font-weight: var(--weight-heavy);
-}
-
 /* Body text is not held to its contrast on the selected fill (theme-tokens.ts). */
-.diff-panel .drawer-head.highlighted .drawer-name,
 .diff-file:focus-within .diff-line:is(.highlighted, .highlighted *) {
   color: var(--text-strong);
 }

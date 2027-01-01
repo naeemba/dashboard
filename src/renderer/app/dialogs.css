@@ -169,19 +169,24 @@
 .filter-text {
   font: inherit;
   padding: 8px 12px;
+}
+
+/* The box itself, Explorer's filter and the browser's address bar too. */
+:is(.search-input, .prompt-input, .filter-text, .browser-address) {
+  border: none;
+  border-radius: var(--radius-row);
   outline: none;
+  background-color: var(--base-raised);
+  box-shadow: 0 0 0 1px var(--base-ring);
+  color: var(--base-strong);
 }
 
-/* The Explorer's own filter box: a dialog's boxes are dialogs-v3.css's. */
-.search-input {
-  color: var(--text-strong);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+:is(.search-input, .prompt-input, .filter-text, .browser-address)::placeholder {
+  color: var(--base-muted);
 }
 
-.search-input:focus {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 3px var(--tint);
+:is(.search-input, .prompt-input, .filter-text, .browser-address):focus {
+  box-shadow: 0 0 0 1px var(--blue);
 }
 
 /* The picker and the card search lead with a magnifier, drawn into the box's own background since an
@@ -191,7 +196,7 @@
   width: 100%;
   box-sizing: border-box;
   padding-left: 36px;
-  background: var(--surface-raised) no-repeat 12px center / 16px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
+  background: var(--base-raised) no-repeat 12px center / 16px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
 }
 
 .prompt-input {
@@ -320,7 +325,7 @@
 .drawer-row mark {
   background: none;
   color: var(--blue);
-  font-weight: 700;
+  font-weight: var(--weight-heavy);
 }
 
 .search-list li.highlighted .search-detail,

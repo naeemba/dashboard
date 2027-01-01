@@ -6,7 +6,8 @@ import { actionByName } from '../../shared/keys/actions';
 import { failureText } from '../../shared/errors/failure';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { isModified } from '../keys/shortcuts';
-import { iconOnlyButton, type IconName } from '../app/icons';
+import type { IconName } from '../app/icons';
+import { baseIconButton } from '../parts/button';
 import { browserPlacement, hasShownOrHidden, type BrowserSpot } from './browser-placement';
 
 // A project's browser screen: a row of tabs, back, forward and reload beside an address bar under
@@ -76,7 +77,7 @@ export function createBrowserView(options: BrowserOptions): BrowserView {
   const stepButton = (step: BrowserStep, glyph: IconName): HTMLButtonElement => {
     const name = `browser-${step}`;
     const text = actionByName(name)?.description ?? step;
-    const button = iconOnlyButton('browser-step', glyph, text, () => commands[step]());
+    const button = baseIconButton({ text, glyph, kind: 'bare', onPress: () => commands[step]() });
     button.tabIndex = -1;
     button.addEventListener('mouseenter', () => { button.title = `${text} (${options.binding(name)})`; });
     return button;

@@ -68,7 +68,8 @@ began elsewhere, a drag from the address bar or another tab, does nothing.
 Back, forward and reload sit at the left of the address bar as buttons, a mouse
 door to the same keys: a click does what the key does and gives the page the
 keyboard. Back and forward are greyed while the tab has no page that way, reload
-while no tab is open, and each one's tooltip names its key as the settings have it.
+while no tab is open. While one can be pressed, its tooltip names its key as the
+settings have it.
 Main writes each tab's history on every navigation and every load's end, so the
 buttons follow a page's own links and frames too. They are out of the Tab order:
 the keys are the keyboard's way to them.

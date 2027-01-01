@@ -244,7 +244,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     const item = document.createElement('li');
     item.className = 'drawer-row';
     item.classList.toggle('highlighted', index === highlighted);
-    if ('depth' in row) item.style.paddingLeft = `${10 + row.depth * 16}px`;
+    if ('depth' in row) item.style.setProperty('--depth', String(row.depth));
     const name = document.createElement('span');
     name.className = 'drawer-name';
     const detail = document.createElement('span');
