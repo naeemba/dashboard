@@ -1,13 +1,13 @@
 ---
 id: c165cec3-0258-46ec-afe5-a9bf5178b1c5
 title: "v3 look: the terminal panel and the changes panel"
-column: Backlog
-order: 147
+column: Ship
+order: 0
 priority: high
 milestone: v3
 parent: null
 createdAt: 2026-12-31T14:50:00.885Z
-updatedAt: 2026-12-31T15:22:27.484Z
+updatedAt: 2027-01-01T11:26:05.722Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`, matching the app frame and pane headers of 8ca3c296. With the setting off they look exactly as today.
