@@ -21,8 +21,7 @@ ${exchangeLimit === 0 ? 'Two sessions may send each other any number of messages
     : `At ${exchangeLimit} messages between two sessions with no word from the person and no finished task in between,
 the next is refused and the person is told.`}`;
 
-// The words after `message send`.
-export function parseMessageCommand(words: readonly string[]): { ok: true; to: string; text: string } | { ok: false; message: string } {
+export function parseMessageSend(words: readonly string[]): { ok: true; to: string; text: string } | { ok: false; message: string } {
   const [to, ...rest] = words;
   // A flag before the text is a guess at one, `--from` above all: the sender is never the caller's to say.
   if (to === undefined || flagOf(to) !== null || (rest.length > 1 && flagOf(rest[0]) !== null)) return { ok: false, message: 'message send takes no flags: message send <session> "<text>"' };

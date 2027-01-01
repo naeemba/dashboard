@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { messageUsage, parseMessageCommand } from './message-cli';
+import { messageUsage, parseMessageSend } from './message-cli';
 
-describe('parseMessageCommand', () => {
+describe('parseMessageSend', () => {
   it('reads the session and the text, quoted or in several words', () => {
-    expect(parseMessageCommand(['main-api', 'the schema changed'])).toEqual({ ok: true, to: 'main-api', text: 'the schema changed' });
-    expect(parseMessageCommand(['main-api', 'the', 'schema', 'changed'])).toEqual({ ok: true, to: 'main-api', text: 'the schema changed' });
+    expect(parseMessageSend(['main-api', 'the schema changed'])).toEqual({ ok: true, to: 'main-api', text: 'the schema changed' });
+    expect(parseMessageSend(['main-api', 'the', 'schema', 'changed'])).toEqual({ ok: true, to: 'main-api', text: 'the schema changed' });
   });
 
   it('takes no sender, nor any other flag, but a text that starts with a dash', () => {
     for (const words of [['--from', 'main-web', 'hi'], ['main-api', '--from', 'main-web', 'hi'], []]) {
-      expect(parseMessageCommand(words)).toEqual({ ok: false, message: expect.stringContaining('takes no flags') });
+      expect(parseMessageSend(words)).toEqual({ ok: false, message: expect.stringContaining('takes no flags') });
     }
-    expect(parseMessageCommand(['main-api', '--no-verify is refused here'])).toMatchObject({ ok: true });
+    expect(parseMessageSend(['main-api', '--no-verify is refused here'])).toMatchObject({ ok: true });
   });
 
   it('asks for the text it was not given', () => {
-    expect(parseMessageCommand(['main-api', ' '])).toEqual({ ok: false, message: expect.stringContaining('takes a session and a text') });
+    expect(parseMessageSend(['main-api', ' '])).toEqual({ ok: false, message: expect.stringContaining('takes a session and a text') });
   });
 });
 
