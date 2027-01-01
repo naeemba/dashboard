@@ -10,7 +10,7 @@ branch: v3-look-the-terminal-panel-and-the-changes
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T14:50:00.885Z
-updatedAt: 2027-01-01T11:26:18.006Z
+updatedAt: 2027-01-01T11:28:15.260Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`, matching the app frame and pane headers of 8ca3c296. With the setting off they look exactly as today.
@@ -47,3 +47,25 @@ Found in: the first spec check comment on 8ca3c296, point 8.
 <!-- comment 2026-12-31T15:22:27.484Z -->
 
 Decided by the person on 2026-12-31: the new look is always on, with no setting, and the old look is dropped (card d9a14654). The parts of this card about `appearance.v3` and about the switch being off no longer hold: build only the new look, with no old drawing beside it and no check that the old one is unchanged. Start this card after d9a14654 is merged.
+
+<!-- comment 2027-01-01T11:28:15.260Z -->
+
+Spec check. I read the card, 8ca3c296 and d9a14654, both panels' code and styles, the frame's styles, the docs and the screenshot script. No files changed, nothing run in the app. Nothing needs an answer from the person. #886 and #889 are both on this branch, so the order is met.
+
+Lines of the card that no longer hold (comment 1)
+1. "Behind appearance.v3", "Switching the look while the app is open" and "With the setting off, nothing changes" are void: there is one look and no switch. Skip both checks. Changing the theme while the app is open must still recolour both panels.
+
+Places two people would build differently; take these
+2. Changes panel: today it is flush to the window's right edge with one dividing line. "Matching the app frame" means a rounded card on --base-frame like main and the workers: --frame-gap round it, --frame-line border, --frame-radius, and the border in --focus-color while it has the keyboard. Inset .diff-panel, not .diff-dock: the width's 70% cap is a share of the dock and of the page alike, and an inset dock makes the two differ. --changes-room then has to include the extra gap, or the last pane runs under the card. Look at a zoomed worker too: its right edge is placed by the same variable and would touch the card.
+3. Terminal panel: it has no header (paneHeader is only for workers and main), so "pane headers" has nothing to apply to here. Do not add one: that is new content, and this card changes the look only. It stays a sheet across the window's foot, over the page.
+4. See-through window: the terminal panel stays opaque (--background, never --layer-background; the comment in its stylesheet says why), or the panes under it show through the shell's text. The changes panel has no pane under it, so it can be clear as the worker cards are, with --layer-background. The file row that sticks over the scrolling diff must stay opaque, or code shows through the file's name.
+
+Said about the code, and not the whole of it
+5. Most of the changes panel's look is not in diff-panel.css. Its rows, key line, stuck file row, diff lines, hunks and comment boxes are styled in src/renderer/drawer/drawer.css, and built in diff-stack.ts and diff-viewer.ts. .drawer-row, .drawer-list, .drawer-keys, .drawer-empty, .doc-viewer-edit and .data-line are also Explorer's and the Files view's, which are card f45ec24a. Scope every change under .diff-panel, or Explorer turns half new. frame-v3.css shows the short way: set --text, --muted, --line, --hover and --tint to the base colours on .diff-panel.
+
+Checks that do not work as written
+6. Screenshots of the changes panel: the demo's projects are committed clean, so the panel opens empty and the picture shows nothing. Change a file in the demo first, for example by typing a command in the terminal panel that appends to src/cart.ts and adds a new file, then open the changes. Take the before pictures from a build made before the first edit.
+7. See-through: screenshot.mjs has no option for it. Look at it once in a demo with "opacity" under 1 in its settings.json before it starts (a window made opaque cannot turn clear later), or say in the pull request that only the rules were read.
+
+Also part of the change
+8. The "Moved so far" list in docs/conventions/README.md gains both panels.
