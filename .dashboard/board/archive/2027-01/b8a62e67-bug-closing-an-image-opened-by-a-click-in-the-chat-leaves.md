@@ -1,8 +1,8 @@
 ---
 id: b8a62e67-5155-4033-b887-1a5e58660eb5
 title: "[Bug] Closing an image opened by a click in the chat leaves the keyboard nowhere"
-column: Review
-order: 0
+column: Done
+order: 874
 priority: high
 parent: null
 branch: bug-closing-an-image-opened-by-a-click-in-t
@@ -10,7 +10,8 @@ pullRequest: 895
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2027-01-01T13:51:18.055Z
-updatedAt: 2027-01-01T14:51:43.770Z
+updatedAt: 2027-01-01T14:52:10.642Z
+finishedAt: 2027-01-01T14:52:10.642Z
 ---
 
 - **What happens:** you click an image in the chat while the keyboard is in the Claude prompt, then press Escape. The image closes, but the keyboard is not back in the prompt, and what you type next is lost. It should be back in the prompt.
