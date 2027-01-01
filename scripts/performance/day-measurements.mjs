@@ -109,17 +109,18 @@ const WRITE_TO_MAIN = `(() => {
 })()`;
 
 // What the window's updates cost, counted from inside it: how long each of a chat log's delayed paints held it
-// (each is the frame that a timer of 80 ms, PAINT_MS, asks for), and the strip rows put on the page.
+// (each is a timer of 80 ms, PAINT_MS, and the frame it asks for: a build may paint in either), and the strip rows
+// put on the page.
 const COUNT_UPDATES = `(() => {
   const seen = window.__updates = { paints: [], rowsAdded: 0 };
   const setTimer = window.setTimeout; const askFrame = window.requestAnimationFrame;
-  let isPaint = false;
-  const timed = (callback, at) => { const start = performance.now(); callback(at); seen.paints.push(Math.round(10 * (performance.now() - start)) / 10); };
-  window.requestAnimationFrame = (callback) => askFrame(!isPaint ? callback : (at) => timed(callback, at));
+  let paint = null;
+  const timed = (index, callback, ...values) => { const start = performance.now(); callback(...values); seen.paints[index] += performance.now() - start; };
+  window.requestAnimationFrame = (callback) => { const index = paint; return askFrame(index === null ? callback : (at) => timed(index, callback, at)); };
   window.setTimeout = (callback, delay, ...rest) => setTimer(delay !== 80 ? callback : () => {
-    isPaint = true;
-    callback(...rest);
-    isPaint = false;
+    paint = seen.paints.push(0) - 1;
+    timed(paint, callback, ...rest);
+    paint = null;
   }, delay, ...rest);
   new MutationObserver((records) => { for (const { addedNodes } of records) for (const node of addedNodes) if (node.classList?.contains('chat-task')) seen.rowsAdded++; }).observe(document.getElementById('pages'), { childList: true, subtree: true });
   return true;
@@ -226,7 +227,7 @@ export function dayMeasurements(demo, print) {
     await page.evaluate(COUNT_UPDATES);
     const { renderer } = await cpuWindow(Number(seconds));
     const { paints, rowsAdded } = await page.evaluate('window.__updates');
-    print('updates', { seconds: Number(seconds), paints: { totalMs: Math.round(paints.reduce((sum, ms) => sum + ms, 0)), ...spread(paints) }, rowsAdded, ...renderer, fromEnd: await page.evaluate(`${LOGS_SHOWN}.map((log) => Math.round(log.scrollHeight - log.scrollTop - log.clientHeight))`) });
+    print('updates', { seconds: Number(seconds), paints: { totalMs: Math.round(paints.reduce((sum, ms) => sum + ms, 0)), ...spread(paints.map((ms) => +ms.toFixed(2))) }, rowsAdded, ...renderer, fromEnd: await page.evaluate(`${LOGS_SHOWN}.map((log) => Math.round(log.scrollHeight - log.scrollTop - log.clientHeight))`) });
     await page.send('Profiler.enable'); await page.send('Profiler.start');
     await wait(8000);
     await saveProfile(page, demo, 'updates-renderer');

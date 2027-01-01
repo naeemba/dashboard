@@ -22,6 +22,11 @@ each, on 16 threads at a load of 1 to 8. Median, with the range:
 | The window's thread, all work | 52.4% (46.0-53.4) | 43.0% (40.4-43.8) |
 | Strip rows put on the page | 300 | 0 |
 
+A delayed paint is its 80 ms timer and the frame it asks for, as the old build painted in the
+timer itself. Measured that way again on 2027-01-01, three runs of each on the same demo: mean
+0.94 ms (0.76-0.95) before and 0.14 ms (0.11-0.20) after, the slowest 1 in 10 at 2.3 ms (1.9-2.4)
+before and 0.3 ms (0.2-0.4) after.
+
 - **Read once a frame.** A log's size is read after the frame's layout, or in a scroll event, and
   whatever grows it writes in an animation frame (`chat-log-view.ts`). This took two thirds of the
   layouts away, but only about an eighth of the layout time: what is left is laid out once a frame.
