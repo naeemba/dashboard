@@ -2,7 +2,7 @@
    worker and the view beside main a rounded panel on it. The rules of their layout (chrome.css, index.css,
    drawer.css) take the look's colours through the other screens' names, set here. */
 
-:is(#title, #status, .drawer-tools, .pane-name) {
+:is(#title, #status, .drawer-tools, .pane-name, .diff-panel) {
   --text-strong: var(--base-strong);
   --text: var(--base-text);
   --muted: var(--base-muted);
@@ -18,7 +18,7 @@ html:not(.see-through) :is(.sides, .view-terminals) {
 }
 
 /* Where the keyboard is, as on every base part. */
-:is(.project, .mode-option, .new-pane button, .drawer-tool):focus-visible {
+:is(.project, .mode-option, .new-pane button, .drawer-tool, .diff-close):focus-visible {
   outline: 1.5px solid var(--blue);
   outline-offset: -1.5px;
 }
@@ -43,7 +43,7 @@ html:not(.see-through) :is(.sides, .view-terminals) {
   }
 }
 
-:is(.project, .mode-option, .new-pane) .icon svg {
+:is(.project, .mode-option, .new-pane, .diff-close) .icon svg {
   width: 14px;
   height: 14px;
 }
@@ -85,7 +85,8 @@ html:not(.see-through) :is(.sides, .view-terminals) {
 }
 
 /* A panel's header: no band, so the keyboard's place is the border's to say. */
-:is(.pane, .main-chat) .pane-name {
+:is(.pane, .main-chat) .pane-name,
+.diff-head {
   font: var(--weight-medium) var(--type-row)/var(--type-row-line) var(--ui-font);
 }
 

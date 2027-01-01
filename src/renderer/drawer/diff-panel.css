@@ -1,9 +1,9 @@
 /* The diff panel, to the right of a project's terminals (diff-panel.ts, drawer-decision-15). Its width,
    --diff-panel-width, is set on the root by resize-edge.ts, held to a share of the page there and here. Main
-   and the terminals end where it starts, so the panes are narrower and a zoomed one fills what is left: a
-   worker and its changes, side by side. */
+   and the terminals end a gutter before it starts, so the panes are narrower and a zoomed one fills what is
+   left: a worker and its changes, side by side. */
 #pages.diff-open .page:not(.page-manager, .no-changes) > .sides:has(> .view-terminals:not([hidden])) {
-  --changes-room: var(--diff-panel-width);
+  --changes-room: calc(var(--diff-panel-width) + 2 * var(--frame-gap));
 }
 
 /* Files off for the project: its workers have no button for a panel that is not there. */
@@ -12,7 +12,8 @@
 }
 
 /* A page's own box, so the panel's share is of the width the view's is. Over the page, which would take the
-   pointer, and taking none itself. */
+   pointer, and taking none itself. The panel is inset in it and not the dock in the page, or the two shares
+   would differ. */
 .diff-dock {
   position: absolute;
   inset: 0 0 0 var(--drawer-left);
@@ -20,16 +21,23 @@
   pointer-events: none;
 }
 
+/* A card on the frame, as the workers are. Its rows and lines are Explorer's and the Files view's too
+   (drawer.css), which take the look's colours here through the other screens' names (frame-v3.css). */
 .diff-panel {
+  --surface-raised: var(--background);
+  /* Opaque in a see-through window too: the file's row is stuck over the code that scrolls under it. */
+  --surface-overlay: var(--base-frame);
   position: absolute;
-  inset: 0 0 0 auto;
+  inset: var(--frame-gap) var(--frame-gap) var(--frame-gap) auto;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   width: var(--diff-panel-width);
-  border-left: 1px solid var(--line);
+  border: 1px solid var(--frame-line);
+  border-radius: var(--frame-radius);
   outline: none;
-  background: var(--surface-raised);
+  background: var(--layer-background);
+  color: var(--text);
 }
 
 .diff-dock:not([hidden]) > .diff-panel {
@@ -37,14 +45,14 @@
 }
 
 .diff-panel:focus-within {
-  border-left-color: var(--focus-color);
+  border-color: var(--focus-color);
 }
 
+/* The gutter beside it, as between two cards. */
 .diff-edge {
   position: absolute;
-  inset: 0 auto 0 -1px;
-  z-index: 2;
-  width: 5px;
+  inset: 0 calc(100% + 1px) 0 auto;
+  width: var(--frame-gap);
   cursor: col-resize;
 }
 
@@ -57,19 +65,23 @@
   flex: none;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 8px 2px 16px;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
+  box-sizing: border-box;
+  height: var(--frame-row);
+  padding: 0 var(--space-6) 0 var(--frame-edge);
+}
+
+.diff-panel:focus-within > .diff-head {
+  color: var(--text-strong);
 }
 
 .diff-close {
   display: grid;
   place-items: center;
-  padding: 4px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-round);
   background: none;
   color: var(--muted);
   cursor: pointer;
@@ -84,12 +96,25 @@
 .diff-list {
   flex: none;
   max-height: 34%;
+  padding: 0 var(--space-4) var(--space-8);
   border-bottom: 1px solid var(--line);
   outline: none;
 }
 
 .diff-list .drawer-row {
-  padding-block: 3px;
+  box-sizing: border-box;
+  min-height: 28px;
+  padding: var(--space-4) var(--space-8);
+}
+
+.diff-panel :is(.drawer-head-place .drawer-name, .drawer-change-letter) {
+  font-weight: var(--weight-heavy);
+}
+
+/* Body text is not held to its contrast on the selected fill (theme-tokens.ts). */
+.diff-panel :is(.drawer-head.highlighted .drawer-name, .diff-comment.highlighted),
+.diff-file:focus-within .diff-line:is(.highlighted, .highlighted *) {
+  color: var(--text-strong);
 }
 
 .diff-list .drawer-row .drawer-name {
@@ -117,16 +142,29 @@
 .diff-file > .doc-viewer-edit {
   z-index: 1;
   margin: 0;
-  padding: 6px 12px;
+  padding: var(--space-6) var(--frame-edge);
 }
 
 .diff-file > .drawer-empty {
-  margin: 8px 12px;
+  margin: var(--space-8) var(--frame-edge);
 }
 
 .diff-text {
   max-width: none;
-  font-size: 12px;
+  font-size: var(--type-small);
+}
+
+.diff-panel .diff-hunk {
+  padding-inline: var(--frame-edge);
+}
+
+.diff-panel .diff-comment {
+  margin-right: var(--frame-edge);
+}
+
+.diff-panel .diff-comment-box {
+  width: calc(100% - 7em - var(--frame-edge));
+  background: var(--base-raised);
 }
 
 /* Holds its rows' margins, so the height kept for it while they are not drawn is the one it had. */

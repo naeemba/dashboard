@@ -13,15 +13,17 @@
   left: 0;
   box-sizing: border-box;
   height: var(--terminal-panel-height);
-  border-top: 1px solid var(--line);
+  border: 1px solid var(--frame-line);
+  border-bottom: 0;
+  border-radius: var(--frame-radius) var(--frame-radius) 0 0;
   background: var(--background);
-  box-shadow: var(--shadow);
+  box-shadow: var(--elevation-popup);
   /* On taking `hidden` off only: hiding is at once, so the key gives the screen back at once. */
   animation: terminal-panel-up 140ms ease-out;
 }
 
 #terminal-panel:focus-within {
-  border-top-color: var(--focus-color);
+  border-color: var(--focus-color);
 }
 
 /* Off screen at its size rather than display: none, as .page[hidden] is: the shell keeps its measure and
@@ -35,7 +37,7 @@
 #terminal-panel > .pane {
   display: block;
   position: absolute;
-  inset: 5px 0 0;
+  inset: var(--frame-edge);
 }
 
 #terminal-panel > .pane[hidden] {
@@ -43,17 +45,17 @@
   translate: -100vw 0;
 }
 
-/* The top edge, dragged to make it taller or shorter. */
+/* The top edge, dragged to make it taller or shorter, between the rounded corners. */
 .terminal-panel-edge {
   position: absolute;
-  inset: -1px 0 auto;
+  inset: -1px var(--frame-radius) auto;
   z-index: 1;
   height: 5px;
   cursor: row-resize;
 }
 
 .terminal-panel-edge:hover {
-  background: var(--line);
+  background: var(--base-line);
 }
 
 @media (prefers-reduced-motion: reduce) {

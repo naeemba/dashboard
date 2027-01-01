@@ -68,8 +68,9 @@ and `src/renderer/settings/settings-v3.css`. Moved so far: the card window, the 
 filter, the search lists, the question and the box to type in, the help, What's new, updates, the
 worktree list, the Claude screen with its sheets, and the app's frame: the title row, the rail, the
 status bar, and the panels of main, the workers and the view beside main, with the pane headers
-(`src/renderer/app/frame-v3.css`). Outside a dialog, the which-key panel, and the two notices in the
-title row and the status bar, whose colour is a dot beside plain words.
+(`src/renderer/app/frame-v3.css`), the changes panel (`src/renderer/drawer/diff-panel.css`) and the
+terminal panel (`src/renderer/panes/terminal-panel.css`). Outside a dialog, the which-key panel, and
+the two notices in the title row and the status bar, whose colour is a dot beside plain words.
 
 To see every part live, press Enter on the Base parts row of the settings screen's Appearance
 section (`parts-demo.ts`). It is drawn in the theme that is on.
