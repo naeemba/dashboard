@@ -1,8 +1,8 @@
 ---
 id: 0100da78-d85e-47cc-9246-f9a42fe85397
 title: "v3 look: the manager"
-column: Review
-order: 0
+column: Done
+order: 877
 priority: medium
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 896
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T20:07:32.861Z
-updatedAt: 2027-01-01T15:39:36.893Z
+updatedAt: 2027-01-01T15:39:46.667Z
+finishedAt: 2027-01-01T15:39:46.667Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
