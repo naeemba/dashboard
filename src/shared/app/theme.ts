@@ -1,8 +1,8 @@
 import type { ITheme } from '@xterm/xterm';
 
-// The theme the app ships with: Ghostty's stock look (`ghostty +show-config --default`) — #282c34
-// background, white foreground, and its default 16-color palette. settings.json overrides any colour
-// in here; this is only what a fresh install, or a settings file with no `theme` key, paints with.
+// The Default theme, and what a colour map in settings.json is laid over: Ghostty's stock look (`ghostty +show-config --default`) — #282c34
+// background, white foreground, and its default 16-color palette. With no
+// `theme` in the file the app opens in Near Black instead (themeFrom).
 export const THEME = {
   background: '#282c34',
   foreground: '#ffffff',

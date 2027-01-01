@@ -675,6 +675,9 @@ and its own answer for a drag over cards that are not there; the browser does bo
 
 ## board-decision-19: In the v3 look the card reads on the left and its fields stand on the right
 
+The setting and the second drawing are superseded on 2026-12-31 by conventions-decision-3: this is
+the one way the window is drawn, by `card-window-look.ts`.
+
 **With `appearance.v3` on, the card's window has two columns: title, description, subtasks and
 activity, and beside them the fields, each a glyph and a value with no label, in named groups.** The
 owner approved it as a mockup on 2026-12-23 (card a8c7f3db, comments 3 and 4), after Linear. The

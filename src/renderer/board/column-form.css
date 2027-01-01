@@ -1,11 +1,5 @@
 /* A column's settings (column-form-view.ts): the settings screen's rows in a dialog of their own. */
 
-.column-form-dialog ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .column-form-dialog .dialog-keys {
   display: flex;
   align-items: center;

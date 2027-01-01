@@ -1,5 +1,3 @@
-import { anchoredPopup } from '../app/anchored-popup';
-import { isNewLook } from '../app/appearance';
 import { promptOverlay } from '../app/overlay';
 import type { Board, Card } from '../../shared/board/board';
 import type { Refused } from '../../shared/app/bridge';
@@ -33,25 +31,10 @@ async function chooseRow(board: Board, rows: readonly CardPickRow[], field: Pick
 // The list beside a field of the card's window, and the box its last row opens for a new name. Null
 // when either is put away without a choice.
 export async function pickCardValue(
-  board: Board, card: Card, field: PickedField, label: string, anchor: HTMLElement,
+  board: Board, card: Card, field: PickedField, anchor: HTMLElement,
 ): Promise<{ value: string | undefined } | Refused | null> {
   const rows = cardPickRows(board, card, field);
-  const pick = isNewLook() ? await chooseRow(board, rows, field, anchor) : await anchoredPopup<CardPick>({
-    name: 'card-pick',
-    anchor,
-    side: 'below',
-    heading: () => label,
-    sections: () => [{
-      title: null,
-      rows: rows.map(({ name, current, pick: choice }) => {
-        const cell = document.createElement('span');
-        cell.textContent = `${current ? '● ' : ''}${name}`;
-        cell.dir = 'auto';
-        return { key: name, cells: [cell], choice };
-      }),
-    }],
-    start: rows.find((row) => row.current)?.name,
-  });
+  const pick = await chooseRow(board, rows, field, anchor);
   if (pick === undefined) return null;
   if (pick.kind === 'value') return { value: pick.value };
   const { question, placeholder } = TYPED[pick.field];

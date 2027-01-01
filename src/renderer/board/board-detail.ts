@@ -16,12 +16,9 @@ import { renderMarkdown } from '../chat/chat-markdown';
 import type { CardFieldAction, PickedField } from './card-fields';
 import { pickCardValue } from './card-pick-popup';
 import { cardPickChange } from './card-picks';
-import { classicLook } from './card-window-classic';
 import { windowEditChange, windowEditKey, type WindowField } from './card-window-edit';
-import { COMMENTS_HEADING, type WindowLook } from './card-window-look';
-import { newLook } from './card-window-v3';
+import { cardWindowLook, COMMENTS_HEADING } from './card-window-look';
 import { keyboardMoveRefusal } from './done-lock';
-import { isNewLook } from '../app/appearance';
 import { openOverlay } from '../app/overlay';
 import { putEditBack, takeEdit, type EditBox } from '../app/carried-edit';
 import { isDrag, type Point } from '../app/is-drag';
@@ -161,7 +158,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       size: 'large',
     });
     const { dialog, keys: keysLine, frame, remove } = sheet;
-    const look: WindowLook = isNewLook() ? newLook(sheet, options.project, dismiss) : classicLook(sheet);
+    const look = cardWindowLook(sheet, options.project, dismiss);
     // What the last line says over the keys, empty while it shows them.
     let said = '';
 
@@ -179,7 +176,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
 
     // The list beside a field. The board is asked for again once it answers, since a write can land
     // while the list is up; so can one that takes the card away and closes this dialog.
-    async function pick(field: PickedField, label: string, anchor: HTMLElement): Promise<void> {
+    async function pick(field: PickedField, anchor: HTMLElement): Promise<void> {
       const before = options.board();
       const card = cardById(before, openedId);
       if (!card) return;
@@ -187,7 +184,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       if (refusal !== null) return say(refusal);
       // `a`, and Enter on a row scrolled away from, reach a field that is off the screen.
       anchor.scrollIntoView({ block: 'nearest' });
-      const picked = await pickCardValue(before, card, field, label, anchor);
+      const picked = await pickCardValue(before, card, field, anchor);
       if (!dialog.isConnected) return;
       const board = options.board();
       const at = selectionOf(board, openedId);
@@ -254,9 +251,9 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       close(selectionOf(options.board(), id) ?? openedAt(options.board()));
     }
 
-    function act(action: CardFieldAction, label: string, anchor: HTMLElement): void {
+    function act(action: CardFieldAction, anchor: HTMLElement): void {
       if (action.kind === 'open') return options.openLink(action.url);
-      if (action.kind === 'pick') return void pick(action.field, label, anchor);
+      if (action.kind === 'pick') return void pick(action.field, anchor);
       if (action.kind === 'go') return goTo(action.id);
       navigator.clipboard.writeText(action.text).then(
         () => say(`Copied ${action.text}`),
@@ -334,12 +331,12 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       return heading;
     }
 
-    function notesRow(card: Card, placeholder: string): HTMLElement {
+    function notesRow(card: Card): HTMLElement {
       const opens = (body: HTMLElement) => editable('notes', body);
       if (card.notes !== '') return markdown(card.notes, 'notes', opens);
       const empty = document.createElement('p');
       empty.className = 'card-detail-empty';
-      empty.textContent = placeholder;
+      empty.textContent = 'Add a description…';
       opens(empty);
       return empty;
     }
@@ -436,7 +433,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
         children: childrenOf(board, card.id),
         pullRequest: options.pullRequest(card.id),
         title: () => editableRow('title', () => titleRow(card)),
-        notes: (empty) => editableRow('notes', () => notesRow(card, empty)),
+        notes: () => editableRow('notes', () => notesRow(card)),
         addSubtask: startAdding,
         subtaskBox: addingBox,
         addComment: () => close(openedAt(options.board()), 'comment'),

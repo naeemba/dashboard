@@ -1,7 +1,7 @@
 import type { CacheWarmth } from '../../shared/usage/cache-warmth';
 import { baseIconButton } from '../parts/button';
 import { FOOT_EFFORT, FOOT_MODE, FOOT_MODEL } from './foot-choices';
-import { contextMeter, modelTone, type ChatMeasure, type StatusMeter, type StatusTone, type FootState } from '../../shared/chat/chat-status';
+import { contextMeter, type ChatMeasure, type StatusMeter, type StatusTone, type FootState } from '../../shared/chat/chat-status';
 
 // The row under the Claude screen's box as DOM, one line however narrow the pane: on the left the model,
 // the mode, the effort, what Claude is doing and how its workers stand; on the right how full the context
@@ -27,8 +27,8 @@ export function meterOf(each: StatusMeter): HTMLElement {
   return meter;
 }
 
-// The model with its family's dot, which a click opens the model sheet from.
-export const modelName = (model: string): HTMLElement => toned(piece(FOOT_MODEL, model), modelTone(model));
+// The model, which a click opens the model sheet from.
+export const modelName = (model: string): HTMLElement => piece(FOOT_MODEL, model);
 
 export function footSide(...pieces: HTMLElement[]): HTMLElement {
   const side = document.createElement('div');
@@ -37,8 +37,7 @@ export function footSide(...pieces: HTMLElement[]): HTMLElement {
   return side;
 }
 
-// The v3 look's button at the foot's end, for the pointer: Enter in the box is the key. The old look
-// hides it (chat-v3.css). The box keeps the keyboard.
+// The button at the foot's end, for the pointer: Enter in the box is the key. The box keeps the keyboard.
 function sendButton(enter: () => void): HTMLElement {
   const button = baseIconButton({ text: 'Send (Enter)', glyph: 'send', onPress: enter });
   button.classList.add('chat-send');
@@ -78,8 +77,8 @@ export function meterBar(percentage: number | null, tone: string | null): HTMLSp
 }
 
 function toned(element: HTMLElement, tone: StatusTone): HTMLElement {
-  // Each tone is a theme colour of the same name; plain is the text's own.
-  element.style.setProperty('--tone', `var(--${tone === 'plain' ? 'text' : tone})`);
+  // Each tone is a theme colour of the same name.
+  element.style.setProperty('--tone', `var(--${tone})`);
   element.dataset.tone = tone;
   return element;
 }

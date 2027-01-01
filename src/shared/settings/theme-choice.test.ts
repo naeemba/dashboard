@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { THEME } from '../app/theme';
 import { THEMES, type BuiltInTheme } from '../app/themes';
 import { builtInThemeOf, namedThemeColours, storedTheme, themeChoices, themeLabel } from './theme-choice';
-import { isHexColor, parseSettings } from './settings';
+import { defaultSettings, isHexColor, parseSettings, resetAll } from './settings';
 
 // A row whose colours are listed in another order than the shipped theme's.
 vi.mock('../app/themes', async (original) => {
@@ -47,25 +47,27 @@ describe('theme choice', () => {
     expect(on.colours).toEqual(custom);
   });
 
-  it('stores a built-in by its id, the look\'s own theme as an empty map and a custom map as colours', () => {
-    expect(storedTheme(namedThemeColours('solarized-dark')!, false)).toBe('solarized-dark');
+  it('stores a built-in by its id, Near Black as an empty map and a custom map as colours', () => {
+    expect(storedTheme(namedThemeColours('solarized-dark')!)).toBe('solarized-dark');
     const custom = { ...THEME, red: '#ff0000' };
-    expect(storedTheme(custom, false)).toBe(custom);
-    expect(storedTheme({ ...THEME }, false)).toEqual({});
-    expect(storedTheme(namedThemeColours('near-black')!, false)).toBe('near-black');
-    expect(storedTheme(namedThemeColours('near-black')!, true)).toEqual({});
-    expect(storedTheme({ ...THEME }, true)).toBe('default');
+    expect(storedTheme(custom)).toBe(custom);
+    expect(storedTheme(namedThemeColours('near-black')!)).toEqual({});
+    expect(storedTheme({ ...THEME })).toBe('default');
   });
 
-  it('reads no theme as the look\'s own, and keeps a chosen one whatever the look', () => {
-    const themeOf = (theme: unknown, v3: boolean) => parseSettings({ theme, appearance: { v3 } }, true).theme;
-    for (const nothing of [undefined, {}, 'dark']) {
-      expect(themeOf(nothing, false)).toEqual({ ...THEME });
-      expect(themeOf(nothing, true)).toEqual(namedThemeColours('near-black'));
+  it('opens a file the same whatever its leftover appearance.v3 says: Near Black, or the theme it chose', () => {
+    for (const leftover of [{}, { appearance: { v3: false } }, { appearance: { v3: true } }]) {
+      const opened = (theme?: unknown) => parseSettings({ ...leftover, theme }, true);
+      for (const nothing of [undefined, {}, 'dark']) expect(opened(nothing)).toEqual(defaultSettings(true));
+      expect(themeLabel(opened().theme)).toBe('Near Black');
+      expect(opened('default').theme).toEqual({ ...THEME });
+      expect(opened('one-light').theme).toEqual(namedThemeColours('one-light'));
+      expect(opened({ red: '#ff0000' }).theme).toEqual({ ...THEME, red: '#ff0000' });
     }
-    expect(themeOf('default', true)).toEqual({ ...THEME });
-    expect(themeOf('one-light', true)).toEqual(namedThemeColours('one-light'));
-    expect(themeOf({ red: '#ff0000' }, true)).toEqual({ ...THEME, red: '#ff0000' });
+  });
+
+  it('goes back to Near Black with everything reset', () => {
+    expect(themeLabel(resetAll(parseSettings({ theme: 'default' }, true), true).theme)).toBe('Near Black');
   });
 
   // adoptedSettings compares two parses as text, so another order reads as a change to the file.
@@ -75,7 +77,7 @@ describe('theme choice', () => {
     expect(Object.keys(theme)).toEqual(Object.keys(THEME));
   });
 
-  it('parses a name, a hand-written map and a name that is no theme', () => {
+  it('parses a name and a hand-written map', () => {
     const mocha = parseSettings({ theme: 'catppuccin-mocha' }, true);
     expect(builtInThemeOf(mocha.theme)?.id).toBe('catppuccin-mocha');
     // The live copy parsed again, as adoptedSettings does, is the same theme.
@@ -83,6 +85,5 @@ describe('theme choice', () => {
     const custom = parseSettings({ theme: { background: '#000000' } }, true);
     expect(custom.theme).toEqual({ ...THEME, background: '#000000' });
     expect(themeLabel(custom.theme)).toBe('Custom');
-    expect(parseSettings({ theme: 'dark' }, true).theme).toEqual({ ...THEME });
   });
 });

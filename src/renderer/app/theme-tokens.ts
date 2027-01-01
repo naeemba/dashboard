@@ -1,7 +1,7 @@
 // The text and surface colours every screen outside a terminal is drawn from, worked out of the theme's
 // background and foreground alone. The named palette is a terminal's: its black, white and brightWhite
 // sit wherever the theme's author put them, so a surface painted in black or a title in brightWhite
-// reads under the shipped theme (black darker than the background) and not under Catppuccin Mocha,
+// reads under Default (black darker than the background) and not under Catppuccin Mocha,
 // whose black is lighter than its background and whose brightWhite is dimmer than its white. Mixed
 // from the two colours a theme always keeps apart, dark or light, and each text share stepped toward
 // the foreground until it reads on every surface, they keep the contrast the theme has to give.
@@ -106,8 +106,8 @@ function inkOn(surfaces: string[], theme: Record<string, string>): string {
 // would leave no edge between the two on a theme this near to black.
 const FRAME_STEPS = 6;
 
-// The v3 look's colours and shadows (docs/conventions), published beside today's. Its fixed scales are
-// parts/tokens.css.
+// The v3 look's colours and shadows (docs/conventions), published beside the other screens'.
+// Its fixed scales are parts/tokens.css.
 export function baseTokens(theme: Record<string, string>): Record<string, string> {
   const { background, foreground } = theme;
   const dark = isDark(theme);

@@ -8,8 +8,6 @@
   justify-content: space-between;
   gap: 16px;
   color: var(--muted);
-  font-size: 12px;
-  line-height: 18px;
   white-space: nowrap;
 }
 
@@ -36,42 +34,20 @@
 /* So far above the model's 1 that its share is under a pixel's fraction, which would put an ellipsis on it. */
 .chat-foot-side > :is(.chat-foot-mode, .chat-foot-effort) { flex-shrink: 1000000; }
 
-/* The model with a dot in its family's colour, as the terminal colours its name. Not a flex box, whose
-   text takes no ellipsis and whose dot shrinks to nothing. */
-.chat-foot-model { color: var(--text); }
-
-.chat-foot-model::before {
-  content: '';
-  display: inline-block;
-  margin-right: 6px;
-  vertical-align: 1px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--tone);
-}
-
 .chat-foot-effort.ultrathink { color: var(--magenta); }
-/* The model, the mode and the effort each open a sheet of their choices on a click (foot-choices.ts).
-   An underline on hover, which takes no room, so the foot does not move. */
+/* The model, the mode and the effort each open a sheet of their choices on a click (foot-choices.ts). */
 :is(.chat-foot-model, .chat-foot-mode, .chat-foot-effort) { cursor: pointer; }
-:is(.chat-foot-model, .chat-foot-mode, .chat-foot-effort):hover { text-decoration: underline dotted; }
 .chat-foot-state[data-state='working'] { color: var(--yellow); }
 .chat-foot-state[data-state='waiting'] { color: var(--red); }
 
-/* The workers count opens the workers popup on a click, so it reads as something to press. */
-.chat-foot-workers {
-  cursor: pointer;
-  text-decoration: underline dotted;
-}
-.chat-foot-workers:hover { color: var(--text); }
+/* The workers count opens the workers popup on a click. */
+.chat-foot-workers { cursor: pointer; }
 
 /* A row of the workers popup keeps the pane's name whole and cuts its detail short. */
 .chat-workers-dialog .search-name { flex-shrink: 0; }
 
 /* The context meter opens the context popup on a click, the same way. */
 .chat-foot-context { cursor: pointer; }
-.chat-foot-context:hover .chat-meter-label { color: var(--text); }
 
 /* A row of the context popup: what it is, a thin bar in its colour filled to its share of the window,
    its tokens and that share. The columns line up from row to row. */

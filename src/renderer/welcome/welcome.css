@@ -1,5 +1,5 @@
-/* The welcome screen (welcome-view.ts): a dialog as large as the window, drawn from the base parts' tokens in
-   both looks. The rows and their boxes are base parts (parts.css). */
+/* The welcome screen (welcome-view.ts): a dialog as large as the window, drawn from the base parts'
+   tokens. The rows and their boxes are base parts (parts.css). */
 .overlay.welcome {
   padding: var(--space-8);
   background: var(--base-frame);

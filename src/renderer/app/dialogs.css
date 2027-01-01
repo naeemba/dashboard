@@ -165,22 +165,21 @@
 }
 
 .search-input,
-.card-detail-add,
 .prompt-input,
 .filter-text {
   font: inherit;
-  color: var(--text-strong);
-  background: var(--surface-raised);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
   padding: 8px 12px;
   outline: none;
 }
 
-.search-input:focus,
-.card-detail-add:focus,
-.prompt-input:focus,
-.filter-text:focus {
+/* The Explorer's own filter box: a dialog's boxes are dialogs-v3.css's. */
+.search-input {
+  color: var(--text-strong);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.search-input:focus {
   border-color: var(--blue);
   box-shadow: 0 0 0 3px var(--tint);
 }
@@ -195,16 +194,9 @@
   background: var(--surface-raised) no-repeat 12px center / 16px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
 }
 
-/* Shared with .prompt-input: both fill the width of the box they sit in. The margin is the card
-   dialog's own, where the box sits between rows. */
-.card-detail-add,
 .prompt-input {
   width: 100%;
   box-sizing: border-box;
-}
-
-.card-detail-add {
-  margin: 8px 0;
 }
 
 /* The rows of a list on a sheet, walked with the arrows, with the same highlight: every dialog built
@@ -265,8 +257,7 @@
   white-space: nowrap;
 }
 
-/* The priority chip is the card window's, at a search chip's size; both classes so the result does
-   not hang on which stylesheet is imported last. */
+/* The priority's colour, the one its stripe has on the board (board.css sets --priority). */
 .search-tag.card-detail-chip {
   border-color: currentcolor;
   color: var(--priority);

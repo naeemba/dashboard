@@ -31,7 +31,7 @@ The list is code in the app, not a plug-in system: nobody asked for one
 ## features-decision-3: One map of switches in settings, and one in a project's entry
 
 2026-12-25. Two places for a switch were weighed. A flag among each feature's own settings
-(`browser.on`, as `appearance.v3` is) sits beside its siblings, but each feature then needs its own
+(`browser.on`, as `appearance.v3` was) sits beside its siblings, but each feature then needs its own
 reader, its own line in a project's entry and its own way to the window. One `features` map, the
 same shape in settings.json and in a `projects.yaml` entry, is read once for all of them, so the
 next feature is a name in `SWITCHED_FEATURES`, its default and its row. The map won.

@@ -1,14 +1,8 @@
 /* The app's frame in the v3 look: the title row, the rail and the status bar on one ground, and main, each
-   worker and the view beside main a rounded panel on it. The markup is the old look's; its rules
-   (chrome.css, index.css, drawer.css) take the look's colours through today's names, set here. */
+   worker and the view beside main a rounded panel on it. The rules of their layout (chrome.css, index.css,
+   drawer.css) take the look's colours through the other screens' names, set here. */
 
-html.v3 body {
-  --frame-row: 36px;
-  --frame-line: var(--base-line);
-  --frame-radius: var(--radius-panel);
-}
-
-html.v3 :is(#title, #status, .drawer-tools, .pane-name) {
+:is(#title, #status, .drawer-tools, .pane-name) {
   --text-strong: var(--base-strong);
   --text: var(--base-text);
   --muted: var(--base-muted);
@@ -18,34 +12,29 @@ html.v3 :is(#title, #status, .drawer-tools, .pane-name) {
 }
 
 /* The ground. See-through, what lies under the panels stays clear, as index.css has it. */
-html.v3 :is(#title, #status, .drawer-tools),
-html.v3:not(.see-through) :is(.sides, .view-terminals) {
+:is(#title, #status, .drawer-tools),
+html:not(.see-through) :is(.sides, .view-terminals) {
   background: var(--base-frame);
 }
 
-html.v3 :is(#title, #status, .drawer-tools) {
-  border-color: transparent;
-}
-
 /* Where the keyboard is, as on every base part. */
-html.v3 :is(.project, .mode-option, .new-pane button, .drawer-tool):focus-visible {
+:is(.project, .mode-option, .new-pane button, .drawer-tool):focus-visible {
   outline: 1.5px solid var(--blue);
   outline-offset: -1.5px;
 }
 
 /* The title row. */
-html.v3 :is(.project, .mode-option, .add-pane, .new-pane button) {
+:is(.project, .mode-option, .add-pane, .new-pane button) {
   height: 28px;
 }
 
-html.v3 .project {
+.project {
   padding: 0 10px;
   border-radius: var(--radius-row);
   font-weight: var(--weight-normal);
 
   &.active {
     background: var(--base-selected);
-    box-shadow: none;
   }
 
   /* The dot has the colour, as beside the words of a notice. */
@@ -54,21 +43,21 @@ html.v3 .project {
   }
 }
 
-html.v3 :is(.project, .mode-option, .new-pane) .icon svg {
+:is(.project, .mode-option, .new-pane) .icon svg {
   width: 14px;
   height: 14px;
 }
 
 /* Over the rail's icons, and the first tab over the panels' edge. */
-html.v3 .drawer-toggle {
+.drawer-toggle {
   justify-content: center;
   width: 32px;
   margin: 0 var(--space-12) 0 -4px;
   padding: 0;
 }
 
-/* The base button (parts.css), whose class would draw it in the old look too. */
-html.v3 .new-pane button {
+/* Drawn as the base button (parts.css). */
+.new-pane button {
   border: none;
   border-radius: var(--radius-round);
   background: var(--base-raised);
@@ -82,42 +71,36 @@ html.v3 .new-pane button {
   }
 }
 
-html.v3 .add-pane {
+.add-pane {
   gap: var(--space-6);
 }
 
 /* The rail's ground, which rings main's dot. */
-html.v3 .drawer-tools {
+.drawer-tools {
   --surface-raised: var(--base-frame);
 }
 
-html.v3 .sides > .view:not(.view-terminals) {
+.sides > .view:not(.view-terminals) {
   background: var(--layer-background);
 }
 
 /* A panel's header: no band, so the keyboard's place is the border's to say. */
-html.v3 :is(.pane, .main-chat) .pane-name {
-  border-bottom: none;
-  background: none;
+:is(.pane, .main-chat) .pane-name {
   font: var(--weight-medium) var(--type-row)/var(--type-row-line) var(--ui-font);
 }
 
 /* No buttons after the word there. */
-html.v3 .main-chat > .pane-name {
+.main-chat > .pane-name {
   padding-right: var(--frame-edge);
 }
 
-html.v3 .pane-name > span {
+.pane-name > span {
   flex: 0 1 auto;
 }
 
 /* The state in words. It gives all its room before the name gives any, and is there whole or not at all:
    with no room for it beside the empty box ahead of it, the word wraps onto a second line, out of sight. */
-html:not(.v3) .pane-state {
-  display: none;
-}
-
-html.v3 .pane-state {
+.pane-state {
   flex: 0 1000000 auto;
   overflow: hidden;
   height: var(--type-small-line);
@@ -137,11 +120,11 @@ html.v3 .pane-state {
   }
 }
 
-html.v3 [data-state="asking"] > .pane-name > .pane-state {
+[data-state="asking"] > .pane-name > .pane-state {
   color: var(--red);
 }
 
-html.v3 .pane-controls button {
+.pane-controls button {
   width: 24px;
   height: 24px;
   padding: 0;

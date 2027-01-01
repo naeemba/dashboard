@@ -3,11 +3,12 @@ import { FEATURES, type Feature } from '../../shared/features/feature-list';
 import { SWITCHED_FEATURES, type SwitchedFeature } from '../../shared/features/feature-switches';
 import { isActionOn, isSettingOn, isViewOn } from '../../shared/features/features';
 import { defaultSettings, isOn, type BudgetLimit, type Settings, type ToggleName } from '../../shared/settings/settings';
-import { shippedTheme, themeLabel } from '../../shared/settings/theme-choice';
+import { THEME, type ThemeColour } from '../../shared/app/theme';
+import { themeLabel } from '../../shared/settings/theme-choice';
 import { canReset, resetRow, settingKey, shownValue, type SettingsRow } from './settings-rows';
 
-// What the settings screen lists and where: sections, the side list's entries, each of groups with a
-// divider between them. A new setting is a row in one of these.
+// What the settings screen lists and where: sections, the side list's entries, each of groups,
+// each a box. A new setting is a row in one of these.
 export const SECTION_TITLES = [
   'Appearance', 'Features', 'Keys', 'Terminals and shell', 'Workers and jobs', 'Explorer', 'Budget', 'Updates', 'Advanced',
 ] as const;
@@ -84,8 +85,7 @@ function groupsOf(settings: Settings, platform: string, newChat: string): Record
         title: 'Look',
         rows: [
           { kind: 'theme', label: 'Theme', about: 'The colours of the whole app. Enter lists the built-in themes.', value: themeLabel(settings.theme) },
-          toggle('v3', 'New look', 'Draw the app in the new v3 look, not finished yet.'),
-          ...(settings.appearance.v3 ? [{ kind: 'base-parts', label: 'Base parts', about: 'See the parts the new look is built from.' } as const] : []),
+          { kind: 'base-parts', label: 'Base parts', about: 'See the parts the app\'s screens are built from.' },
           { kind: 'welcome', label: 'First steps', about: 'Walk through them again: your agent, a project, freedom, workers and the look.' },
         ],
       },
@@ -221,11 +221,10 @@ export function resetSection(settings: Settings, title: SectionTitle, platform: 
 // Only the rows that can go back to one (canReset).
 export function shippedValues(settings: Settings, platform: string): Map<string, string> {
   const shipped = defaultSettings(platform === 'darwin');
-  const look = { ...shipped, theme: shippedTheme(settings.appearance.v3).colours };
-  return new Map(rowsOf(settingsSections(look, platform)).flatMap((row) => {
+  return new Map(rowsOf(settingsSections(shipped, platform)).flatMap((row) => {
     const key = settingKey(row);
     if (key === null || !canReset(settings, row)) return [];
-    return [[key, row.kind === 'color' ? shipped.theme[row.name] : shownValue(row)]];
+    return [[key, row.kind === 'color' ? THEME[row.name as ThemeColour] : shownValue(row)]];
   }));
 }
 

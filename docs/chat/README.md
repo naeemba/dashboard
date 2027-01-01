@@ -410,11 +410,10 @@ or scrolled out of the worker column) draws nothing until it is back or gets one
 worker answering there costs the screen you type in nothing (`chat-paint-gate.ts`). A sheet opened
 from it, the agents list, an agent's conversation or a workflow's panel, still keeps up.
 
-In the v3 look (`appearance.v3`) the message box holds the foot, with a round send button at its end
+The message box holds the foot, with a round send button at its end
 for the pointer that does what Enter does. Your messages are bubbles at the right, the work between
-them muted lines with an arrow, and the context is a figure with no bar, coloured from 70. It is the
-same markup in both looks, an agent's screen included, so a look turned over changes an open
-conversation in place; only the send button is new, and the old look hides it.
+them muted lines with an arrow, and the context is a figure with no bar, coloured from 70.
+An agent's screen is drawn the same.
 
 ## Files
 
@@ -471,7 +470,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `src/renderer/app/anchored-popup.ts` with `popup-placement.ts`
 - Styles: `chat.css`; a diagram's colours in `chat-diagram.css`; the foot row and its context and
   usage popups in `chat-foot.css`; the question box in `chat-ask.css`; a link's menu button in
-  `chat-link-menu.css`; the task strip in `chat-tasks.css`. The v3 look over them all is
+  `chat-link-menu.css`; the task strip in `chat-tasks.css`. The v3 look of them all is
   `chat-v3.css`, the popups and sheets it opens `chat-dialogs-v3.css`, and its searches
   `src/renderer/app/dialogs-v3.css`
 
@@ -777,26 +776,24 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   call one line; Save to file writes it to a dated `.txt` in the project's
   folder, and `/export notes` writes `notes.txt` there; a name outside the
   folder or already taken is refused and nothing is written.
-- Given the v3 look and text in the box, when you click the arrow at the box's end, then the message
+- Given text in the box, when you click the arrow at the box's end, then the message
   is sent as Enter sends it and the box keeps the keyboard.
-- Given the v3 look and the command or file list open over the box, when you click the arrow, then
+- Given the command or file list open over the box, when you click the arrow, then
   the picked row is taken as Enter takes it, and the half-typed text is not sent.
-- Given the v3 look and a mouse button held on the arrow, when the turn ends before you let go, then
+- Given a mouse button held on the arrow, when the turn ends before you let go, then
   the message is still sent.
-- Given the v3 look and a worker 150px tall with a turn and tasks running, when it is drawn, then
+- Given a worker 150px tall with a turn and tasks running, when it is drawn, then
   the foot is whole and the task and queue strips are not drawn. The task key says the pane is too
   short and picks nothing.
-- Given the v3 look and a worker 270px tall with a background job running, when it asks to run a
+- Given a worker 270px tall with a background job running, when it asks to run a
   command, then the task strip is not drawn until the question is answered, and the task key picks
   nothing.
-- Given the v3 look and a row of the task strip picked with the keyboard in it, when the pane gets
+- Given a row of the task strip picked with the keyboard in it, when the pane gets
   too short for the strip, then the box has the keyboard, and the stop key says no task is picked.
 - Given the keyboard in the task strip and another window in front, when the last task leaves the
   strip, then the box has the keyboard once the app is back in front.
-- Given the v3 look and a worker 150px tall whose agent did not start for a reason of several lines,
+- Given a worker 150px tall whose agent did not start for a reason of several lines,
   when it is drawn, then the foot is whole and the reason scrolls.
-- Given the v3 look is off, when a Claude screen is drawn, then there is no send button and the foot
-  is a row of its own under the box.
 - Given a card in the column for open pull requests and nothing else waiting, when its project's
   main is on screen, then the strip over the conversation is headed To check and lists it;
   Alt+Shift+Y picks it and Enter lands on it on the board.
@@ -810,7 +807,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   reply is selected and the box has the keyboard; the row goes once you send your answer.
 - Given the keyboard in the Needs you strip, when its last item goes, then the strip goes and the
   box has the keyboard.
-- Given the v3 look and a row of the Needs you strip picked, when the pane gets too short for the
+- Given a row of the Needs you strip picked, when the pane gets too short for the
   strip, then the box has the keyboard.
 - Given a Needs you row whose Enter opened the web browser or a job's log, when you come back, then
   the row is still picked and the needs key goes on to the next.

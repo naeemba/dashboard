@@ -7,13 +7,12 @@ import { withoutColumn } from '../../shared/board/column-changes';
 import { COLUMN_TARGETS, COLUMN_TYPES, PULL_REQUEST_SETTINGS, type ColumnTarget, type ColumnType, type PullRequestSetting } from '../../shared/board/column-type';
 import { failureText } from '../../shared/errors/failure';
 import type { WelcomeAgent } from '../../shared/welcome/welcome';
-import { isNewLook } from '../app/appearance';
 import { confirmOverlay, openOverlay, searchOverlay } from '../app/overlay';
 import { caselessKey, isModified } from '../keys/shortcuts';
 import { part } from '../parts/part';
+import { groupBox } from '../parts/rows';
 import { textEditor } from '../parts/text-editor';
-import { classicLook } from '../settings/settings-classic';
-import { newLook } from '../settings/settings-v3';
+import { editButton, SETTINGS_BOX, settingsRow } from '../settings/settings-look';
 import { keepAsking } from '../welcome/keep-looking';
 import { problemLines } from './board-problem';
 import { sendAgreement } from './instruction-dialog';
@@ -71,9 +70,8 @@ export function openColumnForm(ports: ColumnFormPorts, index: number, example?: 
 
   const { dialog, frame, keys, remove } = openOverlay('column-form', () => void leave(), { size: 'medium', title: name === null ? ['add', 'New column'] : ['settings', `Settings of ${name}`] });
   dialog.dataset.zone = 'rows';
-  const look = isNewLook() ? newLook : classicLook;
   const line = part('span', 'column-form-line');
-  keys.append(line, look.editButton('S', name === null ? 'Add' : 'Save', save), look.editButton('Escape', 'Cancel', () => void leave()));
+  keys.append(line, editButton('S', name === null ? 'Add' : 'Save', save), editButton('Escape', 'Cancel', () => void leave()));
   // Neither takes the keyboard: the rows keep it, and S and Escape do the same.
   for (const button of keys.querySelectorAll('button')) button.tabIndex = -1;
 
@@ -91,7 +89,7 @@ export function openColumnForm(ports: ColumnFormPorts, index: number, example?: 
 
   function rowElement(row: FormRow): HTMLElement {
     const isSelected = row.field === highlighted;
-    const drawn = look.row(row.drawing, { isSelected, isArmed: false, usual: null });
+    const drawn = settingsRow(row.drawing, { isSelected, isArmed: false, usual: null });
     if (isSelected) valueDrawn = drawn.value;
     drawn.element.addEventListener('click', () => {
       // Text selected in the open box can be let go of anywhere in its row.
@@ -114,12 +112,12 @@ export function openColumnForm(ports: ColumnFormPorts, index: number, example?: 
     dialog.replaceChildren(...problemLines(problem), ...formGroups(board, name, opened, draft, agents).map(({ title, note, rows: each }) => part('section', 'settings-group',
       part('h3', 'settings-heading', title),
       note === undefined ? null : part('p', 'settings-note', note),
-      look.list(title, each.map(rowElement)))));
+      groupBox({ label: title }, ...each.map(rowElement)))));
     line.textContent = message || HINT;
     keys.classList.toggle('settings-message', message !== '');
     // The first row brings the title over it back into sight.
     if (highlighted === 'name') dialog.scrollTop = 0;
-    else dialog.querySelector('.selected, .current')?.scrollIntoView({ block: 'nearest' });
+    else dialog.querySelector('.current')?.scrollIntoView({ block: 'nearest' });
   }
 
   function set<Field extends FormField>(field: Field, value: ColumnDraft[Field]): void {
@@ -134,7 +132,7 @@ export function openColumnForm(ports: ColumnFormPorts, index: number, example?: 
 
   function type(field: TextField): void {
     const box = textEditor({
-      className: look.boxClass,
+      className: SETTINGS_BOX,
       value: draft[field] ?? '',
       placeholder: TYPING[field].placeholder,
       multiline: field === 'instruction',

@@ -2,6 +2,7 @@ import { existsSync, lstatSync, readFileSync, statSync, symlinkSync, writeFileSy
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { adoptedSettings, configFolder, readSettings, settingsFilePath, tidySettingsFile, writeSettings, writeSettingsSection } from './settings-store';
+import { THEME } from '../../shared/app/theme';
 import { bindKey, defaultSettings } from '../../shared/settings/settings';
 import { namedThemeColours } from '../../shared/settings/theme-choice';
 import { temporaryFolder } from '../testing/temporary-folder';
@@ -124,13 +125,13 @@ describe('writeSettings', () => {
     const path = file();
     writeSettings(path, { ...defaultSettings(true), font: { name: 'Menlo', size: 14 } }, true);
     expect(JSON.parse(readFileSync(path, 'utf8')))
-      .toEqual({ font: { name: 'Menlo', size: 14 }, theme: {}, keys: {}, host: {}, remote: {}, updates: {}, errors: {}, notices: {}, explorer: {}, editor: {}, budget: {}, browser: {}, workers: {}, main: {}, jobs: {}, agents: {}, appearance: {}, features: {}, profiles: {}, rules: {}, projects: {} });
+      .toEqual({ font: { name: 'Menlo', size: 14 }, theme: {}, keys: {}, host: {}, remote: {}, updates: {}, errors: {}, notices: {}, explorer: {}, editor: {}, budget: {}, browser: {}, workers: {}, main: {}, jobs: {}, agents: {}, features: {}, profiles: {}, rules: {}, projects: {} });
   });
 
   it('writes a key you chose, a key you cleared, and a colour you changed', () => {
     const path = file();
     const chosen = bindKey(defaultSettings(true), 'help', 'Ctrl+Shift+K');
-    const settings = { ...bindKey(chosen, 'terminal-clear-line', null), theme: { ...chosen.theme, background: '#101010' } };
+    const settings = { ...bindKey(chosen, 'terminal-clear-line', null), theme: { ...THEME, background: '#101010' } };
     writeSettings(path, settings, true);
     const written = JSON.parse(readFileSync(path, 'utf8'));
     expect(written.keys).toEqual({ help: 'Ctrl+Shift+K', 'terminal-clear-line': null });
@@ -163,25 +164,23 @@ describe('tidySettingsFile', () => {
   it('takes out the lines that match what this build ships', () => {
     const path = file();
     const shipped = defaultSettings(true);
-    writeFileSync(path, JSON.stringify({ ...shipped, font: { name: 'Menlo', size: shipped.font.size } }));
+    writeFileSync(path, JSON.stringify({ ...shipped, theme: { ...THEME, background: '#101010' }, font: { name: 'Menlo', size: shipped.font.size } }));
     tidySettingsFile(path, true);
     expect(JSON.parse(readFileSync(path, 'utf8')))
-      .toEqual({ font: { name: 'Menlo' }, theme: {}, keys: {}, host: {}, remote: {}, updates: {}, errors: {}, notices: {}, explorer: {}, editor: {}, budget: {}, browser: {}, workers: {}, main: {}, jobs: {}, agents: {}, appearance: {}, features: {}, profiles: {}, rules: {}, projects: {} });
+      .toEqual({ font: { name: 'Menlo' }, theme: { background: '#101010' }, keys: {}, host: {}, remote: {}, updates: {}, errors: {}, notices: {}, explorer: {}, editor: {}, budget: {}, browser: {}, workers: {}, main: {}, jobs: {}, agents: {}, features: {}, profiles: {}, rules: {}, projects: {} });
   });
 
-  it('keeps the theme on screen when a map thins to nothing, on either look', () => {
-    const tidied = (theme: unknown, v3: boolean): unknown => {
+  it('keeps the theme on screen when a map thins to nothing', () => {
+    const tidied = (theme: unknown): unknown => {
       const path = file();
-      writeFileSync(path, JSON.stringify({ theme, appearance: { v3 } }));
+      writeFileSync(path, JSON.stringify({ theme }));
       const before = readSettings(path, true).theme;
       tidySettingsFile(path, true);
       expect(readSettings(path, true).theme).toEqual(before);
       return JSON.parse(readFileSync(path, 'utf8')).theme;
     };
-    const { background } = defaultSettings(true).theme;
-    expect(tidied({ background }, true)).toBe('default');
-    expect(tidied({ background }, false)).toEqual({});
-    expect(tidied({}, true)).toEqual({});
+    expect(tidied({ background: THEME.background })).toBe('default');
+    expect(tidied({})).toEqual({});
   });
 
   // The rule is "this is what we ship, so leave it out", not "this line is called shellCommand". Nothing

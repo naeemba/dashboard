@@ -1,48 +1,4 @@
-/* Label beside value, the labels as wide as the longest of them. */
-.card-detail-fields {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 6px 18px;
-  margin: 0;
-  font-size: 13px;
-}
-
-.card-detail-fields dt {
-  color: var(--muted);
-}
-
-.card-detail-fields dd {
-  margin: 0;
-  min-width: 0;
-}
-
-/* In full and selectable, however long: a branch cut short is one you cannot check out. */
-.card-detail-branch {
-  font-family: var(--mono-font);
-  overflow-wrap: anywhere;
-  user-select: text;
-}
-
-/* The priority's colour, the one its stripe has on the board (board.css sets --priority). */
-.card-detail-chip {
-  padding: 1px 8px;
-  border: 1px solid currentcolor;
-  border-radius: 999px;
-  font-size: 12px;
-  color: var(--priority);
-}
-
-.card-detail-section {
-  margin: 20px 0 8px;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-
 .card-detail-markdown {
-  line-height: 1.55;
   overflow-wrap: anywhere;
 }
 
@@ -59,95 +15,32 @@
   border-radius: 4px;
 }
 
-.card-detail-stop:hover {
-  background: var(--hover);
-}
-
 /* A click types over this one, with the caret where the pointer is. */
 .card-detail-editable {
   cursor: text;
 }
 
-/* Where the arrows are: the title, a field, the description, a link, a subtask or the comment row. */
-.card-detail-stop.highlighted {
-  background: var(--tint);
-  outline: 2px solid var(--tint);
-}
-
-/* The box over the title or the description. Its margins take back its padding and border, so the
-   text stays where it was and nothing under it moves when it opens. */
 .card-detail-edit {
   display: block;
-  width: calc(100% + 18px);
   box-sizing: border-box;
-  margin: -5px -9px;
-  padding: 4px 8px;
-  font: inherit;
-  color: var(--text-strong);
-  background: var(--surface-raised);
-  border: 1px solid var(--blue);
-  border-radius: 4px;
   outline: none;
   /* As tall as the text, so the window scrolls rather than a box inside it. */
   field-sizing: content;
   resize: none;
 }
 
-/* The heading's own size (.dialog-title), so the caret lands on the letter that was clicked. */
-.card-detail-edit-title {
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.card-detail-edit-notes {
-  min-height: 6em;
-  line-height: 1.55;
-}
-
-.card-detail-add-comment {
-  width: max-content;
-  margin: 8px 0 0;
-  padding: 2px 6px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-/* The list beside a field: narrower than a small dialog, since its rows are a word or two. */
-.card-pick .card-pick-dialog {
-  width: min(280px, 92vw);
-}
-
-.card-detail-empty {
-  font-size: 12px;
-  color: var(--muted);
-}
-
 /* One comment per block: the time it was written, then what it says, drawn as markdown. The trail is
    the card's history and is read top to bottom, so each entry wraps rather than being cut short the
    way a card's one-line badges are. */
 .card-detail-comment {
-  margin: 8px 0;
-  padding: 8px 10px;
-  border-radius: var(--radius);
-  background: var(--hover);
   display: flex;
-  gap: 12px;
-  align-items: baseline;
-}
-
-.card-detail-comment-when {
-  flex: 0 0 7em;
-  font-size: 11px;
-  color: var(--muted);
 }
 
 .card-detail-comment .card-detail-markdown {
-  flex: 1;
   min-width: 0;
 }
 
 .card-detail-children {
-  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -155,18 +48,10 @@
 .card-detail-children li {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  padding: 6px 10px;
   border-radius: 6px;
 }
 
-.card-detail-child-where {
-  flex: 0 0 auto;
-  color: var(--muted);
-}
-
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
-.card-detail-fields[hidden],
 .card-detail-comment[hidden],
 .card-detail-edit[hidden] {
   display: none;

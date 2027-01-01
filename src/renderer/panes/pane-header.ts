@@ -12,7 +12,7 @@ export function paneHeader(label: string, controls: HTMLElement | undefined, foc
   dot.setAttribute('role', 'img');
   const name = document.createElement('span');
   name.textContent = label;
-  // Drawn in the v3 look alone (frame-v3.css), and for the eye alone: the dot's label says it already.
+  // For the eye alone: the dot's label says it already.
   const state = document.createElement('small');
   state.className = 'pane-state';
   state.setAttribute('aria-hidden', 'true');

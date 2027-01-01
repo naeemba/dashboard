@@ -38,13 +38,6 @@ try {
     const settingsFile = path.join(demo, 'home/.config/dashboard/settings.json');
     // The app watches its settings folder, so the window changes in place, keys and all.
     const changeSettings = (changed) => writeFileSync(settingsFile, JSON.stringify({ ...JSON.parse(readFileSync(settingsFile, 'utf8')), ...changed }));
-    // Before the steps: a screen opens in the look that is on.
-    if (options.look === 'v3') {
-      changeSettings({ appearance: { v3: true } });
-      await retry(async () => {
-        if (!await page.evaluate(`document.documentElement.classList.contains('v3')`)) throw new Error('the demo did not take the v3 look');
-      }, 10000, 100);
-    }
     for (const step of options.steps) {
       if ('wait' in step) { await wait(step.wait * 1000); continue; }
       if ('press' in step) await press(page, step.press);

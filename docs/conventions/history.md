@@ -20,3 +20,5 @@ One line per merged change: date and why.
   old look
 - 2026-12-31 — The app's frame moves to the v3 look: title row, rail, status bar and the panels with
   their headers, which say a pane's state in words. A pane's red and green borders stay
+- 2026-12-31 — The v3 look is the only look, and the old drawings of the moved screens are gone:
+  every screen still to move would have been built and compared twice (conventions-decision-3)

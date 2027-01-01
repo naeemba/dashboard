@@ -1,4 +1,3 @@
-import './settings.css';
 import { actionByName } from '../../shared/keys/actions';
 import { formatBinding, keystrokeOf } from '../../shared/keys/binding';
 import type { EverydayRead, WelcomeBridge } from '../../shared/welcome/welcome';
@@ -8,14 +7,11 @@ import { confirmOverlay, openOverlay, searchOverlay } from '../app/overlay';
 import { markedRows } from '../../shared/app/fuzzy';
 import { themeChoices, type ThemeChoice } from '../../shared/settings/theme-choice';
 import { failureText } from '../../shared/errors/failure';
-import { isNewLook } from '../app/appearance';
 import { preloadFont } from '../app/font-preload';
 import type { TriedLook } from '../app/painted-theme';
 import { fontRows, installedMonospaceFonts } from './font-choice';
 import { bindKey, BUDGET_LIMITS, DEFAULT_FONT, holdersOfBinding, resetAll, type BudgetLimit, type Settings } from '../../shared/settings/settings';
-import { classicLook } from './settings-classic';
-import { newLook } from './settings-v3';
-import type { DrawnRow, SettingsLook } from './settings-look';
+import { editButton, SETTINGS_BOX, settingsRow, type DrawnRow } from './settings-look';
 import { canReset, drawingOf, EDITOR_NAMES, editedSettings, resetRow, settingKey, toggled, type EditableRow, type EditorName, type SettingsRow } from './settings-rows';
 import {
   keysLine, keyStep, onRow, openSection, putAway, rowsShown, searched, sectionAt, sectionsShown, stepRow, stepSection, titlesShown, type Place, type Zone,
@@ -23,6 +19,7 @@ import {
 import { changedFrom, LIMIT_NAMES, resetSection, settingsSections, shippedValues, type SettingsGroup } from './settings-sections';
 import { part } from '../parts/part';
 import { openPartsDemo } from '../parts/parts-demo';
+import { groupBox } from '../parts/rows';
 import { caselessKey, isModified } from '../keys/shortcuts';
 import { rebindNotice } from './rebind-notice';
 
@@ -92,8 +89,6 @@ export function openSettings(
     pane.className = 'settings-pane';
     dialog.classList.add('settings-split');
     dialog.append(side, pane);
-    // Asked at each drawing: the New look row turns it over with this screen open.
-    const look = (): SettingsLook => (isNewLook() ? newLook : classicLook);
     // The selected row as last drawn, where a box opens; none for a search that finds nothing.
     let selectedDrawn: DrawnRow | undefined;
     // Read through a function: render() clears it, and TypeScript would hold it undefined for the rest of render.
@@ -162,7 +157,7 @@ export function openSettings(
 
     function rowElement(row: SettingsRow, index: number): HTMLElement {
       const isSelected = index === place.row;
-      const drawn = look().row(drawingOf(row), { isSelected, isArmed: isSelected && armed !== null, usual: changedFrom(row, shipped) });
+      const drawn = settingsRow(drawingOf(row), { isSelected, isArmed: isSelected && armed !== null, usual: changedFrom(row, shipped) });
       if (isSelected) selectedDrawn = drawn;
       drawn.element.addEventListener('click', (event) => {
         // In this row's own box or around its buttons, or beside one whose refusal is on screen to be read.
@@ -182,7 +177,7 @@ export function openSettings(
       // A section of one group carries its name already.
       if (group.title !== title) element.append(part('h3', 'settings-heading', group.title));
       if (group.note !== undefined) element.append(part('p', 'settings-note', group.note));
-      if (group.rows.length > 0) element.append(look().list(group.title, group.rows.map((row, index) => rowElement(row, start + index))));
+      if (group.rows.length > 0) element.append(groupBox({ label: group.title }, ...group.rows.map((row, index) => rowElement(row, start + index))));
       return element;
     }
 
@@ -240,12 +235,12 @@ export function openSettings(
     // was typed, Escape puts the old value back (settings-decision-4). Leaving the box keeps it too.
     function startEditing(row: EditableRow): void {
       const input = document.createElement('input');
-      input.className = look().boxClass;
+      input.className = SETTINGS_BOX;
       input.value = row.value;
       // A shell or a place with a Persian name in it turns the box round as you type.
       input.dir = 'auto';
       editor = input;
-      const actions = part('span', 'settings-edit-actions', look().editButton('Enter', 'Save', () => finish()), look().editButton('Escape', 'Cancel', cancel));
+      const actions = part('span', 'settings-edit-actions', editButton('Enter', 'Save', () => finish()), editButton('Escape', 'Cancel', cancel));
       // A click never reaches the row under it, which would open the box again, and Tab stays out of them,
       // since leaving the box saves.
       actions.addEventListener('click', (event) => event.stopPropagation());

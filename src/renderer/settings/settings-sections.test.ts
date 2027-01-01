@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { THEME } from '../../shared/app/theme';
 import { SWITCHED_FEATURES } from '../../shared/features/feature-switches';
 import { ACTIONS } from '../../shared/keys/actions';
 import { bindKey, defaultSettings, parseSettings, type Settings } from '../../shared/settings/settings';
@@ -17,6 +18,11 @@ describe('settingsSections', () => {
     const sections = settingsSections(settings, 'darwin');
     expect(sections.map(({ title }) => title)).toEqual([...SECTION_TITLES]);
     expect(rowsOf(sections)[0].kind).toBe('theme');
+  });
+
+  it('lists the base parts always, and no choice of a look', () => {
+    const look = settingsSections(settings, 'linux').flatMap(({ groups }) => groups).find(({ title }) => title === 'Look');
+    expect(look?.rows.map(({ label }) => label)).toEqual(['Theme', 'Base parts', 'First steps']);
   });
 
   it('ends each section with its own reset, and Advanced with everything\'s', () => {
@@ -59,7 +65,7 @@ describe('settingsSections', () => {
   });
 
   it('names the theme the colours are, Custom once a colour is its own', () => {
-    expect(rows).toContainEqual(expect.objectContaining({ kind: 'theme', value: 'Default' }));
+    expect(rows).toContainEqual(expect.objectContaining({ kind: 'theme', value: 'Near Black' }));
     const mocha = parseSettings({ theme: 'catppuccin-mocha' }, true);
     expect(rowsListed(mocha, 'linux')).toContainEqual(expect.objectContaining({ kind: 'theme', value: 'Catppuccin Mocha' }));
     const edited = editedSettings(mocha, { kind: 'color', name: 'red', label: 'red', value: '' }, '#123456');
@@ -114,7 +120,7 @@ describe('the Features section', () => {
 
 describe('resetSection', () => {
   const changed = parseSettings({
-    appearance: { v3: true }, theme: 'catppuccin-mocha', keys: { help: null, 'project-picker': 'F9' }, font: { size: 20 },
+    theme: 'catppuccin-mocha', keys: { help: null, 'project-picker': 'F9' }, font: { size: 20 },
     budget: { limit: 'none', weeklyCap: 40 }, host: { port: 7777, token: 'abc' }, workers: { stallMinutes: 5, cap: 1 },
   }, true);
 
@@ -127,7 +133,7 @@ describe('resetSection', () => {
   it('puts back every row of the section and nothing else', () => {
     expect(resetSection(changed, 'Keys', 'darwin')).toEqual({ ...changed, keys: settings.keys });
     expect(resetSection(changed, 'Budget', 'darwin')).toEqual({ ...changed, budget: settings.budget });
-    expect(resetSection(changed, 'Appearance', 'darwin')).toEqual({ ...changed, appearance: settings.appearance, theme: settings.theme });
+    expect(resetSection(changed, 'Appearance', 'darwin')).toEqual({ ...changed, theme: settings.theme });
   });
 
   it('keeps the host token and a line written by hand, which no row shows', () => {
@@ -140,14 +146,13 @@ describe('shippedValues', () => {
   it('words each default as its row does', () => {
     const shipped = shippedValues(settings, 'darwin');
     expect(['host.port', 'budget.limit', 'jobs.slots', 'theme', 'keys.settings'].map((key) => shipped.get(key)))
-      .toEqual(['not listening', 'the weekly cap', '2', 'Default', settings.keys.settings]);
+      .toEqual(['not listening', 'the weekly cap', '2', 'Near Black', settings.keys.settings]);
     expect(shipped.has('host.token')).toBe(false);
   });
 
-  it('has the look\'s own theme, and the colours only under a map of your own', () => {
-    expect(shippedValues(parseSettings({ appearance: { v3: true } }, true), 'darwin').get('theme')).toBe('Near Black');
+  it('has the colours only under a map of your own, which is laid over Default', () => {
     expect(shippedValues(parseSettings({ theme: 'catppuccin-mocha' }, true), 'darwin').has('theme.red')).toBe(false);
-    expect(shippedValues(parseSettings({ theme: { red: '#123456' } }, true), 'darwin').get('theme.red')).toBe(settings.theme.red);
+    expect(shippedValues(parseSettings({ theme: { red: '#123456' } }, true), 'darwin').get('theme.red')).toBe(THEME.red);
   });
 });
 

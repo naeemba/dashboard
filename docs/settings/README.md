@@ -24,16 +24,14 @@ what goes and what stays, and turns it off or on in every project at once. A pro
 
 A list of sections stands on the left: Appearance (Theme first), Features, Keys, Terminals and
 shell, Workers and jobs, Explorer, Budget, Updates and Advanced (notices, weather, host,
-reset everything). The open one is on the right, its rows in groups with a divider between them. The
-structure and the keys are the same with `appearance.v3` on or off; `settings-look.ts` says what a
-look draws, `settings-classic.ts` and `settings-v3.ts` are the two.
+reset everything). The open one is on the right, its rows in groups, each a box.
+`settings-look.ts` draws a row.
 
-In the v3 look each group is a box of rows, and a row ends in what Enter does on it (`controlOf`): a
-switch, a list's select control, the value in a box to type over, keycaps, the host token beside a
-Copy button, or an Open or Reset button. A value too long for one line wraps, never cut short. The
-control is the row's drawing: a click on it is a click on the row. The stronger fill is where the
-keyboard is, the fainter keeps the place in the other list. Turning New look over redraws the open
-screen at once.
+A row ends in what Enter does on it (`controlOf`): a switch, a list's select control, the value in
+a box to type over, keycaps, the host token beside a Copy button, or an Open or Reset button. A
+value too long for one line wraps, never cut short. The control is the row's drawing: a click on it
+is a click on the row. The stronger fill is where the keyboard is, the fainter keeps the place in
+the other list.
 
 The search box over both has the keyboard when the screen opens. Every word typed must be in a row's
 name, its sentence, the line it writes in settings.json (`jobs.slots`) or the titles over it. Rows
@@ -62,7 +60,7 @@ A row you type into opens a box with Save and Cancel under it, each beside its k
 of values lists them instead: Theme, Font, Agent and the budget's Limit.
 
 A click on a row does what Enter does there, and one on a section opens it. A row that is not as
-shipped shows its default under its value, or beside its name in the v3 look; the keys line names
+shipped shows its default beside its name; the keys line names
 the selected row's line in the file and its default either way. Each section ends with a row that
 resets it whole, and it and Reset everything ask first. A key that another action holds is asked
 about before it moves, `r` on a key row included. The host token has no default and no reset touches
@@ -131,10 +129,9 @@ the schema there too, so another program can be given both files and asked for t
 
 ### Appearance and the rest
 
-The New look row under Appearance (`appearance.v3`, default off) draws the app in the v3 look, whose
-screens move onto it one at a time (conventions-decision-1). Turning it on moves the
-theme from Default to Near Black, and off moves it back; any other theme stays.
-While it is on, a row under it opens the look's base parts, live.
+The Base parts row, under Look, opens the parts the screens are built from, live
+([conventions](../conventions/README.md#base-parts)). `appearance`, which held the switch of the v3
+look, is no longer used (conventions-decision-3).
 
 The First steps row, last under Look, closes the settings and opens the
 [welcome screen](../welcome/README.md). A person with no settings, projects or records starts on
@@ -150,14 +147,13 @@ the list, typing narrows it, and each row the highlight lands on paints the
 whole app (chrome and every pane's palette) without saving, with neither
 dialog's sheet dimming or blurring it. A change to the file meanwhile leaves
 the highlighted theme painted. Enter keeps it; Escape paints the one before
-back. The file keeps a built-in by its id, `"theme": "github-light"`, and the
-look's own theme as an empty map: Default, or Near Black with v3 on, where Default is
-kept as `"default"`. A map of colours is laid over Default on either look, and one the launch
-tidy empties is written the same way, so it stays Default.
+back. The file keeps a built-in by its id, `"theme": "github-light"`, and Near Black, the
+theme the app ships with, as an empty map. A map of colours is laid over Default, and one the
+launch tidy empties is written as `"default"`, so it stays Default.
 Settings carry the colours either way, and the name is worked back out of them
 (`src/shared/settings/theme-choice.ts`): colours that match a built-in's exactly
 are that theme, anything else is Custom, so editing one colour row makes the
-theme Custom. An id that is no theme, as `"dark"`, reads as the look's own theme.
+theme Custom. An id that is no theme, as `"dark"`, reads as Near Black.
 Solarized Light is left out: its foreground falls short on its own background.
 The system's light or dark setting is not followed.
 
@@ -343,10 +339,8 @@ Folders: `src/main/settings/`, `src/shared/settings/`, `src/renderer/settings/`.
   `settings-place.ts`, the search, the walking and what each key does; `settings-view.ts` and
   `settings.css`, the frame, the lists of sections and what a row does. A new setting is a row in
   `settings-sections.ts`
-- how a row is drawn: `settings-look.ts`, what a look answers and the description of a row it is
-  given (`drawingOf`; a board column's form gives its own); `settings-classic.ts`, the look with
-  `appearance.v3` off, and `settings-v3.ts` with `settings-v3.css`, the one with it on. A change to
-  a row's drawing is made in both
+- how a row is drawn: `settings-look.ts` with `settings-v3.css`, from the description of a row it is
+  given (`drawingOf`; a board column's form gives its own)
 - `font-choice.ts`: the Font row's list, and which installed fonts are monospace
 - `rebind-notice.ts`: what the screen says after a rebind when the Claude screen or its box answers
   that key first;

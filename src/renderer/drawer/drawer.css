@@ -52,7 +52,7 @@
   box-sizing: border-box;
   width: var(--drawer-rail-width);
   padding: 8px 4px;
-  border-right: 1px solid var(--line);
+  border-right: 1px solid transparent;
 }
 
 .drawer-tool {
@@ -292,7 +292,6 @@
    between tabs; lit with .project.active while the drawer is open. */
 .drawer-toggle {
   flex: none;
-  margin-right: 6px;
 }
 
 /* A doc in the full frame or a Files tab, the text kept to a width that reads. The body holds the
