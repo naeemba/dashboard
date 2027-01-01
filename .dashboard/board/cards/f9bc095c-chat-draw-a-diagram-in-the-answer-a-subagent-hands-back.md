@@ -6,8 +6,11 @@ order: 0
 priority: medium
 milestone: Chat diagrams
 parent: null
+branch: chat-draw-a-diagram-in-the-answer-a-subagen
+assignee: Naeem Baghi
+agent: terminal 4
 createdAt: 2026-12-31T15:08:24.507Z
-updatedAt: 2027-01-01T14:43:50.885Z
+updatedAt: 2027-01-01T14:44:10.670Z
 ---
 
 - **What happens:** a subagent can send its final answer through the `SubagentHandback` tool. Its sheet shows that answer as a tool line, so a `mermaid` block in it stays plain text. The same block in an ordinary message of that subagent is drawn.
