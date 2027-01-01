@@ -1,13 +1,13 @@
 ---
 id: 0100da78-d85e-47cc-9246-f9a42fe85397
 title: "v3 look: the manager"
-column: Backlog
-order: 44
+column: Ship
+order: 1
 priority: medium
 milestone: v3
 parent: null
 createdAt: 2026-12-23T20:07:32.861Z
-updatedAt: 2026-12-31T15:22:43.154Z
+updatedAt: 2027-01-01T14:22:31.512Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
