@@ -11,7 +11,7 @@ pullRequest: 901
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:24:55.358Z
-updatedAt: 2027-01-01T16:07:55.700Z
+updatedAt: 2027-01-01T16:35:45.198Z
 ---
 
 **What:** The sheet that shows a subagent's own conversation draws diagrams, images and code blocks, but hears only the arrows, Enter and Escape. The image key and the copy key work there too, so nothing in it needs the mouse.
@@ -72,3 +72,14 @@ Doing passed: The image and copy keys step through a subagent's sheet, whole or 
 <!-- comment 2027-01-01T16:07:55.700Z -->
 
 Pull request #901 opened: [Feat] Step the image and copy keys through a subagent's sheet https://github.com/naeemba/dashboard/pull/901
+
+<!-- comment 2027-01-01T16:35:45.198Z -->
+
+Review loop on #901 finished: ready to merge, all CI checks pass on d054c7990 (Linux and Windows), no conflicts.
+Merged main in first: GitHub showed a conflict, only in docs/chat/history.md, which git's union merge settles by itself.
+Fixed: (1) must fix: chat-agents-view.test.ts, which came in with main, failed because its stand-in elements lacked two methods the sheet now calls (417ec2760); (2) the 'no block to copy' note stayed up after Enter unfolded the block (d2e15e6c7); (3) the sheet's keys had no tests, three added (d054c7990).
+Turned down: no posted comment. Dropped before posting: a rewrite of the nextInEntry call in createSheetWalk, taste only. Left alone: the note stays up if the agent writes a block later; the copy key still copies it.
+Card made: 8ed1a3ce-b95a-4eff-ad97-20fa7a1a715d, messages from inside the sheet land on the blurred status line.
+Tried by a reviewer with the real sheet code in headless Chrome, not the Electron app, before the fixes: walking and wrapping, mouse clicks, rebound keys, off-screen blocks, a growing sheet. All worked. Nobody tried: a PDF that really opens from the sheet, the note in the app's own themes, the Enter fix in the app.
+Local pnpm check had one timeout, letter-keys.test.ts, under heavy load; it passes alone and in CI.
+For the person: the description says a human review is needed, for the walk and selection logic.
