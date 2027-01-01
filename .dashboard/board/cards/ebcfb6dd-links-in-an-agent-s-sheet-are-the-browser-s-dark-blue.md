@@ -9,7 +9,7 @@ branch: links-in-an-agent-s-sheet-are-the-browser-s
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-26T23:41:22.802Z
-updatedAt: 2027-01-01T14:49:31.655Z
+updatedAt: 2027-01-01T15:05:32.612Z
 ---
 
 Open an agent from the task strip on the Claude screen: a file or pane link in the prompt it was given, in a tool's output or in a notice is rgb(0, 0, 238), close to unreadable on a dark page, in both looks. The link colour in src/renderer/chat/chat.css names .chat a, .chat-btw-answer a and .chat-text a, and the sheet hangs off the body, outside .chat. Name .chat-agent-dialog a there and in the hover rule.
@@ -34,3 +34,12 @@ Spec checked against the code on this branch (read only, the app was not run, no
 <!-- comment 2027-01-01T14:49:31.547Z -->
 
 Ship passed: The spec matches the code and can be built as written: add .chat-agent-dialog a to the link colour and hover rules in chat.css, and update the comment above them. Nothing needs an answer from the person; 'in both looks' is out of date, there is one look.
+
+<!-- comment 2027-01-01T15:05:32.612Z -->
+
+Built in c3e07694c, pull request https://github.com/naeemba/dashboard/pull/898.
+- src/renderer/chat/chat.css: .chat-agent-dialog a is in the link colour rule and the hover rule, and the comment above names the sheet. Task output and workflow sheets share the class, so they get it too.
+- New scripts/agent-sheet-links.test.mjs reads the stylesheet: failed before the fix, passes now.
+- pnpm check passes in full (9658 tests, typecheck, lint, readme).
+- Seen in the demo app: file links in a tool's command and output were dark blue before and are the theme's blue now, in the default theme and Catppuccin Mocha; pictures are in the pull request. Not looked at by eye: the hover colour (test only), links in the agent's prompt and in a notice.
+- The installed app needs a rebuild and restart to show it.
