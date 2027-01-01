@@ -17,7 +17,8 @@
   border-bottom: 0;
   border-radius: var(--frame-radius) var(--frame-radius) 0 0;
   background: var(--background);
-  box-shadow: var(--elevation-popup);
+  /* Not --elevation-popup: it has a line of its own, and focus colours the border. */
+  box-shadow: var(--shadow);
   /* On taking `hidden` off only: hiding is at once, so the key gives the screen back at once. */
   animation: terminal-panel-up 140ms ease-out;
 }
