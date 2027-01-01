@@ -76,6 +76,9 @@ export type Settings = {
     cap: number | null; totalCap: number | null; stallMinutes: number; languageServers: boolean; extras: boolean;
     model: WorkerChoice['model']; effort: WorkerChoice['effort']; everyModel: WorkerChoice['model'];
   };
+  // exchangeLimit: how many messages two sessions may send each other before the next is refused, 0 for
+  // no limit (messages-decision-4).
+  messages: { exchangeLimit: number };
   // idleCompactionTokens: the context over which a page's main idle 50 minutes, or cold before a
   // notice, is compacted (chat-decision-18), 0 never, by hand only.
   main: { idleCompactionTokens: number };
@@ -148,6 +151,11 @@ export const DEFAULT_WORKER_CAP = 4;
 export const DEFAULT_TOTAL_WORKER_CAP = 8;
 export const DEFAULT_STALL_MINUTES = 20;
 export const DEFAULT_IDLE_COMPACTION_TOKENS = 150_000;
+export const DEFAULT_EXCHANGE_LIMIT = 10;
+
+export function isExchangeLimit(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
 
 // A whole number of workers, at least 1, or null for "none": no cap. Null reads as none too, since that
 // is how a save from the screen writes it back. Undefined for anything else, which reads as the default.
@@ -254,6 +262,7 @@ export function defaultSettings(isMac: boolean): Settings {
     budget: { limit: 'cap', weeklyCap: null, dailyShare: null },
     browser: { idleMinutes: 30, proxy: null },
     workers: { cap: DEFAULT_WORKER_CAP, totalCap: DEFAULT_TOTAL_WORKER_CAP, stallMinutes: DEFAULT_STALL_MINUTES, languageServers: false, extras: false, model: null, effort: null, everyModel: null },
+    messages: { exchangeLimit: DEFAULT_EXCHANGE_LIMIT },
     main: { idleCompactionTokens: DEFAULT_IDLE_COMPACTION_TOKENS },
     features: { ...ALL_ON.person },
     jobs: { ...DEFAULT_JOB_SETTINGS },
@@ -334,6 +343,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
   const storedTotalCap = workerCap(asRecord(raw.workers).totalCap);
   const stallMinutes = asRecord(raw.workers).stallMinutes;
   const { model: workerModel, effort: workerEffort, everyModel } = asRecord(raw.workers);
+  const { exchangeLimit } = asRecord(raw.messages);
   const { idleCompactionTokens } = asRecord(raw.main);
   // A number only: the file never holds a percentage as text.
   const percentage = (stored: unknown): number | null => (typeof stored === 'number' ? budgetPercentage(stored) : null);
@@ -398,6 +408,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
       effort: isEffort(workerEffort) ? workerEffort : null,
       everyModel: storedModelOf(everyModel),
     },
+    messages: { exchangeLimit: isExchangeLimit(exchangeLimit) ? exchangeLimit : defaults.messages.exchangeLimit },
     main: {
       idleCompactionTokens: typeof idleCompactionTokens === 'number' && idleCompactionTokens >= 0 ? idleCompactionTokens : defaults.main.idleCompactionTokens,
     },

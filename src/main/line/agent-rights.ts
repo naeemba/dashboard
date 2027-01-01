@@ -124,7 +124,9 @@ function browserRights(args: readonly string[], who: AskingSession, ports: Right
 }
 
 function messageRights(args: readonly string[], who: AskingSession, ports: RightsPorts): readonly string[] | Refused {
-  const receiver = ports.receiver(args[1] ?? '');
+  // Only the usage.
+  if (args.length === 1) return args;
+  const receiver = ports.receiver(args[1]);
   if (receiver !== undefined && receiver.project !== who.project && (who.role === 'worker' || who.readOnly)) return no(`${args[1]} is in another project. Say in your last message what it should know.`);
   // The receiver does what a message says, so one to a session that may do more would be a way out.
   const isHeld = receiver !== undefined && doesNoMore(receiver, who);

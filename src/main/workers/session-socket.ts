@@ -145,7 +145,7 @@ export const askRunningApp = (commandArguments: readonly string[], older: readon
 export const askThen = (commandArguments: readonly string[], answered: (reply: SessionReply) => Promise<SessionReply>): Promise<number> =>
   runningAppReply(commandArguments, process.cwd(), commandArguments, mayStartApp(commandArguments)).then(answered).then(printed);
 
-function printed(reply: SessionReply): number {
+export function printed(reply: SessionReply): number {
   if (reply.output !== '') (reply.ok ? process.stdout : process.stderr).write(`${reply.output}\n`);
   return reply.ok ? 0 : 1;
 }

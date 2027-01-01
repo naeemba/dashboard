@@ -142,6 +142,10 @@ describe('what an agent in the sandbox may ask', () => {
     expect(write({ ...main, switches: { ...FIRST_SWITCHES, internet: [] } }, 'same')).toEqual(refusal);
   });
 
+  it('asks for the usage of message, whatever it may do', () => {
+    expect([main, worker, reader].map((who) => ask(who, MESSAGE_REQUEST))).toEqual([allowed(MESSAGE_REQUEST), allowed(MESSAGE_REQUEST), allowed(MESSAGE_REQUEST)]);
+  });
+
   it('comments as a worker on the card of its own worktree', () => {
     const comment = (who: AskingSession, id: string) => ask(who, BOARD_REQUEST, 'comment', '/work/web', id, 'Found it');
     expect(comment(worker, 'c1')).toEqual(allowed(BOARD_REQUEST, 'comment', '/work/api', 'c1f2', 'Found it'));

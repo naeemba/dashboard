@@ -77,7 +77,7 @@ function editorRow(settings: Settings): SettingsRow {
 function groupsOf(settings: Settings, platform: string, newChat: string): Record<SectionTitle, SettingsGroup[]> {
   const toggle = (name: ToggleName, label: string, about: string): SettingsRow => (
     { kind: 'toggle', name, label, about, value: isOn(settings, name) ? 'on' : 'off' });
-  const { budget, workers, jobs, agents, host, font } = settings;
+  const { budget, workers, messages, jobs, agents, host, font } = settings;
   return {
     Appearance: [
       {
@@ -119,6 +119,10 @@ function groupsOf(settings: Settings, platform: string, newChat: string): Record
           toggle('languageServers', 'Language servers', 'Start Claude Code\'s language servers in workers. Main always does.'),
           toggle('extras', 'Connectors and extras', 'Start claude.ai connectors, synced skills, Playwright and product-tracking in workers. Main always does.'),
         ],
+      },
+      {
+        title: 'Messages',
+        rows: [{ kind: 'exchange-limit', label: 'Messages between two sessions', about: 'After this many to each other, with no word from you and no finished task, the next is refused. 0 for no limit.', value: String(messages.exchangeLimit) }],
       },
       {
         title: 'Jobs',

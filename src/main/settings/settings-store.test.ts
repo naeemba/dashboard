@@ -125,7 +125,7 @@ describe('writeSettings', () => {
     const path = file();
     writeSettings(path, { ...defaultSettings(true), font: { name: 'Menlo', size: 14 } }, true);
     expect(JSON.parse(readFileSync(path, 'utf8')))
-      .toEqual({ font: { name: 'Menlo', size: 14 }, theme: {}, keys: {}, host: {}, remote: {}, updates: {}, errors: {}, notices: {}, explorer: {}, editor: {}, budget: {}, browser: {}, workers: {}, main: {}, jobs: {}, agents: {}, features: {}, profiles: {}, rules: {}, projects: {} });
+      .toEqual({ font: { name: 'Menlo', size: 14 }, theme: {}, keys: {}, host: {}, remote: {}, updates: {}, errors: {}, notices: {}, explorer: {}, editor: {}, budget: {}, browser: {}, workers: {}, messages: {}, main: {}, jobs: {}, agents: {}, features: {}, profiles: {}, rules: {}, projects: {} });
   });
 
   it('writes a key you chose, a key you cleared, and a colour you changed', () => {
@@ -167,7 +167,7 @@ describe('tidySettingsFile', () => {
     writeFileSync(path, JSON.stringify({ ...shipped, theme: { ...THEME, background: '#101010' }, font: { name: 'Menlo', size: shipped.font.size } }));
     tidySettingsFile(path, true);
     expect(JSON.parse(readFileSync(path, 'utf8')))
-      .toEqual({ font: { name: 'Menlo' }, theme: { background: '#101010' }, keys: {}, host: {}, remote: {}, updates: {}, errors: {}, notices: {}, explorer: {}, editor: {}, budget: {}, browser: {}, workers: {}, main: {}, jobs: {}, agents: {}, features: {}, profiles: {}, rules: {}, projects: {} });
+      .toEqual({ font: { name: 'Menlo' }, theme: { background: '#101010' }, keys: {}, host: {}, remote: {}, updates: {}, errors: {}, notices: {}, explorer: {}, editor: {}, budget: {}, browser: {}, workers: {}, messages: {}, main: {}, jobs: {}, agents: {}, features: {}, profiles: {}, rules: {}, projects: {} });
   });
 
   it('keeps the theme on screen when a map thins to nothing', () => {

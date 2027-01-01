@@ -5,7 +5,6 @@ import { SESSION_USAGE } from '../workers/session-cli';
 import { BUDGET_USAGE } from './budget-cli';
 import { WORKERS_USAGE } from './workers-cli';
 import { DOCS_USAGE } from './docs-cli';
-import { MESSAGE_USAGE } from '../messages/message-cli';
 import { PULL_REQUEST_USAGE } from './pull-request-cli';
 import { JOB_USAGE } from '../jobs/job-cli';
 import { FEEDBACK_USAGE } from '../friction/feedback-cli';
@@ -85,7 +84,9 @@ find, init, add, set and remove, work on files alone; project list asks the app 
 never starts it; pr needs only gh, docs git and gh or glab, budget, workers, profile, guide and page nothing. Outside a pane the command does not know which project you
 mean: board uses the folder you are in, or --project <name>; pane claim needs --project.`;
 
-const NOUN_HELP: Record<Noun, string> = {
+const NOUN_HELP: Record<Noun, string | null> = {
+  // Its program prints it, since it names a setting.
+  message: null,
   board: `dashboard board — the kanban board of a project, kept in its .dashboard/board folder
 
 The board of the folder you are in, or of the git repository it is in; --project <name|aka> names one
@@ -127,7 +128,6 @@ Only in a pane: a job's result is typed into the session of the pane that regist
 after \`job\` are these:
 
 ${JOB_USAGE}`,
-  message: `dashboard ${MESSAGE_USAGE}`,
   feedback: `dashboard ${FEEDBACK_USAGE}`,
   page: `dashboard ${PAGE_USAGE}`,
   mcp: `dashboard mcp — the commands above as MCP tools, over stdio
@@ -142,7 +142,7 @@ pane, job and message need a pane's environment.`,
   guide: `dashboard ${GUIDE_USAGE}`,
 };
 
-const HELP = new Set(['--help', '-h', 'help']);
+export const HELP = new Set(['--help', '-h', 'help']);
 
 // `app` is the app's own command line, flags such as --remote, which the app reads at launch and a
 // running app reads from a second launch (launch-gate.ts). No words is the usage, not the app: an agent
@@ -174,6 +174,7 @@ export function routeDashboardCommand(commandArguments: readonly string[], proje
   if (noun === undefined) return { kind: 'refused', message: `no such noun: ${word}\n\n${usageFor(project)}` };
   const refusal = commandRefusal(noun, project);
   if (refusal !== null) return { kind: 'refused', message: refusal };
-  if (rest.length === 1 && HELP.has(rest[0])) return { kind: 'help', text: NOUN_HELP[noun] };
+  const help = NOUN_HELP[noun];
+  if (help !== null && rest.length === 1 && HELP.has(rest[0])) return { kind: 'help', text: help };
   return { kind: 'program', noun, commandArguments: rest };
 }

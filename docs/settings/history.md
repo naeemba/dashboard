@@ -76,3 +76,5 @@ One line per merged change: date and why.
 - 2026-12-31 — The Review section is gone, and a file that has `review` opens (ship-decision-12)
 - 2026-12-31 — The New look row is gone, a file that has `appearance` still opens, and the app ships
   with Near Black (conventions-decision-3)
+- 2027-01-01 — `messages.exchangeLimit`, default 10, how many messages two sessions send each other
+  (messages-decision-4)

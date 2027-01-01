@@ -249,7 +249,7 @@ export function startCore(ports: CorePorts) {
     database: records, failed: messageFailed, now, slotOfProject: (projectPath) => slotOfProject(projectPath), projectPath: (slot) => projectIn(slot)?.path,
     openSlots: () => [MANAGER_SLOT, ...projects.keys()], openPanes: (slot) => openPanes(slot), agentIn: (id) => agentIn(id), screenIn: (id) => workerScreens.has(id),
     hand: (key) => chats.hand(key), address: (key) => chats.address(key) ?? mains.address(key) ?? agents.panes.addressOf(key), sessionIn: (id) => agents.panes.sessionIn(id), tellAgent: (...told) => agents.panes.tell(...told), type: (id, text) => typeIntoPane((data) => shells.get(id)?.write(data), text), prompt: (id, text, from) => promptPane(id, text, from), gaveWork: (id, slot) => workerAnswers.gaveWork(id, slot),
-    tellPerson: (text) => { appWarning(text); sendToRenderer('status:notice', 'messages', text, true); },
+    tellPerson: (text) => { appWarning(text); sendToRenderer('status:notice', 'messages', text, true); }, exchangeLimit: () => settings.messages.exchangeLimit,
   });
   const tellBuildChange = buildChangeTeller(userData, version, mail.tell);
   const promptPane = panePrompt({ screenPrompt: (id, text, from) => workerScreens.send(id, text, from), terminalPrompt: mail.tellTerminal, stopped: mail.stopped });
@@ -723,7 +723,7 @@ export function startCore(ports: CorePorts) {
     }),
   }));
   registerWorkerReadings(table, workerAnswers, () => sendToRenderer('workers:change'));
-  const answerSession = agents.requests(messageRequests({ slotOfProject, agentIn, addressOfPane: mail.addressOfPane, send: mail.sendMessage }, updates.requests(jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, openFolders: openProjectPaths, ...project }, actionRequests(cardActionList, workerAnswers)))))));
+  const answerSession = agents.requests(messageRequests({ slotOfProject, agentIn, addressOfPane: mail.addressOfPane, send: mail.sendMessage, exchangeLimit: () => settings.messages.exchangeLimit }, updates.requests(jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, openFolders: openProjectPaths, ...project }, actionRequests(cardActionList, workerAnswers)))))));
   const askedByAgent = appAgentDoor({
     userData, agents, mainsWorkers, queued: () => workerAnswers.pool.entries().entries, worktrees: worktrees.entries, mail, browser, answer: answerSession,
   });

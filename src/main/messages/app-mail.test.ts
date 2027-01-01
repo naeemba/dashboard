@@ -5,6 +5,7 @@ import type { ChatContent } from '../../shared/app/bridge';
 import { sessionMessage } from '../../shared/chat/session-message';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { paneFromId, terminalId } from '../../shared/panes/terminals';
+import { DEFAULT_EXCHANGE_LIMIT } from '../../shared/settings/settings';
 import { screenKey } from '../../shared/workers/screen-key';
 import { MANAGER_FOLDER } from '../manager/manager-terminals';
 import { holdProjectName } from '../workers/project-names';
@@ -12,8 +13,7 @@ import { copyAsKilled, testRecords } from '../testing/kept-state';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { NOT_FOR_IT } from '../runner/agent-panes';
 import { appMail } from './app-mail';
-import { EXCHANGE_LIMIT } from './exchange';
-import { MESSAGE_REQUEST, OUTSIDE_PANE } from './message-cli';
+import { MESSAGE_REQUEST, messageUsage, OUTSIDE_PANE } from './message-cli';
 import { messageRequests } from './message-requests';
 import { informationOnly } from './notice';
 
@@ -65,8 +65,9 @@ function app({ records = testRecords(), web = true, webFolder = '/work/web', ref
     },
     gaveWork: (pane, slot) => { worked.push(`${pane} by ${slot}`); },
     tellPerson: (text) => { told.push(text); },
+    exchangeLimit: () => DEFAULT_EXCHANGE_LIMIT,
   });
-  const answer = messageRequests({ slotOfProject, agentIn, addressOfPane: mail.addressOfPane, send: mail.sendMessage }, async () => ({ ok: true, output: 'another door' }));
+  const answer = messageRequests({ slotOfProject, agentIn, addressOfPane: mail.addressOfPane, send: mail.sendMessage, exchangeLimit: () => DEFAULT_EXCHANGE_LIMIT }, async () => ({ ok: true, output: 'another door' }));
   const from = (pane: string) => ({ directory: '/work', pane, paneProject: paths.get(paneFromId(pane).slot) });
   const says = (pane: string, to: string, text: string) => answer({ ...from(pane), args: [MESSAGE_REQUEST, to, text] });
   return {
@@ -209,10 +210,15 @@ describe('a message from one session to another', () => {
     expect(given).toEqual([]);
   });
 
+  it('is answered with the usage and its limit when it names no session', async () => {
+    const { answer, from } = app();
+    expect(await answer({ ...from(RUNNER), args: [MESSAGE_REQUEST] })).toEqual({ ok: true, output: messageUsage(DEFAULT_EXCHANGE_LIMIT) });
+  });
+
   it('is stopped after 10 back and forth, and goes on once something ends the exchange', async () => {
     const { says, told, mail } = app();
     const talk = async () => {
-      for (let sent = 0; sent < EXCHANGE_LIMIT; sent++) {
+      for (let sent = 0; sent < DEFAULT_EXCHANGE_LIMIT; sent++) {
         const answered = await (sent % 2 ? says(SCREEN, 'main-api', 'and you?') : says('1:0', 'api-terminal-3', 'and you?'));
         expect(answered.ok).toBe(true);
       }
@@ -235,7 +241,7 @@ describe('a message from one session to another', () => {
 
 describe('the count of 10', () => {
   const fill = async (says: ReturnType<typeof app>['says']) => {
-    for (let sent = 0; sent < EXCHANGE_LIMIT; sent++) await (sent % 2 ? says(SCREEN, 'main-api', 'and you?') : says('1:0', 'api-terminal-3', 'and you?'));
+    for (let sent = 0; sent < DEFAULT_EXCHANGE_LIMIT; sent++) await (sent % 2 ? says(SCREEN, 'main-api', 'and you?') : says('1:0', 'api-terminal-3', 'and you?'));
     expect((await says('1:0', 'api-terminal-3', 'and you?')).ok).toBe(false);
   };
 
@@ -249,7 +255,7 @@ describe('the count of 10', () => {
   it('goes with a closed project\'s workers, and stays between two mains', async () => {
     const { says, mail } = app();
     await fill(says);
-    for (let sent = 0; sent < EXCHANGE_LIMIT; sent++) await (sent % 2 ? says('2:0', 'main-api', 'and you?') : says('1:0', 'main-web', 'and you?'));
+    for (let sent = 0; sent < DEFAULT_EXCHANGE_LIMIT; sent++) await (sent % 2 ? says('2:0', 'main-api', 'and you?') : says('1:0', 'main-web', 'and you?'));
     mail.projectClosed('/work/api');
     expect((await says('1:0', 'api-terminal-3', 'a new task')).ok).toBe(true);
     expect((await says('1:0', 'main-web', 'and you?')).ok).toBe(false);
