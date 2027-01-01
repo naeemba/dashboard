@@ -7,10 +7,11 @@ priority: low
 milestone: v3
 parent: null
 branch: v3-look-a-plain-status-bar-notice-has-the-r
+pullRequest: 903
 assignee: Naeem Baghi
-agent: terminal 3
+agent: terminal 2
 createdAt: 2026-12-26T23:46:05.651Z
-updatedAt: 2027-01-01T16:52:08.898Z
+updatedAt: 2027-01-01T16:52:18.078Z
 ---
 
 Found in the review of #819. In the v3 look a harmless notice in the status bar gets the same red dot as a failure. Give a plain notice a muted dot: src/renderer/errors/status-error.ts and src/renderer/app/chrome.css.
@@ -49,3 +50,7 @@ Left out, no card made yet: connect-flow.ts sends a failed host connection throu
 <!-- comment 2027-01-01T16:52:08.865Z -->
 
 Doing passed: Only an error has the red dot on the status bar now; every other line has a muted one. PR #903 is open and pnpm check passes.
+
+<!-- comment 2027-01-01T16:52:16.251Z -->
+
+Pull request #903 opened: [Fix] Mute the status bar's dot for a line that is not an error https://github.com/naeemba/dashboard/pull/903
