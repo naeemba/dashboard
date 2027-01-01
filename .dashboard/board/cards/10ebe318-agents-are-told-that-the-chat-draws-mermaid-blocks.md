@@ -1,13 +1,13 @@
 ---
 id: 10ebe318-fbae-4e60-b7b0-12b37e5e2998
 title: Agents are told that the chat draws mermaid blocks
-column: Backlog
-order: 144
+column: Ship
+order: 1
 priority: medium
 milestone: Chat diagrams
 parent: null
 createdAt: 2026-12-31T12:24:48.513Z
-updatedAt: 2026-12-31T12:24:48.514Z
+updatedAt: 2027-01-01T13:15:29.622Z
 ---
 
 **What:** Agents only use diagrams well if they know the chat draws them. Each one whose conversation is drawn as a chat gets a sentence or two saying so, with advice on size, direction and colours.
