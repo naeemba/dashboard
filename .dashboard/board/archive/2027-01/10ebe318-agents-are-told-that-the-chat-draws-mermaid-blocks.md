@@ -1,8 +1,8 @@
 ---
 id: 10ebe318-fbae-4e60-b7b0-12b37e5e2998
 title: Agents are told that the chat draws mermaid blocks
-column: Review
-order: 0
+column: Done
+order: 869
 priority: medium
 milestone: Chat diagrams
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 891
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-31T12:24:48.513Z
-updatedAt: 2027-01-01T13:53:39.329Z
+updatedAt: 2027-01-01T13:54:06.066Z
+finishedAt: 2027-01-01T13:54:06.066Z
 ---
 
 **What:** Agents only use diagrams well if they know the chat draws them. Each one whose conversation is drawn as a chat gets a sentence or two saying so, with advice on size, direction and colours.
