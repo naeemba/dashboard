@@ -11,7 +11,7 @@ pullRequest: 894
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:24:41.523Z
-updatedAt: 2027-01-01T13:51:35.689Z
+updatedAt: 2027-01-01T13:51:46.129Z
 ---
 
 **What:** A diagram in the chat opens over the app with the image key or a click. The image key, which today opens only a message's first picture, steps through all of them, images too, so an overview's part diagrams can be reached from the keyboard.
@@ -48,3 +48,16 @@ Tests: there is no DOM in the tests, so the order and the walk can be tested as 
 <!-- comment 2027-01-01T13:24:55.151Z -->
 
 Ship passed: The spec can be built as written: nothing needs an answer from the person and no requirements conflict. The card's comment lists seven points for the builder, such as the image view's CSS shrinking a tall diagram and the keyboard possibly being lost after opening by click.
+
+<!-- comment 2027-01-01T13:51:46.129Z -->
+
+Built in commit f7e530d84, pull request #894 (https://github.com/naeemba/dashboard/pull/894), into main.
+
+Requirement 10: the image key or a click opens a diagram over the app (openDiagram in chat-diagram-view.ts, pictureOverlay in overlay.ts). A copy is shown, full size, shrunk only when too wide; a tall one scrolls.
+Requirement 11: the image key is now one of the press commands in chat-selection.ts: diagrams and images in page order, then PDFs, then from the start. Folded pictures are skipped. With nothing selected it still opens the first attached image.
+Requirement 20 (its part): help.ts, actions.ts, README.md and docs/chat. 'Paste keys copy a paste box' was taken out of the Claude help text for its 60-word limit.
+
+Checked: pnpm check passes (9645 tests, typecheck, lint, readme). chat-selection.test.ts covers the order, starting over and folded pictures. By hand in a demo instance: opening by key and click, scrolling, closing by Escape, Enter and click, stepping, and the keyboard back in the prompt after a click on a diagram.
+Not checked: a PDF really opening from the key; the demo's PDF did not exist, so only the step to its tile was seen.
+
+Found, not fixed: clicking an image and closing it leaves the keyboard nowhere. Card b8a62e67-5155-4033-b887-1a5e58660eb5.
