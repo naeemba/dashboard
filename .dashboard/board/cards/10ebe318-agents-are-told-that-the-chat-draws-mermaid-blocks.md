@@ -1,8 +1,8 @@
 ---
 id: 10ebe318-fbae-4e60-b7b0-12b37e5e2998
 title: Agents are told that the chat draws mermaid blocks
-column: Ship
-order: 1
+column: Doing
+order: 2
 priority: medium
 milestone: Chat diagrams
 parent: null
@@ -10,7 +10,7 @@ branch: agents-are-told-that-the-chat-draws-mermaid
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-31T12:24:48.513Z
-updatedAt: 2027-01-01T13:19:59.349Z
+updatedAt: 2027-01-01T13:20:04.112Z
 ---
 
 **What:** Agents only use diagrams well if they know the chat draws them. Each one whose conversation is drawn as a chat gets a sentence or two saying so, with advice on size, direction and colours.
@@ -39,3 +39,7 @@ For the builder, where the obvious way breaks a requirement:
 4. One wording. Both places can use one constant in src/shared/chat, as PASTE_BLOCKS_RULE does, so they cannot drift apart. PASTE_BLOCKS_RULE itself is not told to the runner's agents today; that is not this task.
 5. Help (20). The Claude screen's blurb already says "Mermaid blocks are drawn as diagrams" and is at exactly 60 words, the limit a test holds. This task changes no key or screen, so the help needs no new text.
 6. Docs (20). docs/chat: chat-decision-26 and the README. Also docs/agents/README.md "Instructions and guides". docs/workers/README.md (lines 8-13) and workers-decision-24 describe `workerInstructions` as the one append for terminal and screen alike, as does the comment above it in dispatch.ts; correct what stops being true.
+
+<!-- comment 2027-01-01T13:20:04.063Z -->
+
+Ship passed: The spec can be built as written: nothing needs an answer from the person and no requirements conflict. The main trap, in the card's comment: Claude workers on a screen and in a terminal share one text (workerInstructions), so adding the sentence there would tell terminal workers too, against requirement 15.
