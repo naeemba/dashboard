@@ -1,7 +1,7 @@
 ---
 id: b8a62e67-5155-4033-b887-1a5e58660eb5
 title: "[Bug] Closing an image opened by a click in the chat leaves the keyboard nowhere"
-column: Ship
+column: Doing
 order: 0
 priority: high
 parent: null
@@ -9,7 +9,7 @@ branch: bug-closing-an-image-opened-by-a-click-in-t
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2027-01-01T13:51:18.055Z
-updatedAt: 2027-01-01T14:22:50.662Z
+updatedAt: 2027-01-01T14:22:54.374Z
 ---
 
 - **What happens:** you click an image in the chat while the keyboard is in the Claude prompt, then press Escape. The image closes, but the keyboard is not back in the prompt, and what you type next is lost. It should be back in the prompt.
@@ -34,3 +34,7 @@ For the builder:
 5. An image attached above the prompt is meant to keep the keyboard on its thumbnail after a click (chat-attachments.ts). Do not move that to the prompt: the arrows and the remove key work from there.
 
 Tests: there is no DOM in the tests. By hand: close by Escape, Enter and click; drag an image out of the chat; click with the keyboard in a worker; click an attached thumbnail; open a PDF tile.
+
+<!-- comment 2027-01-01T14:22:54.342Z -->
+
+Ship passed: The card can be built as written: its cause matches the code and nothing needs an answer from the person. The comment says how to keep dragging working, that PDF tiles look to have the same bug, and that attached thumbnails must keep the keyboard.
