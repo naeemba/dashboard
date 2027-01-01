@@ -56,7 +56,6 @@
   font-weight: var(--weight-medium);
 }
 
-/* A filter that is on. */
 .feedback-filters .feedback-filter.narrowing {
   background: color-mix(in srgb, var(--blue) 18%, transparent);
   box-shadow: 0 0 0 1px var(--blue);

@@ -133,7 +133,6 @@
   white-space: nowrap;
 }
 
-/* A list under its name and count. */
 .manager-heading {
   display: flex;
   align-items: center;

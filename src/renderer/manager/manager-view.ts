@@ -99,7 +99,6 @@ function labelledTokens(label: string, text: string): HTMLElement {
   return part('span', 'manager-figure', part('span', 'manager-figure-name', label), part('span', 'manager-tokens', text));
 }
 
-// The name over a list, with how many it holds.
 function listHeading(name: string): { element: HTMLElement; count(rows: number): void } {
   const figure = part('span', 'manager-count');
   return { element: part('h2', 'manager-heading', name, figure), count: (rows) => { figure.textContent = String(rows); } };
