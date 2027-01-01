@@ -1,8 +1,8 @@
 ---
 id: f9bc095c-dcfa-4879-8c5b-9be4ace06d1d
 title: "Chat: draw a diagram in the answer a subagent hands back"
-column: Doing
-order: 2
+column: Review
+order: 1
 priority: medium
 milestone: Chat diagrams
 parent: null
@@ -10,7 +10,7 @@ branch: chat-draw-a-diagram-in-the-answer-a-subagen
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-31T15:08:24.507Z
-updatedAt: 2027-01-01T15:05:09.691Z
+updatedAt: 2027-01-01T15:05:16.009Z
 ---
 
 - **What happens:** a subagent can send its final answer through the `SubagentHandback` tool. Its sheet shows that answer as a tool line, so a `mermaid` block in it stays plain text. The same block in an ordinary message of that subagent is drawn.
@@ -46,3 +46,7 @@ Built, pull request open: https://github.com/naeemba/dashboard/pull/897 (commit 
 - Refused, missing or empty message: stays a tool line. Until the result arrives it is a tool line too. The message has no time or model line above it.
 - Tests in chat-handback.test.ts; pnpm check passes (9660 tests). Seen in a demo app with a real subagent: diagram drawn in the sheet and under the Agent call, both themes, pictures in the pull request.
 - Not handled: a handback that fails as an ordinary tool error; 0 of 3,745 saved results did.
+
+<!-- comment 2027-01-01T15:05:15.974Z -->
+
+Doing passed: A subagent's handed-back answer is now a message with its diagram drawn, in its sheet and under the unfolded Agent call; refused or empty ones stay a tool line. Pull request #897 is open with screenshots, and pnpm check passes.
