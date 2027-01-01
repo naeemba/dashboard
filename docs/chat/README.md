@@ -429,7 +429,8 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `claude-process.ts` (the CLI it starts, in its systemd scope),
   `chat-commands.ts`, `chat-permission.ts`, `chat-elicitation.ts`, `chat-transcript.ts`,
   `chat-pdf.ts`, `chat-notices.ts`, `chat-export-target.ts`, `chat-start.ts`, `chat-chrome.ts`
-  (whether a session gets `--chrome`), `slot-conversation.ts` (where a slot's conversation lives:
+  (whether a session gets `--chrome`), `diagram-rule.ts` (what agents are told about diagrams),
+  `slot-conversation.ts` (where a slot's conversation lives:
   the page's remembered one with its cut, or a worker screen's own), `mid-turns.ts` (which slots
   are mid-turn, the refusal's state), `slot-endings.ts` (a prompt held behind the slot's last
   session's end), `resume-failure.ts` (whether a failure before init forgets the conversation),
@@ -441,8 +442,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   the conversation the screen has read, and when it reads more), `chat-earlier.ts` (a page put on
   top of what is there), `chat-entries.ts`, `chat-markdown.ts`, `chat-diagram-view.ts` (a mermaid
   block put on the page as its diagram, or the reason under its code), `chat-diagram.ts` (Mermaid
-  text as an SVG, the only file that knows Pele), `src/main/chat/diagram-rule.ts` (what agents are
-  told about diagrams), `chat-tools.ts`, `chat-diff.ts`, `chat-events.ts`,
+  text as an SVG, the only file that knows Pele), `chat-tools.ts`, `chat-diff.ts`, `chat-events.ts`,
   `chat-fold.ts`, `chat-tags.ts`, `chat-reveal.ts`, `chat-paint-gate.ts`, `chat-live-view.ts`,
   `chat-live-cut.ts`, `chat-stamp.ts`, `chat-screen-click.ts`, `chat-screen-links.ts`,
   `chat-link-menu.ts`, `chat-turns.ts` (the conversation split into turns for the summary view: what
