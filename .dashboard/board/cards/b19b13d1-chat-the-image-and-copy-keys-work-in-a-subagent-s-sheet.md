@@ -10,7 +10,7 @@ branch: chat-the-image-and-copy-keys-work-in-a-suba
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:24:55.358Z
-updatedAt: 2027-01-01T15:43:48.842Z
+updatedAt: 2027-01-01T15:43:55.193Z
 ---
 
 **What:** The sheet that shows a subagent's own conversation draws diagrams, images and code blocks, but hears only the arrows, Enter and Escape. The image key and the copy key work there too, so nothing in it needs the mouse.
@@ -38,3 +38,16 @@ For the builder, whatever the answer:
 4. The app's key lookup skips any key pressed in a dialog (renderer.ts, the OVERLAY_SELECTOR check), and the sheet's own handler drops keys with a modifier. So the sheet has to match claude-image and claude-copy itself, from the settings: a fixed Alt+I breaks for whoever rebound it. ChatViewOptions has `binding(name)`; matchesBinding is in shared/keys/binding.ts.
 5. Reuse TARGETS and pressNext. "Everything the sheet shows" means visible targets only: what is in a folded tool call is skipped, as in the main chat. Order as requirement 11: diagrams and images, then PDFs.
 6. With nothing to press, say so. The texts in NONE speak of "this entry", which is wrong for a whole sheet, and onNotice writes to the status line, which lies blurred under the sheet, so check it can be read.
+
+<!-- comment 2027-01-01T15:43:55.193Z -->
+
+Spec check finished. No file changed, nothing run in the app.
+
+The person's answer to point 1 of comment #1: (a). With a message selected, the image and copy keys step through only that message's pictures or code blocks, as in the main chat; with none selected, they step through the whole sheet from the top. The card's text now says so. The spec file still has the old wording of requirement 13: reword it in this task's pull request.
+
+For the builder, on top of points 2 to 6 of comment #1:
+- Point 2 matters more with this answer. A press by key must leave the selection as it was; a real mouse click still selects.
+- ChatSelection.press cannot be reused as it is: with nothing selected it returns without doing anything, and its walk is remembered by message number. The whole sheet needs its own walk, which starts from the top again when the selection changes.
+- PDFs over the whole sheet: suggested order is all diagrams and images first, then all PDFs, which is what the TARGETS selectors give when run over the whole sheet.
+- The sheet redraws while the subagent runs, and diagrams appear late. A walk remembered as a position then repeats or skips a target; remember the last target itself.
+- claude-image and claude-copy in src/shared/keys/actions.ts say "the selected entry's next…", and the help dialog shows that. Update both.
