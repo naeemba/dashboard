@@ -11,7 +11,7 @@ pullRequest: 890
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T14:50:00.885Z
-updatedAt: 2027-01-01T12:30:08.599Z
+updatedAt: 2027-01-01T13:06:35.116Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`, matching the app frame and pane headers of 8ca3c296. With the setting off they look exactly as today.
@@ -101,3 +101,7 @@ For the person: whether both panels look right, and whether a zoomed worker may 
 <!-- comment 2027-01-01T12:30:08.599Z -->
 
 Review passed: Pull request #890 is ready to merge once a person approves the look: the review's three comments are fixed and checked, and CI passes. Not seen in the app: a long diff scrolled in a see-through window, and the changes panel after its styles moved to drawer.css.
+
+<!-- comment 2027-01-01T13:06:35.116Z -->
+
+Pull request #890 merged: [Feature] Draw the changes and terminal panels in the v3 look https://github.com/naeemba/dashboard/pull/890
