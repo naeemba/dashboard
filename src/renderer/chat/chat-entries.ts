@@ -101,8 +101,12 @@ function copyButton(className: string, title: string, face: () => Node, copy: ()
   button.addEventListener('click', () => {
     void copy().then(() => {
       button.replaceChildren(icon('copied'));
+      button.classList.add('copied');
       window.clearTimeout(reverting);
-      reverting = window.setTimeout(() => button.replaceChildren(face()), 1200);
+      reverting = window.setTimeout(() => {
+        button.replaceChildren(face());
+        button.classList.remove('copied');
+      }, 1200);
     });
   });
   return button;

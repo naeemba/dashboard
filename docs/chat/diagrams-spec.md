@@ -45,8 +45,9 @@ Keyboard and mouse
     selection starts from the first again.
 12. A diagram has the same copy button as a code block, and the copy key (Alt+C) reaches it in the
     same way. Both copy the Mermaid text exactly as the agent wrote it.
-13. In the sheet that shows a subagent's own conversation, where no message is selected, the image
-    key and the copy key step through everything the sheet shows, from the top.
+13. In the sheet that shows a subagent's own conversation, with no message selected, the image key
+    and the copy key step through everything the sheet shows, from the top. With a message selected,
+    they step through only that message's pictures or code blocks, as in the main chat.
 
 Agents
 

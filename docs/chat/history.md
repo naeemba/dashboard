@@ -188,3 +188,6 @@ One line per merged change: date and why.
 - 2027-01-01 — Agents drawn as a chat are told that a mermaid block is drawn as a diagram, and how
   large to keep one: nothing said so, and they went on drawing boxes made of dashes
   (chat-decision-26)
+- 2027-01-01 — The image and copy keys work in a subagent's conversation: they did nothing there, so
+  its pictures and blocks needed the mouse. The tick of a block copied by key shows, there and on
+  the screen: it was drawn on a button only the pointer made visible

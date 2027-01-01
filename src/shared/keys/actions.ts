@@ -608,11 +608,11 @@ export const ACTIONS: readonly ActionEntry[] = [
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'summary' }, mac: 'Alt+V', other: 'Alt+V',
   },
   {
-    name: 'claude-image', description: 'Show the selected entry\'s next diagram, image or PDF full size, or the first image attached',
+    name: 'claude-image', description: 'Show the selected entry\'s next diagram, image or PDF full size, or the first image attached; in a subagent\'s conversation with nothing selected, the next of them all',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'image' }, mac: 'Alt+I', other: 'Alt+I',
   },
   {
-    name: 'claude-copy', description: 'Copy the selected entry\'s next code block',
+    name: 'claude-copy', description: 'Copy the selected entry\'s next code block; in a subagent\'s conversation with nothing selected, the next of them all',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'copy' }, mac: 'Alt+C', other: 'Alt+C',
   },
   // Shift on the copy key copies the selected message's next paste box, a part written for pasting

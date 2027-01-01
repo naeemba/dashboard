@@ -1,5 +1,5 @@
 import { clampIndex } from '../../shared/app/clamp-index';
-import { pressNext, type Walked } from '../../shared/chat/chat-commands';
+import { nextInEntry, pressNext, type Walked } from '../../shared/chat/chat-commands';
 import type { ChatCommand } from '../../shared/keys/actions';
 import { placeAfter } from './chat-earlier';
 import { DIAGRAM } from './chat-diagram-view';
@@ -48,6 +48,11 @@ const TARGETS: Record<PressCommand, string[]> = {
   'link-menu': [`.${LINK_MENU}`],
   'image': [`img, .${DIAGRAM}`, `.${PDF_TILE}`],
 };
+
+// Only what you can see: a block, paste box or link inside a folded tool call or message would be copied or
+// opened with nothing on screen saying which.
+const targetsIn = (element: HTMLElement, command: PressCommand): HTMLElement[] => TARGETS[command]
+  .flatMap((selector) => [...element.querySelectorAll<HTMLElement>(selector)]).filter((target) => target.checkVisibility());
 
 export const isPressCommand = (command: ChatCommand): command is PressCommand => command in TARGETS;
 
@@ -101,18 +106,51 @@ export function createSelection(drawn: () => DrawnEntry[], rows: () => HTMLEleme
       selected = null;
       selectedRow = null;
     },
-    // Every walk presses only what you can see: a block, paste box or link inside a folded tool call
-    // or message would be copied or opened with nothing on screen saying which. The copy key presses
-    // the same button a click on the block does, so the tick shows which block was copied. Each paste
-    // key walks its own button.
+    // The copy key presses the same button a click on the block does, so the tick shows which block was
+    // copied. Each paste key walks its own button.
     press(command) {
       if (selected === null) {
         if (selectedRow) onNotice(NONE[command]);
         return;
       }
-      const { element } = drawn()[selected];
-      const targets = TARGETS[command].flatMap((selector) => [...element.querySelectorAll<HTMLElement>(selector)]).filter((target) => target.checkVisibility());
+      const targets = targetsIn(drawn()[selected].element, command);
       pressed[command] = pressNext(targets, selected, pressed[command] ?? null, () => onNotice(NONE[command]));
+    },
+  };
+}
+
+export type SheetCommand = Extract<PressCommand, 'copy' | 'image'>;
+
+const NONE_IN_SHEET: Record<SheetCommand, string> = {
+  'copy': 'This conversation has no block to copy. A tool call or message shows its blocks once unfolded.',
+  'image': 'This conversation has no diagram, image or PDF to show. A tool call or message shows its pictures once unfolded.',
+};
+
+export type SheetWalk = {
+  // The selection moved: the next press starts from the top.
+  restart(): void;
+  // Presses the next target in the selected entry, or in the whole sheet with none selected.
+  press(command: SheetCommand, sheet: HTMLElement, entry: HTMLElement | null): void;
+};
+
+// The image and copy keys in a subagent's sheet. The sheet grows while the agent works and its diagrams
+// come late, so the walk goes on from the target itself; the place is for one that was drawn again since.
+export function createSheetWalk(onNotice: (message: string) => void): SheetWalk {
+  let walked: Partial<Record<SheetCommand, { target: HTMLElement; place: number }>> = {};
+  return {
+    restart() { walked = {}; },
+    press(command, sheet, entry) {
+      const targets = targetsIn(entry ?? sheet, command);
+      const last = walked[command];
+      const found = last ? targets.indexOf(last.target) : -1;
+      const place = nextInEntry(last ? { entry: 0, place: found === -1 ? last.place : found } : null, 0, targets.length);
+      if (place === null) return onNotice((entry ? NONE : NONE_IN_SHEET)[command]);
+      const target = targets[place];
+      walked[command] = { target, place };
+      // The block, then its button, which is what shows the tick when the block is taller than the sheet.
+      if (command === 'copy') target.parentElement?.scrollIntoView({ block: 'nearest' });
+      target.scrollIntoView({ block: 'nearest' });
+      target.click();
     },
   };
 }
