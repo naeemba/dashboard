@@ -1,16 +1,17 @@
 ---
 id: d9a14654-ce8a-458f-a829-1f59828a350c
 title: "v3 look: the new look is the only look, with no setting and no old look"
-column: Doing
-order: 0
+column: Review
+order: 2
 priority: high
 milestone: v3
 parent: null
 branch: v3-look-the-new-look-is-the-only-look-with
+pullRequest: 889
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T15:22:19.574Z
-updatedAt: 2027-01-01T10:47:34.922Z
+updatedAt: 2027-01-01T10:47:40.195Z
 ---
 
 Decided by the person on 2026-12-31: "it should be on and there is no setting, the old look should be dropped". This replaces conventions-decision-1 (the switch, off as shipped, with every moved screen keeping its old drawing beside the new one).
@@ -109,3 +110,7 @@ Built and opened as pull request #889 (commit ed35aed00, pushed). Marked as need
 **Not tried:** the see-through window (opacity below 1) and macOS.
 
 **Left:** #888 also changes chat.css, so whichever lands second merges the other. Changing one colour on Near Black makes the theme Custom, and resetting a colour then gives Default's value; no card for it yet.
+
+<!-- comment 2027-01-01T10:47:40.102Z -->
+
+Doing passed: The v3 look is the only look, with no setting and no old drawings left; pull request #889 is open and pnpm check passes. It needs a human review: 67 files, and anyone who had Default with the look off now opens in Near Black. The see-through window was not tried.
