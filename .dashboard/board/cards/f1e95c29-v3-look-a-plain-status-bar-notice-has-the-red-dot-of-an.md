@@ -1,7 +1,7 @@
 ---
 id: f1e95c29-952f-45e1-ad35-e9698d38319e
 title: "v3 look: a plain status bar notice has the red dot of an error"
-column: Ship
+column: Doing
 order: 0
 priority: low
 milestone: v3
@@ -10,7 +10,7 @@ branch: v3-look-a-plain-status-bar-notice-has-the-r
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-26T23:46:05.651Z
-updatedAt: 2027-01-01T16:43:14.540Z
+updatedAt: 2027-01-01T16:43:18.304Z
 ---
 
 Found in the review of #819. In the v3 look a harmless notice in the status bar gets the same red dot as a failure. Give a plain notice a muted dot: src/renderer/errors/status-error.ts and src/renderer/app/chrome.css.
@@ -29,3 +29,7 @@ Spec check: clear enough to build, nothing for the person to answer. I read the 
 - The .needs-notice pill in the title row shares the CSS rule and must stay red (green when finished).
 - The comment above that rule in chrome.css says any status bar line is red; it has to change with it. docs/errors/README.md "On screen" does not mention the dot and needs a line.
 - Side effect, not part of this card: connect-flow.ts line 72 sends a real failure (failureText) through showNotice, so a failed host connection will get the muted dot. Its fix is its own follow-up, since moving it to showError also changes its log level, lifetime and banner.
+
+<!-- comment 2027-01-01T16:43:18.269Z -->
+
+Ship passed: The spec matches the code and its dependency d9a14654 is merged. Build it so only a line of kind 'error' is red: standing and held notices have kind null and must be muted too.
