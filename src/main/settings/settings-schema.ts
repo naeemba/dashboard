@@ -143,6 +143,7 @@ const settings: Record<keyof Settings | 'review' | 'appearance', Schema> = {
     effort: oneOf([...EFFORTS, 'none', null], 'The effort of a start that names none.'),
     everyModel: nameOrNone('The model of every session a main starts, over any it names.'),
   }),
+  messages: group('What sessions write to each other.', { exchangeLimit: { description: 'How many messages two sessions send each other before the next is refused, 0 for no limit.', type: 'integer', minimum: 0 } }),
   main: group('A project\'s main.', { idleCompactionTokens: { description: 'The context over which an idle one is compacted, 0 for never.', type: 'number', minimum: 0 } }),
   features: group('Features, on or off in every project.', named(SWITCHED_FEATURES, { type: 'boolean' })),
   jobs: group('The queue of heavy runs.', {

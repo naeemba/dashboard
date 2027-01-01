@@ -38,8 +38,9 @@ none.
   write to. A notice that wakes nobody is not kept for a closed project.
 - **Two sessions that keep answering each other are stopped** after 10 messages
   with no word from you and no finished task in between. The next is refused,
-  its sender is told why, and the status bar names the two
-  (messages-decision-4).
+  its sender is told why, and the status bar names the two and says where the
+  limit is set (messages-decision-4). The number is `messages.exchangeLimit`
+  ([settings](../settings/README.md)), 0 for no limit.
 - **Delivered and dropped messages are removed after 14 days**, at launch and
   once a day. One still on its way is never removed (messages-decision-5).
 
@@ -84,7 +85,7 @@ so withdrawing that prompt puts it back.
 | `text`, `urgency`, `state` | As above |
 | `carrier` | The key of the prompt it went in |
 | `repeated` | It may have been given before |
-| `counted` | It counts towards the 10 |
+| `counted` | It counts towards the limit |
 | `from_sandbox` | An agent in the sandbox wrote it |
 | `receiver_session` | The session it was let through to, for one of those |
 
@@ -123,8 +124,10 @@ the line on a repeat, and `held-notices.ts` beside it the block of notices.
 - Given `main-api` and `main-web` have answered each other 10 times, when either
   writes again, then the command refuses, and the status bar says the two were
   stopped. When you write to either one, then they may go on.
+- Given the limit was raised to 25, when two stopped at 10 write again, then the message is given,
+  with no restart.
 - Given a worker closed with a message on its way, when another worker opens in
-  that pane, then it is not given it, and the count of 10 starts at none.
+  that pane, then it is not given it, and its count starts at none.
 - Given a disk that takes no write, when a worker reports, then its main is
   still given the report, and the log says it was not recorded.
 

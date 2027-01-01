@@ -85,6 +85,12 @@ describe('parseSettings', () => {
     for (const rubbish of [-5, '45', null]) expect(parseSettings({ main: { idleCompactionTokens: rubbish } }, false).main.idleCompactionTokens).toBe(150_000);
   });
 
+  it('stops two sessions at 10 messages unless the file names another limit, 0 for none', () => {
+    const limit = (exchangeLimit?: unknown) => parseSettings({ messages: { exchangeLimit } }, false).messages.exchangeLimit;
+    expect([limit(), limit(25), limit(0)]).toEqual([10, 25, 0]);
+    expect([-1, 2.5, '25', null].map(limit)).toEqual([10, 10, 10, 10]);
+  });
+
   it('starts no language servers in workers unless the file turns them on', () => {
     expect(parseSettings({}, false).workers.languageServers).toBe(false);
     expect(parseSettings({ workers: { languageServers: true } }, false).workers.languageServers).toBe(true);

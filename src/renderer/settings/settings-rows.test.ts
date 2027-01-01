@@ -136,6 +136,15 @@ describe('editedSettings', () => {
     expect(edited(rowOf('job-setting', 'slots'), '1.5')).toEqual({ refused: '"1.5" is not a whole number from 1, or empty for the default.' });
     expect(edited(rowOf('job-setting', 'memoryGigabytes'), 'lots')).toEqual({ refused: '"lots" is not a number of gigabytes above 0, or empty for the default.' });
   });
+  it('sets the limit of messages between two sessions, 0 for none and empty for its default, and refuses any other text', () => {
+    expect(rowOf('exchange-limit')).toMatchObject({ label: 'Messages between two sessions', value: '10' });
+    expect(rowsListed(parseSettings({ messages: { exchangeLimit: 25 } }, true), 'linux')).toContainEqual(expect.objectContaining({ kind: 'exchange-limit', value: '25' }));
+    expect(['25', '0', ''].map((text) => edited(rowOf('exchange-limit'), text)))
+      .toMatchObject([25, 0, 10].map((exchangeLimit) => ({ settings: { messages: { exchangeLimit } } })));
+    for (const text of ['-1', '2.5', 'lots']) {
+      expect(edited(rowOf('exchange-limit'), text)).toEqual({ refused: `"${text}" is not a number of messages: a whole number from 1, 0 for no limit, or empty for the default.` });
+    }
+  });
   // An agent's scope caps: read when a scope starts, so a change reaches the next agent started.
   it('sets an agent cap, empty for its default, and refuses one out of range', () => {
     expect(storedRows.filter((row) => row.kind === 'agent-cap').map((row) => [row.label, row.value])).toEqual([

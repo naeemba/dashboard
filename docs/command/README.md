@@ -281,7 +281,8 @@ until it gets a rule:
 
 **What the command goes by.** The sandbox hides the settings, so the session is handed which
 features are on (`DASHBOARD_FEATURES`), and the command prefers that: with the board turned off,
-`board add` is refused inside as it is outside. The command itself is run from the app's
+`board add` is refused inside as it is outside. `message --help` names a setting, so there the app
+answers it. The command itself is run from the app's
 [kept copy](#which-files-a-pane-runs), which the sandbox shows read only, so a rebuild changes
 nothing under an agent at work.
 

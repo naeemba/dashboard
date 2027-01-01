@@ -47,6 +47,7 @@ export type AppMailPorts = {
   // The main in the slot wrote to the worker in the pane, which is work for one of its own.
   gaveWork(pane: string, slot: number): void;
   tellPerson(text: string): void;
+  exchangeLimit(): number;
 };
 
 export function appMail(ports: AppMailPorts) {
@@ -90,7 +91,7 @@ export function appMail(ports: AppMailPorts) {
     sessionAt: ({ project, place }) => ports.sessionIn(terminalId(slotOf(project), place)),
     dropped: (to) => { notGiven(nameOf(to), 'it is no longer an agent in the sandbox itself'); },
   });
-  const talk = exchanges({ store, nameOf, tellPerson: ports.tellPerson });
+  const talk = exchanges({ store, limit: ports.exchangeLimit, nameOf, tellPerson: ports.tellPerson });
 
   // What the app says to a session. One that wakes nobody is not kept for a project that is closed, where
   // it would be old news by the time that opens (messages-decision-2).
@@ -166,7 +167,7 @@ export function appMail(ports: AppMailPorts) {
       const to = ports.address(slot);
       return to === null ? '' : mail.sendDraft(to, key, text);
     },
-    // Why one session's message to the pane's is not sent (EXCHANGE_LIMIT).
+    // Why one session's message to the pane's is not sent (exchange.ts).
     stopped(from: Address | null, pane: string): string | null {
       const to = addressOfPane(pane);
       return from === null || to === null ? null : talk.refusal(from, to);

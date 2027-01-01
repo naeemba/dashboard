@@ -38,17 +38,20 @@ loses it; marked after only, it is given twice and nobody says so.
 - **A terminal says nothing**, so what is typed into one counts as delivered.
 - **The screen host holds the session's word** while the app is away, as it holds a turn's end.
 
-## messages-decision-4: Two sessions are stopped after 10 messages
+## messages-decision-4: Two sessions are stopped at a limit of messages
 
-**When two sessions have sent each other 10 messages, both of them writing, the next is refused, and
-the status bar names the two.** Each message costs the other a turn, and at night nobody sees them
-thank each other. The number is the plan's.
+**When two sessions have sent each other as many messages as `messages.exchangeLimit` says, both of
+them writing, the next is refused, and the status bar names the two.** Each message costs the other
+a turn, and at night nobody sees them thank each other. The default, 10, is the plan's. It is a
+setting because a main was stopped in the middle of real work, with no way to raise it.
 
 - **What starts the count again:** you write to either one, a card of either's project moves to
   Done, or the one gives the other its worker's report. A worker's count goes with it.
 - **One that only sends is not stopped.** A main that gives a worker one task after another is
   answered by reports, which are the app's messages and never count.
 - **The refusal says what to do**: go on alone or end the turn, never another way round.
+  Only the notice to you says where the limit is set, and no command changes it.
+- **0 is no limit.** A change counts at the next message.
 
 ## messages-decision-5: Delivered messages are kept 14 days
 

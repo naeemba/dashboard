@@ -5,6 +5,7 @@ import { off } from '../../../shared/testing/features-off';
 import { NOUNS, routeDashboardCommand } from '../../command/dashboard-cli';
 import { DIAGRAM_RULE } from '../../chat/diagram-rule';
 import type { SandboxRole } from '../../sandbox/sandbox-request';
+import { messageUsage } from '../../messages/message-cli';
 import { temporaryFolder } from '../../testing/temporary-folder';
 import { agentInstructions, type InstructedSession } from './agent-instructions';
 import { readerOf, readerWords, type GuideReader } from './guide-reader';
@@ -45,8 +46,9 @@ const flagsIn = (text: string): string[] => text.match(/(?<![\w-])--[a-z][a-z-]*
 
 // What a noun's help says of one verb, or of all of them, with the flags it says every command takes.
 function usageOf(noun: string, verb: string | null): string {
-  const help = routeDashboardCommand([noun, '--help'], null);
-  if (help.kind !== 'help') return '';
+  const route = routeDashboardCommand([noun, '--help'], null);
+  const help = noun === 'message' ? { text: messageUsage(10) } : route;
+  if (!('text' in help)) return '';
   const usages = help.text.split(/\n(?= {2}\S)/).map((usage) => usage.split('\n\n')[0].trim())
     .filter((usage) => usage.startsWith(`${noun} `) && (verb === null || usage.split(/\s+/)[1].split('|').includes(verb)));
   return usages.length === 0 ? '' : [...usages, ...(help.text.match(/Every command takes --[a-z-]+/g) ?? [])].join('\n');

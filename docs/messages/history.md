@@ -13,3 +13,5 @@ One line per merged change: date and why.
 - 2026-12-27 — A message an agent in the sandbox wrote is dropped when its receiver may do more by
   the time it is given: a main replaced by one with more rights got what was let through to the
   weaker one (messages-decision-9)
+- 2027-01-01 — The limit between two sessions is a setting: a main was stopped in the middle of real
+  work, and nothing could raise it (messages-decision-4)

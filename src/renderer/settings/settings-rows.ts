@@ -1,5 +1,5 @@
 import {
-  bindKey, budgetPercentage, budgetPercentageRefusal, DEFAULT_WEATHER_PLACE, defaultSettings, isFontSize,
+  bindKey, budgetPercentage, budgetPercentageRefusal, DEFAULT_EXCHANGE_LIMIT, DEFAULT_WEATHER_PLACE, defaultSettings, isExchangeLimit, isFontSize,
   isHexColor, isOn, isPort, TOGGLES, workerCap, type Settings, type ToggleName,
 } from '../../shared/settings/settings';
 import { DEFAULT_JOB_SETTINGS, JOB_SETTING_TAKES, jobSetting, type JobSettingField } from '../../shared/settings/job-settings';
@@ -31,7 +31,7 @@ export function withWorkerCap(settings: Settings, field: WorkerCapField, text: s
 export type WorkerCapField = 'cap' | 'totalCap';
 
 // A row Enter opens a box in. The rest are walked past, armed for a key, turned over or reset.
-type EditableKind = 'color' | 'font-size' | 'shell' | 'weather-place' | 'host-port' | 'budget-percentage' | 'worker-cap' | 'job-setting' | 'agent-cap';
+type EditableKind = 'color' | 'font-size' | 'shell' | 'weather-place' | 'host-port' | 'budget-percentage' | 'worker-cap' | 'job-setting' | 'agent-cap' | 'exchange-limit';
 
 export type EditableRow = Extract<SettingsRow, { kind: EditableKind }>;
 
@@ -78,6 +78,11 @@ export function editedSettings(settings: Settings, row: EditableRow, typed: stri
       if (value === undefined) return { refused: `"${text}" is not ${AGENT_CAP_TAKES[row.field]}, or empty for the default.` };
       return { settings: { ...settings, agents: { ...settings.agents, [row.field]: value } } };
     }
+    case 'exchange-limit': {
+      const exchangeLimit = text === '' ? DEFAULT_EXCHANGE_LIMIT : Number(text);
+      return isExchangeLimit(exchangeLimit) ? { settings: { ...settings, messages: { exchangeLimit } } }
+        : { refused: `"${text}" is not a number of messages: a whole number from 1, 0 for no limit, or empty for the default.` };
+    }
     case 'shell':
       // Empty is the file saying "work it out from the environment", which is a real answer rather
       // than a blank, so there is nothing to refuse.
@@ -112,6 +117,7 @@ export type SettingsRow = { label: string; about?: string } & (
   | { kind: 'job-setting'; field: JobSettingField; value: string }
   // One of an agent's scope caps (agent-caps.ts), Linux only.
   | { kind: 'agent-cap'; field: AgentCapField; value: string }
+  | { kind: 'exchange-limit'; value: string }
   // Opens the base parts' demo.
   | { kind: 'base-parts' }
   // The agent and the model of a new chat: a profile in settings.json, which this screen's settings do not hold.
@@ -141,6 +147,7 @@ export function settingKey(row: SettingsRow): string | null {
     case 'worker-cap': return `workers.${row.field}`;
     case 'job-setting': return `jobs.${row.field}`;
     case 'agent-cap': return `agents.${row.field}`;
+    case 'exchange-limit': return 'messages.exchangeLimit';
     case 'base-parts':
     case 'new-chat':
     case 'welcome':
@@ -180,7 +187,8 @@ export function controlOf(row: SettingsRow): RowControl {
     case 'budget-percentage':
     case 'worker-cap':
     case 'job-setting':
-    case 'agent-cap': return 'value';
+    case 'agent-cap':
+    case 'exchange-limit': return 'value';
     case 'host-token': return 'copy';
     case 'base-parts':
     case 'welcome': return 'open';

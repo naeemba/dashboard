@@ -57,6 +57,10 @@ describe('routeDashboardCommand', () => {
     expect(routeDashboardCommand(['board', 'help'], null)).toMatchObject({ kind: 'help', text: expect.stringContaining('board move <id> <column>') });
   });
 
+  it('hands message --help to its own program, which reads the limit it names', () => {
+    expect(routeDashboardCommand(['message', '--help'], null)).toEqual({ kind: 'program', noun: 'message', commandArguments: ['--help'] });
+  });
+
   it('answers an unknown noun with its name and the usage', () => {
     expect(routeDashboardCommand(['cards'], null)).toEqual({ kind: 'refused', message: `no such noun: cards\n\n${DASHBOARD_USAGE}` });
   });

@@ -256,6 +256,11 @@ its resumes and each of their subagents run on, past a typed `--model`
 (docs/workers, workers-decision-22); `dashboard workers --every-model <name>`
 sets it and `--every-model none` clears it, and the next start takes it with no
 restart.
+`messages.exchangeLimit` (default 10) is how many messages two sessions send each
+other, with no word from you and no finished task in between, before the next is
+refused (docs/messages, messages-decision-4): a whole number, 0 for no limit. On the
+screen it is the Messages between two sessions row, under Workers and jobs, empty for
+the default. A change counts at the next message.
 `main.idleCompactionTokens` (default 150000) is the context over which a page's
 main is compacted by the app after 50 idle minutes, or before the next notice
 once its cache is cold (docs/chat, chat-decision-18); 0 never compacts, written

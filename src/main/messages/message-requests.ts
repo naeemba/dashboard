@@ -3,7 +3,7 @@ import { failureText } from '../../shared/errors/failure';
 import { isRefused, sessionReply, type BoundAction } from '../actions/action';
 import { livePane } from '../workers/own-pane';
 import { refused, type SessionReply, type SessionRequest } from '../workers/session-cli';
-import { MESSAGE_REQUEST, OUTSIDE_PANE } from './message-cli';
+import { MESSAGE_REQUEST, messageUsage, OUTSIDE_PANE } from './message-cli';
 import type { Address } from './message-store';
 
 // The `message` command's door on the session socket. Who sends is the pane the command ran in, as this
@@ -15,6 +15,7 @@ export type MessageRequestPorts = {
   // Where the pane's session gets its own messages.
   addressOfPane(pane: string): Address | null;
   send: BoundAction;
+  exchangeLimit(): number;
 };
 
 export function messageRequests(
@@ -24,6 +25,7 @@ export function messageRequests(
   return async (request) => {
     const [word, to, text] = request.args;
     if (word !== MESSAGE_REQUEST) return otherwise(request);
+    if (to === undefined) return { ok: true, output: messageUsage(ports.exchangeLimit()) };
     if (request.pane === undefined || request.paneProject === undefined) return refused(OUTSIDE_PANE);
     const pane = livePane(ports, request.pane, request.paneProject);
     if (isRefused(pane)) return refused(pane.refused);
