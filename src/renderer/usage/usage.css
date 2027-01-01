@@ -1,7 +1,0 @@
-/* The token figures on the manager's rows: the column one is drawn in. Tabular figures so a row of 1s is not
-   visibly narrower than a row of 8s. */
-.manager-tokens {
-  color: var(--base-text);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}

@@ -10,7 +10,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(264px, 24%);
   container-type: size;
-  font-variant-numeric: tabular-nums;
 }
 
 .manager-main,

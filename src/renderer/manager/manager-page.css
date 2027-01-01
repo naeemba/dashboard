@@ -53,11 +53,17 @@
 
 :is(.view-manager, .view-log, .view-queues, .view-feedback, .view-pages, .view-more) {
   overflow-y: auto;
+  color: var(--base-text);
   font: var(--weight-normal) var(--type-row)/var(--type-row-line) var(--ui-font);
 }
 
 :is(.view-log, .view-queues, .view-feedback, .view-more) {
   padding: var(--space-16) var(--space-20);
+}
+
+/* After the font above, which resets it. */
+.view-manager {
+  font-variant-numeric: tabular-nums;
 }
 
 /* The strip marks where the keyboard is. */
