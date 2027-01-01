@@ -1,7 +1,7 @@
 ---
 id: b8a62e67-5155-4033-b887-1a5e58660eb5
 title: "[Bug] Closing an image opened by a click in the chat leaves the keyboard nowhere"
-column: Doing
+column: Review
 order: 0
 priority: high
 parent: null
@@ -9,7 +9,7 @@ branch: bug-closing-an-image-opened-by-a-click-in-t
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2027-01-01T13:51:18.055Z
-updatedAt: 2027-01-01T14:32:07.690Z
+updatedAt: 2027-01-01T14:32:12.009Z
 ---
 
 - **What happens:** you click an image in the chat while the keyboard is in the Claude prompt, then press Escape. The image closes, but the keyboard is not back in the prompt, and what you type next is lost. It should be back in the prompt.
@@ -50,3 +50,7 @@ Seen: pnpm check passes (9659 tests). The new image and PDF tests in chat-screen
 Not tried in the app: a PDF tile, a diagram, the keyboard in a worker, an attached thumbnail, an agent's conversation sheet. Of these, the PDF tile and the thumbnail have unit tests.
 
 Left out, as the spec check said: closing a job's log gives the keyboard back to its link.
+
+<!-- comment 2027-01-01T14:32:11.954Z -->
+
+Doing passed: Closing an image, diagram or PDF opened by a click in the chat gives the keyboard back to what had it at the press, and images still drag. Pull request #895 is open; pnpm check passes and the image case was tried in the demo app, while PDF tiles, diagrams and workers were not.
