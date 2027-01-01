@@ -10,7 +10,7 @@ pullRequest: 892
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2027-01-01T11:10:09.001Z
-updatedAt: 2027-01-01T13:58:15.745Z
+updatedAt: 2027-01-01T13:58:20.042Z
 ---
 
 - What happens: with Near Black, the shipped theme, change red to #123456. All 22 colour rows then show a default beside them, though one was changed. Press r on red and it becomes #cc6666 (Default's red), and the theme stays Custom.
@@ -65,3 +65,7 @@ The review found the code correct and matching the card, with one Must fix: no t
 Nothing turned down, no new cards, no open comments. All CI checks pass on eb44bc164 and there is no conflict with main. pnpm check passed locally too (9649 tests), including the sandbox test that failed under load before.
 
 Not done: the settings screen was not tried by hand again in this review; the evidence for it is the pictures in the pull request.
+
+<!-- comment 2027-01-01T13:58:20.042Z -->
+
+Review passed: PR #892 is ready to merge: the one problem found, a missing test for the rule that picks the starting theme, is fixed in eb44bc164, and all checks pass with no open comments.
