@@ -7,10 +7,11 @@ priority: medium
 milestone: Chat diagrams
 parent: null
 branch: chat-the-image-and-copy-keys-work-in-a-suba
+pullRequest: 901
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:24:55.358Z
-updatedAt: 2027-01-01T16:07:48.496Z
+updatedAt: 2027-01-01T16:07:55.700Z
 ---
 
 **What:** The sheet that shows a subagent's own conversation draws diagrams, images and code blocks, but hears only the arrows, Enter and Escape. The image key and the copy key work there too, so nothing in it needs the mouse.
@@ -67,3 +68,7 @@ Left out, no card: other messages from inside the sheet (Copied ... from a link'
 <!-- comment 2027-01-01T16:07:48.462Z -->
 
 Doing passed: The image and copy keys step through a subagent's sheet, whole or only the selected message, in pull request #901 with pnpm check passing. PDFs, mouse clicks, rebound keys, off-screen scrolling and a growing sheet were not tried in the app.
+
+<!-- comment 2027-01-01T16:07:55.700Z -->
+
+Pull request #901 opened: [Feat] Step the image and copy keys through a subagent's sheet https://github.com/naeemba/dashboard/pull/901
