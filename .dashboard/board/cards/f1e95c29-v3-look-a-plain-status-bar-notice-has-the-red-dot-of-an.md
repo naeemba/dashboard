@@ -1,7 +1,7 @@
 ---
 id: f1e95c29-952f-45e1-ad35-e9698d38319e
 title: "v3 look: a plain status bar notice has the red dot of an error"
-column: Doing
+column: Review
 order: 0
 priority: low
 milestone: v3
@@ -10,7 +10,7 @@ branch: v3-look-a-plain-status-bar-notice-has-the-r
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-26T23:46:05.651Z
-updatedAt: 2027-01-01T16:52:05.048Z
+updatedAt: 2027-01-01T16:52:08.898Z
 ---
 
 Found in the review of #819. In the v3 look a harmless notice in the status bar gets the same red dot as a failure. Give a plain notice a muted dot: src/renderer/errors/status-error.ts and src/renderer/app/chrome.css.
@@ -45,3 +45,7 @@ Built in 8f7686fcc, PR https://github.com/naeemba/dashboard/pull/903 into main.
 - pnpm check passed on the final commit (9709 tests). Seen in the demo app with Ctrl+0 (Zoom 100%): red before, muted after, in the default theme and Mocha; pictures are in the PR. An error's red dot was not looked at in the app, only tested.
 
 Left out, no card made yet: connect-flow.ts sends a failed host connection through showNotice, so it now has the muted dot.
+
+<!-- comment 2027-01-01T16:52:08.865Z -->
+
+Doing passed: Only an error has the red dot on the status bar now; every other line has a muted one. PR #903 is open and pnpm check passes.
