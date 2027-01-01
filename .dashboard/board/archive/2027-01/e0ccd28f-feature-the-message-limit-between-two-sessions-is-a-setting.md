@@ -11,7 +11,7 @@ pullRequest: 900
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2027-01-01T14:47:53.491Z
-updatedAt: 2027-01-01T16:33:24.057Z
+updatedAt: 2027-01-01T16:33:37.352Z
 finishedAt: 2027-01-01T16:33:24.057Z
 ---
 
@@ -108,3 +108,7 @@ Not tried in the running app: the notice in a narrow window, and the help from i
 <!-- comment 2027-01-01T16:14:48.706Z -->
 
 Review passed: Pull request #900 is ready to merge at a0592cd12: all 4 review comments are fixed and all checks pass. Before merging, the person has to approve that a sandboxed agent may send the app the bare message request, which only returns the help text.
+
+<!-- comment 2027-01-01T16:33:37.352Z -->
+
+Pull request #900 merged: [Feature] Make the message limit between two sessions a setting https://github.com/naeemba/dashboard/pull/900
