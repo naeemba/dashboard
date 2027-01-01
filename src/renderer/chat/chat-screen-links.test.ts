@@ -123,3 +123,10 @@ it('leaves the keyboard on an attached thumbnail once its image is closed', asyn
   await closeViewer();
   expect(page.activeElement.className).toBe('chat-attached-image');
 });
+
+it('leaves the keyboard off the prompt after a click on something that is not a picture', () => {
+  const text = new FakeElement();
+  screen.append(text);
+  click(text);
+  expect(page.activeElement).toBe(page.body);
+});
