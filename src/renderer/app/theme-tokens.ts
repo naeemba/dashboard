@@ -8,11 +8,7 @@
 // readabilityFailures is the check; theme-tokens.test.ts runs it over dark, light and low-contrast
 // themes.
 
-type Rgb = [number, number, number];
-
-function channels(hex: string): Rgb {
-  return [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16)) as Rgb;
-}
+import { channels, isDark, luminance } from '../../shared/app/luminance';
 
 // What `color-mix(in srgb, first <share>, second)` paints, for two opaque #rrggbb colours.
 export function mix(first: string, second: string, share: number): string {
@@ -20,15 +16,7 @@ export function mix(first: string, second: string, share: number): string {
   return `#${firstChannels.map((value, index) => Math.round(value * share + secondChannels[index] * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
 }
 
-// WCAG 2's relative luminance and contrast ratio, 1 for the same colour up to 21 for black on white.
-function luminance(hex: string): number {
-  const [red, green, blue] = channels(hex).map((value) => {
-    const fraction = value / 255;
-    return fraction <= 0.03928 ? fraction / 12.92 : ((fraction + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-}
-
+// WCAG 2's contrast ratio, 1 for the same colour up to 21 for black on white.
 export function contrastRatio(first: string, second: string): number {
   const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a);
   return (lighter + 0.05) / (darker + 0.05);
@@ -48,7 +36,6 @@ function shareWhere(preferred: number, limit: number, holds: (share: number) => 
 }
 
 const readsOn = (surfaces: string[], colour: string, minimum: number): boolean => surfaces.every((surface) => contrastRatio(colour, surface) >= minimum);
-const isDark = ({ background, foreground }: Record<string, string>): boolean => luminance(background) < luminance(foreground);
 
 // A step toward the foreground, smaller when the foreground has little contrast to give away. A
 // foreground already short of it on the page keeps the full step: shrinking it would buy nothing.
