@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { THEME } from '../app/theme';
 import { THEMES, type BuiltInTheme } from '../app/themes';
-import { builtInThemeOf, namedThemeColours, storedTheme, themeChoices, themeLabel } from './theme-choice';
+import { builtInThemeOf, namedThemeColours, startingColours, storedTheme, themeChoices, themeLabel } from './theme-choice';
 import { defaultSettings, isHexColor, parseSettings, resetAll } from './settings';
 
 // A row whose colours are listed in another order than the shipped theme's.
@@ -45,6 +45,17 @@ describe('theme choice', () => {
     // The list finds the row to open on by identity.
     expect(choices[0]).toBe(on);
     expect(on.colours).toEqual(custom);
+  });
+
+  it('starts a map that shares one colour with a theme from Default', () => {
+    const own = Object.fromEntries(Object.keys(THEME).map((name) => [name, '#123456']));
+    expect(startingColours({ ...own, brightWhite: '#ffffff' })).toEqual(THEME);
+  });
+
+  it('starts a map that still has more than half of a theme\'s colours from that theme', () => {
+    const nearBlack = namedThemeColours('near-black')!;
+    const changed = Object.fromEntries(Object.keys(nearBlack).slice(0, 10).map((name) => [name, '#123456']));
+    expect(startingColours({ ...nearBlack, ...changed })).toEqual(nearBlack);
   });
 
   it('stores a built-in by its id, Near Black as an empty map and a custom map as colours', () => {
