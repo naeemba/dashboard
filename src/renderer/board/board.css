@@ -285,6 +285,7 @@
 .pull-request-failed .icon { color: var(--red); }
 .pull-request-approved .icon,
 .pull-request-mergeable .icon { color: var(--green); }
+.pull-request-running .icon { color: var(--yellow); }
 
 /* A card in flight is live state, not a typed-in field like the chips beneath it, so it
    takes a colour where those are muted. */
