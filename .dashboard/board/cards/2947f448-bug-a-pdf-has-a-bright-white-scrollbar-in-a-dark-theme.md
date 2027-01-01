@@ -10,7 +10,7 @@ branch: bug-a-pdf-has-a-bright-white-scrollbar-in-a
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2027-01-01T17:24:46.405Z
-updatedAt: 2027-01-01T17:30:03.126Z
+updatedAt: 2027-01-01T17:31:50.290Z
 ---
 
 - What happens: in a dark theme, a PDF is shown with a bright white scrollbar. It should be dark, to fit the theme.
@@ -32,3 +32,7 @@ Spec check. I ran the repository's Electron 45.5.0 on its own, on a headless com
 <!-- comment 2027-01-01T17:30:03.018Z -->
 
 Ship passed: Can be built, with no question for the person. The suspected cause is ruled out: themeSource and color-scheme on the iframe or page do nothing. color-scheme: dark has to be set from main inside the viewer's own two frames (pages and thumbnails); a PDF in a browser tab has the same bar. Details in the comment.
+
+<!-- comment 2027-01-01T17:31:50.290Z -->
+
+Not built yet: no files changed, no commit, no pull request. /fix-bug needs a test that fails before the fix, and none can be made here: the white bars are painted inside Chromium's own PDF viewer, and the tests run without a DOM and with electron stubbed, so a mocked test could pass with the bar still white. I did not reproduce the bug; the cause is taken from comment #1. Plan if the person agrees to go on without a failing test: set color-scheme: dark from main on the root of the viewer's two frames (pages and thumbnails), only under a dark app theme and never on a web page's frames; a unit test, written with the fix, for which frames get it; before and after screenshots of a long PDF in the dialog and a Files tab, in a dark and a light theme.
