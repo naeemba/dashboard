@@ -1,13 +1,13 @@
 ---
 id: b3f54c76-6cd3-4182-8b4c-4606953f46bb
 title: "[Improve] The manager's Terminal tab has the project's one + button and empty hint"
-column: Backlog
-order: 166
+column: Ship
+order: 3
 priority: low
 milestone: v3
 parent: null
 createdAt: 2027-01-01T17:24:53.412Z
-updatedAt: 2027-01-01T17:26:07.763Z
+updatedAt: 2027-01-01T17:26:11.755Z
 ---
 
 - Now: the manager's Terminal tab shows three buttons, New Terminal, New Claude and New Agent. With no worker open it has no line that names a + button.
