@@ -9,7 +9,7 @@ branch: bug-resetting-one-colour-of-an-edited-theme
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2027-01-01T11:10:09.001Z
-updatedAt: 2027-01-01T13:20:04.386Z
+updatedAt: 2027-01-01T13:41:35.908Z
 ---
 
 - What happens: with Near Black, the shipped theme, change red to #123456. All 22 colour rows then show a default beside them, though one was changed. Press r on red and it becomes #cc6666 (Default's red), and the theme stays Custom.
@@ -32,3 +32,17 @@ Tests to have: Near Black and Catppuccin Mocha with red edited (only red changed
 <!-- comment 2027-01-01T13:18:44.742Z -->
 
 Ship passed: The card matches the code and can be built with no answer from the person. The one gap, how to tell which theme an edited map started from, has a rule on the card: the built-in that more than half of the colours still match, else Default, in one function both places call.
+
+<!-- comment 2027-01-01T13:41:35.908Z -->
+
+Built in commit 022e7e092, pull request https://github.com/naeemba/dashboard/pull/892.
+
+Cause: resetRow and shippedValues used Default's colours for every edited theme. Both now call startingColours in src/shared/settings/theme-choice.ts: the built-in that more than half of the colours still match, else Default (the rule of comment 1). File format unchanged; stale comments and docs/settings/README.md updated.
+
+Seen in a demo instance: Near Black with red #123456 marks only red; r gives #eb5757 and the Theme row says Near Black again. Before and after pictures are in the pull request.
+
+Tests added: Near Black and Catppuccin Mocha with red edited; two colours edited and one reset (Near Black), also after a save and a reopen. { red, blue } over Default was covered already.
+
+Checks: pnpm check had typecheck and lint pass, 9646 tests passed and 1 failed: sandbox-switches.test.ts could not create its sandbox sockets on a loaded machine; the file passes alone (15 of 15). The README check wants a README change; the pull request has the readme-ok label instead.
+
+Accepted limit: with 11 or more of the 22 colours changed, r gives Default's again.
