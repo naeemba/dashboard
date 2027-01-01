@@ -1,4 +1,5 @@
 import { DIAGRAM } from './chat-diagram-view';
+import { PDF_TILE } from './chat-entries';
 import { watchFileLinks } from './chat-file-links';
 import { showJobLog } from './chat-job-view';
 import type { createLogView } from './chat-log-view';
@@ -11,15 +12,19 @@ import type { ChatViewOptions } from './chat-view';
 // names, which are links once main found them.
 export function followLinks(element: HTMLElement, log: Pick<ReturnType<typeof createLogView>, 'element' | 'drawn'>, options: ChatViewOptions, focus: () => void): void {
   const { bridge, slot } = options;
-  element.addEventListener('click', (event) => screenClick(event, {
-    openPdf: (tile) => openTilePdf(bridge, slot, tile, options.onError), goToPane: options.goToPane, openExternal: (url) => bridge.openExternal(url),
-    openJobLog: (id, file) => showJobLog(bridge, id, file, options), openFile: options.openFile,
-    openMenu: (button) => void openLinkMenu(button, options, focus),
-  }));
-  // The press would take the keyboard off the prompt before the click opens the diagram, and closing it
-  // gives the keyboard back to what had it then.
-  element.addEventListener('mousedown', (event) => {
-    if (event.target instanceof Element && event.target.closest(`.${DIAGRAM}`)) event.preventDefault();
+  // The press takes the keyboard off the prompt before the click opens a picture, and closing the picture
+  // gives the keyboard back to what had it at the click. Given back here rather than kept by preventing
+  // the press, which would stop an image being dragged.
+  let atPress: Element | null = null;
+  element.addEventListener('mousedown', () => { atPress = document.activeElement; });
+  element.addEventListener('click', (event) => {
+    const isPicture = event.target instanceof Element && event.target.closest(`img, .${DIAGRAM}, .${PDF_TILE}`);
+    if (isPicture && document.activeElement === document.body && atPress instanceof HTMLElement) atPress.focus();
+    screenClick(event, {
+      openPdf: (tile) => openTilePdf(bridge, slot, tile, options.onError), goToPane: options.goToPane, openExternal: (url) => bridge.openExternal(url),
+      openJobLog: (id, file) => showJobLog(bridge, id, file, options), openFile: options.openFile,
+      openMenu: (button) => void openLinkMenu(button, options, focus),
+    });
   });
   watchFileLinks(log.element, (paths, folder) => bridge.findChatFiles(slot, paths, folder), log.drawn);
 }

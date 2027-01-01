@@ -749,7 +749,8 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
 - Given a message with several diagrams is selected, when the image key is pressed, then the first
   opens over the app at its full size, shrunk only when wider than the window; a taller one scrolls,
   with the arrow and page keys too. Escape, Enter or a click closes it and the keyboard is back
-  where it was; the key again opens the next. A click on a diagram opens it the same way.
+  where it was; the key again opens the next. A click on a diagram, an image or a PDF's tile opens
+  it the same way, and the keyboard is back where it was at the press.
 - Given any agent drawn as a chat, when its session starts, then it is told that a mermaid block is
   drawn here and how large to keep one; a Claude worker in a terminal, or an agent in no pane, is
   not.
