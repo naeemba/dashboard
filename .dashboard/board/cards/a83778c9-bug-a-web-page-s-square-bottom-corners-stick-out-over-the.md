@@ -7,10 +7,11 @@ priority: low
 milestone: v3
 parent: null
 branch: bug-a-web-page-s-square-bottom-corners-stic
+pullRequest: 904
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-31T15:28:53.983Z
-updatedAt: 2027-01-01T16:52:30.313Z
+updatedAt: 2027-01-01T16:52:37.712Z
 ---
 
 - What happens: with a web page open in the browser view, the page's square bottom corners stick out over the rounded corners of the panel round it, and leave a gap in its border. It shows most with a light page on the dark theme. The page should stay inside the panel's border.
@@ -52,3 +53,7 @@ Left out: with main beside the browser the page still covers the 1px right borde
 <!-- comment 2027-01-01T16:52:30.278Z -->
 
 Doing passed: Pull request #904 squares the browser panel's bottom corners, so a web page no longer covers its border there; seen in a demo instance and covered by a new test. CI was not waited for, and a separate right-border bug is card abbc9b51.
+
+<!-- comment 2027-01-01T16:52:37.712Z -->
+
+Pull request #904 opened: [Fix] Keep the browser panel's border whole under a web page https://github.com/naeemba/dashboard/pull/904
