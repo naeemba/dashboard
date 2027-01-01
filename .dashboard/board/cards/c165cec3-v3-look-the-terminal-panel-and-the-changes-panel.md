@@ -1,7 +1,7 @@
 ---
 id: c165cec3-0258-46ec-afe5-a9bf5178b1c5
 title: "v3 look: the terminal panel and the changes panel"
-column: Ship
+column: Doing
 order: 0
 priority: high
 milestone: v3
@@ -10,7 +10,7 @@ branch: v3-look-the-terminal-panel-and-the-changes
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T14:50:00.885Z
-updatedAt: 2027-01-01T11:28:15.260Z
+updatedAt: 2027-01-01T11:28:22.611Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`, matching the app frame and pane headers of 8ca3c296. With the setting off they look exactly as today.
@@ -69,3 +69,7 @@ Checks that do not work as written
 
 Also part of the change
 8. The "Moved so far" list in docs/conventions/README.md gains both panels.
+
+<!-- comment 2027-01-01T11:28:22.572Z -->
+
+Ship passed: The spec is ready to build, with no question for the person. Build from the card plus both comments: one look only, the changes panel as a rounded card on the frame, no header added to the terminal panel, every shared drawer style scoped under .diff-panel, and a changed file made in the demo before the screenshots.
