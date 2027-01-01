@@ -6,7 +6,7 @@ order: 115
 priority: low
 parent: null
 createdAt: 2026-12-28T23:56:50.383Z
-updatedAt: 2026-12-28T23:56:50.383Z
+updatedAt: 2027-01-01T17:06:49.457Z
 ---
 
 **[low]** [out-of-scope] `titleWithKey` leaves the key out of a tooltip when the action has none, but the tooltips written before it still print the key by hand from `bindingName`, which answers `Nothing` for an unbound action (`src/shared/settings/settings.ts:481`).
@@ -23,3 +23,7 @@ The first two can call `titleWithKey` once their `binding` port answers `null` f
 
 Issue: https://github.com/naeemba/dashboard/issues/835
 Review: https://github.com/naeemba/dashboard/pull/834#discussion_r5080183564
+
+<!-- comment 2027-01-01T17:06:49.457Z -->
+
+Cancelled on the person's word, 2027-01-01, after judging every open bug against main. True, but only seen after unbinding a key, and harmless.
