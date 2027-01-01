@@ -11,7 +11,7 @@ pullRequest: 894
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:24:41.523Z
-updatedAt: 2027-01-01T14:12:54.739Z
+updatedAt: 2027-01-01T14:13:01.764Z
 ---
 
 **What:** A diagram in the chat opens over the app with the image key or a click. The image key, which today opens only a message's first picture, steps through all of them, images too, so an overview's part diagrams can be reached from the keyboard.
@@ -85,3 +85,7 @@ Turned down: the pressNext comment in chat-commands.ts names only the copy and l
 
 Not checked: a PDF really opening from the image key, only read in the code; the large view in a light theme.
 Possible, not seen on screen and not carded: in the chat itself, a selected message's tint may show faint rectangles behind a diagram's arrow labels. It would be older than this change.
+
+<!-- comment 2027-01-01T14:13:01.764Z -->
+
+Review passed: Pull request #894 is ready to merge: both review suggestions are fixed, main is merged in and all checks pass. A PDF opening from the image key was only read in the code, never tried.
