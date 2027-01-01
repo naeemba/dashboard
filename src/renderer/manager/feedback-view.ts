@@ -61,7 +61,7 @@ type FilterName = Extract<Action, { kind: 'feedback-filter' }>['filter'];
 // the list is tinted and ringed in blue, so a list cut down never reads as the whole log.
 // A click walks it as its key does.
 function filterChip(name: FilterName, key: string, value: string | null, walk: (name: FilterName) => void): HTMLElement {
-  const chip = element('span', `feedback-filter${value === null ? '' : ' narrowing'}`);
+  const chip = element('span', `base-chip feedback-filter${value === null ? '' : ' narrowing'}`);
   chip.addEventListener('click', () => walk(name));
   chip.append(element('span', '', name), element('b', '', value ?? 'all'), element('kbd', '', key));
   return chip;

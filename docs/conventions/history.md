@@ -26,3 +26,4 @@ One line per merged change: date and why.
   them, so they would have stayed in the old look beside everything else
 - 2027-01-01 — The board moves to the v3 look, the manager's boards with it, and the filter's rows
   take the base switch and value control
+- 2027-01-01 — The manager moves to the v3 look: its strip, its screens and its foot line

@@ -22,7 +22,7 @@ const asking = pane({
 
 const row = (panes: PaneSummary[]): ManagerRow => ({ slot: 1, name: 'shop', path: '/shop', panes, tokens: NO_TOTALS, worktrees: [] });
 
-const board: Board = { columns: [newColumn('Review', [card('c1', { branch: 'fix-cart', pullRequest: 12 })])] };
+const board: Board = { columns: [newColumn('Review', [card('c1', { branch: 'fix-cart', pullRequest: 12, assignee: 'Sara' })])] };
 
 function reads(pulls: Record<string, PullRequestShown> = {}): PreviewReads {
   return {
@@ -35,6 +35,13 @@ const need = (fields: Partial<Need>): ManagerLine => ({
   kind: 'need',
   need: { kind: 'review', slot: 1, project: 'shop', projectPath: '/shop', subject: '#12 c1', since: 0, target: { kind: 'card', cardId: 'c1' }, ...fields },
 });
+
+const cardRows = (pull: string) => [
+  'Column: Review', 'Priority: Medium', 'Worked by: Sara', 'Project: shop', 'Branch: fix-cart', `Pull request: ${pull}`,
+];
+
+const rowsOf = (preview: Preview | null) => preview?.properties.flatMap((group) => group.properties)
+  .map(({ label, value }) => `${label}: ${value}`);
 
 describe('previewOf', () => {
   it('shows a question with its numbered answers as rows, for its pane row and its Needs you row alike', () => {
@@ -50,18 +57,23 @@ describe('previewOf', () => {
     expect(previewOf({ kind: 'pane', slot: 1, pane: shell }, reads())).toMatchObject({ lines: ['Overwrite? [y/N]'], items: [] });
   });
 
-  it('shows a card\'s column and flight line', () => {
-    expect(previewOf(need({}), reads({ c1: { status: 'running', url: 'u' } }))?.lines).toEqual(['Review · fix-cart · #12 · ◌']);
+  it('shows a card as rows to read, its pull request with its glyph', () => {
+    const shown = previewOf(need({}), reads({ c1: { status: 'running', url: 'u' } }));
+    expect(rowsOf(shown)).toEqual(cardRows('◌ #12 · checks running'));
+    expect(shown).toMatchObject({ lines: [], items: [] });
+    expect(shown?.properties.flatMap((group) => group.properties).filter((property) => property.action)).toEqual([]);
   });
 
   it('shows the whole of what an item says first', () => {
-    expect(previewOf(need({ kind: 'question', said: 'Which login page?' }), reads())?.lines).toEqual(['Which login page?', 'Review · fix-cart · #12']);
+    const shown = previewOf(need({ kind: 'question', said: 'Which login page?' }), reads());
+    expect(shown?.lines).toEqual(['Which login page?']);
+    expect(rowsOf(shown)).toEqual(cardRows('#12'));
   });
 
   it('names the checks a red pull request failed on', () => {
     const failed = need({ kind: 'failed', target: { kind: 'pull-request', cardId: 'c1', url: 'u', pane: null } });
-    expect(previewOf(failed, reads({ c1: { status: 'failed', url: 'u', failedChecks: ['lint', 'test'] } }))?.lines)
-      .toEqual(['Review · fix-cart · #12 · ✗', 'Failed checks:', '  lint', '  test']);
+    expect(rowsOf(previewOf(failed, reads({ c1: { status: 'failed', url: 'u', failedChecks: ['lint', 'test'] } }))))
+      .toEqual([...cardRows('✗ #12 · checks failed'), 'Failed check: lint', 'Failed check: test']);
   });
 
   it('shows a worktree with no card by its branch, and a project by what its panes want', () => {
@@ -91,14 +103,15 @@ describe('previewOf', () => {
       entry: { cardId, title: 'fix cart', projectPath: '/shop', branch: 'fix-cart', worktreePath: '/w', pane: null, startedAt: '' },
     });
     const running = reads({ c1: { status: 'running', url: 'u' } });
-    expect(previewOf({ kind: 'worktree', slot: 1, worktree: worktree('c1') }, running)?.lines).toEqual(['Review · fix-cart · #12 · ◌']);
+    expect(rowsOf(previewOf({ kind: 'worktree', slot: 1, worktree: worktree('c1') }, running))).toEqual(cardRows('◌ #12 · checks running'));
     expect(previewOf({ kind: 'worktree', slot: 1, worktree: worktree('gone') }, running)?.lines).toEqual(['fix-cart']);
   });
 
   it('shows an away event by what it points at, and the away count by its words alone', () => {
     const event = { slot: 1, project: 'shop', projectPath: '/shop', subject: '#12 c1', part: 'done' as const, at: 0, target: { kind: 'card' as const, cardId: 'c1' } };
-    expect(previewOf({ kind: 'away-event', event }, reads({ c1: { status: 'running', url: 'u' } })))
-      .toMatchObject({ heading: 'shop · #12 c1', lines: ['Review · fix-cart · #12 · ◌'], items: [] });
+    const shown = previewOf({ kind: 'away-event', event }, reads({ c1: { status: 'running', url: 'u' } }));
+    expect(shown?.heading).toBe('shop · #12 c1');
+    expect(rowsOf(shown)).toEqual(cardRows('◌ #12 · checks running'));
     expect(previewOf({ kind: 'away', part: 'done', count: 2, open: false }, reads())).toMatchObject({ lines: [], items: [] });
   });
 
@@ -142,7 +155,7 @@ describe('previewFocus', () => {
 
 // The question was answered or changed under the highlight.
 describe('heldFocus', () => {
-  const question = (lines: string[], items: string[]): Preview => ({ heading: 'terminal 3 · waiting', lines, items, members: [] });
+  const question = (lines: string[], items: string[]): Preview => ({ heading: 'terminal 3 · waiting', lines, properties: [], items, members: [] });
   const first = question(['Run pnpm test?'], ['1. Yes', '2. Yes, always', '3. No']);
 
   it('goes back to the list once the answers are gone, and stays off it while on the list', () => {
@@ -160,7 +173,7 @@ describe('heldFocus', () => {
   it('stays on the same pane or worktree of a project wherever it moved, or at the place of one gone', () => {
     const member = (index: number): ProjectMember => ({ kind: 'pane', slot: 1, pane: pane({ index }) });
     const project = (indexes: number[]): Preview => ({
-      heading: 'shop', lines: [], items: indexes.map((index) => `pane ${index} · ${Date.now()}`), members: indexes.map(member),
+      heading: 'shop', lines: [], properties: [], items: indexes.map((index) => `pane ${index} · ${Date.now()}`), members: indexes.map(member),
     });
     expect(heldFocus(1, project([0, 1, 2]), project([5, 0, 1, 2]))).toBe(2);
     expect(heldFocus(1, project([0, 1, 2]), project([0, 2]))).toBe(1);
@@ -172,7 +185,7 @@ describe('heldFocus', () => {
 describe('focusedMember', () => {
   it('is the project line the keyboard is on, and nothing on a question or on the list', () => {
     const line: ProjectMember = { kind: 'pane', slot: 1, pane: asking };
-    const project: Preview = { heading: 'shop', lines: [], items: ['terminal 3'], members: [line] };
+    const project: Preview = { heading: 'shop', lines: [], properties: [], items: ['terminal 3'], members: [line] };
     expect(focusedMember(project, 0)).toBe(line);
     expect(focusedMember(project, null)).toBeNull();
     expect(focusedMember({ ...project, members: [] }, 0)).toBeNull();
@@ -181,7 +194,7 @@ describe('focusedMember', () => {
 
 describe('previewHint', () => {
   const binding = (action: string) => ({ 'manager-open': 'Enter', 'manager-select-left': '←', 'manager-select-right': '→' })[action] ?? action;
-  const project: Preview = { heading: 'shop', lines: [], items: ['terminal 3'], members: [{ kind: 'pane', slot: 1, pane: asking }] };
+  const project: Preview = { heading: 'shop', lines: [], properties: [], items: ['terminal 3'], members: [{ kind: 'pane', slot: 1, pane: asking }] };
 
   it('offers Enter into a project from the list, then Enter there and Left back once in', () => {
     expect(previewHint(project, null, binding)).toBe('Enter walks them');

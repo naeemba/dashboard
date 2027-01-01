@@ -1,4 +1,4 @@
-/* The line along the foot of the manager page, from markets-view.ts. index.css ends the views above
+/* The line along the foot of the manager page, from markets-view.ts. manager-page.css ends the views above
    --page-bottom-inset, so setting it here is all it takes to make room, and the expanded line takes a
    second row's worth more.
 
@@ -12,7 +12,7 @@
 }
 
 .page-manager:has(> .markets[hidden]) {
-  --page-bottom-inset: 0px;
+  --page-bottom-inset: var(--frame-gap);
 }
 
 .markets {
@@ -22,12 +22,10 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: 0 16px 4px;
+  padding: 0 var(--space-20) var(--space-4);
   box-sizing: border-box;
-  border-top: 1px solid var(--line);
   color: var(--muted);
-  font-family: var(--ui-font);
-  font-size: 11px;
+  font: var(--type-small)/var(--type-small-line) var(--ui-font);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
@@ -36,7 +34,7 @@
 .markets-more {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-16);
   height: 22px;
   min-width: 0;
   overflow: hidden;
@@ -50,7 +48,7 @@
 .markets-item {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-4);
   flex: none;
 }
 
@@ -62,6 +60,7 @@
 .markets-weather {
   flex: 0 1 auto;
   min-width: 0;
+  overflow: hidden;
 }
 
 .markets-place {
@@ -70,34 +69,17 @@
   text-overflow: ellipsis;
 }
 
-.markets-item .icon {
-  color: var(--accent);
-}
-
 .markets-item .icon svg {
   width: 12px;
   height: 12px;
 }
 
-.markets-label {
+.markets-value {
   color: var(--text-strong);
-  font-weight: 600;
-}
-
-.markets-unit {
-  font-size: 10px;
 }
 
 .markets-persian {
   font-family: Vazirmatn, sans-serif;
-}
-
-.markets-up {
-  color: var(--green);
-}
-
-.markets-down {
-  color: var(--red);
 }
 
 .markets-note {
@@ -109,7 +91,7 @@
 .markets-failed::after {
   content: '!';
   color: var(--red);
-  font-weight: 700;
+  font-weight: var(--weight-heavy);
 }
 
 .markets-item.busy {
@@ -119,7 +101,6 @@
 .markets-version {
   flex: none;
   margin-left: auto;
-  opacity: 0.6;
 }
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */

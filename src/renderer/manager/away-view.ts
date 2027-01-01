@@ -26,7 +26,7 @@ const SEEN_KEY = 'manager-last-seen';
 
 export function createAway(reads: ManagerReads): Away {
   const element = document.createElement('section');
-  element.className = 'manager-panel manager-away';
+  element.className = 'manager-away';
   const line = document.createElement('div');
   line.className = 'manager-away-line';
   const events = document.createElement('ul');

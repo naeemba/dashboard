@@ -1,6 +1,7 @@
+import { baseName } from '../../shared/app/base-name';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { cardAt, selectionOf, type Board } from '../../shared/board/board';
-import { flightLine, type PullRequestShown } from '../../shared/board/pull-request-status';
+import { PULL_REQUEST_GLYPHS, type PullRequestShown } from '../../shared/board/pull-request-status';
 import {
   alertSummary, answerTarget, lineKey, paneAge, projectMembers, stateLabel, type ManagerLine, type ManagerRow,
   type PaneSummary, type ProjectMember,
@@ -12,13 +13,15 @@ import { awayPartText, type AwayEvent } from '../../shared/manager/away';
 import { NEED_LABELS, type Need } from '../../shared/manager/needs-you';
 import type { Direction } from '../../shared/panes/terminals';
 import { logEnd } from '../../shared/jobs/job-result';
+import { propertyGroups, type PropertyGroup } from '../board/card-properties';
 import type { JobTail } from './job-tails';
 
 // What the column beside the manager's list shows for the selected line (manager-decision-7).
+// `properties` are a card's, to read and not to walk (manager-decision-12).
 // `items` are the rows Right walks into: a question's numbered answers, each also a digit, or a
 // project's panes and worktrees (manager-decision-9), `members` then holding the line behind each,
 // which the keys act on once the keyboard is on it. `members` is empty for answers.
-export type Preview = { heading: string; lines: string[]; items: string[]; members: ProjectMember[] };
+export type Preview = { heading: string; lines: string[]; properties: PropertyGroup[]; items: string[]; members: ProjectMember[] };
 
 export type PreviewReads = {
   rows: readonly ManagerRow[];
@@ -31,11 +34,11 @@ export type PreviewReads = {
   jobTail(id: string): JobTail | undefined;
 };
 
-type Body = Pick<Preview, 'lines' | 'items' | 'members'>;
+type Body = Omit<Preview, 'heading'>;
 
-const NOTHING: Body = { lines: [], items: [], members: [] };
+const NOTHING: Body = { lines: [], properties: [], items: [], members: [] };
 
-const text = (lines: string[]): Body => ({ lines, items: [], members: [] });
+const text = (lines: string[]): Body => ({ ...NOTHING, lines });
 
 // A pane's screen. A screen taking a digit prints its question and then each numbered answer
 // (chat-row-answers.ts rowLines), so the answers become rows; any other screen is lines to read.
@@ -44,25 +47,40 @@ function paneBody(pane: PaneSummary | undefined, takesDigit: boolean): Body {
   if (!pane) return NOTHING;
   const tail = pane.tail();
   return takesDigit
-    ? { lines: tail.slice(0, 1), items: tail.slice(1), members: [] }
+    ? { ...NOTHING, lines: tail.slice(0, 1), items: tail.slice(1) }
     : text(tail);
 }
 
-// A card's column and flight line, then the checks a red pull request failed on.
-function cardBody(projectPath: string, cardId: string, reads: PreviewReads): Body {
+// A card's properties, its project and branch, then the checks a red pull request failed on.
+function cardBody(projectPath: string, project: string, cardId: string, reads: PreviewReads): Body {
   const board = reads.boardOf(projectPath);
   const at = board ? selectionOf(board, cardId) : null;
   const card = board && at ? cardAt(board, at) : undefined;
   if (!board || !at || !card) return NOTHING;
   const pull = reads.pullRequestsOf(projectPath)[cardId];
-  const flight = [board.columns[at.column].name, flightLine(card, pull?.status)].filter(Boolean).join(' · ');
+  const groups = propertyGroups(board, card, pull).map(({ title, properties }) => ({
+    title,
+    properties: properties.map(({ label, value, unset, glyph }) => ({
+      label, unset, glyph, value: label === 'Pull request' && pull?.status ? `${PULL_REQUEST_GLYPHS[pull.status]} ${value}` : value,
+    })),
+  }));
   const failed = pull?.status === 'failed' ? pull.failedChecks ?? [] : [];
-  return text([flight, ...(failed.length > 0 ? ['Failed checks:', ...failed.map((name) => `  ${name}`)] : [])]);
+  return {
+    ...NOTHING,
+    properties: [
+      ...groups.filter(({ title }) => title === 'Properties'),
+      { title: 'Project', properties: [{ label: 'Project', value: project, glyph: 'folder' }] },
+      ...groups.filter(({ title }) => title === 'Branch'),
+      ...(failed.length > 0 ? [{ title: 'Failed checks', properties: failed.map((name) => ({ label: 'Failed check', value: name, glyph: 'error' as const })) }] : []),
+    ],
+  };
 }
 
 function paneAt(rows: readonly ManagerRow[], slot: number, index: number): PaneSummary | undefined {
   return rows.find((row) => row.slot === slot)?.panes.find((pane) => pane.index === index);
 }
+
+const projectName = (rows: readonly ManagerRow[], path: string): string => rows.find((row) => row.path === path)?.name ?? baseName(path);
 
 // A failed job's log by its path, then its end once main has read it.
 export function jobLines(log: string, tail: JobTail | undefined): string[] {
@@ -81,7 +99,7 @@ function targetBody(source: Need | AwayEvent, takesDigit: boolean, reads: Previe
   const { target } = source;
   if (target.kind === 'pane') return paneBody(paneAt(reads.rows, source.slot, target.index), takesDigit);
   if (target.kind === 'job') return text(jobLines(target.log, reads.jobTail(target.id)));
-  return cardBody(source.projectPath, target.cardId, reads);
+  return cardBody(source.projectPath, source.project, target.cardId, reads);
 }
 
 function bodyOf(line: ManagerLine, reads: PreviewReads): Body {
@@ -96,12 +114,12 @@ function bodyOf(line: ManagerLine, reads: PreviewReads): Body {
     case 'pane': return paneBody(line.pane, takesDigit);
     case 'worktree': {
       const { entry } = line.worktree;
-      const card = entry ? cardBody(entry.projectPath, entry.cardId, reads) : NOTHING;
-      return card.lines.length > 0 ? card : text([line.worktree.branch]);
+      const card = entry ? cardBody(entry.projectPath, projectName(reads.rows, entry.projectPath), entry.cardId, reads) : NOTHING;
+      return card.properties.length > 0 ? card : text([line.worktree.branch]);
     }
     case 'project': {
       const members = projectMembers(line.row, reads.worktreesOf(line.row.path));
-      return { lines: [alertSummary(line.row.panes)], items: members.map((member) => memberText(member, reads)), members };
+      return { ...NOTHING, lines: [alertSummary(line.row.panes)], items: members.map((member) => memberText(member, reads)), members };
     }
     default: return line satisfies never;
   }

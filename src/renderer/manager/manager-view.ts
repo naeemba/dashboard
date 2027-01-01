@@ -8,12 +8,16 @@ import {
 } from '../../shared/manager/manager';
 import { countChips, createOverview } from './manager-panels';
 import { focusedMember, headingOf, heldFocus, previewFocus, previewHint, previewOf, type Preview } from './preview';
-import { columnNames, createPreviewPanel } from './preview-view';
+import { needGlyphs } from './need-glyphs';
+import { createPreviewPanel } from './preview-view';
 import { NEED_LABELS, nextLanding, needsYou, type Need, type NeedLanding } from '../../shared/manager/needs-you';
 import { listedJobs } from '../chat/chat-job-view';
 import {
   cardCounts, FLEET_GLYPHS, lastEvent, openPullRequests, pullRequestText, workerGroups,
 } from './fleet-row';
+import { icon } from '../app/icons';
+import { drawGlyph } from '../parts/glyphs';
+import { part } from '../parts/part';
 import { applySnoozes, snoozesAtLaunch, storedSnoozes, withSnoozed, type Snoozes } from './snooze';
 import { createAway } from './away-view';
 import { awayPartText } from '../../shared/manager/away';
@@ -87,31 +91,19 @@ export type ManagerView = {
   forgetBoard(projectPath: string): void;
 };
 
-function textCell(className: string, text: string): HTMLElement {
-  const cell = document.createElement('span');
-  cell.className = className;
-  cell.textContent = text;
-  return cell;
-}
-
 // A project's figure with its window named in front of it: `this week 142.9M`. Named on the row
 // rather than once above the list, because a heading over the far right of a wide panel is a heading
 // nobody connects to a number sixty characters away. A project nothing was spent on has empty figures,
 // and the stylesheet hides the name with them.
 function labelledTokens(label: string, text: string): HTMLElement {
-  const figure = document.createElement('span');
-  figure.className = 'manager-figure';
-  const name = document.createElement('span');
-  name.className = 'manager-figure-name';
-  name.textContent = label;
-  figure.append(name, textCell('manager-tokens', text));
-  return figure;
+  return part('span', 'manager-figure', part('span', 'manager-figure-name', label), part('span', 'manager-tokens', text));
 }
 
-// The names of the queue's columns, as a row of its own above its first item. It shares the grid of
-// the rows under it, so each name sits over its column. Not a line the keyboard can land on: it is not
-// in `lines`, and it takes no click.
-const NEED_COLUMNS = ['Needs you', 'Project', 'What', 'Waiting'];
+// The name over a list, with how many it holds.
+function listHeading(name: string): { element: HTMLElement; count(rows: number): void } {
+  const figure = part('span', 'manager-count');
+  return { element: part('h2', 'manager-heading', name, figure), count: (rows) => { figure.textContent = String(rows); } };
+}
 
 // Where 2.x kept the snoozes, in the window's own storage: read once, the first time the records hold none.
 const SNOOZES_KEY = 'manager-snoozes';
@@ -140,14 +132,12 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   }
   const fold = createQueueFoldView(toggleQueue);
   const projects = document.createElement('section');
-  projects.className = 'manager-panel manager-projects';
-  const projectsHeading = document.createElement('h2');
-  projectsHeading.textContent = 'Projects';
-  projects.append(projectsHeading, list);
+  const projectsHeading = listHeading('Projects');
+  projects.append(projectsHeading.element, list);
   // What is waiting on you, oldest first, above everything else on the page. Its rows are in the same
   // list the arrows walk; only where they are drawn differs.
   const needs = document.createElement('section');
-  needs.className = 'manager-panel manager-needs';
+  const needsHeading = listHeading('Needs you');
   const needsList = document.createElement('ul');
   needsList.className = 'manager-list';
   const needsNone = document.createElement('p');
@@ -155,7 +145,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   needsNone.textContent = 'Nothing needs you.';
   const snoozedCount = document.createElement('p');
   snoozedCount.className = 'manager-needs-none';
-  needs.append(needsList, needsNone, snoozedCount);
+  needs.append(needsHeading.element, needsList, needsNone, snoozedCount);
   // The lines the arrows walk on the left, the selected one's detail beside them.
   const listColumn = document.createElement('div');
   listColumn.className = 'manager-lists';
@@ -166,10 +156,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
     previewFocused = index;
     open();
   });
-  const body = document.createElement('div');
-  body.className = 'manager-body';
-  body.append(listColumn, previewPanel.element);
-  element.append(overview.element, fold.element, empty, body);
+  element.append(part('div', 'manager-main', overview.element, fold.element, empty, listColumn), previewPanel.element);
 
   // Asked by both draws, and cheap when nothing is due: manager-reads.ts decides what is old. The
   // timer's draw asking too is what keeps the counts moving while the page is only watched.
@@ -244,24 +231,23 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   function needLine(line: Extract<ManagerLine, { kind: 'need' }>): HTMLElement {
     const item = document.createElement('li');
     item.className = `manager-need manager-need-${line.need.kind}`;
-    const cells: [string, string][] = [
-      ['manager-need-subject', line.need.subject],
-      ['manager-need-project', line.need.project],
-      ['manager-need-what', NEED_LABELS[line.need.kind]],
-      ['manager-age', paneAge(line.need.since)],
-    ];
-    item.append(...cells.map(([className, text]) => {
-      const cell = document.createElement('span');
-      cell.className = className;
-      cell.textContent = text;
-      return cell;
-    }));
+    item.append(...needCells(line));
     return item;
   }
 
-  // The queue's own list, with its column names over it when there is anything to name.
+  function needCells({ need }: Extract<ManagerLine, { kind: 'need' }>): HTMLElement[] {
+    return [
+      part('span', 'manager-glyphs', ...needGlyphs(need, options.reads.boardOf(need.projectPath)).map(drawGlyph)),
+      part('span', 'manager-need-subject', need.subject),
+      part('span', 'manager-need-what', NEED_LABELS[need.kind]),
+      part('span', 'manager-need-project', need.project),
+      part('span', 'manager-age', paneAge(need.since)),
+    ];
+  }
+
   function drawQueue(items: readonly HTMLElement[]): void {
-    needsList.replaceChildren(...(items.length > 0 ? [columnNames('manager-group manager-group-need', NEED_COLUMNS), ...items] : []));
+    needsHeading.count(items.length);
+    needsList.replaceChildren(...items);
     needsNone.hidden = items.length > 0;
   }
 
@@ -321,26 +307,26 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   // has: a worker changing state moves its glyph without the list being torn down under someone reading
   // it. fleet-row.ts decides what each cell counts.
   function projectCells(line: Extract<ManagerLine, { kind: 'project' }>): HTMLElement[] {
-    const name = textCell('manager-name', line.row.name);
+    const name = part('span', 'manager-name', line.row.name);
     const board = options.reads.boardOf(line.row.path);
     const pulls = options.reads.pullRequestsOf(line.row.path);
-    const workers = textCell('manager-workers', '');
+    const workers = part('span', 'manager-workers');
     workers.append(...workerGroups(line.row.panes).map(({ state, count }) => {
-      const glyphs = textCell(`manager-worker-${state}`, FLEET_GLYPHS[state].repeat(count));
+      const glyphs = part('span', `manager-worker-${state}`, FLEET_GLYPHS[state].repeat(count));
       glyphs.title = `${count} ${state}`;
       return glyphs;
     }));
-    const pullRequests = textCell('manager-pull-requests', '');
+    const pullRequests = part('span', 'manager-pull-requests');
     pullRequests.append(...openPullRequests(board, pulls).map((pull) => {
-      const cell = textCell('manager-pull-request', pullRequestText(pull));
+      const cell = part('span', 'manager-pull-request', pullRequestText(pull));
       if (pull.status) cell.dataset.status = pull.status;
       return cell;
     }));
     const event = lastEvent(line.row.panes, board, pulls);
     return [
-      name, workers, countChips(cardCounts(board)), pullRequests,
+      icon('folder'), name, workers, countChips(cardCounts(board)), pullRequests,
       labelledTokens('5 hours', projectTokens(line.row.tokens)),
-      textCell('manager-last-event', event ? `${event.kind} ${paneAge(event.at)}` : ''),
+      part('span', 'manager-last-event', event ? `${event.kind} ${paneAge(event.at)}` : ''),
     ];
   }
 
@@ -435,7 +421,8 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       // Nothing is open, so there is nothing to list, add up or report. All of it goes, leaving the
       // sentence saying how to open a project on a page of its own.
       overview.element.hidden = !anyOpen;
-      body.hidden = !anyOpen;
+      listColumn.hidden = !anyOpen;
+      projectsHeading.count(rows.length);
       drawPanels(rows);
       rowElements = lines.map((line, index) => {
         const item = lineElement(line);
@@ -502,22 +489,17 @@ export function createManagerView(options: ManagerOptions): ManagerView {
         // Rewritten with the rest: an agent spends while its state stays `quiet`, so a figure left out
         // of this redraw sits at what it was when the row was built. Writing them here is what lets a
         // sweep move a figure without the list being torn down and rebuilt under someone reading it.
-        if (line.kind === 'project') {
+        if (line.kind === 'project' || line.kind === 'need') {
           // Swapped only when a cell differs: the sweep runs over every row every half minute and
           // almost none of them have changed.
           const fresh = document.createElement('li');
-          fresh.append(...projectCells(line));
+          fresh.append(...(line.kind === 'project' ? projectCells(line) : needCells(line)));
           if (row && row.innerHTML !== fresh.innerHTML) row.replaceChildren(...fresh.childNodes);
           return;
         }
         if (line.kind === 'away-event') {
           const age = row?.querySelector('.manager-age');
           if (age) age.textContent = paneAge(line.event.at);
-          return;
-        }
-        if (line.kind === 'need') {
-          const age = row?.querySelector('.manager-age');
-          if (age) age.textContent = paneAge(line.need.since);
         }
       });
       drawPreview(rows);

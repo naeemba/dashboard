@@ -1,8 +1,11 @@
 /* The app's frame in the v3 look: the title row, the rail and the status bar on one ground, and main, each
    worker and the view beside main a rounded panel on it. The rules of their layout (chrome.css, index.css,
-   drawer.css) take the look's colours through the other screens' names, set here. */
+   drawer.css, manager-page.css) take the look's colours through the other screens' names, set here. */
 
-:is(#title, #status, .drawer-tools, .pane-name, .diff-panel, .board) {
+:is(
+  #title, #status, .drawer-tools, .pane-name, .diff-panel, .board,
+  .section-strip, .markets, .view-manager, .view-log, .view-queues, .view-feedback, .view-pages, .view-more
+) {
   --text-strong: var(--base-strong);
   --text: var(--base-text);
   --muted: var(--base-muted);
@@ -13,7 +16,7 @@
 
 /* The ground. See-through, what lies under the panels stays clear, as index.css has it. */
 :is(#title, #status, .drawer-tools),
-html:not(.see-through) :is(.sides, .view-terminals) {
+html:not(.see-through) :is(.sides, .view-terminals, .page-manager) {
   background: var(--base-frame);
 }
 

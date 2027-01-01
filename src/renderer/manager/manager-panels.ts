@@ -3,22 +3,22 @@ import type { ManagerRow } from '../../shared/manager/manager';
 import type { Dirtiness } from './manager-reads';
 import { formatTokens } from '../../shared/usage/usage';
 import { dirtySummary } from '../../shared/ship/worktree-rows';
+import { chip } from '../parts/button';
+import { columnGlyph, drawGlyph } from '../parts/glyphs';
 import { budgetLine, type BudgetReading } from '../../shared/manager/budget-line';
 
 // The status line along the top of the manager's general screen. It takes no keyboard — there is
 // nothing on it to press — so it is drawn from what it is handed and holds no selection of its own.
 // Out of manager-view.ts, which is the list and its keys.
 
-// The type goes on the element for the stylesheet's colour.
+// The words are the tooltip and what a screen reader reads (manager-decision-12).
 function typeChip({ type, count }: TypeCount): HTMLElement {
-  const chip = document.createElement('span');
-  chip.className = 'manager-chip';
-  chip.dataset.type = type;
-  chip.classList.toggle('manager-chip-empty', count === 0);
-  const figure = document.createElement('b');
-  figure.textContent = `${count}`;
-  chip.append(figure, ` ${type}`);
-  return chip;
+  const made = chip(`${count}`, drawGlyph(columnGlyph({ name: '', type })));
+  made.classList.toggle('manager-chip-empty', count === 0);
+  made.title = `${count} ${type}`;
+  made.role = 'img';
+  made.ariaLabel = made.title;
+  return made;
 }
 
 export function countChips(counts: readonly TypeCount[]): HTMLElement {
