@@ -11,7 +11,7 @@ pullRequest: 890
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-31T14:50:00.885Z
-updatedAt: 2027-01-01T13:06:51.376Z
+updatedAt: 2027-01-01T13:07:06.814Z
 finishedAt: 2027-01-01T13:06:51.376Z
 ---
 
@@ -104,5 +104,9 @@ For the person: whether both panels look right, and whether a zoomed worker may 
 Review passed: Pull request #890 is ready to merge once a person approves the look: the review's three comments are fixed and checked, and CI passes. Not seen in the app: a long diff scrolled in a see-through window, and the changes panel after its styles moved to drawer.css.
 
 <!-- comment 2027-01-01T13:06:35.116Z -->
+
+Pull request #890 merged: [Feature] Draw the changes and terminal panels in the v3 look https://github.com/naeemba/dashboard/pull/890
+
+<!-- comment 2027-01-01T13:07:06.814Z -->
 
 Pull request #890 merged: [Feature] Draw the changes and terminal panels in the v3 look https://github.com/naeemba/dashboard/pull/890
