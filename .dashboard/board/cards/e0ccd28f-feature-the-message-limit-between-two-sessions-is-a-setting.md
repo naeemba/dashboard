@@ -10,7 +10,7 @@ branch: feature-the-message-limit-between-two-sessi
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2027-01-01T14:47:53.491Z
-updatedAt: 2027-01-01T15:35:53.332Z
+updatedAt: 2027-01-01T15:52:52.750Z
 ---
 
 **Who wants it, and why:** the person, decided 2027-01-01. A project's main could not send its answer to another project's main in the middle of real work, and there was no way to raise the limit.
@@ -61,3 +61,17 @@ The person decided (b), 2027-01-01: the message limit goes the same way as every
 <!-- comment 2027-01-01T15:35:44.378Z -->
 
 Ship passed: The spec is ready to build. The person decided the limit is treated like every other setting: no command sets it, and direct edits of settings.json stay as they are. The builder should follow points 2 to 6 of the first comment.
+
+<!-- comment 2027-01-01T15:52:52.750Z -->
+
+Built and opened as https://github.com/naeemba/dashboard/pull/900 (commit edefe342b).
+
+- Setting messages.exchangeLimit: default 10, 0 is off, read at each message, so no restart. Settings screen row 'Messages between two sessions' under Workers and jobs; empty puts the default back.
+- The refusal and the notice name the limit set; only the notice says where the setting is. 'message --help' names it too; in the sandbox, which hides settings.json, the command asks the running app.
+- As decided: no command sets it, no new rule for direct edits of settings.json.
+- docs/messages (messages-decision-4), docs/settings, docs/command, README and the schema are updated.
+
+Seen: pnpm check passes on the commit. With the limit forced back to 10 two new tests fail. The built help said 'At 25 messages' with 25 in the file.
+Not tested: the help from inside a sandbox end to end (only the app's answer and the rights check have tests). Screenshots are of the default theme only, not Catppuccin Mocha.
+For the reviewer: messageRights in src/main/line/agent-rights.ts now lets the bare message request through; it only answers the help.
+Found on the way, no card made: scripts/performance/screenshot.mjs cannot press Ctrl+, (patched for the pictures, then restored).
