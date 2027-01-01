@@ -112,7 +112,7 @@
 }
 
 /* Body text is not held to its contrast on the selected fill (theme-tokens.ts). */
-.diff-panel :is(.drawer-head.highlighted .drawer-name, .diff-comment.highlighted),
+.diff-panel .drawer-head.highlighted .drawer-name,
 .diff-file:focus-within .diff-line:is(.highlighted, .highlighted *) {
   color: var(--text-strong);
 }
@@ -152,19 +152,6 @@
 .diff-text {
   max-width: none;
   font-size: var(--type-small);
-}
-
-.diff-panel .diff-hunk {
-  padding-inline: var(--frame-edge);
-}
-
-.diff-panel .diff-comment {
-  margin-right: var(--frame-edge);
-}
-
-.diff-panel .diff-comment-box {
-  width: calc(100% - 7em - var(--frame-edge));
-  background: var(--base-raised);
 }
 
 /* Holds its rows' margins, so the height kept for it while they are not drawn is the one it had. */
