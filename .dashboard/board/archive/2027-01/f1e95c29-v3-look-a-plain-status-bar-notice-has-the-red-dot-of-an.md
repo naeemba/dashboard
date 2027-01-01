@@ -1,8 +1,8 @@
 ---
 id: f1e95c29-952f-45e1-ad35-e9698d38319e
 title: "v3 look: a plain status bar notice has the red dot of an error"
-column: Review
-order: 0
+column: Done
+order: 882
 priority: low
 milestone: v3
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 903
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-26T23:46:05.651Z
-updatedAt: 2027-01-01T16:59:47.853Z
+updatedAt: 2027-01-01T17:00:14.252Z
+finishedAt: 2027-01-01T17:00:14.252Z
 ---
 
 Found in the review of #819. In the v3 look a harmless notice in the status bar gets the same red dot as a failure. Give a plain notice a muted dot: src/renderer/errors/status-error.ts and src/renderer/app/chrome.css.
