@@ -1,12 +1,13 @@
 ---
 id: aa0bd762-bcde-4bec-896e-ad7a28fe99f2
 title: Tooltips on the browser and board buttons read (Nothing) when their key is unbound
-column: Backlog
-order: 115
+column: Cancelled
+order: 63
 priority: low
 parent: null
 createdAt: 2026-12-28T23:56:50.383Z
-updatedAt: 2027-01-01T17:06:49.457Z
+updatedAt: 2027-01-01T17:06:56.481Z
+finishedAt: 2027-01-01T17:06:56.481Z
 ---
 
 **[low]** [out-of-scope] `titleWithKey` leaves the key out of a tooltip when the action has none, but the tooltips written before it still print the key by hand from `bindingName`, which answers `Nothing` for an unbound action (`src/shared/settings/settings.ts:481`).
