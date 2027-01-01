@@ -1,12 +1,12 @@
 ---
 id: 96e54f61-27f3-4c58-92e4-136f82a78f2e
 title: "[Bug] Resetting one colour of an edited theme gives Default's colour, not that theme's"
-column: Backlog
-order: 156
+column: Ship
+order: 0
 priority: high
 parent: null
 createdAt: 2027-01-01T11:10:09.001Z
-updatedAt: 2027-01-01T11:10:09.001Z
+updatedAt: 2027-01-01T13:15:22.875Z
 ---
 
 - What happens: with Near Black, the shipped theme, change red to #123456. All 22 colour rows then show a default beside them, though one was changed. Press r on red and it becomes #cc6666 (Default's red), and the theme stays Custom.
