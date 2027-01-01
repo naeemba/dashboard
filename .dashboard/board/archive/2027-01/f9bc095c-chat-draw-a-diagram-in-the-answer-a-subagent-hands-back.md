@@ -1,8 +1,8 @@
 ---
 id: f9bc095c-dcfa-4879-8c5b-9be4ace06d1d
 title: "Chat: draw a diagram in the answer a subagent hands back"
-column: Review
-order: 1
+column: Done
+order: 876
 priority: medium
 milestone: Chat diagrams
 parent: null
@@ -11,7 +11,8 @@ pullRequest: 897
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T15:08:24.507Z
-updatedAt: 2027-01-01T15:25:36.888Z
+updatedAt: 2027-01-01T15:26:07.167Z
+finishedAt: 2027-01-01T15:26:07.167Z
 ---
 
 - **What happens:** a subagent can send its final answer through the `SubagentHandback` tool. Its sheet shows that answer as a tool line, so a `mermaid` block in it stays plain text. The same block in an ordinary message of that subagent is drawn.
