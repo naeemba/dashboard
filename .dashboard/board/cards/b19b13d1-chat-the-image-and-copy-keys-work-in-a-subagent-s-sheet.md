@@ -1,8 +1,8 @@
 ---
 id: b19b13d1-7bff-47f6-96bc-13fd391a1207
 title: "Chat: the image and copy keys work in a subagent's sheet"
-column: Ship
-order: 2
+column: Doing
+order: 3
 priority: medium
 milestone: Chat diagrams
 parent: null
@@ -10,7 +10,7 @@ branch: chat-the-image-and-copy-keys-work-in-a-suba
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:24:55.358Z
-updatedAt: 2027-01-01T15:43:55.193Z
+updatedAt: 2027-01-01T15:44:05.020Z
 ---
 
 **What:** The sheet that shows a subagent's own conversation draws diagrams, images and code blocks, but hears only the arrows, Enter and Escape. The image key and the copy key work there too, so nothing in it needs the mouse.
@@ -51,3 +51,7 @@ For the builder, on top of points 2 to 6 of comment #1:
 - PDFs over the whole sheet: suggested order is all diagrams and images first, then all PDFs, which is what the TARGETS selectors give when run over the whole sheet.
 - The sheet redraws while the subagent runs, and diagrams appear late. A walk remembered as a position then repeats or skips a target; remember the last target itself.
 - claude-image and claude-copy in src/shared/keys/actions.ts say "the selected entry's next…", and the help dialog shows that. Update both.
+
+<!-- comment 2027-01-01T15:44:04.985Z -->
+
+Ship passed: The spec is ready to build: the person chose that with a message selected the image and copy keys step through only that message, and with none selected through the whole sheet from the top. The card's text says so, and comments #1 and #2 hold the points for the builder, including rewording requirement 13 in the spec file.
