@@ -11,7 +11,7 @@ pullRequest: 902
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T20:07:40.340Z
-updatedAt: 2027-01-01T16:48:12.596Z
+updatedAt: 2027-01-01T16:48:37.199Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -84,3 +84,7 @@ No new cards.
 <!-- comment 2027-01-01T16:48:12.596Z -->
 
 Review passed: #902 is ready to merge: three small review suggestions fixed and checked, CI passes. The person still has to judge the look; the PDF viewer, settings search box, dragging the drawer's edge and a see-through window were not checked by hand.
+
+<!-- comment 2027-01-01T16:48:37.199Z -->
+
+Pull request #902 merged: [Feature] Draw the drawer, files, browser and notes in the v3 look https://github.com/naeemba/dashboard/pull/902
