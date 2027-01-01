@@ -1,16 +1,17 @@
 ---
 id: 949dc491-8812-43b6-8f8e-059d120f2933
 title: "v3 look: the board and its filter dialog"
-column: Doing
-order: 0
+column: Review
+order: 2
 priority: high
 milestone: v3
 parent: null
 branch: v3-look-the-board-and-its-filter-dialog
+pullRequest: 893
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T20:07:02.350Z
-updatedAt: 2027-01-01T13:42:35.241Z
+updatedAt: 2027-01-01T13:42:39.415Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -74,3 +75,7 @@ All 15 points of the spec check are followed. Choices the person may overrule, l
 Not seen, worth a look in review: the pull request status glyphs and their colours; the shipped and run lines from a real run (only staged by hand); a drag with the mouse; the + button's last 2px nudge, made after the pictures.
 
 Before and after pictures, dark and light, are on the branch screenshots/v3-look-the-board-and-its-filter-dialog and in the pull request.
+
+<!-- comment 2027-01-01T13:42:39.376Z -->
+
+Doing passed: The board and its filter dialog are in the v3 look in pull request #893, and pnpm check passes with main merged in. Not seen: pull request status glyphs, shipped and run lines from a real run, and a mouse drag.
