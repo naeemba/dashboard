@@ -9,9 +9,9 @@ parent: null
 branch: bug-a-web-page-s-square-bottom-corners-stic
 pullRequest: 904
 assignee: Naeem Baghi
-agent: terminal 4
+agent: terminal 3
 createdAt: 2026-12-31T15:28:53.983Z
-updatedAt: 2027-01-01T16:52:37.712Z
+updatedAt: 2027-01-01T16:52:41.918Z
 ---
 
 - What happens: with a web page open in the browser view, the page's square bottom corners stick out over the rounded corners of the panel round it, and leave a gap in its border. It shows most with a light page on the dark theme. The page should stay inside the panel's border.
