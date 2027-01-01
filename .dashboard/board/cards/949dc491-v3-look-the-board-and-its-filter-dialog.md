@@ -10,7 +10,7 @@ branch: v3-look-the-board-and-its-filter-dialog
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T20:07:02.350Z
-updatedAt: 2027-01-01T13:09:34.935Z
+updatedAt: 2027-01-01T13:42:35.241Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -64,3 +64,13 @@ Spec check. I read the card, a8c7f3db, 8ca3c296, c165cec3 and d9a14654, the mock
 <!-- comment 2027-01-01T13:09:34.895Z -->
 
 Ship passed: The spec is ready to build from the card plus its spec check comment; nothing needs the person first. What a card says today stays where the mockup leaves it out (initials top right, with the agent as a chip), the priority stripe, subtask bar and lane fills go as approved, and the filter dialog only needs its rows done.
+
+<!-- comment 2027-01-01T13:42:35.240Z -->
+
+Built and opened as https://github.com/naeemba/dashboard/pull/893, with main merged in. pnpm check passes (9645 tests, typecheck, lint, readme).
+
+All 15 points of the spec check are followed. Choices the person may overrule, listed in the pull request: initials circle plus an agent chip; the subtask chip has the Display menu's list icon; the comment chip is the number alone with a tooltip; the branch chip comes last; Add a column is a small + level with the headings. The guessed card height went from 220px to 150px, and the selection stays in sight down a column of 60 cards. Why the stripe went is board-decision-41.
+
+Not seen, worth a look in review: the pull request status glyphs and their colours; the shipped and run lines from a real run (only staged by hand); a drag with the mouse; the + button's last 2px nudge, made after the pictures.
+
+Before and after pictures, dark and light, are on the branch screenshots/v3-look-the-board-and-its-filter-dialog and in the pull request.
