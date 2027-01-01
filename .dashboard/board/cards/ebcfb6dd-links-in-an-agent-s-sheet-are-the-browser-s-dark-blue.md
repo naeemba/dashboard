@@ -10,7 +10,7 @@ pullRequest: 898
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-26T23:41:22.802Z
-updatedAt: 2027-01-01T15:12:28.013Z
+updatedAt: 2027-01-01T15:12:31.929Z
 ---
 
 Open an agent from the task strip on the Claude screen: a file or pane link in the prompt it was given, in a tool's output or in a notice is rgb(0, 0, 238), close to unreadable on a dark page, in both looks. The link colour in src/renderer/chat/chat.css names .chat a, .chat-btw-answer a and .chat-text a, and the sheet hangs off the body, outside .chat. Name .chat-agent-dialog a there and in the hover rule.
@@ -61,3 +61,7 @@ Reviewed pull request #898 at c3e07694c: ready to merge. No review comments were
 - All 7 checks pass on GitHub, no conflict with main, marked ready.
 - Still not seen by eye: the hover colour, and links in the agent's prompt or in a notice. The selectors cover them.
 - The installed app needs a rebuild and restart to show it.
+
+<!-- comment 2027-01-01T15:12:31.929Z -->
+
+Review passed: Pull request #898 is ready to merge: the review found nothing to fix, all 7 checks pass and it has no conflict with main. The hover colour and links in the agent's prompt or a notice were not looked at by eye.
