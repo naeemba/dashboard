@@ -11,7 +11,7 @@ pullRequest: 902
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-23T20:07:40.340Z
-updatedAt: 2027-01-01T16:27:36.825Z
+updatedAt: 2027-01-01T16:29:24.763Z
 ---
 
 Move these screens onto the base parts and tokens from a8c7f3db (#744), behind `appearance.v3`. With the setting off they look exactly as today.
@@ -50,3 +50,13 @@ The lines about appearance.v3 and the setting being off are void, as comment #1 
 <!-- comment 2027-01-01T15:41:58.920Z -->
 
 Ship passed: The spec can be built, with no question for the person. The mockup draws none of these screens, and the nvim frame, the rail and the markdown page are largely done already; the comment before this lists what to move, what to leave and which shared styles to check.
+
+<!-- comment 2027-01-01T16:29:24.763Z -->
+
+Built in c3fc38409, pull request https://github.com/naeemba/dashboard/pull/902. Severity: human review needed, the look is for the person to judge.
+Moved: drawer (Explorer, Sessions, Memory), Files view and viewers, browser address bar and tabs, notes with the handwriting strip. Nvim's frame was mostly done; it only gained 6px because the rounded corner cut the first letter.
+On purpose: the browser and Files tabs are restyled by CSS only, as base buttons would add Tab stops; back, forward and reload are base buttons out of the Tab order, and lose their tooltip while greyed out; the ink keeps the theme's own colour.
+Also: the drawer's width is measured with its new border (drawer-edge.ts), the text boxes share one rule, and the screenshot demo has sessions and a changed branch.
+Seen: pnpm check passes (9678 tests, 3 skipped). 28 before and after pairs, dark and light, are in the pull request; the changes panel is almost unchanged.
+Not checked: PDF viewer, settings search box, dragging the drawer's edge, a see-through window.
+Left out: a83778c9 and e94b1867.
