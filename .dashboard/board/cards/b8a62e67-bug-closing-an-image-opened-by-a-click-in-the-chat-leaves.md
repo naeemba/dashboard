@@ -9,7 +9,7 @@ branch: bug-closing-an-image-opened-by-a-click-in-t
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2027-01-01T13:51:18.055Z
-updatedAt: 2027-01-01T14:22:54.374Z
+updatedAt: 2027-01-01T14:32:07.690Z
 ---
 
 - **What happens:** you click an image in the chat while the keyboard is in the Claude prompt, then press Escape. The image closes, but the keyboard is not back in the prompt, and what you type next is lost. It should be back in the prompt.
@@ -38,3 +38,15 @@ Tests: there is no DOM in the tests. By hand: close by Escape, Enter and click; 
 <!-- comment 2027-01-01T14:22:54.342Z -->
 
 Ship passed: The card can be built as written: its cause matches the code and nothing needs an answer from the person. The comment says how to keep dragging working, that PDF tiles look to have the same bug, and that attached thumbnails must keep the keyboard.
+
+<!-- comment 2027-01-01T14:32:07.690Z -->
+
+Fixed in 62eaeb3de, pull request #895 (https://github.com/naeemba/dashboard/pull/895).
+
+followLinks (src/renderer/chat/chat-screen-links.ts) remembers what had the keyboard at the press. If the press left it on the body, a click on an image, diagram or PDF tile gives it back before the viewer opens. This replaces the diagram-only preventDefault, so images still drag. docs/chat/README.md is updated.
+
+Seen: pnpm check passes (9659 tests). The new image and PDF tests in chat-screen-links.test.ts failed before the fix. In the demo app, with real mouse events on an image placed in the chat log, typing lands in the prompt after closing by Escape, Enter and click, and a drag still starts.
+
+Not tried in the app: a PDF tile, a diagram, the keyboard in a worker, an attached thumbnail, an agent's conversation sheet. Of these, the PDF tile and the thumbnail have unit tests.
+
+Left out, as the spec check said: closing a job's log gives the keyboard back to its link.
