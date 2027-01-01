@@ -51,8 +51,8 @@
 }
 
 /* The sheets to read: a page's ground, so the blocks in them stand out as they do on the screen. */
-:is(.chat-agent-dialog, .diff-viewer-dialog, .queues-log-viewer-dialog) {
-  background: var(--background);
+:is(.chat-agent-dialog, .diff-viewer-dialog, .queues-log-viewer-dialog, .doc-viewer-dialog, .pdf-viewer-dialog) {
+  --surface-overlay: var(--background);
 
   :is(.chat-agent-title, .chat-diff-file) {
     color: var(--base-strong);

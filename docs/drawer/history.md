@@ -69,3 +69,5 @@
   working or waiting on you
 - 2026-12-30 — A markdown file's front matter is a table of fields over a cleaner page, and a card's
   comment markers are small and grey: the fields ran together as one line of text
+- 2027-01-01 — The v3 look: the panel is a card beside main's, its rows are the changes panel's, and
+  the row chosen is grey, as in every other list

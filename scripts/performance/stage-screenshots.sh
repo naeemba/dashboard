@@ -137,6 +137,13 @@ cat > "$demo/userdata/pane-queue.json" <<EOF
 { "next": 2, "entries": [{ "id": "q1", "dispatcherPath": "$shop", "projectPath": "$shop", "cardId": "$search", "after": "$discount", "queuedAt": "$earlier", "returnTo": null,
   "work": { "kind": "ship", "title": "Search by category", "choice": { "model": null, "effort": null, "mode": null } } }] }
 EOF
+# What the drawer lists: two past sessions, one removed into Memory, and a branch with changes for Explorer.
+milliseconds=$(($(date +%s) * 1000))
+session() { printf '{ "id": "%s", "label": "%s", "directory": "%s", "card": null, "startedAt": %s, "lastUsedAt": %s%s }' "$1" "$2" "$shop" $((milliseconds - $3)) $((milliseconds - $3)) "$4"; }
+echo "{ \"$shop\": [$(session 00000000-0000-4000-8000-000000000001 'Discount codes at checkout' 600000 ''), $(session 00000000-0000-4000-8000-000000000002 'Lazy product images' 7200000 ''), $(session 00000000-0000-4000-8000-000000000003 'Order confirmation email' 90000000 ", \"removedAt\": $milliseconds, \"report\": { \"outcome\": \"The email is sent once per order\", \"pullRequest\": \"#38\" }")] }" > "$demo/userdata/session-index.json"
+(cd "$shop" && git checkout -qb discount-codes && printf '\nexport const MAXIMUM_CODES = 1;\n' >> src/cart.ts \
+  && printf 'export const codes = ["SPRING10"];\n' > src/discount.ts)
+
 mkdir -p "$demo/userdata/jobs"
 printf ' FAIL  src/cart.test.ts > total > adds the items\nAssertionError: expected 30 to be 20\n\n Tests  1 failed | 11 passed (12)\n' > "$demo/userdata/jobs/j1.log"
 printf ' Tests  12 passed (12)\n' > "$demo/userdata/jobs/j2.log"

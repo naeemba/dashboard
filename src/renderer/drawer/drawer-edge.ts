@@ -14,7 +14,7 @@ export function addDrawerEdge(drawer: HTMLElement, panel: HTMLElement, resized: 
     parent: panel, className: 'drawer-edge', storageKey: 'drawer-width', property: '--drawer-width', resized,
     size: edgeSize({ start: 380, min: 240, step: 40, maxShare: 0.5 }),
     room: () => drawer.parentElement?.clientWidth ?? window.innerWidth,
-    drawn: () => panel.clientWidth,
+    drawn: () => panel.offsetWidth,
     sizeAt: (pointer) => pointer.clientX - panel.getBoundingClientRect().left,
   });
 }

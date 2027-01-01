@@ -3,7 +3,7 @@
    drawer.css, manager-page.css) take the look's colours through the other screens' names, set here. */
 
 :is(
-  #title, #status, .drawer-tools, .pane-name, .diff-panel, .board,
+  #title, #status, .drawer-tools, .drawer-panel, .pane-name, .diff-panel, .board, .files, .browser,
   .section-strip, .markets, .view-manager, .view-log, .view-queues, .view-feedback, .view-pages, .view-more
 ) {
   --text-strong: var(--base-strong);
@@ -16,7 +16,7 @@
 
 /* The ground. See-through, what lies under the panels stays clear, as index.css has it. */
 :is(#title, #status, .drawer-tools),
-html:not(.see-through) :is(.sides, .view-terminals, .page-manager) {
+html:not(.see-through) :is(.drawer, .sides, .view-terminals, .page-manager) {
   background: var(--base-frame);
 }
 
