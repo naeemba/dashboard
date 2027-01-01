@@ -11,7 +11,7 @@ pullRequest: 901
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:24:55.358Z
-updatedAt: 2027-01-01T16:36:23.773Z
+updatedAt: 2027-01-01T16:36:36.383Z
 finishedAt: 2027-01-01T16:36:23.773Z
 ---
 
@@ -88,3 +88,7 @@ For the person: the description says a human review is needed, for the walk and 
 <!-- comment 2027-01-01T16:35:49.996Z -->
 
 Review passed: #901 is ready to merge once the person has read it: 3 review comments fixed, none turned down, all CI checks pass on d054c7990. Nobody tried a PDF that really opens from the sheet, or the note in the app's own themes.
+
+<!-- comment 2027-01-01T16:36:36.383Z -->
+
+Pull request #901 merged: [Feat] Step the image and copy keys through a subagent's sheet https://github.com/naeemba/dashboard/pull/901
