@@ -11,7 +11,7 @@ pullRequest: 908
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2027-01-01T17:24:46.405Z
-updatedAt: 2027-01-01T21:59:14.580Z
+updatedAt: 2027-01-01T22:08:35.822Z
 ---
 
 - What happens: in a dark theme, a PDF is shown with a bright white scrollbar. It should be dark, to fit the theme.
@@ -49,3 +49,7 @@ Doing passed: Both PDF scrollbars, pages and thumbnails, are dark under a dark t
 <!-- comment 2027-01-01T21:59:11.307Z -->
 
 Pull request #908 opened: [Fix] Darken a PDF's scrollbars under a dark theme https://github.com/naeemba/dashboard/pull/908
+
+<!-- comment 2027-01-01T22:08:35.822Z -->
+
+Review loop on #908 at 903f6c437: ready to merge, no code changed. Four review passes and a judge found nothing worth posting. A copy of the frame handler, run in the repository's Electron on Linux (not the app), set both viewer frames dark in an iframe and as a page of its own, with no error when 30 PDFs were opened and closed quickly. All 7 checks pass, the Windows job included; no conflict with main. Turned down, both in app-window.ts: a comment says 'neither rule' where there are now more than two, and .catch(() => {}) where src/main usually writes .catch(() => undefined); same behaviour, not worth another round. No cards made. Not looked at: the bars on macOS and Windows, and in the app's own browser tab. For the person: the request is marked Human review needed because it edits door-gh.test.ts and door-glab.test.ts; the judge read both edits and they still look for both planted secrets.
