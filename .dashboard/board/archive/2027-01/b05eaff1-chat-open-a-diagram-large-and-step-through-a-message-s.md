@@ -11,7 +11,7 @@ pullRequest: 894
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:24:41.523Z
-updatedAt: 2027-01-01T14:13:34.257Z
+updatedAt: 2027-01-01T14:13:36.363Z
 finishedAt: 2027-01-01T14:13:34.257Z
 ---
 
@@ -90,3 +90,7 @@ Possible, not seen on screen and not carded: in the chat itself, a selected mess
 <!-- comment 2027-01-01T14:13:01.764Z -->
 
 Review passed: Pull request #894 is ready to merge: both review suggestions are fixed, main is merged in and all checks pass. A PDF opening from the image key was only read in the code, never tried.
+
+<!-- comment 2027-01-01T14:13:36.363Z -->
+
+Pull request #894 merged: [Feat] Open chat diagrams large and step through pictures by key https://github.com/naeemba/dashboard/pull/894
