@@ -10,7 +10,7 @@ pullRequest: 895
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2027-01-01T13:51:18.055Z
-updatedAt: 2027-01-01T14:51:38.792Z
+updatedAt: 2027-01-01T14:51:43.770Z
 ---
 
 - **What happens:** you click an image in the chat while the keyboard is in the Claude prompt, then press Escape. The image closes, but the keyboard is not back in the prompt, and what you type next is lost. It should be back in the prompt.
@@ -72,3 +72,7 @@ Fixed:
 Turned down: none of the posted comments. Cards made: none.
 
 Not tried in the app: a diagram in a waiting plan (stand-in tests only), closing a PDF, the keyboard in a worker, an attached thumbnail. To check the plan case: type in 'No, keep planning', click a diagram in the plan, press Escape, keep typing. The installed app needs a rebuild and restart first.
+
+<!-- comment 2027-01-01T14:51:43.770Z -->
+
+Review passed: Pull request #895 is ready to merge: the review's one must-fix (a diagram clicked in a waiting plan lost the keyboard) and two suggestions are fixed, and all checks pass. The plan case is covered by tests but was not tried in the app.
