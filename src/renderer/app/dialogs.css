@@ -325,7 +325,7 @@
 .drawer-row mark {
   background: none;
   color: var(--blue);
-  font-weight: 700;
+  font-weight: var(--weight-heavy);
 }
 
 .search-list li.highlighted .search-detail,
