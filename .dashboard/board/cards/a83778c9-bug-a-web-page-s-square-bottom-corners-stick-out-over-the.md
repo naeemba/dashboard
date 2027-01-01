@@ -11,7 +11,7 @@ pullRequest: 904
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T15:28:53.983Z
-updatedAt: 2027-01-01T17:15:11.262Z
+updatedAt: 2027-01-01T17:15:15.053Z
 ---
 
 - What happens: with a web page open in the browser view, the page's square bottom corners stick out over the rounded corners of the panel round it, and leave a gap in its border. It shows most with a light page on the dark theme. The page should stay inside the panel's border.
@@ -67,3 +67,7 @@ Review: no bugs, 0 Must fix, 2 suggestions, both fixed and resolved.
 The pull request description was updated to match. Nothing was turned down and no cards were made.
 CI: the windows job failed once on two board tests this change does not touch (a 60s timeout in board-files.test.ts, and synced: false in board-sync-git.test.ts) and passed when re-run on the same commit. The cause was not looked into.
 Not seen on screen: the app after the selector change (the radius value is the same), this together with #902, Catppuccin Mocha, and main collapsed with its key.
+
+<!-- comment 2027-01-01T17:15:15.053Z -->
+
+Review passed: #904 is ready to merge: the review found no bugs, its two suggestions (a simpler test with a stronger selector, and a docs line) are fixed, and all checks pass. The windows job needed a second run after two unrelated board tests failed; the app was not looked at again after the selector change.
