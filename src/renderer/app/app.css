@@ -50,7 +50,7 @@ kbd {
 }
 
 /* The v3 look's keycap, on the screens moved to it: each gives the cap its own fill. */
-:is(.welcome, .help-dialog, .which-key) kbd {
+:is(.welcome, .help-dialog, .which-key, .board) kbd {
   border: none;
   border-radius: var(--radius-key);
   box-shadow: 0 0 0 1px var(--base-ring);

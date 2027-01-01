@@ -289,13 +289,7 @@ export function cancelledColumnIndex(board: Board): number {
   return board.columns.findIndex((column) => column.type === 'cancelled');
 }
 
-// Whether cards in this column have not been started. The subtask bar draws these as waiting rather
-// than under way.
-export function isWaitingColumn(board: Board, index: number): boolean {
-  return board.columns[index]?.type === 'not started';
-}
-
-// Whether work on this column's cards is over: finished, or cancelled. The one rule the subtask bar,
+// Whether work on this column's cards is over: finished, or cancelled. The one rule a parent's count,
 // the manager's counts and its stalled panes all ask, so they cannot disagree about a column. Where the
 // two differ, the type itself is asked.
 export function isFinishedColumn(board: Board, index: number): boolean {
@@ -697,8 +691,8 @@ export function isDescendantOf(board: Board, id: string, ancestorId: string): bo
   return descendantsOf(board, ancestorId).some((card) => card.id === id);
 }
 
-// The column index of each child, in the order childrenOf reads them. The bar on a parent card is
-// drawn from this: position, not column name, decides the colour.
+// The column index of each child, in the order childrenOf reads them. A parent's
+// count of finished subtasks is read from it, and the glyph beside each in its window.
 export function childColumns(board: Board, id: string): number[] {
   return board.columns
     .flatMap((column, index) => column.cards.map((card) => ({ card, index })))

@@ -2,24 +2,21 @@
 // whole set is one list to read, and so a screen asks for `icon('rocket')` without knowing which
 // library drew it. Each one is stroked in currentColor and takes the colour of the text around it.
 import {
-  ArrowDownWideNarrow, ArrowLeft, ArrowRight, ArrowUp, Ban, Bitcoin, Bot, Calendar, Check, ChevronDown, ChevronRight, CircleCheck, CircleDashed, CircleDot, Cloud,
+  ArrowDownWideNarrow, ArrowLeft, ArrowRight, ArrowUp, Bitcoin, Bot, Calendar, Check, ChevronDown, ChevronRight, CircleCheck, CircleDot, Cloud,
   CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Coins, Columns2, Columns3, Copy, CornerLeftUp, createElement,
-  DollarSign, Droplet, Ellipsis, Eye, File, FileArchive, FileBraces, FileCheck, FileCode, FileCog, FileImage, FileKey, FileLock, FilePen,
-  FileTerminal, FileText, Folder, FolderOpen, FolderPlus, Funnel, GitBranch, GitPullRequest, Globe, GripVertical, Inbox, Keyboard, LayoutDashboard,
+  DollarSign, Droplet, Ellipsis, File, FileArchive, FileBraces, FileCheck, FileCode, FileCog, FileImage, FileKey, FileLock, FilePen,
+  FileTerminal, FileText, Folder, FolderOpen, FolderPlus, Funnel, GitBranch, GitPullRequest, Globe, GripVertical, Keyboard, LayoutDashboard,
   Info, ListOrdered, ListTree, MessageSquare, Milestone, MessageSquareWarning, NotebookPen, OctagonX, TriangleAlert, PanelLeft, Plug, Plus, RefreshCw, Rocket, ScrollText, Search, Settings, SlidersHorizontal, Sun,
   Terminal, Trees, User, X,
   type IconNode,
 } from 'lucide';
-import { BACKLOG_COLUMN, REVIEW_COLUMN, SHIP_COLUMN, type Column } from '../../shared/board/board';
 import type { Mode } from '../../shared/keys/modes';
 
 const ICONS = {
   add: Plus,
   assignee: User,
   back: ArrowLeft,
-  backlog: Inbox,
   bitcoin: Bitcoin,
-  cancelled: Ban,
   board: Columns3,
   claude: Bot,
   calendar: Calendar,
@@ -79,7 +76,6 @@ const ICONS = {
   refresh: RefreshCw,
   reset: X,
   search: Search,
-  review: Eye,
   send: ArrowUp,
   settings: Settings,
   ship: Rocket,
@@ -90,7 +86,6 @@ const ICONS = {
   subtasks: ListTree,
   sun: Sun,
   terminal: Terminal,
-  todo: CircleDashed,
   worktrees: Trees,
 } satisfies Record<string, IconNode>;
 
@@ -154,17 +149,4 @@ export function iconOnlyButton(className: string, glyph: IconName, text: string,
 
 export function titleWithKey(text: string, key: string | null): string {
   return key === null ? text : `${text} (${key})`;
-}
-
-// A board column's glyph, by what the column means rather than where it sits. Column names are free
-// text, so a column this list does not know gets the glyph of its type.
-const COLUMN_GLYPHS: Record<string, IconName> = {
-  [BACKLOG_COLUMN.toLowerCase()]: 'backlog',
-  [SHIP_COLUMN.toLowerCase()]: 'ship', [REVIEW_COLUMN.toLowerCase()]: 'review',
-};
-
-export function columnIcon({ name, type }: Pick<Column, 'name' | 'type'>): IconName {
-  if (type === 'finished') return 'done';
-  if (type === 'cancelled') return 'cancelled';
-  return COLUMN_GLYPHS[name.trim().toLowerCase()] ?? (type === 'in progress' ? 'doing' : 'todo');
 }

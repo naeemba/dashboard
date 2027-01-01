@@ -27,6 +27,12 @@ echo "{ \"usedPercentage\": 41, \"at\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\" }" > 
 # board <project> "<title>" [add flags]: one card, through the board command as the app writes it.
 board_command() { (cd "$home/projects/$1" && shift && HOME="$home" node "$repo/.vite/build/board-cli-entry.js" "$@"); }
 board() { project=$1; shift; board_command "$project" add "$@" >/dev/null; }
+# subtask <project> <parent id> "<title>" [add flags]: the command has no flag for a parent, so its file is given one.
+subtask() {
+  project=$1; parent=$2; shift 2
+  id=$(board_command "$project" add "$@" | grep -oE '[0-9a-f]{8}-[0-9a-f-]{27}' | head -1)
+  find "$home/projects/$project/.dashboard" -name "${id%%-*}-*.md" -exec sed -i "s/^parent: null$/parent: $parent/" {} +
+}
 # The columns many boards have, for a picture with cards in each: a new board has four.
 for project in $projects; do
   mkdir -p "$home/projects/$project/.dashboard/board"
@@ -75,12 +81,14 @@ discount=$(board_command acme-shop add "Discount codes at checkout" --column Doi
 1. A code is checked in \`applyDiscount()\`, before the total.
 2. An expired code says so beside the box.
 3. The receipt names the code used." | grep -oE '[0-9a-f]{8}-[0-9a-f-]{27}' | head -1)
-board_command acme-shop set "$discount" --branch discount-codes-at-checkout --pull-request 42 >/dev/null
+board_command acme-shop set "$discount" --branch discount-codes-at-checkout --pull-request 42 --assignee "Sam Ahmadi" --agent "terminal 2" >/dev/null
 board_command acme-shop comment "$discount" "Opened #42. The **expired** case still needs a test." >/dev/null
-board acme-shop "Cart keeps items across sessions" --column Doing --milestone v2/alpha --priority medium
+board acme-shop "Cart keeps items across sessions" --column Doing --milestone v2/alpha --priority urgent
 board acme-shop "Product images load lazily" --column Review --milestone v2/beta --priority medium
 board acme-shop "Order confirmation email" --column Done --milestone v2/alpha --priority medium
 board acme-shop "Stock count on product page" --column Done --milestone 1.5 --priority low
+subtask acme-shop "$discount" "An expired code says so" --column Todo --milestone v2/beta --priority low
+subtask acme-shop "$discount" "The receipt names the code" --column Done --milestone v2/beta --priority low
 
 folder="$home/projects/weather-api"
 mkdir -p "$folder/src" "$folder/.dashboard"

@@ -6,6 +6,7 @@ import { nameList, switcherList, type SwitcherChoice } from './milestone-lists';
 import { ranked } from '../../shared/app/fuzzy';
 import { icon } from '../app/icons';
 import { searchOverlay } from '../app/overlay';
+import { baseButton } from '../parts/button';
 
 // The board's top row, its left side the milestone switcher and the shown milestone's status line; its
 // right side is the toolbar's (board-toolbar.ts). The view and the closed milestones are this
@@ -64,12 +65,9 @@ export function createMilestoneRow(projectPath: string, onPicked: () => void): M
     row.className = 'board-top';
     const left = document.createElement('div');
     left.className = 'board-top-left';
-    const switcher = document.createElement('button');
-    switcher.type = 'button';
-    switcher.className = 'board-milestone';
+    const switcher = baseButton({ text: viewLabel(shown), glyph: 'milestone', onPress: () => void pick(board) });
     switcher.title = 'Milestone: M shows the next, Shift+M picks';
-    switcher.append(icon('milestone'), viewLabel(shown), icon('collapse'));
-    switcher.addEventListener('click', () => void pick(board));
+    switcher.append(icon('collapse'));
     const status = document.createElement('span');
     status.className = 'board-milestone-status';
     status.textContent = statusText(milestoneStatus(board, shown, waiting));

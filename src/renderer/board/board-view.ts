@@ -77,7 +77,7 @@ import { isManagerPath } from '../../shared/manager/manager';
 import { createMilestoneRow, pickMilestoneName } from './milestone-row';
 import { ALL_CARDS, inMilestone, viewLabel, viewShowing, type MilestoneView } from '../../shared/board/milestones';
 import { confirmOverlay, searchOverlay } from '../app/overlay';
-import { columnIcon, icon } from '../app/icons';
+import { columnGlyph, drawGlyph } from '../parts/glyphs';
 import { createBoardToolbar } from './board-toolbar';
 import { createNewestRead } from '../app/newest-read';
 
@@ -580,7 +580,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       count.textContent = visible[columnIndex].length < column.cards.length
         ? `${visible[columnIndex].length}/${column.cards.length}`
         : String(column.cards.length);
-      heading.append(icon(columnIcon(column)), column.name, count);
+      heading.append(drawGlyph(columnGlyph(column)), column.name, count);
       heading.append(columnSetup.gear(state.board, columnIndex) ?? '');
       const list = document.createElement('ul');
       list.append(...visible[columnIndex].map((cardIndex) =>

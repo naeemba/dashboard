@@ -1,6 +1,5 @@
 import { relativeAge } from '../../shared/app/age';
-import { assigneeLabel, childColumns, type Board, type Card, type Priority } from '../../shared/board/board';
-import { counted } from '../../shared/workers/worker-roster';
+import { assigneeLabel, childColumns, isFinishedColumn, type Board, type Card, type Priority } from '../../shared/board/board';
 import type { IconName } from '../app/icons';
 import { flightLine, type PullRequestStatus } from '../../shared/board/pull-request-status';
 
@@ -15,8 +14,7 @@ export const DISPLAY_WORDS: Record<DisplayField, string> = {
   assignee: 'Worked by', age: 'Age', comments: 'Comment count', subtasks: 'Subtasks',
 };
 
-// The glyph a field has in the menu and on the card. A card draws a priority as its stripe, so it has
-// none here, and subtasks as a bar with no glyph, so theirs is only ever in the menu.
+// The glyph a field has in the menu and on the card. A priority's is drawn by its level (glyphs.ts).
 export const DISPLAY_GLYPHS = {
   milestone: 'milestone', branch: 'branch', pullRequest: 'pullRequest', assignee: 'assignee', age: 'calendar',
   comments: 'comments', subtasks: 'subtasks',
@@ -45,33 +43,43 @@ export function toggledDisplay(shown: readonly DisplayField[], field: DisplayFie
 export type DrawnFields = {
   priority?: Priority;
   milestone?: string;
-  comments?: string;
-  flight?: { field: 'branch' | 'pullRequest'; text: string };
-  assignee?: string;
+  comments?: number;
+  branch?: string;
+  // Its number and its status's glyph.
+  pullRequest?: string;
+  // The person as initials and the agent in its own words, with the whole label behind them.
+  assignee?: { initials?: string; agent?: string; label: string };
   age?: string;
-  // The column each subtask is in, empty when there are none to draw.
-  subtasks: number[];
+  // How many are finished of how many: 2/3.
+  subtasks?: string;
 };
 
 export function drawnFields(
   board: Board, card: Card, status: PullRequestStatus | null | undefined, shown: readonly DisplayField[], now?: number,
 ): DrawnFields {
   const shows = (field: DisplayField) => shown.includes(field);
-  // The branch and the pull request share one line, and the glyph at its end is the pull request's.
-  const inFlight = {
-    ...card,
-    branch: shows('branch') ? card.branch : undefined,
-    pullRequest: shows('pullRequest') ? card.pullRequest : undefined,
-  };
-  const flight = flightLine(inFlight, shows('pullRequest') ? status : undefined);
-  const count = card.comments?.length;
+  const label = shows('assignee') ? assigneeLabel(card) : undefined;
   return {
     priority: shows('priority') ? card.priority : undefined,
     milestone: shows('milestone') ? card.milestone : undefined,
-    comments: shows('comments') && count !== undefined ? counted(count, 'comment') : undefined,
-    flight: flight === '' ? undefined : { field: inFlight.pullRequest === undefined ? 'branch' : 'pullRequest', text: flight },
-    assignee: shows('assignee') ? assigneeLabel(card) : undefined,
+    comments: shows('comments') ? card.comments?.length : undefined,
+    branch: shows('branch') ? card.branch : undefined,
+    pullRequest: shows('pullRequest') && card.pullRequest !== undefined ? flightLine({ ...card, branch: undefined }, status) : undefined,
+    assignee: label === undefined ? undefined : { initials: card.assignee && initials(card.assignee), agent: card.agent, label },
     age: shows('age') && card.createdAt !== undefined ? relativeAge(card.createdAt, now) ?? undefined : undefined,
-    subtasks: shows('subtasks') ? childColumns(board, card.id) : [],
+    subtasks: shows('subtasks') ? subtaskCount(board, card.id) : undefined,
   };
+}
+
+// How many subtasks are finished of how many, 2/3; undefined with none.
+export function subtaskCount(board: Board, id: string): string | undefined {
+  const columns = childColumns(board, id);
+  return columns.length === 0 ? undefined : `${columns.filter((column) => isFinishedColumn(board, column)).length}/${columns.length}`;
+}
+
+// The first letters of the first and last name, or the first two of a single one.
+export function initials(name: string): string {
+  const words = name.trim().split(/\s+/);
+  const letters = words.length === 1 ? [...words[0]].slice(0, 2) : [words[0], words[words.length - 1]].map((word) => [...word][0]);
+  return letters.join('').toUpperCase();
 }

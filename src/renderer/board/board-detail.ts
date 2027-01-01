@@ -378,7 +378,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
           const before = options.board();
           // The card this box belongs to, not the row it was opened on. openedAt falls back to that
           // row for a card that has gone, and the card sitting there now is somebody else's — the
-          // subtask would hang off it, badge and progress bar and all, for work it never got. Write
+          // subtask would hang off it, badge and count and all, for work it never got. Write
           // nothing instead; render() below finds the card gone and closes.
           const at = selectionOf(before, openedId);
           if (at) {

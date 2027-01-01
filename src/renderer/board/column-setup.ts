@@ -1,6 +1,7 @@
 import type { Board } from '../../shared/board/board';
-import { iconOnlyButton, type IconName } from '../app/icons';
+import type { IconName } from '../app/icons';
 import { searchOverlay } from '../app/overlay';
+import { baseIconButton } from '../parts/button';
 import { exampleRows } from './column-examples';
 import { addRefusal, formRefusal } from '../../shared/board/column-draft';
 import { openColumnForm, type ColumnFormPorts } from './column-form-view';
@@ -52,7 +53,8 @@ export function createColumnSetup(ports: ColumnSetupPorts) {
 
   function setupButton(className: string, glyph: IconName, text: string, key: string, press: () => void): HTMLButtonElement {
     // A click with no press behind it is the keyboard's.
-    const button = iconOnlyButton(className, glyph, text, (event) => { if (event.detail === 0) press(); });
+    const button = baseIconButton({ text, glyph, kind: 'bare', onPress: (event) => { if (event.detail === 0) press(); } });
+    button.classList.add(className);
     ports.onRelease(button, key, press);
     return button;
   }

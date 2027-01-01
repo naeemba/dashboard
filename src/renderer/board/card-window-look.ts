@@ -1,9 +1,10 @@
-import { childColumns, isFinishedColumn, type Board, type Card } from '../../shared/board/board';
+import { childColumns, type Board, type Card } from '../../shared/board/board';
 import type { PullRequestShown } from '../../shared/board/pull-request-status';
 import { localTime, relativeAge } from '../../shared/app/age';
 import type { DialogFrame } from '../app/overlay';
 import { baseIconButton, fieldRow } from '../parts/button';
 import { columnGlyph, drawGlyph, priorityGlyph } from '../parts/glyphs';
+import { subtaskCount } from './card-display';
 import { cardFields, type CardFieldAction } from './card-fields';
 import { propertyGroups, type CardProperty } from './card-properties';
 import type { WindowField } from './card-window-edit';
@@ -102,7 +103,7 @@ function subtasks({ board, card, children, stop, goTo, addSubtask, subtaskBox }:
   stop('add-subtask', add, addSubtask);
   // In the children's own order: both walk the columns, then the cards in each.
   const columns = childColumns(board, card.id);
-  const finished = columns.filter((column) => isFinishedColumn(board, column)).length;
+  const count = subtaskCount(board, card.id);
   const list = document.createElement('ul');
   list.className = 'card-detail-children';
   list.append(...children.map((child, index) => {
@@ -115,7 +116,7 @@ function subtasks({ board, card, children, stop, goTo, addSubtask, subtaskBox }:
     return row;
   }));
   return [
-    element('div', 'card-window-subtasks', element('h3', '', 'Subtasks'), ...(columns.length > 0 ? [`${finished}/${columns.length}`] : []), add),
+    element('div', 'card-window-subtasks', element('h3', '', 'Subtasks'), ...(count === undefined ? [] : [count]), add),
     list,
     ...(subtaskBox === null ? [] : [subtaskBox]),
   ];

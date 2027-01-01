@@ -257,7 +257,7 @@
   white-space: nowrap;
 }
 
-/* The priority's colour, the one its stripe has on the board (board.css sets --priority). */
+/* The priority's colour, which board.css sets as --priority. */
 .search-tag.card-detail-chip {
   border-color: currentcolor;
   color: var(--priority);
@@ -363,10 +363,10 @@
    over a board read as one family. */
 .filter-row {
   display: flex;
-  gap: 12px;
+  gap: var(--space-12);
   align-items: center;
-  padding: 6px 10px;
-  border-radius: 6px;
+  padding: 1px var(--space-8);
+  border-radius: var(--radius-row);
   cursor: pointer;
 }
 
@@ -379,16 +379,22 @@
 }
 
 .filter-label {
-  flex: 0 0 96px;
-  color: var(--muted);
-}
-
-.filter-value {
+  flex: 1 0 96px;
   color: var(--text-strong);
 }
 
+.filter-value {
+  color: var(--muted);
+}
+
+/* Inside a row no taller than a search list's. */
+.filter-value .base-value {
+  min-height: 24px;
+  padding: 2px var(--space-8);
+}
+
 .filter-text {
-  flex: 1;
+  flex: 0 1 294px;
   min-width: 0;
 }
 

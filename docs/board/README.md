@@ -31,8 +31,8 @@ naming keeps what you have typed, and the card closes if the write took it away.
 
 A card can be a subtask of another card: it stays an ordinary card in whatever
 column you put it in, shows a badge naming its parent, and counts towards the
-bar on that parent. A card also carries the branch and pull request its work is
-on, which you type in, and the dates it was written and last changed, which the
+2/3 on that parent, its finished subtasks of all it has. A card also carries the branch and pull
+request its work is on, which you type in, and the dates it was written and last changed, which the
 app keeps for you and shows when you open the card.
 
 A card says who is working it: the person whose Dashboard took it and the agent
@@ -165,7 +165,7 @@ cancelled; a column's name says nothing about that (board-decision-21):
 
 | Type | A card in it |
 |---|---|
-| `not started` | Waits: the subtask bar draws it as not begun, and the manager counts it so. A milestone's next card is the first without a branch in the last of these |
+| `not started` | Waits, and the manager counts it so. A milestone's next card is the first without a branch in the last of these |
 | `in progress` | Is under way, and counted so by the manager |
 | `finished` | Counts as finished in its parent's progress, its milestone and the manager, moves only by dragging, and is filed in the archive |
 | `cancelled` | Will not be done, and counts in no milestone total |
@@ -465,7 +465,7 @@ subtasks stay where they are. Entering Cancelled starts nothing, from the board 
 card is never moved by its pull request, and its worktree stays, even once its agent has opened a
 pull request, until the worktree dialog removes it. `d` on a card in Done asks and then deletes it,
 since no key moves a card out of Done. Most of what treats Done as finished treats Cancelled the
-same: the manager's column counts leave both out, the subtask bar counts both as finished, a pane
+same: the manager's column counts leave both out, a parent's count takes both as finished, a pane
 working a cancelled card is not stalled, and the release notes' What's new lists only Done.
 
 ### Ship a card by command
@@ -599,13 +599,17 @@ card, archived ones too, and a card picked there stays drawn until you step off 
 (board-decision-16). A narrow row folds sort, filter and Display to their icons and the filter's
 count, then the search to its icon; the switcher never hides.
 
-The Display button, or v, opens a list of the fields a card can show: priority (the stripe down its
-edge), milestone, branch, pull request with its checks, who works it, age since it was written,
-comment count and subtasks. The arrows walk it; Enter, Space, a click or a row's digit turns a field
-on or off on every card at once, behind the open list, and Escape closes it. The title is always
-shown, with the description, the parent and the line of a card in flight here. Milestone and age are
-off until turned on. The choice is kept per project in the window's storage (board-decision-20). A
-hidden field's own key still opens its box.
+A card's facts are chips on its last row, the branch last as a long one takes a row to itself.
+Who works it is a circle of initials at its top right, with the agent as a chip; the pointer on
+either shows the whole label, "Sam Ahmadi on terminal 2" (board-decision-41).
+
+The Display button, or v, opens a list of the fields a card can show: priority (bars that
+fill, or a red square for urgent), milestone, branch, pull request with its checks, who works it,
+age since it was written, comment count and subtasks. The arrows walk it; Enter, Space, a click or a
+row's digit turns a field on or off on every card at once, behind the open list, and Escape closes
+it. The title is always shown, with the description, the parent and the line of a card in flight
+here. Milestone and age are off until turned on. The choice is kept per project in the window's
+storage (board-decision-20). A hidden field's own key still opens its box.
 
 The mouse moves a card too: drag one to another column or to another row in its
 own column and it does what Shift with an arrow does, a drop into a column with an instruction

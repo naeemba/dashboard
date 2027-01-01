@@ -57,7 +57,7 @@ function cardRow({ card, column }: Placed, now: number, line?: string): CardRow 
     name: card.title,
     tags: [
       { text: column },
-      // The card window's priority chip, in the colour board.css gives the card's stripe.
+      // The card window's priority chip, in the colour board.css sets as --priority.
       { text: card.priority, className: `card-detail-chip priority-${card.priority}` },
     ],
     // The matched line first, since it says why the card is listed; the row cuts what is last.
