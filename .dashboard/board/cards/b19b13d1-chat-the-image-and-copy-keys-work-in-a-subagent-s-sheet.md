@@ -1,8 +1,8 @@
 ---
 id: b19b13d1-7bff-47f6-96bc-13fd391a1207
 title: "Chat: the image and copy keys work in a subagent's sheet"
-column: Doing
-order: 3
+column: Review
+order: 2
 priority: medium
 milestone: Chat diagrams
 parent: null
@@ -10,7 +10,7 @@ branch: chat-the-image-and-copy-keys-work-in-a-suba
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-31T12:24:55.358Z
-updatedAt: 2027-01-01T16:07:44.587Z
+updatedAt: 2027-01-01T16:07:48.496Z
 ---
 
 **What:** The sheet that shows a subagent's own conversation draws diagrams, images and code blocks, but hears only the arrows, Enter and Escape. The image key and the copy key work there too, so nothing in it needs the mouse.
@@ -63,3 +63,7 @@ What it does: in a subagent's sheet, Alt+I and Alt+C step through the whole shee
 Also changes the main chat: the tick after copying by key now shows without the pointer over the block.
 Seen in the demo app: copying, opening a diagram, nothing to copy, a selected message. Not tried in the app: PDFs, real mouse clicks, rebound keys, scrolling to an off-screen block, a sheet still growing. The sheet's key handling has no automated test (no DOM environment); the walk has six cases for each key.
 Left out, no card: other messages from inside the sheet (Copied ... from a link's menu) still go to the blurred status line.
+
+<!-- comment 2027-01-01T16:07:48.462Z -->
+
+Doing passed: The image and copy keys step through a subagent's sheet, whole or only the selected message, in pull request #901 with pnpm check passing. PDFs, mouse clicks, rebound keys, off-screen scrolling and a growing sheet were not tried in the app.
